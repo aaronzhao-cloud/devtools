@@ -1,0 +1,208 @@
+// JSON → 类型树推断 + 三种代码生成（TS interface / Java record / JSON Schema）
+// 纯函数，不碰 DOM，客户端脚本和单测都能直接用
+
+export type Node =
+  | { t: 'string' }
+  | { t: 'number'; int: boolean }
+  | { t: 'boolean' }
+  | { t: 'null' }
+  | { t: 'any' }
+  | { t: 'array'; of: Node }
+  | { t: 'object'; fields: Field[] };
+
+export type Field = { key: string; node: Node; optional: boolean };
+
+export function infer(v: unknown): Node {
+  if (v === null || v === undefined) return { t: 'null' };
+  if (Array.isArray(v)) {
+    if (v.length === 0) return { t: 'array', of: { t: 'any' } };
+    return { t: 'array', of: v.map(infer).reduce((a, b) => merge(a, b)) };
+  }
+  if (typeof v === 'string') return { t: 'string' };
+  if (typeof v === 'number') return { t: 'number', int: Number.isInteger(v) };
+  if (typeof v === 'boolean') return { t: 'boolean' };
+  if (typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return {
+      t: 'object',
+      fields: Object.keys(o).map((k) => ({ key: k, node: infer(o[k]), optional: false })),
+    };
+  }
+  return { t: 'any' };
+}
+
+export function merge(a: Node, b: Node): Node {
+  if (a.t === 'null') return b;
+  if (b.t === 'null') return a;
+  if (a.t !== b.t) return { t: 'any' };
+  if (a.t === 'number' && b.t === 'number') return { t: 'number', int: a.int && b.int };
+  if (a.t === 'array' && b.t === 'array') return { t: 'array', of: merge(a.of, b.of) };
+  if (a.t === 'object' && b.t === 'object') {
+    const keys = new Set([...a.fields.map((f) => f.key), ...b.fields.map((f) => f.key)]);
+    const fields: Field[] = [];
+    for (const k of keys) {
+      const fa = a.fields.find((f) => f.key === k);
+      const fb = b.fields.find((f) => f.key === k);
+      if (fa && fb) fields.push({ key: k, node: merge(fa.node, fb.node), optional: false });
+      else fields.push({ key: k, node: (fa ?? fb)!.node, optional: true });
+    }
+    return { t: 'object', fields };
+  }
+  return a;
+}
+
+/* ---------------- 命名 ---------------- */
+
+const pascal = (s: string) =>
+  s
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join('') || 'Value';
+
+const camel = (s: string) => {
+  const p = pascal(s);
+  return p[0].toLowerCase() + p.slice(1);
+};
+
+const singular = (s: string) => {
+  if (/ies$/i.test(s)) return s.replace(/ies$/i, 'y');
+  if (/(ses|xes|zes|ches|shes)$/i.test(s)) return s.replace(/es$/i, '');
+  if (/s$/i.test(s) && !/ss$/i.test(s)) return s.slice(0, -1);
+  return s;
+};
+
+/* ---------------- TypeScript ---------------- */
+
+export function toTypeScript(root: Node, rootName = 'Root'): string {
+  const decls: string[] = [];
+  const used = new Set<string>();
+
+  const reserve = (want: string) => {
+    let name = want || 'Value';
+    let i = 2;
+    while (used.has(name)) name = `${want}${i++}`;
+    used.add(name);
+    return name;
+  };
+
+  const tsType = (n: Node, hint: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'string';
+      case 'number':
+        return 'number';
+      case 'boolean':
+        return 'boolean';
+      case 'null':
+      case 'any':
+        return 'unknown';
+      case 'array':
+        return `Array<${tsType(n.of, singular(hint))}>`;
+      case 'object': {
+        const name = reserve(pascal(hint));
+        const body = n.fields
+          .map((f) => `  ${safeTsKey(f.key)}${f.optional ? '?' : ''}: ${tsType(f.node, f.key)};`)
+          .join('\n');
+        decls.push(`export interface ${name} {\n${body}\n}`);
+        return name;
+      }
+    }
+  };
+
+  const rootType = tsType(root, rootName);
+  // 根是对象时，接口名就是 rootName
+  const head =
+    root.t === 'object' ? decls.pop()!.replace(/^export interface \w+/, `export interface ${rootName}`) : `export type ${rootName} = ${rootType};`;
+  return [head, ...decls.reverse()].join('\n\n') + '\n';
+}
+
+function safeTsKey(k: string) {
+  return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+}
+
+/* ---------------- Java records ---------------- */
+
+export function toJavaRecords(root: Node, rootName = 'Root'): string {
+  const used = new Set<string>();
+  const reserve = (want: string) => {
+    let name = pascal(want) || 'Value';
+    let i = 2;
+    while (used.has(name)) name = `${pascal(want)}${i++}`;
+    used.add(name);
+    return name;
+  };
+
+  const javaType = (n: Node, hint: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'String';
+      case 'number':
+        return n.int ? 'Long' : 'Double';
+      case 'boolean':
+        return 'Boolean';
+      case 'null':
+      case 'any':
+        return 'Object';
+      case 'array':
+        return `List<${javaType(n.of, singular(hint))}>`;
+      case 'object': {
+        const name = reserve(hint);
+        const comps = n.fields.map((f) => `${javaType(f.node, f.key)} ${camel(f.key)}`).join(', ');
+        decls.push(`    public record ${name}(${comps}) {}`);
+        return name;
+      }
+    }
+  };
+  const decls: string[] = [];
+
+  if (root.t === 'object') {
+    const comps = root.fields.map((f) => `${javaType(f.node, f.key)} ${camel(f.key)}`).join(', ');
+    return `public record ${pascal(rootName)}(${comps}) {\n${decls.join('\n')}\n}\n`;
+  }
+  // 根是数组：包一层
+  const item = javaType(root, rootName);
+  return `public record ${pascal(rootName)}(List<${item}> items) {\n${decls.join('\n')}\n}\n`;
+}
+
+/* ---------------- JSON Schema ---------------- */
+
+export function toJsonSchema(root: Node, title = 'Root'): string {
+  const convert = (n: Node, name: string): any => {
+    switch (n.t) {
+      case 'string':
+        return { type: 'string' };
+      case 'number':
+        return n.int ? { type: 'integer' } : { type: 'number' };
+      case 'boolean':
+        return { type: 'boolean' };
+      case 'null':
+        return { type: 'null' };
+      case 'any':
+        return {};
+      case 'array':
+        return { type: 'array', items: convert(n.of, singular(name)) };
+      case 'object': {
+        const properties: Record<string, any> = {};
+        const required: string[] = [];
+        for (const f of n.fields) {
+          properties[f.key] = convert(f.node, f.key);
+          if (!f.optional) required.push(f.key);
+        }
+        const out: any = { type: 'object', properties };
+        if (required.length) out.required = required;
+        return out;
+      }
+    }
+  };
+
+  const body = root.t === 'object' ? convert(root, title) : { type: 'array', items: convert(root, title) };
+  return (
+    JSON.stringify(
+      { $schema: 'https://json-schema.org/draft/2020-12/schema', title, ...body },
+      null,
+      2
+    ) + '\n'
+  );
+}

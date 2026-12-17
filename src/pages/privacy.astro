@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config/site';
+import { t } from '../i18n/dict';
+const d = t('en');
+---
+<BaseLayout title="Privacy — NoUpload" description="What this site does and does not do with your files: nothing is uploaded, nothing is stored." canonical={`${site.domain}/privacy/`}>
+  <h1>Privacy</h1>
+  <p class="lead">{d.privacyBody}</p>
+
+  <h2>What is collected</h2>
+  <p>
+    No account, no file storage, no document metadata. Standard server logs from the host (IP,
+    user agent, requested URL) exist for abuse prevention, as on any website.
+  </p>
+
+  <h2>Advertising and analytics</h2>
+  <p>
+    If ads are enabled on this site, the ad network may set cookies in your browser. Ad slots are
+    kept outside the tool area and never receive file contents. No analytics script reads your
+    documents — it could not, since they never leave the page.
+  </p>
+
+  <h2>Contact</h2>
+  <p>{site.email}</p>
+</BaseLayout>

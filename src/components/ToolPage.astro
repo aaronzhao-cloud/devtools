@@ -1,0 +1,69 @@
+---
+import { t } from '../i18n/dict';
+import { tools, type Tool } from '../data/tools';
+import { isSingleSite, toolDomains, toolHref } from '../config/site';
+import JsonToTypeScript from './tools/JsonToTypeScript.astro';
+import JsonToJavaRecord from './tools/JsonToJavaRecord.astro';
+import JsonSchemaGenerator from './tools/JsonSchemaGenerator.astro';
+
+interface Props {
+  tool: Tool;
+  locale: string;
+}
+const { tool, locale } = Astro.props;
+const d = t(locale);
+
+const registry: Record<string, any> = {
+  'json-to-typescript-interface': JsonToTypeScript,
+  'json-to-java-record': JsonToJavaRecord,
+  'json-schema-generator': JsonSchemaGenerator,
+};
+const ToolUi = registry[tool.slug];
+// 目录站：互链所有兄弟工具；单工具站：只链已经拆出去的独立域名
+const others = tools.filter(
+  (x) => x.slug !== tool.slug && (!isSingleSite || Boolean(toolDomains[x.slug]))
+);
+---
+<h1>{tool.h1}</h1>
+<p class="lead">{tool.intro}</p>
+
+<ToolUi locale={locale} />
+
+<section id="how">
+  <h2>{d.howTitle}</h2>
+  <ol class="steps">
+    {tool.steps.map((s) => <li>{s}</li>)}
+  </ol>
+  <p style="color:var(--muted);font-size:14px">
+    All processing happens in your browser tab with JavaScript. Press ⌘D / Ctrl+D to keep the tool
+    available offline — once loaded it works without a network connection.
+  </p>
+</section>
+
+<section>
+  <h2>{d.faqTitle}</h2>
+  {tool.faq.map((f) => (
+    <details>
+      <summary>{f.q}</summary>
+      <p>{f.a}</p>
+    </details>
+  ))}
+</section>
+
+{others.length > 0 && (
+  <section>
+    <h2>{d.otherTools}</h2>
+    <div class="cards">
+      {others.map((o) => (
+        <a class="card" href={toolHref(o.slug, locale)}>
+          <b>{o.emoji} {o.name}</b>
+          <small>{o.description.slice(0, 90)}…</small>
+        </a>
+      ))}
+    </div>
+  </section>
+)}
+
+<p style="color:var(--muted);font-size:13px;margin-top:32px">
+  Last updated {tool.updated}.
+</p>

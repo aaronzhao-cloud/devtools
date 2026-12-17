@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config/site';
+
+const canonical = `${site.domain}/about/`;
+---
+
+<BaseLayout
+  title={`About ${site.name} — small browser dev tools`}
+  description={`What ${site.name} is: a handful of developer utilities that run entirely in the browser, who runs the site, and how to report a wrong conversion.`}
+  canonical={canonical}
+>
+  <h1>About</h1>
+  <p class="lead">
+    elwyn.app is a small collection of developer utilities. Each one does a single job, runs in your
+    browser, and has no account system behind it.
+  </p>
+
+  <section>
+    <h2>Why it exists</h2>
+    <p>
+      Most "json to typescript" sites are ad farms that hide the output behind a login, or make you
+      paste production data into their server. The tools here are the ones I wanted while wiring
+      integrations: paste a payload, get code, paste it back into the editor.
+    </p>
+  </section>
+
+  <section>
+    <h2>How it is built</h2>
+    <p>
+      Static pages, plain JavaScript, no backend. Type inference and code generation are pure
+      functions that run in the tab. If the network tab shows no request while you convert, that is
+      the whole architecture.
+    </p>
+  </section>
+
+  <section>
+    <h2>What is planned</h2>
+    <p>
+      More of the same shape: JSON diff, diagram converters, and small text utilities. Only tools
+      that can work fully client-side get added — anything that needs a renderer on a server is out of
+      scope.
+    </p>
+  </section>
+
+  <section>
+    <h2>Contact</h2>
+    <p>
+      Found a payload that produces wrong types, or a tool that should exist? Write to
+      <a href={`mailto:${site.email}`}>{site.email}</a> with the input JSON and what you expected.
+    </p>
+  </section>
+</BaseLayout>

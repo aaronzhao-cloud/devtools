@@ -1,0 +1,65 @@
+---
+import { site, nav, isSingleSite } from '../config/site';
+import { t, href } from '../i18n/dict';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  locale?: string;
+  canonical: string;
+  jsonLd?: Record<string, unknown> | null;
+}
+const { title, description, locale = 'en', canonical, jsonLd = null } = Astro.props;
+const d = t(locale);
+const ogImage = `${site.domain}/og.png`;
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b6b53" />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {site.adsEnabled && site.adsenseClientId && (
+      <script
+        async
+        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsenseClientId}`}
+        crossorigin="anonymous"
+      ></script>
+    )}
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href={href(locale, '/')} set:html={site.brandHtml} />
+        <nav>
+          {nav.map((l) => <a href={l.href}>{l.label}</a>)}
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <slot />
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <a href={href(locale, '/privacy/')}>Privacy</a>
+        <a href={href(locale, '/terms/')}>Terms</a>
+        {isSingleSite && <a href={`${site.hubDomain}/`}>More tools</a>}
+        <div style="margin-top:10px">{d.footerNote} · {site.email}</div>
+      </div>
+    </footer>
+  </body>
+</html>

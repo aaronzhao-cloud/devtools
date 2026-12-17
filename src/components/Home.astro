@@ -1,0 +1,88 @@
+---
+import { t } from '../i18n/dict';
+import { tools } from '../data/tools';
+import { site, toolHref } from '../config/site';
+
+interface Props {
+  locale: string;
+}
+const { locale } = Astro.props;
+const d = t(locale);
+---
+
+<h1>Small dev tools that just run</h1>
+<p class="lead">{site.tagline}</p>
+<div class="badge">{d.badge}</div>
+
+<section id="tools">
+  <div class="cards">
+    {tools.map((tool) => (
+      <a class="card" href={toolHref(tool.slug, locale)}>
+        <b>{tool.emoji} {tool.name}</b>
+        <small>{tool.description.slice(0, 100)}…</small>
+      </a>
+    ))}
+  </div>
+</section>
+
+<section id="how">
+  <h2>Why these are browser-only</h2>
+  <p>
+    Every converter you find for "json to typescript" usually wants something from you: an account, a
+    paid tier, or a request that sends your payload to their server. For a public example that is
+    harmless. For an API response with customer data, tokens or internal field names, it means a copy
+    of your production data sitting in someone else's logs.
+  </p>
+  <p>
+    These tools are plain JavaScript running in the tab you already have open. There is no backend,
+    no queue and no retention policy, because there is nothing to store it in. Open DevTools and
+    watch the network tab while you convert — it stays quiet.
+  </p>
+
+  <h3>What you get</h3>
+  <ul>
+    <li><strong>No upload.</strong> The JSON is parsed locally and the output is generated locally.</li>
+    <li><strong>No signup, no watermark, no per-day limit.</strong> Nothing to upsell, so nothing is gated.</li>
+    <li><strong>Fast on big payloads.</strong> No round trip, no 5 MB cap.</li>
+    <li><strong>Works offline</strong> once the page has loaded.</li>
+  </ul>
+
+  <h3>What it will not do</h3>
+  <p>
+    Honest limits: these tools infer types from a sample, so they cannot know your nullability rules,
+    enum sets or date formats. Treat the output as a solid first draft that you check, not as a
+    contract. Anything that needs a real server-side renderer — a full diagram service, a remote
+    schema fetch — is not here yet.
+  </p>
+</section>
+
+<section>
+  <h2>Questions</h2>
+  <details>
+    <summary>Is anything sent to a server?</summary>
+    <p>
+      No. The only network requests on a tool page are the page itself and its assets. Your input
+      never leaves the browser tab.
+    </p>
+  </details>
+  <details>
+    <summary>Do I need to install anything?</summary>
+    <p>No. Open the page, paste, convert. The output is plain code you copy into your editor.</p>
+  </details>
+  <details>
+    <summary>Why one page per tool instead of one big converter?</summary>
+    <p>
+      Because a page that does exactly one job can explain that job properly. Each tool page spells
+      out what it does with nested objects, arrays, nulls and number types, so you are not guessing.
+    </p>
+  </details>
+  <details>
+    <summary>Something wrong with the output?</summary>
+    <p>
+      Mail {site.email} with the input that broke it. Type inference has edge cases, and a real sample
+      is the fastest way to fix one.
+    </p>
+  </details>
+</section>
+
+<p style="color:var(--muted);font-size:13px;margin-top:32px">{d.footerNote}</p>

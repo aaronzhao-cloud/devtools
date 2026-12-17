@@ -1,0 +1,206 @@
+---
+// 一个组件覆盖三种输出：TS interface / Java record / JSON Schema
+import { tools } from '../../data/tools';
+
+export interface Props {
+  format: 'ts' | 'java' | 'schema';
+}
+
+const { format } = Astro.props;
+const t = tools.find((x) => x.slug === (format === 'ts' ? 'json-to-typescript' : format === 'java' ? 'json-to-java-record' : 'json-schema-generator'))!;
+const sample = JSON.stringify(
+  {
+    id: 1024,
+    name: 'Ada Lovelace',
+    active: true,
+    balance: 19.5,
+    address: { street: '12 Analytical Way', city: 'London', zip: 'N1 9GU' },
+    orders: [
+      { orderId: 'A-1', total: 12, items: [{ sku: 'X1', qty: 2 }] },
+      { orderId: 'A-2', total: 7.5, items: [], note: 'gift wrap' },
+    ],
+  },
+  null,
+  2
+);
+---
+
+<div class="jt" data-format={format}>
+  <div class="jt-grid">
+    <label class="pane">
+      <span class="pane-head">JSON in</span>
+      <textarea class="jt-in" spellcheck="false" rows="16" placeholder="Paste any JSON object or array…" set:html={sample}></textarea>
+    </label>
+
+    <div class="pane pane-opts">
+      <span class="pane-head">Options</span>
+      {format === 'schema' ? (
+        <label class="opt">Schema title <input class="jt-title" value="Root" /></label>
+      ) : (
+        <label class="opt">{format === 'java' ? 'Record name' : 'Interface name'} <input class="jt-title" value="Root" /></label>
+      )}
+      <label class="opt check">
+        <input type="checkbox" class="jt-optional" /> Mark nullable fields optional
+      </label>
+      <div class="btns">
+        <button class="jt-run" type="button">Convert</button>
+        <button class="jt-sample" type="button" data-sample={sample}>Load sample</button>
+      </div>
+      <p class="jt-status" role="status"></p>
+    </div>
+  </div>
+
+  <div class="pane out">
+    <div class="out-head">
+      <span class="pane-head">{format === 'java' ? 'Java records' : format === 'schema' ? 'JSON Schema' : 'TypeScript'}</span>
+      <button class="jt-copy" type="button">Copy</button>
+    </div>
+    <pre class="jt-out" aria-live="polite"><code></code></pre>
+  </div>
+</div>
+
+<script>
+  import { infer, toTypeScript, toJavaRecords, toJsonSchema } from '../../lib/json-code';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jt')) {
+    const format = root.dataset.format as 'ts' | 'java' | 'schema';
+    const input = root.querySelector<HTMLTextAreaElement>('.jt-in')!;
+    const title = root.querySelector<HTMLInputElement>('.jt-title')!;
+    const opt = root.querySelector<HTMLInputElement>('.jt-optional')!;
+    const out = root.querySelector<HTMLElement>('.jt-out code')!;
+    const status = root.querySelector<HTMLElement>('.jt-status')!;
+
+    const run = () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        out.textContent = '';
+        status.textContent = 'Paste some JSON first.';
+        return;
+      }
+      let data: unknown;
+      try {
+        data = JSON.parse(raw);
+      } catch (e) {
+        status.textContent = 'Not valid JSON: ' + (e as Error).message;
+        return;
+      }
+      const name = (title.value.trim() || 'Root').replace(/[^A-Za-z0-9_]/g, '') || 'Root';
+      const tree = infer(data);
+      if (opt.checked) markNullable(tree);
+      out.textContent =
+        format === 'ts'
+          ? toTypeScript(tree, name.charAt(0).toUpperCase() + name.slice(1))
+          : format === 'java'
+            ? toJavaRecords(tree, name)
+            : toJsonSchema(tree, name);
+      status.textContent = 'Done — nothing left your browser.';
+    };
+
+    // null 出现在联合类型里时，按“可选”处理
+    function markNullable(n: any) {
+      if (!n || typeof n !== 'object') return;
+      if (n.t === 'object') {
+        for (const f of n.fields) {
+          if (f.node && f.node.t === 'null') f.optional = true;
+          markNullable(f.node);
+        }
+      } else if (n.t === 'array') {
+        markNullable(n.of);
+      }
+    }
+
+    root.querySelector('.jt-run')!.addEventListener('click', run);
+    root.querySelector('.jt-sample')!.addEventListener('click', (e) => {
+      input.value = (e.currentTarget as HTMLElement).dataset.sample || '';
+      run();
+    });
+    root.querySelector('.jt-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.textContent || '');
+        status.textContent = 'Copied.';
+      } catch {
+        status.textContent = 'Copy blocked by the browser — select the text manually.';
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    if (input.value.trim()) run();
+  }
+</script>
+
+<style>
+  .jt { margin: 26px 0 8px; }
+  .jt-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .jt-grid { grid-template-columns: 1fr; }
+  }
+  .pane {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card, #fff);
+    padding: 12px 14px 14px;
+  }
+  .pane-head {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    border: 0;
+    resize: vertical;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: inherit;
+    background: transparent;
+    outline: none;
+  }
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .opt input:not([type="checkbox"]) {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font: inherit;
+    background: transparent;
+  }
+  .check { gap: 6px; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: transparent;
+    cursor: pointer;
+  }
+  button.jt-run { background: var(--accent, #111); color: #fff; border-color: transparent; }
+  .jt-status { font-size: 13px; color: var(--muted); margin: 10px 0 0; min-height: 18px; }
+  .out { margin-top: 16px; }
+  .out-head { display: flex; align-items: center; justify-content: space-between; }
+  .out-head .pane-head { margin-bottom: 0; }
+  pre {
+    margin: 10px 0 0;
+    overflow: auto;
+    max-height: 460px;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  pre code { white-space: pre; }
+</style>
