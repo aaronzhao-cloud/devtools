@@ -65,3 +65,13 @@ test('build output (if present): every tool page exists in dist', (t) => {
   assert.ok(fs.existsSync(path.join(dist, 'sitemap-index.xml')));
   assert.ok(fs.existsSync(path.join(dist, 'robots.txt')));
 });
+
+test('analytics: GA4 measurement ID is configured and wired into BaseLayout', () => {
+  const src = fs.readFileSync(path.join(root, 'src/layouts/BaseLayout.astro'), 'utf8');
+  assert.match(src, /PUBLIC_GA_ID[^\n]*site\.gaId/, 'BaseLayout should read PUBLIC_GA_ID with site.gaId fallback');
+  assert.match(src, /googletagmanager\.com\/gtag\/js\?id=/);
+  const cfg = fs.readFileSync(path.join(root, 'src/config/site.ts'), 'utf8');
+  const m = /gaId:\s*'([^']*)'/.exec(cfg);
+  assert.ok(m, 'gaId field should exist in site config');
+  assert.match(m![1], /^G-[A-Z0-9]{6,}$/, 'gaId should be a GA4 measurement ID like G-XXXXXXX');
+});

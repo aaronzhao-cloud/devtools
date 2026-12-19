@@ -19,7 +19,7 @@ export const site = {
   tagline: hub.tagline,
   adsEnabled: false, // AdSense 过审后改 true
   adsenseClientId: '',
-  gaId: '', // GA4 衡量 ID，如 "G-XXXXXXX"；也支持环境变量 PUBLIC_GA_ID（优先用环境变量）
+  gaId: 'G-FH50YWW2QB', // GA4 衡量 ID，如 "G-XXXXXXX"；也支持环境变量 PUBLIC_GA_ID（优先用环境变量）
 };
 
 export const toolDomains: Record<string, string> = {};
