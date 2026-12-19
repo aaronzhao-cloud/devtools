@@ -1,0 +1,136 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu chmod">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Octal mode</span>
+      <div class="tu-actions">
+        <button class="tu-btn chmod-preset" type="button" data-octal="644">644</button>
+        <button class="tu-btn chmod-preset" type="button" data-octal="755">755</button>
+        <button class="tu-btn chmod-preset" type="button" data-octal="775">775</button>
+        <button class="tu-btn chmod-preset" type="button" data-octal="600">600</button>
+      </div>
+    </div>
+    <input class="tu-input chmod-in" type="text" spellcheck="false" value="755" placeholder="e.g. 755 or 0644" aria-label="Octal permission" />
+    <p class="tu-status chmod-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Permissions</span>
+    <div class="tu-table-wrap tu-scroll">
+      <table class="tu-table chmod-table">
+        <thead><tr><th>Class</th><th>Read (4)</th><th>Write (2)</th><th>Execute (1)</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Owner</td>
+            <td><input type="checkbox" class="chmod-cb" data-who="owner" data-bit="4" aria-label="Owner read" /></td>
+            <td><input type="checkbox" class="chmod-cb" data-who="owner" data-bit="2" aria-label="Owner write" /></td>
+            <td><input type="checkbox" class="chmod-cb" data-who="owner" data-bit="1" aria-label="Owner execute" /></td>
+            <td class="mono chmod-o">rwx</td>
+          </tr>
+          <tr>
+            <td>Group</td>
+            <td><input type="checkbox" class="chmod-cb" data-who="group" data-bit="4" aria-label="Group read" /></td>
+            <td><input type="checkbox" class="chmod-cb" data-who="group" data-bit="2" aria-label="Group write" /></td>
+            <td><input type="checkbox" class="chmod-cb" data-who="group" data-bit="1" aria-label="Group execute" /></td>
+            <td class="mono chmod-g">r-x</td>
+          </tr>
+          <tr>
+            <td>Others</td>
+            <td><input type="checkbox" class="chmod-cb" data-who="other" data-bit="4" aria-label="Others read" /></td>
+            <td><input type="checkbox" class="chmod-cb" data-who="other" data-bit="2" aria-label="Others write" /></td>
+            <td><input type="checkbox" class="chmod-cb" data-who="other" data-bit="1" aria-label="Others execute" /></td>
+            <td class="mono chmod-u">r-x</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tu-chips" style="margin-top:10px">
+      <label class="tu-switch"><input type="checkbox" class="chmod-special" data-bit="4" /> setuid (4000)</label>
+      <label class="tu-switch"><input type="checkbox" class="chmod-special" data-bit="2" /> setgid (2000)</label>
+      <label class="tu-switch"><input type="checkbox" class="chmod-special" data-bit="1" /> sticky (1000)</label>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Result</span>
+    <div class="tu-kv">
+      <div class="tu-kv-item"><div class="k">Octal</div><div class="v mono chmod-r-octal">0755</div></div>
+      <div class="tu-kv-item"><div class="k">Symbolic</div><div class="v mono chmod-r-sym">rwxr-xr-x</div></div>
+      <div class="tu-kv-item"><div class="k">Command</div><div class="v mono chmod-r-cmd">chmod 755 path</div></div>
+      <div class="tu-kv-item"><div class="k">Special bits</div><div class="v chmod-r-special">none</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { permFromOctal, octalFromPermission } from '../../lib/dev-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.chmod')) {
+    const input = root.querySelector<HTMLInputElement>('.chmod-in')!;
+    const status = root.querySelector<HTMLElement>('.chmod-status')!;
+    const cbs = Array.from(root.querySelectorAll<HTMLInputElement>('.chmod-cb'));
+    const specials = Array.from(root.querySelectorAll<HTMLInputElement>('.chmod-special'));
+    const oEl = root.querySelector<HTMLElement>('.chmod-r-octal')!;
+    const symEl = root.querySelector<HTMLElement>('.chmod-r-sym')!;
+    const cmdEl = root.querySelector<HTMLElement>('.chmod-r-cmd')!;
+    const specEl = root.querySelector<HTMLElement>('.chmod-r-special')!;
+    const cellO = root.querySelector<HTMLElement>('.chmod-o')!;
+    const cellG = root.querySelector<HTMLElement>('.chmod-g')!;
+    const cellU = root.querySelector<HTMLElement>('.chmod-u')!;
+
+    const runFromInput = () => {
+      const res = permFromOctal(input.value);
+      if (!res.ok) {
+        status.textContent = res.message;
+        status.className = 'tu-status chmod-status bad';
+        return null;
+      }
+      const v = res.value;
+      oEl.textContent = v.octal;
+      symEl.textContent = v.symbolic;
+      cmdEl.textContent = v.command;
+      specEl.textContent = v.special.length ? v.special.join(', ') : 'none';
+      cellO.textContent = v.bits.owner;
+      cellG.textContent = v.bits.group;
+      cellU.textContent = v.bits.other;
+      const digits = v.octal;
+      for (const cb of cbs) {
+        const who = cb.dataset.who!;
+        const idx = who === 'owner' ? 1 : who === 'group' ? 2 : 3;
+        const val = Number(digits[idx]);
+        cb.checked = (val & Number(cb.dataset.bit)) !== 0;
+      }
+      for (const sp of specials) sp.checked = (Number(digits[0]) & Number(sp.dataset.bit)) !== 0;
+      status.textContent = 'chmod ' + v.octal.replace(/^0(?=[0-7]{3}$)/, '') + ' — update as you type.';
+      status.className = 'tu-status chmod-status ok';
+      return v;
+    };
+
+    const runFromBoxes = () => {
+      const val = (who: string) => {
+        let v = 0;
+        for (const cb of cbs) if (cb.dataset.who === who && cb.checked) v |= Number(cb.dataset.bit);
+        return v;
+      };
+      let special = 0;
+      for (const sp of specials) if (sp.checked) special |= Number(sp.dataset.bit);
+      // octalFromPermission returns 3 or 4 digits; pad to 4 for the full display
+      const oct = octalFromPermission({ suid: (special & 4) !== 0, sgid: (special & 2) !== 0, sticky: (special & 1) !== 0, owner: val('owner'), group: val('group'), other: val('other') });
+      input.value = oct;
+      runFromInput();
+    };
+
+    input.addEventListener('input', runFromInput);
+    for (const cb of [...cbs, ...specials]) cb.addEventListener('change', runFromBoxes);
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.chmod-preset')) {
+      b.addEventListener('click', () => {
+        input.value = b.dataset.octal || '';
+        runFromInput();
+      });
+    }
+    runFromInput();
+  }
+</script>

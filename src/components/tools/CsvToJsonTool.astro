@@ -1,0 +1,141 @@
+---
+import '../../styles/tool-ui.css';
+const csvSample = 'name,role,age,active\nAva,Engineer,31,true\nLiam,"Designer, Lead",29,false\nMia,Manager,35,true';
+const jsonSample = '[\n  { "name": "Ava", "role": "Engineer", "age": 31, "active": true },\n  { "name": "Liam", "role": "Designer, Lead", "age": 29, "active": false }\n]';
+---
+
+<div class="tu csvjson">
+  <div class="tu-pane">
+    <span class="tu-head">Conversion</span>
+    <div class="tu-row2">
+      <label class="tu-field">Direction
+        <select class="cj-dir">
+          <option value="csv2json">CSV → JSON</option>
+          <option value="json2csv">JSON → CSV</option>
+        </select>
+      </label>
+      <label class="tu-field">Delimiter
+        <select class="cj-delim">
+          <option value="auto">Auto-detect</option>
+          <option value=",">Comma ( , )</option>
+          <option value=";">Semicolon ( ; )</option>
+          <option value="&#9;">Tab</option>
+        </select>
+      </label>
+      <label class="tu-field cj-infer-wrap">Types
+        <select class="cj-infer">
+          <option value="true">Infer numbers & booleans</option>
+          <option value="false">Keep everything as strings</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary cj-run" type="button">Convert</button>
+      <button class="tu-btn cj-sample" type="button">Load sample</button>
+      <button class="tu-btn cj-copy" type="button">Copy result</button>
+    </div>
+    <p class="tu-status cj-status" role="status"></p>
+  </div>
+
+  <div class="tu-grid even" style="margin-top:16px">
+    <div class="tu-pane">
+      <span class="tu-head cj-in-label">Input — CSV</span>
+      <textarea class="tu-ta cj-in" rows="12" spellcheck="false" set:text={csvSample}></textarea>
+    </div>
+    <div class="tu-pane">
+      <span class="tu-head">Result</span>
+      <textarea class="tu-ta cj-out" rows="12" spellcheck="false" readonly></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { csvToJson, jsonToCsv, detectDelimiter } from '../../lib/diff';
+
+  const CSV_SAMPLE = 'name,role,age,active\nAva,Engineer,31,true\nLiam,"Designer, Lead",29,false\nMia,Manager,35,true';
+  const JSON_SAMPLE = '[\n  { "name": "Ava", "role": "Engineer", "age": 31, "active": true },\n  { "name": "Liam", "role": "Designer, Lead", "age": 29, "active": false }\n]';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.csvjson')) {
+    const dirSel = root.querySelector<HTMLSelectElement>('.cj-dir')!;
+    const delimSel = root.querySelector<HTMLSelectElement>('.cj-delim')!;
+    const inferSel = root.querySelector<HTMLSelectElement>('.cj-infer')!;
+    const inferWrap = root.querySelector<HTMLElement>('.cj-infer-wrap')!;
+    const inLabel = root.querySelector<HTMLElement>('.cj-in-label')!;
+    const inArea = root.querySelector<HTMLTextAreaElement>('.cj-in')!;
+    const outArea = root.querySelector<HTMLTextAreaElement>('.cj-out')!;
+    const status = root.querySelector<HTMLElement>('.cj-status')!;
+
+    const setStatus = (msg: string, cls: string) => {
+      status.textContent = msg;
+      status.className = 'tu-status cj-status' + (cls ? ' ' + cls : '');
+    };
+
+    const resolveDelim = (text: string) => {
+      if (delimSel.value === 'auto') return detectDelimiter(text);
+      return delimSel.value;
+    };
+
+    const syncDirection = () => {
+      const csv2json = dirSel.value === 'csv2json';
+      inferWrap.hidden = !csv2json;
+      inLabel.textContent = csv2json ? 'Input — CSV' : 'Input — JSON (array of objects)';
+      inArea.value = csv2json ? CSV_SAMPLE : JSON_SAMPLE;
+      run();
+    };
+
+    const run = () => {
+      const text = inArea.value.trim();
+      if (!text) {
+        outArea.value = '';
+        setStatus('Paste some ' + (dirSel.value === 'csv2json' ? 'CSV' : 'JSON') + ' first.', '');
+        return;
+      }
+      const delim = resolveDelim(text);
+      if (dirSel.value === 'csv2json') {
+        const res = csvToJson(text, { delimiter: delim, inferTypes: inferSel.value === 'true' });
+        if (!res.ok) {
+          outArea.value = '';
+          setStatus(res.message, 'bad');
+          return;
+        }
+        outArea.value = JSON.stringify(res.value, null, 2);
+        setStatus('Converted ' + res.value.length + ' rows to JSON — delimiter: ' + (delim === '\t' ? 'tab' : delim) + '.', 'ok');
+      } else {
+        let data: unknown;
+        try {
+          data = JSON.parse(text);
+        } catch (err) {
+          outArea.value = '';
+          setStatus('Invalid JSON: ' + (err instanceof Error ? err.message : 'could not parse'), 'bad');
+          return;
+        }
+        const res = jsonToCsv(data, delim === 'auto' ? ',' : delim);
+        if (!res.ok) {
+          outArea.value = '';
+          setStatus(res.message, 'bad');
+          return;
+        }
+        outArea.value = res.value;
+        setStatus('Converted ' + res.rows + ' rows and ' + res.columns + ' columns to CSV.', 'ok');
+      }
+    };
+
+    dirSel.addEventListener('change', syncDirection);
+    for (const el of [delimSel, inferSel]) el.addEventListener('change', run);
+    inArea.addEventListener('input', run);
+    root.querySelector('.cj-run')!.addEventListener('click', run);
+    root.querySelector('.cj-sample')!.addEventListener('click', () => {
+      inArea.value = dirSel.value === 'csv2json' ? CSV_SAMPLE : JSON_SAMPLE;
+      run();
+    });
+    root.querySelector('.cj-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(outArea.value);
+        setStatus('Copied result.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the result manually.', 'bad');
+      }
+    });
+    run();
+  }
+</script>

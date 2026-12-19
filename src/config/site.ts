@@ -35,6 +35,7 @@ export const nav = [
   { label: 'Network', href: '/network/' },
   { label: 'Converters', href: '/convert/' },
   { label: 'Images', href: '/image/' },
+  { label: 'Dev & Test', href: '/dev/' },
   { label: 'About', href: '/about/' },
 ];
 

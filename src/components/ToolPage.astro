@@ -40,6 +40,14 @@ import XmlFormatterTool from './tools/XmlFormatterTool.astro';
 import WordCounterTool from './tools/WordCounterTool.astro';
 import ImageConverterTool from './tools/ImageConverterTool.astro';
 import ImageToBase64Tool from './tools/ImageToBase64Tool.astro';
+import CronGeneratorTool from './tools/CronGeneratorTool.astro';
+import MockDataGeneratorTool from './tools/MockDataGeneratorTool.astro';
+import LoremIpsumTool from './tools/LoremIpsumTool.astro';
+import ChmodCalculatorTool from './tools/ChmodCalculatorTool.astro';
+import HtpasswdGeneratorTool from './tools/HtpasswdGeneratorTool.astro';
+import TextDiffTool from './tools/TextDiffTool.astro';
+import CsvToJsonTool from './tools/CsvToJsonTool.astro';
+import JsonYamlTool from './tools/JsonYamlTool.astro';
 
 interface Props {
   tool: Tool;
@@ -88,6 +96,14 @@ const registry: Record<string, any> = {
   'word-counter': WordCounterTool,
   'image-converter': ImageConverterTool,
   'image-to-base64': ImageToBase64Tool,
+  'cron-expression-generator': CronGeneratorTool,
+  'mock-data-generator': MockDataGeneratorTool,
+  'lorem-ipsum-generator': LoremIpsumTool,
+  'chmod-calculator': ChmodCalculatorTool,
+  'htpasswd-generator': HtpasswdGeneratorTool,
+  'text-diff': TextDiffTool,
+  'csv-to-json': CsvToJsonTool,
+  'json-to-yaml': JsonYamlTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
@@ -96,8 +112,8 @@ const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.sl
 const others = tools.filter(
   (x) => x.slug !== tool.slug && (!isSingleSite || Boolean(toolDomains[x.slug]))
 );
-const catLabel = tool.category === 'diagram' ? 'Diagrams' : tool.category === 'json' ? 'JSON' : tool.category === 'text' ? 'Text & Encoding' : tool.category === 'network' ? 'Network & Web' : tool.category === 'convert' ? 'Converters' : tool.category === 'image' ? 'Images' : 'Tools';
-const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 'text' ? '/text/' : tool.category === 'network' ? '/network/' : tool.category === 'convert' ? '/convert/' : tool.category === 'image' ? '/image/' : '/json/';
+const catLabel = tool.category === 'diagram' ? 'Diagrams' : tool.category === 'json' ? 'JSON' : tool.category === 'text' ? 'Text & Encoding' : tool.category === 'network' ? 'Network & Web' : tool.category === 'convert' ? 'Converters' : tool.category === 'image' ? 'Images' : tool.category === 'dev' ? 'Dev & Test' : 'Tools';
+const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 'text' ? '/text/' : tool.category === 'network' ? '/network/' : tool.category === 'convert' ? '/convert/' : tool.category === 'image' ? '/image/' : tool.category === 'dev' ? '/dev/' : '/json/';
 ---
 <nav class="crumbs" aria-label="Breadcrumb">
   <a href="/">Tools</a>

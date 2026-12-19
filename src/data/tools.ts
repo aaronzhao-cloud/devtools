@@ -1473,6 +1473,278 @@ export const tools: Tool[] = [
     updated: '2026-12-20',
   },
 
+  {
+    slug: 'cron-expression-generator',
+    category: 'dev',
+    emoji: '⏰',
+    name: 'Cron Expression Generator',
+    brand: 'Cron',
+    brandHtml: 'Cron<span>Generator</span>',
+    title: 'Cron Expression Generator — Explain & Preview Next Runs',
+    description:
+      'Write or paste a cron expression and get a plain-English explanation plus the next 5 run times in your local timezone. Presets included, runs in your browser.',
+    h1: 'Cron expression generator and schedule preview',
+    intro:
+      'Type a standard 5-field cron schedule — minute, hour, day of month, month, day of week — and instantly see what it means in plain English and the next five times it will fire in your local timezone. Supports ranges, lists, steps and names like MON or JAN, plus one-click presets for the schedules people actually want.',
+    steps: [
+      'Type a 5-field cron expression or click a preset.',
+      'Read the plain-English description to confirm it matches what you meant.',
+      'Check the next 5 run times (local timezone) and copy the expression.',
+    ],
+    faq: [
+      {
+        q: 'Which cron syntax is supported?',
+        a: 'Standard 5-field cron: minute (0-59), hour (0-23), day of month (1-31), month (1-12 or JAN-DEC), day of week (0-7 or SUN-SAT, where 0 and 7 are both Sunday). Wildcards (*), lists (1,15), ranges (1-5) and steps (*/15) all work.',
+      },
+      {
+        q: 'What does day-of-month and day-of-week together mean?',
+        a: 'When both fields are restricted, a time matches if EITHER the day-of-month OR the day-of-week matches — the same rule Vixie cron uses on Linux. If one field is *, only the other one restricts the day.',
+      },
+      {
+        q: 'Which timezone are the next run times shown in?',
+        a: 'Your browser local timezone. The calculation runs entirely on your device, so schedules are previewed against your own clock — good for confirming what a server in another timezone should do.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'mock-data-generator',
+    category: 'dev',
+    emoji: '🧪',
+    name: 'Mock Data Generator',
+    brand: 'Mock Data',
+    brandHtml: 'Mock<span>Data</span>',
+    title: 'Mock Data Generator — Fake Users, Products & Orders JSON',
+    description:
+      'Generate realistic fake users, products, orders or companies as JSON or CSV. Pick a row count and seed for repeatable test data — nothing leaves your browser.',
+    h1: 'Generate fake test data as JSON or CSV',
+    intro:
+      'Produce realistic-looking test records in one click: users with emails and UUIDs, products with SKUs and prices, orders with totals and statuses, or companies with domains and revenue. Choose how many rows you need, download JSON or CSV, and reuse the same seed whenever you need identical data in a unit test or fixture.',
+    steps: [
+      'Pick a dataset: users, products, orders or companies.',
+      'Set the number of rows and a seed (same seed = same data every time).',
+      'Choose JSON or CSV, then Copy or Download the result.',
+    ],
+    faq: [
+      {
+        q: 'Is the generated data random every time?',
+        a: 'No — it is deterministic. The same dataset, row count and seed always produce the exact same records, which makes it safe to commit as test fixtures. Click "New seed" to get a fresh set.',
+      },
+      {
+        q: 'What fields do the datasets include?',
+        a: 'Users have id, uuid, name, email, phone, job, company, city, country and timestamps. Products have sku, name, slug, category, price, stock and rating. Orders include an orderId, product, quantity, unit price, total and status. Companies include name, domain, industry, employees, country and revenue.',
+      },
+      {
+        q: 'Is mock data safe to use in fixtures?',
+        a: 'Yes. All values are made up — emails use the reserved example.com domain, phone numbers are fake and UUIDs are random. Nothing is sent to a server.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'lorem-ipsum-generator',
+    category: 'dev',
+    emoji: '📝',
+    name: 'Lorem Ipsum Generator',
+    brand: 'Lorem Ipsum',
+    brandHtml: 'Lorem<span>Ipsum</span>',
+    title: 'Lorem Ipsum Generator — Paragraphs, Words & HTML Tags',
+    description:
+      'Generate Lorem ipsum placeholder text with custom paragraph, sentence and word counts. Optional HTML <p> tags and a seed for repeatable output — free and private.',
+    h1: 'Lorem ipsum generator for mockups and layouts',
+    intro:
+      'When you need filler copy for a wireframe, a CMS test or a design comp, set how many paragraphs, sentences and words you want and grab the result. Optionally wrap each paragraph in HTML tags, and use a seed when you want the same text every time a test runs.',
+    steps: [
+      'Set the number of paragraphs, sentences per paragraph and words per sentence.',
+      'Optionally tick HTML tags, turn off the classic opening line, or enter a seed.',
+      'Click Generate, then Copy the placeholder text.',
+    ],
+    faq: [
+      {
+        q: 'What is Lorem ipsum used for?',
+        a: 'It is scrambled Latin-like filler text that lets designers and developers judge layout, typography and spacing without being distracted by real content. It has been used in typesetting since the 16th century.',
+      },
+      {
+        q: 'When should I use a seed?',
+        a: 'Enter a number in the seed field when you want deterministic output — the same settings always produce the same paragraphs, which helps snapshot tests and repeatable demos. Leave it empty for fresh random text each time.',
+      },
+      {
+        q: 'Is the generated text stored anywhere?',
+        a: 'No. The generator runs in your browser tab and the text never leaves your device.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'chmod-calculator',
+    category: 'dev',
+    emoji: '🔓',
+    name: 'Chmod Calculator',
+    brand: 'Chmod',
+    brandHtml: 'Chmod<span>Calculator</span>',
+    title: 'Chmod Calculator — Octal & Symbolic Permissions Converter',
+    description:
+      'Convert chmod octal modes like 755 or 644 to symbolic rwxr-xr-x and back. Tick read, write, execute and special bits to get the exact chmod command instantly.',
+    h1: 'Chmod calculator: octal ↔ symbolic permissions',
+    intro:
+      'Type an octal permission such as 755, 0644 or 4755 to see the symbolic form (rwxr-xr-x), a ready-to-copy chmod command, and whether setuid, setgid or sticky is set. Or tick the read, write and execute boxes per class and the octal value updates on the fly — handy for ssh configs, deploy scripts and Dockerfiles.',
+    steps: [
+      'Type an octal mode like 755, or tick the r/w/x checkboxes for owner, group and others.',
+      'Read the symbolic form, special bits and chmod command that updates live.',
+      'Copy the chmod command into your terminal or script.',
+    ],
+    faq: [
+      {
+        q: 'What do the three octal digits mean?',
+        a: 'The first digit sets the owner permissions, the second the group and the third everyone else. Each digit is the sum of read (4), write (2) and execute (1), so 7 is rwx, 5 is r-x and 4 is r--. Common modes: 755 for scripts and directories, 644 for files, 600 for private keys.',
+      },
+      {
+        q: 'What is the leading fourth digit for?',
+        a: 'Special bits: 4 = setuid (run as the file owner), 2 = setgid (run as the group, or inherit the group on directories), 1 = sticky (only owners can delete files in a shared directory, like /tmp). For example 4755 shows as rwsr-xr-x.',
+      },
+      {
+        q: 'Why does setting setuid without execute show an uppercase S?',
+        a: 'A lowercase s/t means the underlying execute bit is also set; an uppercase S/T means the special bit is set but the execute bit is not, which is usually a mistake.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'htpasswd-generator',
+    category: 'dev',
+    emoji: '🔑',
+    name: 'htpasswd Generator',
+    brand: 'htpasswd',
+    brandHtml: 'htpasswd<span>Generator</span>',
+    title: 'htpasswd Generator — Apache MD5, SHA-1 & Bcrypt Hashes',
+    description:
+      'Create .htpasswd entries with Apache MD5 (apr1), SHA-1 or bcrypt hashes for Nginx and Apache basic auth. Runs locally in your browser — passwords never get uploaded.',
+    h1: 'Generate .htpasswd lines without sending passwords anywhere',
+    intro:
+      'Enter a username and password and get a ready-to-paste username:hash line for an Apache or Nginx .htpasswd file. Choose Apache MD5 (apr1, the htpasswd default), SHA-1 ({SHA}) or bcrypt ($2y$), adjust the bcrypt cost, or fix the salt for repeatable apr1 hashes. Everything is computed in your tab, so credentials never touch a server.',
+    steps: [
+      'Enter the username and password.',
+      'Pick the hashing algorithm — Apache MD5 (apr1), SHA-1 or bcrypt.',
+      'Copy the username:hash line into your .htpasswd file.',
+    ],
+    faq: [
+      {
+        q: 'Which algorithm should I choose?',
+        a: 'For new setups use bcrypt (htpasswd -B) — it is salted and deliberately slow, so it resists offline cracking. Apache MD5 (apr1) is the default for older htpasswd-generated files and remains widely supported. SHA-1 is unsalted and only kept for legacy compatibility.',
+      },
+      {
+        q: 'Will this line work with Nginx?',
+        a: 'Yes — Nginx auth_basic reads .htpasswd files supporting apr1, {SHA} and bcrypt ($2y$). Point auth_basic_user_file at the file containing the generated line.',
+      },
+      {
+        q: 'Is my password sent anywhere?',
+        a: 'No. Hashing runs entirely in this browser tab, so the password never leaves your device and nothing is logged or stored.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'text-diff',
+    category: 'text',
+    emoji: '🔀',
+    name: 'Text Diff Checker',
+    brand: 'Text Diff',
+    brandHtml: 'Text<span>Diff</span>',
+    title: 'Text Diff Checker — Compare Two Texts Line by Line Free',
+    description:
+      'Compare two blocks of text and see every added, removed and unchanged line highlighted. Copy a git-style unified diff — all in your browser, nothing uploaded.',
+    h1: 'Compare two texts and get a unified diff',
+    intro:
+      'Paste an old version on the left and a new version on the right to see exactly which lines were added, removed or left untouched. Added and removed lines are highlighted and counted, and the result can be copied as a standard unified diff that most patch tools understand. Useful for config changes, copy edits, SQL migrations and code reviews.',
+    steps: [
+      'Paste the original text on the left and the changed text on the right.',
+      'Review the highlighted lines and the added / removed counts.',
+      'Copy the unified diff to attach to a ticket or patch.',
+    ],
+    faq: [
+      {
+        q: 'How does the comparison work?',
+        a: 'It compares text line by line using a longest-common-subsequence algorithm, so unchanged lines stay aligned and only the lines that actually differ are marked as added or removed.',
+      },
+      {
+        q: 'What is a unified diff?',
+        a: 'A standard text format (used by git diff and patch) with ---/+++ headers and @@ hunks that include three lines of context around each change. You can paste it into a patch file or attach it to a review.',
+      },
+      {
+        q: 'Is my text uploaded?',
+        a: 'No. The comparison runs entirely in your browser tab; neither version is sent to a server.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'csv-to-json',
+    category: 'json',
+    emoji: '📊',
+    name: 'CSV to JSON Converter',
+    brand: 'CSV ↔ JSON',
+    brandHtml: 'CSV<span>↔JSON</span>',
+    title: 'CSV to JSON Converter — and JSON to CSV, Free & Private',
+    description:
+      'Convert CSV to a JSON array of objects, or JSON back to CSV. Auto-detects commas, semicolons and tabs, handles quoted fields and infers numbers and booleans.',
+    h1: 'Convert CSV to JSON (and JSON to CSV) in your browser',
+    intro:
+      'Paste a CSV export and get a clean JSON array of objects, with the first row used as keys. Quoted fields, embedded commas, newlines inside quotes and a byte-order mark are handled properly, and numbers and booleans can be inferred automatically. Switch the direction to turn a JSON array of objects back into CSV with union columns.',
+    steps: [
+      'Pick the direction: CSV → JSON or JSON → CSV.',
+      'Paste your data, and keep delimiter on Auto-detect unless you need a specific one.',
+      'Click Convert, then copy the result.',
+    ],
+    faq: [
+      {
+        q: 'Does it handle quoted fields with commas or newlines?',
+        a: 'Yes. The parser follows RFC 4180: values wrapped in double quotes may contain the delimiter, line breaks and escaped quotes (""), and they stay a single field.',
+      },
+      {
+        q: 'How are numbers and booleans detected?',
+        a: 'With type inference on, values like 42, -3.14, 1e5 and true/false become JSON numbers and booleans, empty cells become null, and everything else stays a string. Turn inference off to keep every cell as text, which is safer for ZIP codes and phone numbers.',
+      },
+      {
+        q: 'What happens when JSON objects have different keys?',
+        a: 'When converting JSON to CSV, the tool collects the union of all keys as columns. Objects that lack a key simply get an empty cell, and nested objects or arrays are written as JSON strings.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'json-to-yaml',
+    category: 'json',
+    emoji: '📄',
+    name: 'JSON to YAML Converter',
+    brand: 'JSON ↔ YAML',
+    brandHtml: 'JSON<span>↔YAML</span>',
+    title: 'JSON to YAML Converter — and YAML to JSON, Free Online',
+    description:
+      'Convert JSON to clean YAML or YAML back to JSON with a chosen indent size. Nested lists, quoted strings and special values are handled properly — right in your browser.',
+    h1: 'Convert JSON to YAML and YAML to JSON',
+    intro:
+      'Turn a JSON object into readable YAML — for Kubernetes manifests, GitHub Actions workflows or docker-compose files — or parse YAML back into JSON. Choose a 2- or 4-space indent, and long strings are kept on one line instead of being awkwardly wrapped. Conversion happens locally in your browser with a full YAML parser.',
+    steps: [
+      'Pick the direction: JSON → YAML or YAML → JSON.',
+      'Paste your config and choose an indent size.',
+      'Click Convert and copy the result.',
+    ],
+    faq: [
+      {
+        q: 'Is YAML a superset of JSON?',
+        a: 'YAML 1.2 is a superset of JSON, so valid JSON is generally valid YAML. Converting with this tool gives you idiomatic block-style YAML instead of JSON braces, which is easier to read and edit by hand.',
+      },
+      {
+        q: 'Does it support multi-document YAML?',
+        a: 'Single-document YAML is fully supported. If a file has multiple documents separated by ---, the parser returns the first document or throws an error depending on structure — split them before converting if needed.',
+      },
+      {
+        q: 'Is my config sent to a server?',
+        a: 'No. Parsing and emitting happen in your browser tab, so secrets in Kubernetes manifests or CI configs never leave your device.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

@@ -1,0 +1,124 @@
+---
+import '../../styles/tool-ui.css';
+const beforeSample = 'Hello world\nThis line stays the same\nOld value: 42\nUseful tip';
+const afterSample = 'Hello world\nThis line stays the same\nValue: 43\nUseful tip\nBrand new line';
+---
+
+<div class="tu tdiff">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <span class="tu-head">Original text</span>
+      <textarea class="tu-ta tdiff-before" rows="9" spellcheck="false" placeholder="Paste the old version…" set:text={beforeSample}></textarea>
+    </div>
+    <div class="tu-pane">
+      <span class="tu-head">Changed text</span>
+      <textarea class="tu-ta tdiff-after" rows="9" spellcheck="false" placeholder="Paste the new version…" set:text={afterSample}></textarea>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Differences</span>
+      <div class="tu-actions">
+        <button class="tu-btn tdiff-swap" type="button">Swap</button>
+        <button class="tu-btn tdiff-clear" type="button">Clear</button>
+        <button class="tu-btn tdiff-copy" type="button">Copy unified diff</button>
+      </div>
+    </div>
+    <div class="tdiff-stats" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div>
+    <div class="tu-scroll tdiff-view" aria-live="polite" style="max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--code-bg,#f8fafc);padding:8px 0;font:13px/1.6 var(--mono,ui-monospace,Menlo,monospace)"></div>
+    <p class="tu-status tdiff-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Unified diff (git-style patch)</span>
+    <textarea class="tu-ta tdiff-unified" rows="10" readonly spellcheck="false"></textarea>
+  </div>
+</div>
+
+<script>
+  import { lineDiff, diffStats, unifiedDiff } from '../../lib/diff';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.tdiff')) {
+    const beforeIn = root.querySelector<HTMLTextAreaElement>('.tdiff-before')!;
+    const afterIn = root.querySelector<HTMLTextAreaElement>('.tdiff-after')!;
+    const view = root.querySelector<HTMLElement>('.tdiff-view')!;
+    const statsEl = root.querySelector<HTMLElement>('.tdiff-stats')!;
+    const unifiedOut = root.querySelector<HTMLTextAreaElement>('.tdiff-unified')!;
+    const status = root.querySelector<HTMLElement>('.tdiff-status')!;
+
+    const badge = (text: string, cls: string) => {
+      const s = document.createElement('span');
+      s.className = 'tu-badge ' + cls;
+      s.textContent = text;
+      return s;
+    };
+
+    const run = () => {
+      const a = beforeIn.value;
+      const b = afterIn.value;
+      const ops = lineDiff(a, b);
+      const stats = diffStats(ops);
+      statsEl.innerHTML = '';
+      statsEl.append(
+        badge('+' + stats.additions + ' added', stats.additions ? 'ok' : ''),
+        badge('-' + stats.deletions + ' removed', stats.deletions ? 'bad' : ''),
+        badge(stats.unchanged + ' unchanged', '')
+      );
+      view.innerHTML = '';
+      if (!ops.length) {
+        const empty = document.createElement('div');
+        empty.className = 'tu-empty';
+        empty.style.padding = '6px 12px';
+        empty.textContent = 'Both sides are empty.';
+        view.append(empty);
+      }
+      for (const op of ops) {
+        const row = document.createElement('div');
+        const marker = op.type === 'add' ? '+' : op.type === 'del' ? '-' : ' ';
+        row.style.whiteSpace = 'pre-wrap';
+        row.style.wordBreak = 'break-word';
+        row.style.padding = '0 12px';
+        if (op.type === 'add') {
+          row.style.background = 'rgba(22,163,74,0.14)';
+          row.style.color = '#16a34a';
+        } else if (op.type === 'del') {
+          row.style.background = 'rgba(220,38,38,0.12)';
+          row.style.color = '#dc2626';
+        }
+        row.textContent = marker + ' ' + op.text;
+        view.append(row);
+      }
+      unifiedOut.value = stats.changed ? '--- original\n+++ changed\n' + unifiedDiff(a, b) : '';
+      status.textContent = stats.changed
+        ? 'Compare done locally — ' + stats.additions + ' added, ' + stats.deletions + ' removed.'
+        : 'No differences — the two texts are identical.';
+      status.className = 'tu-status tdiff-status ' + (stats.changed ? 'ok' : '');
+    };
+
+    beforeIn.addEventListener('input', run);
+    afterIn.addEventListener('input', run);
+    root.querySelector('.tdiff-swap')!.addEventListener('click', () => {
+      const tmp = beforeIn.value;
+      beforeIn.value = afterIn.value;
+      afterIn.value = tmp;
+      run();
+    });
+    root.querySelector('.tdiff-clear')!.addEventListener('click', () => {
+      beforeIn.value = '';
+      afterIn.value = '';
+      run();
+    });
+    root.querySelector('.tdiff-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(unifiedOut.value);
+        status.textContent = unifiedOut.value ? 'Copied unified diff.' : 'Nothing to copy — texts are identical.';
+        status.className = 'tu-status tdiff-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the unified diff manually.';
+        status.className = 'tu-status tdiff-status bad';
+      }
+    });
+    run();
+  }
+</script>

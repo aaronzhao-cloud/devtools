@@ -1,0 +1,113 @@
+---
+import '../../styles/tool-ui.css';
+const sample = '0 9 * * 1-5';
+const presets = [
+  { label: 'Every minute', expr: '* * * * *' },
+  { label: 'Every 5 min', expr: '*/5 * * * *' },
+  { label: 'Hourly', expr: '0 * * * *' },
+  { label: 'Daily 9am', expr: '0 9 * * *' },
+  { label: 'Weekdays 9am', expr: '0 9 * * 1-5' },
+  { label: 'Mondays 00:00', expr: '0 0 * * 1' },
+  { label: '1st of month', expr: '0 0 1 * *' },
+];
+---
+
+<div class="tu cron">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Cron expression</span>
+      <div class="tu-actions"><button class="tu-btn cron-clear" type="button">Clear</button></div>
+    </div>
+    <input class="tu-input cron-in" type="text" spellcheck="false" value={sample} placeholder="minute hour day-of-month month day-of-week" aria-label="Cron expression" />
+    <div class="tu-chips" style="margin-top:10px">
+      {presets.map((p) => (
+        <button class="tu-btn cron-preset" type="button" data-expr={p.expr}>{p.label}</button>
+      ))}
+    </div>
+    <p class="tu-status cron-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">What it means</span>
+    <div class="tu-kv">
+      <div class="tu-kv-item"><div class="k">Description</div><div class="v cron-desc">—</div></div>
+      <div class="tu-kv-item"><div class="k">Normalized</div><div class="v mono cron-norm">—</div></div>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Next 5 runs (your local time)</span>
+      <div class="tu-actions"><button class="tu-btn cron-copy" type="button">Copy expression</button></div>
+    </div>
+    <div class="tu-out cron-out" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+  import { parseCron, cronNextRuns, describeCron, formatCronDate } from '../../lib/dev-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.cron')) {
+    const input = root.querySelector<HTMLInputElement>('.cron-in')!;
+    const status = root.querySelector<HTMLElement>('.cron-status')!;
+    const descEl = root.querySelector<HTMLElement>('.cron-desc')!;
+    const normEl = root.querySelector<HTMLElement>('.cron-norm')!;
+    const out = root.querySelector<HTMLElement>('.cron-out')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.cron-copy')!;
+
+    const run = () => {
+      const expr = input.value.trim();
+      out.textContent = '';
+      if (!expr) {
+        descEl.textContent = '—';
+        normEl.textContent = '—';
+        status.textContent = 'Paste or pick a cron expression to see when it runs next.';
+        status.className = 'tu-status cron-status';
+        return;
+      }
+      const parsed = parseCron(expr);
+      if (!parsed.ok) {
+        descEl.textContent = '—';
+        normEl.textContent = '—';
+        status.textContent = parsed.message;
+        status.className = 'tu-status cron-status bad';
+        return;
+      }
+      descEl.textContent = describeCron(expr);
+      normEl.textContent = parsed.normalized;
+      const runs = cronNextRuns(expr, new Date(), 5);
+      if (!runs.ok) {
+        status.textContent = runs.message;
+        status.className = 'tu-status cron-status bad';
+        return;
+      }
+      out.textContent = runs.value.map((d, i) => (i + 1) + '. ' + formatCronDate(d)).join('\n');
+      status.textContent = 'Valid expression — evaluated in your browser timezone.';
+      status.className = 'tu-status cron-status ok';
+    };
+
+    input.addEventListener('input', run);
+    root.querySelector('.cron-clear')!.addEventListener('click', () => {
+      input.value = '';
+      run();
+      input.focus();
+    });
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.cron-preset')) {
+      b.addEventListener('click', () => {
+        input.value = b.dataset.expr || '';
+        run();
+      });
+    }
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(input.value.trim());
+        status.textContent = 'Copied expression.';
+        status.className = 'tu-status cron-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the expression manually.';
+        status.className = 'tu-status cron-status bad';
+      }
+    });
+    run();
+  }
+</script>

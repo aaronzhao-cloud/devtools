@@ -1,0 +1,112 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu mock">
+  <div class="tu-pane">
+    <span class="tu-head">Dataset</span>
+    <div class="tu-row2">
+      <label class="tu-field">Type
+        <select class="mock-set">
+          <option value="users">Users</option>
+          <option value="products">Products</option>
+          <option value="orders">Orders</option>
+          <option value="companies">Companies</option>
+        </select>
+      </label>
+      <label class="tu-field">Rows
+        <input class="mock-count" type="number" min="1" max="1000" value="10" />
+      </label>
+      <label class="tu-field">Seed
+        <input class="mock-seed" type="number" value="42" />
+      </label>
+      <label class="tu-field">Format
+        <select class="mock-fmt">
+          <option value="json">JSON</option>
+          <option value="csv">CSV</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary mock-run" type="button">Generate</button>
+      <button class="tu-btn mock-shuffle" type="button">New seed</button>
+      <button class="tu-btn mock-copy" type="button">Copy</button>
+      <button class="tu-btn mock-dl" type="button">Download</button>
+    </div>
+    <p class="tu-status mock-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Output</span>
+      <span class="mock-meta" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <textarea class="tu-ta mock-out" rows="16" readonly spellcheck="false"></textarea>
+  </div>
+</div>
+
+<script>
+  import { generateMockData, MOCK_DATASETS } from '../../lib/dev-tools';
+  import { jsonToCsv } from '../../lib/diff';
+  import type { MockDataset } from '../../lib/dev-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.mock')) {
+    const setSel = root.querySelector<HTMLSelectElement>('.mock-set')!;
+    const countIn = root.querySelector<HTMLInputElement>('.mock-count')!;
+    const seedIn = root.querySelector<HTMLInputElement>('.mock-seed')!;
+    const fmtSel = root.querySelector<HTMLSelectElement>('.mock-fmt')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.mock-out')!;
+    const status = root.querySelector<HTMLElement>('.mock-status')!;
+    const meta = root.querySelector<HTMLElement>('.mock-meta')!;
+
+    const run = () => {
+      const dataset = setSel.value as MockDataset;
+      if (!MOCK_DATASETS.some((d) => d.id === dataset)) return;
+      const count = Math.max(1, Math.min(1000, Math.floor(Number(countIn.value) || 10)));
+      const seed = Math.floor(Number(seedIn.value) || 0);
+      const rows = generateMockData(dataset, count, seed);
+      if (fmtSel.value === 'csv') {
+        const csv = jsonToCsv(rows, ',');
+        if (!csv.ok) {
+          status.textContent = csv.message;
+          status.className = 'tu-status mock-status bad';
+          return;
+        }
+        out.value = csv.value;
+        meta.textContent = rows.length + ' rows · ' + csv.columns + ' columns · CSV';
+      } else {
+        out.value = JSON.stringify(rows, null, 2);
+        meta.textContent = rows.length + ' rows · JSON';
+      }
+      status.textContent = 'Generated ' + rows.length + ' fake rows — same seed always gives the same data.';
+      status.className = 'tu-status mock-status ok';
+    };
+
+    root.querySelector('.mock-run')!.addEventListener('click', run);
+    root.querySelector('.mock-shuffle')!.addEventListener('click', () => {
+      seedIn.value = String(Math.floor(Math.random() * 999999));
+      run();
+    });
+    for (const el of [setSel, fmtSel]) el.addEventListener('change', run);
+    root.querySelector('.mock-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.value);
+        status.textContent = 'Copied output.';
+        status.className = 'tu-status mock-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the output manually.';
+        status.className = 'tu-status mock-status bad';
+      }
+    });
+    root.querySelector('.mock-dl')!.addEventListener('click', () => {
+      const isCsv = fmtSel.value === 'csv';
+      const blob = new Blob([out.value], { type: isCsv ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'mock-' + setSel.value + '.' + (isCsv ? 'csv' : 'json');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    run();
+  }
+</script>

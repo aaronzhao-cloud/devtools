@@ -16,7 +16,7 @@ test('tools registry: slugs are unique and URL-safe', () => {
 });
 
 test('tools registry: each tool has required content fields and sensible SEO lengths', () => {
-  const cats = new Set(['json', 'diagram', 'text', 'network', 'convert', 'image']);
+  const cats = new Set(['json', 'diagram', 'text', 'network', 'convert', 'image', 'dev']);
   for (const t of tools) {
     assert.ok(cats.has(t.category), `${t.slug}: bad category ${t.category}`);
     assert.ok(t.title.length >= 50 && t.title.length <= 62, `${t.slug}: title length ${t.title.length}`);

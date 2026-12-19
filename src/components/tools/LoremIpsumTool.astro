@@ -1,0 +1,89 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu lorem">
+  <div class="tu-pane">
+    <span class="tu-head">Options</span>
+    <div class="tu-row2">
+      <label class="tu-field">Paragraphs
+        <input class="lorem-p" type="number" min="1" max="50" value="3" />
+      </label>
+      <label class="tu-field">Sentences / paragraph
+        <input class="lorem-s" type="number" min="1" max="20" value="4" />
+      </label>
+      <label class="tu-field">Words / sentence
+        <input class="lorem-w" type="number" min="3" max="30" value="8" />
+      </label>
+      <label class="tu-field">Seed (optional)
+        <input class="lorem-seed" type="number" placeholder="random" />
+      </label>
+    </div>
+    <div class="tu-btns" style="align-items:center">
+      <label class="tu-switch"><input class="lorem-start" type="checkbox" checked /> Start with “Lorem ipsum dolor sit amet”</label>
+      <label class="tu-switch"><input class="lorem-html" type="checkbox" /> Wrap in &lt;p&gt; tags</label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary lorem-run" type="button">Generate</button>
+      <button class="tu-btn lorem-copy" type="button">Copy</button>
+    </div>
+    <p class="tu-status lorem-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Placeholder text</span>
+      <span class="lorem-meta" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <textarea class="tu-ta lorem-out" rows="14" readonly spellcheck="false"></textarea>
+  </div>
+</div>
+
+<script>
+  import { loremIpsum, mulberry32 } from '../../lib/dev-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.lorem')) {
+    const pIn = root.querySelector<HTMLInputElement>('.lorem-p')!;
+    const sIn = root.querySelector<HTMLInputElement>('.lorem-s')!;
+    const wIn = root.querySelector<HTMLInputElement>('.lorem-w')!;
+    const seedIn = root.querySelector<HTMLInputElement>('.lorem-seed')!;
+    const startChk = root.querySelector<HTMLInputElement>('.lorem-start')!;
+    const htmlChk = root.querySelector<HTMLInputElement>('.lorem-html')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.lorem-out')!;
+    const meta = root.querySelector<HTMLElement>('.lorem-meta')!;
+    const status = root.querySelector<HTMLElement>('.lorem-status')!;
+
+    const run = () => {
+      const paragraphs = Number(pIn.value) || 3;
+      const sentences = Number(sIn.value) || 4;
+      const words = Number(wIn.value) || 8;
+      const seedRaw = seedIn.value.trim();
+      const rng = seedRaw === '' ? Math.random : mulberry32(Math.floor(Number(seedRaw)) || 0);
+      out.value = loremIpsum({
+        paragraphs,
+        sentences,
+        words,
+        html: htmlChk.checked,
+        startWithLorem: startChk.checked,
+        rng,
+      });
+      const wc = out.value.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+      meta.textContent = out.value.split(/\n\s*\n/).length + ' paragraphs · ~' + wc + ' words';
+      status.textContent = seedRaw === '' ? 'Generated with random filler words.' : 'Generated from seed ' + seedRaw + ' — repeatable.';
+      status.className = 'tu-status lorem-status ok';
+    };
+
+    root.querySelector('.lorem-run')!.addEventListener('click', run);
+    root.querySelector('.lorem-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.value);
+        status.textContent = 'Copied placeholder text.';
+        status.className = 'tu-status lorem-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status lorem-status bad';
+      }
+    });
+    run();
+  }
+</script>

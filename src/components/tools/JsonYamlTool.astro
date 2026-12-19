@@ -1,0 +1,124 @@
+---
+import '../../styles/tool-ui.css';
+const jsonSample = '{\n  "name": "codetiny",\n  "version": "1.0.0",\n  "private": true,\n  "keywords": ["json", "yaml", "devtools"],\n  "config": {\n    "port": 8080,\n    "retries": 3\n  }\n}';
+const yamlSample = 'name: codetiny\nversion: 1.0.0\nprivate: true\nkeywords:\n  - json\n  - yaml\n  - devtools\nconfig:\n  port: 8080\n  retries: 3';
+---
+
+<div class="tu jyaml">
+  <div class="tu-pane">
+    <span class="tu-head">Conversion</span>
+    <div class="tu-row2">
+      <label class="tu-field">Direction
+        <select class="jy-dir">
+          <option value="json2yaml">JSON → YAML</option>
+          <option value="yaml2json">YAML → JSON</option>
+        </select>
+      </label>
+      <label class="tu-field">Indent
+        <select class="jy-indent">
+          <option value="2">2 spaces</option>
+          <option value="4">4 spaces</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary jy-run" type="button">Convert</button>
+      <button class="tu-btn jy-sample" type="button">Load sample</button>
+      <button class="tu-btn jy-copy" type="button">Copy result</button>
+    </div>
+    <p class="tu-status jy-status" role="status"></p>
+  </div>
+
+  <div class="tu-grid even" style="margin-top:16px">
+    <div class="tu-pane">
+      <span class="tu-head jy-in-label">Input — JSON</span>
+      <textarea class="tu-ta jy-in" rows="13" spellcheck="false" set:text={jsonSample}></textarea>
+    </div>
+    <div class="tu-pane">
+      <span class="tu-head">Result</span>
+      <textarea class="tu-ta jy-out" rows="13" spellcheck="false" readonly></textarea>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+
+  const JSON_SAMPLE = '{\n  "name": "codetiny",\n  "version": "1.0.0",\n  "private": true,\n  "keywords": ["json", "yaml", "devtools"],\n  "config": {\n    "port": 8080,\n    "retries": 3\n  }\n}';
+  const YAML_SAMPLE = 'name: codetiny\nversion: 1.0.0\nprivate: true\nkeywords:\n  - json\n  - yaml\n  - devtools\nconfig:\n  port: 8080\n  retries: 3';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jyaml')) {
+    const dirSel = root.querySelector<HTMLSelectElement>('.jy-dir')!;
+    const indentSel = root.querySelector<HTMLSelectElement>('.jy-indent')!;
+    const inLabel = root.querySelector<HTMLElement>('.jy-in-label')!;
+    const inArea = root.querySelector<HTMLTextAreaElement>('.jy-in')!;
+    const outArea = root.querySelector<HTMLTextAreaElement>('.jy-out')!;
+    const status = root.querySelector<HTMLElement>('.jy-status')!;
+
+    const setStatus = (msg: string, cls: string) => {
+      status.textContent = msg;
+      status.className = 'tu-status jy-status' + (cls ? ' ' + cls : '');
+    };
+
+    const run = () => {
+      const text = inArea.value;
+      if (!text.trim()) {
+        outArea.value = '';
+        setStatus('Paste some ' + (dirSel.value === 'json2yaml' ? 'JSON' : 'YAML') + ' first.', '');
+        return;
+      }
+      const indent = Number(indentSel.value) || 2;
+      if (dirSel.value === 'json2yaml') {
+        let data: unknown;
+        try {
+          data = JSON.parse(text);
+        } catch (err) {
+          outArea.value = '';
+          setStatus('Invalid JSON: ' + (err instanceof Error ? err.message : 'could not parse'), 'bad');
+          return;
+        }
+        try {
+          outArea.value = stringifyYaml(data, { indent, lineWidth: 0 });
+          setStatus('Converted JSON to YAML — nothing left your browser.', 'ok');
+        } catch (err) {
+          outArea.value = '';
+          setStatus('Could not convert: ' + (err instanceof Error ? err.message : 'unknown error'), 'bad');
+        }
+      } else {
+        try {
+          const data = parseYaml(text);
+          outArea.value = JSON.stringify(data, null, indent);
+          setStatus('Converted YAML to JSON — nothing left your browser.', 'ok');
+        } catch (err) {
+          outArea.value = '';
+          setStatus('Invalid YAML: ' + (err instanceof Error ? err.message : 'could not parse'), 'bad');
+        }
+      }
+    };
+
+    const syncDirection = () => {
+      const j2y = dirSel.value === 'json2yaml';
+      inLabel.textContent = j2y ? 'Input — JSON' : 'Input — YAML';
+      inArea.value = j2y ? JSON_SAMPLE : YAML_SAMPLE;
+      run();
+    };
+
+    dirSel.addEventListener('change', syncDirection);
+    indentSel.addEventListener('change', run);
+    inArea.addEventListener('input', run);
+    root.querySelector('.jy-run')!.addEventListener('click', run);
+    root.querySelector('.jy-sample')!.addEventListener('click', () => {
+      inArea.value = dirSel.value === 'json2yaml' ? JSON_SAMPLE : YAML_SAMPLE;
+      run();
+    });
+    root.querySelector('.jy-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(outArea.value);
+        setStatus('Copied result.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the result manually.', 'bad');
+      }
+    });
+    run();
+  }
+</script>

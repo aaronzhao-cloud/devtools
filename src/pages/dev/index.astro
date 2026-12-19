@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Home from '../../components/Home.astro';
+import { site } from '../../config/site';
+
+const canonical = `${site.domain}/dev/`;
+---
+
+<BaseLayout
+  title="Developer & Testing Tools — Cron, Mock Data, Diff, Chmod | CodeTiny"
+  description="Free developer and QA tools: cron expression generator, mock data generator, Lorem ipsum, chmod calculator, htpasswd generator, text diff, CSV to JSON and JSON to YAML."
+  canonical={canonical}
+>
+  <Home category="dev" />
+</BaseLayout>
