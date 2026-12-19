@@ -22,7 +22,7 @@ const NAMED: Record<string, string> = {
 };
 
 export function unescapeHtml(s: string): string {
-  return s.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (m, body: string) => {
+  return s.replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);/g, (m, body: string) => {
     if (body[0] === '#') {
       const hex = body[1] === 'x' || body[1] === 'X';
       const code = parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);

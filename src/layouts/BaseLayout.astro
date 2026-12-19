@@ -14,7 +14,7 @@ interface Props {
 const { title, description, locale = 'en', canonical, jsonLd = null } = Astro.props;
 const d = t(locale);
 const ogImage = `${site.domain}/og.png`;
-const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
+const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId || '').trim();
 ---
 <!doctype html>
 <html lang={locale} data-theme="light">

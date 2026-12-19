@@ -161,8 +161,8 @@ export function toJavaRecords(root: Node, rootName = 'Root'): string {
     const comps = root.fields.map((f) => `${javaType(f.node, f.key)} ${camel(f.key)}`).join(', ');
     return `public record ${pascal(rootName)}(${comps}) {\n${decls.join('\n')}\n}\n`;
   }
-  // 根是数组：包一层
-  const item = javaType(root, rootName);
+  // 根是数组：包一层（数组元素本身作为 items 的类型，避免 List<List<T>>）
+  const item = root.t === 'array' ? javaType(root.of, singular(rootName)) : javaType(root, rootName);
   return `public record ${pascal(rootName)}(List<${item}> items) {\n${decls.join('\n')}\n}\n`;
 }
 
@@ -197,7 +197,7 @@ export function toJsonSchema(root: Node, title = 'Root'): string {
     }
   };
 
-  const body = root.t === 'object' ? convert(root, title) : { type: 'array', items: convert(root, title) };
+  const body = convert(root, title);
   return (
     JSON.stringify(
       { $schema: 'https://json-schema.org/draft/2020-12/schema', title, ...body },
@@ -258,6 +258,8 @@ export function toCSharpClasses(root: Node, rootName = 'Root'): string {
       .join('\n');
     return [`public class ${name}\n{\n${props}\n}`, ...decls].join('\n\n') + '\n';
   }
+  // Reserve the wrapper class name first so nested classes never collide with it (no duplicate class names).
+  const wrapper = reserve(pascal(rootName));
   const type = csType(root, rootName);
-  return [`public class ${pascal(rootName)}\n{\n    public ${type} Value { get; set; }\n}`, ...decls].join('\n\n') + '\n';
+  return [`public class ${wrapper}\n{\n    public ${type} Value { get; set; }\n}`, ...decls].join('\n\n') + '\n';
 }

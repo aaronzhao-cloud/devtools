@@ -21,6 +21,7 @@ function isBlockedHost(host) {
 function normalizeUrl(raw) {
   let s = (raw || '').trim();
   if (!s) return null;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s) && !/^https?:\/\//i.test(s)) return null;
   if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
   try {
     const u = new URL(s);

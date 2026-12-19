@@ -19,8 +19,7 @@ const json = (data, status = 200) =>
 function validName(name) {
   if (!name || name.length > 253) return false;
   const n = name.replace(/\.$/, '');
-  return /^(?:[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?\.)+[a-zA-Z]{2,63}$/.test(n) ||
-    /^[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?$/.test(n);
+  return /^(?:[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?\.)+(?:[a-zA-Z]{2,63}|xn--[a-zA-Z0-9-]{2,59})$/.test(n);
 }
 
 async function fetchWithTimeout(url, opts, ms) {

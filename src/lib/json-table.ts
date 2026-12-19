@@ -49,6 +49,9 @@ function flattenInto(prefix: string, value: unknown, out: Record<string, string>
 }
 
 function flattenRow(row: unknown, flatten: boolean): Record<string, string> {
+  if (row === null || row === undefined || typeof row !== 'object') {
+    return { value: row === null || row === undefined ? '' : String(row) };
+  }
   if (!flatten) {
     const out: Record<string, string> = {};
     if (row && typeof row === 'object' && !Array.isArray(row)) {
