@@ -1,6 +1,7 @@
 ---
-import { site, nav, isSingleSite } from '../config/site';
+import { site, nav, toolHref } from '../config/site';
 import { t, href } from '../i18n/dict';
+import { tools } from '../data/tools';
 import '../styles/global.css';
 
 interface Props {
@@ -13,11 +14,10 @@ interface Props {
 const { title, description, locale = 'en', canonical, jsonLd = null } = Astro.props;
 const d = t(locale);
 const ogImage = `${site.domain}/og.png`;
-// 埋点：GA4 测量 ID，配置 PUBLIC_GA_ID 环境变量后自动生效；不填则页面不加载任何统计脚本
 const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
 ---
 <!doctype html>
-<html lang={locale}>
+<html lang={locale} data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -32,6 +32,15 @@ const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#2563eb" />
+    <script is:inline>
+      (function () {
+        try {
+          var t = localStorage.getItem('ct-theme');
+          if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     {site.adsEnabled && site.adsenseClientId && (
       <script
@@ -54,11 +63,22 @@ const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
   </head>
   <body>
     <header class="site">
-      <div class="wrap">
+      <div class="topbar">
         <a class="brand" href={href(locale, '/')} set:html={site.brandHtml} />
-        <nav>
+        <nav aria-label="Main">
           {nav.map((l) => <a href={l.href}>{l.label}</a>)}
         </nav>
+        <div class="topbar-actions">
+          <button class="search-trigger" type="button" data-palette-open aria-label="Search tools">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+            <span>Search tools</span>
+            <kbd>⌘K</kbd>
+          </button>
+          <button class="icon-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode" title="Toggle theme">
+            <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+            <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path></svg>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -71,11 +91,35 @@ const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
         <div>
           <a href={href(locale, '/privacy/')}>Privacy</a>
           <a href={href(locale, '/terms/')}>Terms</a>
-          {isSingleSite && <a href={`${site.hubDomain}/`}>More tools</a>}
+          <a href={href(locale, '/about/')}>About</a>
         </div>
         <div>{d.footerNote} · {site.email}</div>
       </div>
     </footer>
+
+    <!-- ⌘K command palette -->
+    <dialog class="palette" data-palette>
+      <div class="palette-box">
+        <div class="palette-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input type="text" placeholder="Search tools…" data-palette-input autocomplete="off" aria-label="Search tools" />
+          <kbd>Esc</kbd>
+        </div>
+        <ul class="palette-list" data-palette-list>
+          {tools.map((tool) => (
+            <li data-search={`${tool.name} ${tool.category} ${tool.description}`.toLowerCase()}>
+              <a href={toolHref(tool.slug)}>
+                <span class="palette-emoji" aria-hidden="true">{tool.emoji}</span>
+                <span class="palette-name">{tool.name}</span>
+                <span class="palette-cat">{tool.category}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="palette-empty" data-palette-empty hidden>No matching tool</p>
+      </div>
+    </dialog>
+
     {gaId && (
       <script is:inline>
         document.addEventListener('click', function (e) {
@@ -89,5 +133,91 @@ const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
         });
       </script>
     )}
+
+    <script>
+      // ---- theme toggle ----
+      const root = document.documentElement;
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('ct-theme', next); } catch {}
+        });
+      });
+
+      // ---- command palette ----
+      const dlg = document.querySelector<HTMLDialogElement>('[data-palette]');
+      const pInput = document.querySelector<HTMLInputElement>('[data-palette-input]');
+      const pList = document.querySelector<HTMLElement>('[data-palette-list]');
+      const pEmpty = document.querySelector<HTMLElement>('[data-palette-empty]');
+      const openPalette = () => {
+        if (!dlg) return;
+        dlg.showModal();
+        if (pInput) { pInput.value = ''; pInput.dispatchEvent(new Event('input')); pInput.focus(); }
+      };
+      document.querySelectorAll('[data-palette-open]').forEach((b) => b.addEventListener('click', openPalette));
+      if (dlg) {
+        dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+        dlg.addEventListener('close', () => { if (pInput) pInput.blur(); });
+      }
+      if (pInput && pList && pEmpty) {
+        const items = Array.from(pList.querySelectorAll<HTMLElement>('li'));
+        pInput.addEventListener('input', () => {
+          const q = pInput.value.trim().toLowerCase();
+          let n = 0;
+          for (const li of items) {
+            const hit = !q || (li.dataset.search || '').includes(q);
+            li.style.display = hit ? '' : 'none';
+            if (hit) n++;
+          }
+          pEmpty.hidden = n > 0;
+        });
+        pInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const first = items.find((li) => li.style.display !== 'none');
+            const a = first?.querySelector('a');
+            if (a) { e.preventDefault(); window.location.href = a.href; }
+          }
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (dlg && !dlg.open) openPalette(); else if (dlg) dlg.close();
+        }
+      });
+
+      // ---- live "network requests" counter (privacy proof for tool pages) ----
+      const netBadges = document.querySelectorAll<HTMLElement>('[data-net-count]');
+      if (netBadges.length) {
+        let count = 0;
+        const sync = () => netBadges.forEach((b) => (b.textContent = String(count)));
+        const origFetch = window.fetch;
+        if (origFetch) {
+          window.fetch = function (...args) {
+            count++; sync();
+            return origFetch.apply(this, args as any);
+          };
+        }
+        const OrigXHR = window.XMLHttpRequest;
+        if (OrigXHR) {
+          const open = OrigXHR.prototype.open;
+          OrigXHR.prototype.open = function (...args: any[]) {
+            count++; sync();
+            // @ts-ignore
+            return open.apply(this, args);
+          };
+        }
+        if (navigator.sendBeacon) {
+          const sb = navigator.sendBeacon.bind(navigator);
+          navigator.sendBeacon = function (...args: any[]) {
+            count++; sync();
+            // @ts-ignore
+            return sb(...args);
+          };
+        }
+        sync();
+      }
+    </script>
   </body>
 </html>

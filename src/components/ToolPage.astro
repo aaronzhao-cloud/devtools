@@ -25,22 +25,46 @@ const registry: Record<string, any> = {
   'plantuml-editor': PlantUmlEditor,
 };
 const ToolUi = registry[tool.slug];
-// 目录站：互链所有兄弟工具；单工具站：只链已经拆出去的独立域名
 const others = tools.filter(
   (x) => x.slug !== tool.slug && (!isSingleSite || Boolean(toolDomains[x.slug]))
 );
+const catLabel = tool.category === 'diagram' ? 'Diagrams' : tool.category === 'json' ? 'JSON' : 'Tools';
+const catHref = tool.category === 'diagram' ? '/diagram/' : '/json/';
 ---
-<h1>{tool.h1}</h1>
-<p class="lead">{tool.intro}</p>
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/">Tools</a>
+  <span class="sep">/</span>
+  <a href={catHref}>{catLabel}</a>
+  <span class="sep">/</span>
+  <span>{tool.name}</span>
+</nav>
 
-<div data-tool={tool.slug}><ToolUi locale={locale} /></div>
+<div class="tool-head">
+  <h1>{tool.h1}</h1>
+  <p class="lead">{tool.intro}</p>
+</div>
+
+<div class="workspace" data-tool={tool.slug}>
+  <div class="ws-bar">
+    <div class="ws-bar-left">
+      <span class="ws-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>{tool.name}</span>
+    </div>
+    <span class="ws-privacy"><span class="dot"></span><span data-net-count>0</span> network requests</span>
+  </div>
+  <ToolUi locale={locale} />
+  <div class="ws-status">
+    <span>Runs locally in your browser · nothing uploaded</span>
+    <span>⌘/Ctrl + Enter to run</span>
+  </div>
+</div>
 
 <section id="how">
   <h2>{d.howTitle}</h2>
   <ol class="steps">
     {tool.steps.map((s) => <li>{s}</li>)}
   </ol>
-  <p style="color:var(--muted);font-size:14px">
+  <p style="color:var(--muted);font-size:13.5px">
     All processing happens in your browser tab with JavaScript. Press ⌘D / Ctrl+D to keep the tool
     available offline — once loaded it works without a network connection.
   </p>
@@ -61,19 +85,20 @@ const others = tools.filter(
     <h2>{d.otherTools}</h2>
     <div class="cards">
       {others.map((o) => (
-        <a class="card" href={toolHref(o.slug, locale)}>
+        <a class="card with-tag" href={toolHref(o.slug, locale)}>
           <div class="card-head">
             <span class="card-icon" aria-hidden="true">{o.emoji}</span>
             <b>{o.name}</b>
+            <span class="card-arrow" aria-hidden="true">→</span>
           </div>
-          <small>{o.description.slice(0, 90)}…</small>
-          <span class="card-arrow" aria-hidden="true">→</span>
+          <small>{o.description.slice(0, 100)}…</small>
+          <span class="card-tag">{o.category}</span>
         </a>
       ))}
     </div>
   </section>
 )}
 
-<p style="color:var(--muted);font-size:13px;margin-top:32px">
+<p style="color:var(--muted);font-size:12.5px;margin-top:28px">
   Last updated {tool.updated}.
 </p>

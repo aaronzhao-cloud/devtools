@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Home from '../../components/Home.astro';
+import { site } from '../../config/site';
+
+const canonical = `${site.domain}/json/`;
+---
+
+<BaseLayout
+  title="JSON Tools — Format, Validate, Convert, Compare | CodeTiny"
+  description="Free browser-based JSON tools: formatter, diff, JSON to TypeScript, Java, JSON Schema and more. Everything runs locally — nothing is uploaded."
+  canonical={canonical}
+>
+  <Home category="json" />
+</BaseLayout>
