@@ -36,7 +36,11 @@ export function merge(a: Node, b: Node): Node {
   if (b.t === 'null') return a;
   if (a.t !== b.t) return { t: 'any' };
   if (a.t === 'number' && b.t === 'number') return { t: 'number', int: a.int && b.int };
-  if (a.t === 'array' && b.t === 'array') return { t: 'array', of: merge(a.of, b.of) };
+  if (a.t === 'array' && b.t === 'array') {
+    // An empty array infers `any` for its element; when merged with a typed array, keep the concrete type.
+    const of = a.of.t === 'any' ? b.of : b.of.t === 'any' ? a.of : merge(a.of, b.of);
+    return { t: 'array', of };
+  }
   if (a.t === 'object' && b.t === 'object') {
     const keys = new Set([...a.fields.map((f) => f.key), ...b.fields.map((f) => f.key)]);
     const fields: Field[] = [];
@@ -262,4 +266,66 @@ export function toCSharpClasses(root: Node, rootName = 'Root'): string {
   const wrapper = reserve(pascal(rootName));
   const type = csType(root, rootName);
   return [`public class ${wrapper}\n{\n    public ${type} Value { get; set; }\n}`, ...decls].join('\n\n') + '\n';
+}
+
+/* ---------------- Go structs ---------------- */
+
+function goFieldName(key: string): string {
+  const p = pascal(key);
+  return /^[A-Za-z]/.test(p) ? p : 'Field' + p;
+}
+
+export function toGoStruct(root: Node, rootName = 'Root'): string {
+  const decls: string[] = [];
+  const used = new Set<string>();
+  const reserve = (want: string) => {
+    const base = pascal(want) || 'Value';
+    let name = base;
+    let i = 2;
+    while (used.has(name)) name = `${base}${i++}`;
+    used.add(name);
+    return name;
+  };
+  const goType = (n: Node, hint: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'string';
+      case 'number':
+        return n.int ? 'int64' : 'float64';
+      case 'boolean':
+        return 'bool';
+      case 'null':
+      case 'any':
+        return 'interface{}';
+      case 'array':
+        return '[]' + goType(n.of, singular(hint));
+      case 'object': {
+        const name = reserve(hint);
+        const fields = n.fields
+          .map((f) => {
+            const ft = goType(f.node, f.key);
+            const tag = f.optional ? `json:"${f.key},omitempty"` : `json:"${f.key}"`;
+            return `\t${goFieldName(f.key)} ${ft} \`${tag}\``;
+          })
+          .join('\n');
+        decls.push(`type ${name} struct {\n${fields}\n}`);
+        return name;
+      }
+    }
+  };
+  if (root.t === 'object') {
+    const name = reserve(rootName);
+    const body = root.fields
+      .map((f) => {
+        const ft = goType(f.node, f.key);
+        const tag = f.optional ? `json:"${f.key},omitempty"` : `json:"${f.key}"`;
+        return `\t${goFieldName(f.key)} ${ft} \`${tag}\``;
+      })
+      .join('\n');
+    return [`type ${name} struct {\n${body}\n}`, ...decls.reverse()].join('\n\n') + '\n';
+  }
+  // Non-object root: reserve the wrapper type name first so nested types never collide with it.
+  const wrapper = reserve(rootName);
+  const rootType = goType(root, rootName);
+  return [`type ${wrapper} ${rootType}`, ...decls.reverse()].join('\n\n') + '\n';
 }

@@ -1,0 +1,97 @@
+---
+import '../../styles/tool-ui.css';
+const sample = 'https://example.com/search?q=hello world&lang=中文&tag=a+b';
+---
+
+<div class="tu ue">
+  <div class="tu-grid even">
+    <label class="tu-pane">
+      <span class="tu-head">Input (URL or text)</span>
+      <textarea class="tu-ta ue-in" spellcheck="false" rows="10" placeholder="Paste a URL or text here…" set:text={sample}></textarea>
+    </label>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Result</span>
+        <div class="tu-actions"><button class="tu-btn ue-copy" type="button">Copy</button></div>
+      </div>
+      <textarea class="tu-ta ue-out" spellcheck="false" rows="10" placeholder="Result appears here…"></textarea>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <label class="tu-opt">
+      <span>Encoding scope</span>
+      <select class="ue-scope">
+        <option value="component">encodeURIComponent — escape values &amp; query params (recommended)</option>
+        <option value="uri">encodeURI — keep : / ? &amp; # = + as-is for a whole URL</option>
+      </select>
+    </label>
+    <div class="tu-btns">
+      <button class="tu-btn primary ue-enc" type="button">Encode</button>
+      <button class="tu-btn ue-dec" type="button">Decode</button>
+      <button class="tu-btn ue-swap" type="button">Use result as input</button>
+      <button class="tu-btn ue-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status ue-status" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { urlEncode, urlDecode } from '../../lib/web-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ue')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.ue-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.ue-out')!;
+    const scope = root.querySelector<HTMLSelectElement>('.ue-scope')!;
+    const status = root.querySelector<HTMLElement>('.ue-status')!;
+
+    const encode = () => {
+      if (!input.value) {
+        status.textContent = 'Paste a URL or some text first.';
+        status.className = 'tu-status ue-status bad';
+        return;
+      }
+      out.value = urlEncode(input.value, scope.value === 'component');
+      status.textContent = 'Encoded — nothing left your browser.';
+      status.className = 'tu-status ue-status ok';
+    };
+    const decode = () => {
+      const res = urlDecode(input.value, scope.value === 'component');
+      if (!res.ok) {
+        status.textContent = 'Invalid percent-encoding: ' + res.message;
+        status.className = 'tu-status ue-status bad';
+        return;
+      }
+      out.value = res.value;
+      status.textContent = 'Decoded — nothing left your browser.';
+      status.className = 'tu-status ue-status ok';
+    };
+
+    root.querySelector('.ue-enc')!.addEventListener('click', encode);
+    root.querySelector('.ue-dec')!.addEventListener('click', decode);
+    root.querySelector('.ue-swap')!.addEventListener('click', () => {
+      input.value = out.value;
+      out.value = '';
+      status.textContent = '';
+    });
+    root.querySelector('.ue-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.value = '';
+      status.textContent = '';
+    });
+    root.querySelector('.ue-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.value);
+        status.textContent = 'Copied.';
+        status.className = 'tu-status ue-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status ue-status bad';
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') encode();
+    });
+    if (input.value) encode();
+  }
+</script>

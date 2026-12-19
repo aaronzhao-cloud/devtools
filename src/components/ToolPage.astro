@@ -24,6 +24,14 @@ import JsonEditorTool from './tools/JsonEditorTool.astro';
 import JsonEscapeTool from './tools/JsonEscapeTool.astro';
 import JsonToExcelTool from './tools/JsonToExcelTool.astro';
 import LargeJsonFormatter from './tools/LargeJsonFormatter.astro';
+import JsonToGo from './tools/JsonToGo.astro';
+import UrlEncodeTool from './tools/UrlEncodeTool.astro';
+import JwtDecoderTool from './tools/JwtDecoderTool.astro';
+import HashGeneratorTool from './tools/HashGeneratorTool.astro';
+import UuidGeneratorTool from './tools/UuidGeneratorTool.astro';
+import BaseConverterTool from './tools/BaseConverterTool.astro';
+import SubnetCalculatorTool from './tools/SubnetCalculatorTool.astro';
+import QrCodeGeneratorTool from './tools/QrCodeGeneratorTool.astro';
 
 interface Props {
   tool: Tool;
@@ -56,9 +64,19 @@ const registry: Record<string, any> = {
   'json-escape-unescape': JsonEscapeTool,
   'json-to-excel': JsonToExcelTool,
   'large-json-formatter': LargeJsonFormatter,
+  'json-to-go': JsonToGo,
+  'url-encode-decode': UrlEncodeTool,
+  'jwt-decoder': JwtDecoderTool,
+  'hash-generator': HashGeneratorTool,
+  'uuid-generator': UuidGeneratorTool,
+  'number-base-converter': BaseConverterTool,
+  'subnet-calculator': SubnetCalculatorTool,
+  'qr-code-generator': QrCodeGeneratorTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
+const clientOnlyNetwork = new Set(['qr-code-decoder', 'qr-code-generator', 'subnet-calculator']);
+const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
 const others = tools.filter(
   (x) => x.slug !== tool.slug && (!isSingleSite || Boolean(toolDomains[x.slug]))
 );
@@ -88,9 +106,9 @@ const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 't
   </div>
   <ToolUi locale={locale} mode={modeMap[tool.slug]} />
   <div class="ws-status">
-    {tool.category === 'network' ? (
+    {usesServer ? (
       <>
-        <span>{tool.slug === 'qr-code-decoder' ? 'Decoded in your browser · image never uploaded' : 'Runs on our Cloudflare edge helper · results never stored'}</span>
+        <span>Runs on our Cloudflare edge helper · results never stored</span>
         <span>Live lookup</span>
       </>
     ) : (
@@ -108,10 +126,10 @@ const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 't
     {tool.steps.map((s) => <li>{s}</li>)}
   </ol>
   <p style="color:var(--muted);font-size:13.5px">
-    {tool.category === 'network' ? (
-      tool.slug === 'qr-code-decoder'
-        ? 'Decoding runs entirely in your browser with the jsQR library — the image is never uploaded. Press ⌘D / Ctrl+D to bookmark the tool.'
-        : 'Lookups are fetched on the server side by our Cloudflare edge helper and returned directly to your browser — inputs and results are never stored. Press ⌘D / Ctrl+D to bookmark the tool.'
+    {usesServer ? (
+      'Lookups are fetched on the server side by our Cloudflare edge helper and returned directly to your browser — inputs and results are never stored. Press ⌘D / Ctrl+D to bookmark the tool.'
+    ) : tool.slug === 'qr-code-decoder' ? (
+      'Decoding runs entirely in your browser with the jsQR library — the image is never uploaded. Press ⌘D / Ctrl+D to bookmark the tool.'
     ) : (
       'All processing happens in your browser tab with JavaScript. Press ⌘D / Ctrl+D to keep the tool available offline — once loaded it works without a network connection.'
     )}

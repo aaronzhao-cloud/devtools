@@ -1,0 +1,111 @@
+---
+import '../../styles/tool-ui.css';
+const prefixes = Array.from({ length: 33 }, (_, i) => i);
+---
+
+<div class="tu sub">
+  <div class="tu-pane">
+    <span class="tu-head">IPv4 address and CIDR prefix</span>
+    <div class="sub-inputs">
+      <label class="tu-opt">
+        <span>IP address</span>
+        <input class="tu-input sub-ip" type="text" spellcheck="false" value="192.168.1.10" placeholder="e.g. 10.0.0.5" />
+      </label>
+      <label class="tu-opt">
+        <span>Prefix / CIDR</span>
+        <select class="tu-input sub-cidr">
+          {prefixes.map((n) => <option value={n} selected={n === 24}>/{n}</option>)}
+        </select>
+      </label>
+    </div>
+    <p class="tu-status sub-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Subnet details</span>
+    <div class="tu-rows sub-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { subnetInfo } from '../../lib/web-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.sub')) {
+    const ipEl = root.querySelector<HTMLInputElement>('.sub-ip')!;
+    const cidrEl = root.querySelector<HTMLSelectElement>('.sub-cidr')!;
+    const rowsEl = root.querySelector<HTMLElement>('.sub-rows')!;
+    const status = root.querySelector<HTMLElement>('.sub-status')!;
+    let rows: Array<{ k: string; v: string }> = [];
+
+    const render = () => {
+      rowsEl.innerHTML = '';
+      for (const r of rows) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k;
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.style.wordBreak = 'break-all';
+        v.textContent = r.v;
+        left.append(k, v);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tu-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(r.v);
+            status.textContent = 'Copied ' + r.k + '.';
+            status.className = 'tu-status sub-status ok';
+          } catch {
+            status.textContent = 'Copy blocked — select the text manually.';
+            status.className = 'tu-status sub-status bad';
+          }
+        });
+        row.append(left, btn);
+        rowsEl.append(row);
+      }
+    };
+
+    const run = () => {
+      const res = subnetInfo(ipEl.value, Number(cidrEl.value));
+      if (!res.ok) {
+        rows = [];
+        render();
+        status.textContent = res.message;
+        status.className = 'tu-status sub-status bad';
+        return;
+      }
+      const v = res.value;
+      rows = [
+        { k: 'CIDR notation', v: v.network + '/' + v.cidr },
+        { k: 'Network address', v: v.network },
+        { k: 'Broadcast address', v: v.broadcast },
+        { k: 'Netmask', v: v.mask },
+        { k: 'Wildcard mask', v: v.wildcard },
+        { k: 'Usable host range', v: v.firstHost + ' – ' + v.lastHost },
+        { k: 'Total addresses', v: String(v.totalAddresses) },
+        { k: 'Usable hosts', v: String(v.usableHosts) },
+        { k: 'IP class', v: v.ipClass },
+        { k: 'Private range (RFC 1918)', v: v.isPrivate ? 'Yes' : 'No' },
+        { k: 'Binary (IP)', v: v.binary },
+      ];
+      render();
+      status.textContent = 'Calculated — nothing left your browser.';
+      status.className = 'tu-status sub-status ok';
+    };
+
+    ipEl.addEventListener('input', run);
+    cidrEl.addEventListener('change', run);
+    run();
+  }
+</script>
+
+<style>
+  .sub-inputs { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+  @media (max-width: 640px) { .sub-inputs { grid-template-columns: 1fr; } }
+  .sub-inputs .tu-opt { margin-bottom: 0; }
+</style>

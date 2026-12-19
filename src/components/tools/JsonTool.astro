@@ -3,11 +3,10 @@
 import { tools } from '../../data/tools';
 
 export interface Props {
-  format: 'ts' | 'java' | 'schema' | 'csharp';
+  format: 'ts' | 'java' | 'schema' | 'csharp' | 'go';
 }
 
 const { format } = Astro.props;
-const t = tools.find((x) => x.slug === (format === 'ts' ? 'json-to-typescript-interface' : format === 'java' ? 'json-to-java-record' : format === 'csharp' ? 'json-to-csharp' : 'json-schema-generator'))!;
 const sample = JSON.stringify(
   {
     id: 1024,
@@ -37,7 +36,7 @@ const sample = JSON.stringify(
       {format === 'schema' ? (
         <label class="opt">Schema title <input class="jt-title" value="Root" /></label>
       ) : (
-        <label class="opt">{format === 'java' ? 'Record name' : format === 'csharp' ? 'Class name' : 'Interface name'} <input class="jt-title" value="Root" /></label>
+        <label class="opt">{format === 'java' ? 'Record name' : format === 'csharp' ? 'Class name' : format === 'go' ? 'Struct name' : 'Interface name'} <input class="jt-title" value="Root" /></label>
       )}
       <label class="opt check">
         <input type="checkbox" class="jt-optional" /> Mark nullable fields optional
@@ -52,7 +51,7 @@ const sample = JSON.stringify(
 
   <div class="pane out">
     <div class="out-head">
-      <span class="pane-head">{format === 'java' ? 'Java records' : format === 'schema' ? 'JSON Schema' : format === 'csharp' ? 'C# classes' : 'TypeScript'}</span>
+      <span class="pane-head">{format === 'java' ? 'Java records' : format === 'schema' ? 'JSON Schema' : format === 'csharp' ? 'C# classes' : format === 'go' ? 'Go structs' : 'TypeScript'}</span>
       <button class="jt-copy" type="button">Copy</button>
     </div>
     <pre class="jt-out" aria-live="polite"><code></code></pre>
@@ -60,10 +59,10 @@ const sample = JSON.stringify(
 </div>
 
 <script>
-  import { infer, toTypeScript, toJavaRecords, toJsonSchema, toCSharpClasses } from '../../lib/json-code';
+  import { infer, toTypeScript, toJavaRecords, toJsonSchema, toCSharpClasses, toGoStruct } from '../../lib/json-code';
 
   for (const root of document.querySelectorAll<HTMLElement>('.jt')) {
-    const format = root.dataset.format as 'ts' | 'java' | 'schema' | 'csharp';
+    const format = root.dataset.format as 'ts' | 'java' | 'schema' | 'csharp' | 'go';
     const input = root.querySelector<HTMLTextAreaElement>('.jt-in')!;
     const title = root.querySelector<HTMLInputElement>('.jt-title')!;
     const opt = root.querySelector<HTMLInputElement>('.jt-optional')!;
@@ -94,7 +93,9 @@ const sample = JSON.stringify(
             ? toJavaRecords(tree, name)
             : format === 'csharp'
               ? toCSharpClasses(tree, name)
-              : toJsonSchema(tree, name);
+              : format === 'go'
+                ? toGoStruct(tree, name.charAt(0).toUpperCase() + name.slice(1))
+                : toJsonSchema(tree, name);
       status.textContent = 'Done — nothing left your browser.';
     };
 

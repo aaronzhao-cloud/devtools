@@ -1,0 +1,156 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu qrg">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <span class="tu-head">Text or URL to encode</span>
+      <textarea class="tu-ta qrg-in" spellcheck="false" rows="6" placeholder="Enter a URL, text, Wi-Fi or contact info…" set:text="https://codetiny.org/"></textarea>
+      <div class="qrg-opts">
+        <label class="tu-opt">
+          <span>Error correction</span>
+          <select class="qrg-ec">
+            <option value="L">L — 7% recovery</option>
+            <option value="M" selected>M — 15% recovery</option>
+            <option value="Q">Q — 25% recovery</option>
+            <option value="H">H — 30% recovery</option>
+          </select>
+        </label>
+        <label class="tu-opt">
+          <span>PNG size</span>
+          <select class="qrg-size">
+            <option value="256" selected>256 px</option>
+            <option value="512">512 px</option>
+            <option value="1024">1024 px</option>
+          </select>
+        </label>
+      </div>
+      <div class="tu-btns">
+        <button class="tu-btn primary qrg-run" type="button">Generate</button>
+        <button class="tu-btn qrg-png" type="button">Download PNG</button>
+        <button class="tu-btn qrg-svg" type="button">Download SVG</button>
+      </div>
+      <p class="tu-status qrg-status" role="status"></p>
+    </div>
+
+    <div class="tu-pane qrg-preview-pane">
+      <span class="tu-head">QR code</span>
+      <div class="tu-preview qrg-preview" aria-live="polite"></div>
+      <p class="tu-status qrg-meta"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { buildQrMatrix, qrToSvg } from '../../lib/web-tools';
+  import type { QrMatrix } from '../../lib/web-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.qrg')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.qrg-in')!;
+    const ec = root.querySelector<HTMLSelectElement>('.qrg-ec')!;
+    const sizeEl = root.querySelector<HTMLSelectElement>('.qrg-size')!;
+    const preview = root.querySelector<HTMLElement>('.qrg-preview')!;
+    const status = root.querySelector<HTMLElement>('.qrg-status')!;
+    const meta = root.querySelector<HTMLElement>('.qrg-meta')!;
+    let matrix: QrMatrix | null = null;
+    let svg = '';
+
+    const run = () => {
+      const res = buildQrMatrix(input.value, ec.value as 'L' | 'M' | 'Q' | 'H');
+      if (!res.ok) {
+        matrix = null;
+        svg = '';
+        preview.innerHTML = '';
+        meta.textContent = '';
+        status.textContent = res.message;
+        status.className = 'tu-status qrg-status bad';
+        return;
+      }
+      matrix = res.value;
+      svg = qrToSvg(matrix, 8, 4);
+      preview.innerHTML = svg;
+      const svgEl = preview.querySelector('svg');
+      if (svgEl) {
+        svgEl.removeAttribute('width');
+        svgEl.removeAttribute('height');
+        svgEl.style.width = '100%';
+        svgEl.style.maxWidth = '320px';
+        svgEl.style.height = 'auto';
+        svgEl.style.display = 'block';
+        svgEl.style.margin = '0 auto';
+      }
+      meta.textContent = matrix.size + ' × ' + matrix.size + ' modules · error correction ' + matrix.errorCorrection;
+      status.textContent = 'Generated in your browser — nothing was uploaded.';
+      status.className = 'tu-status qrg-status ok';
+    };
+
+    const download = (blob: Blob, name: string) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    const downloadSvg = () => {
+      if (!matrix) run();
+      if (!matrix) return;
+      download(new Blob([svg], { type: 'image/svg+xml' }), 'qr-code.svg');
+      status.textContent = 'Downloaded qr-code.svg.';
+      status.className = 'tu-status qrg-status ok';
+    };
+
+    const downloadPng = () => {
+      if (!matrix) run();
+      if (!matrix) return;
+      const m = matrix;
+      const px = Number(sizeEl.value) || 256;
+      const margin = 4;
+      const total = m.size + margin * 2;
+      const scale = Math.max(1, Math.floor(px / total));
+      const dim = total * scale;
+      const canvas = document.createElement('canvas');
+      canvas.width = dim;
+      canvas.height = dim;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        status.textContent = 'Canvas is not available in this browser — use Download SVG.';
+        status.className = 'tu-status qrg-status bad';
+        return;
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, dim, dim);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < m.size; r++) {
+        for (let c = 0; c < m.size; c++) {
+          if (m.modules[r][c]) ctx.fillRect((c + margin) * scale, (r + margin) * scale, scale, scale);
+        }
+      }
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        download(blob, 'qr-code.png');
+        status.textContent = 'Downloaded qr-code.png (' + dim + ' × ' + dim + ' px).';
+        status.className = 'tu-status qrg-status ok';
+      }, 'image/png');
+    };
+
+    root.querySelector('.qrg-run')!.addEventListener('click', run);
+    root.querySelector('.qrg-svg')!.addEventListener('click', downloadSvg);
+    root.querySelector('.qrg-png')!.addEventListener('click', downloadPng);
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    if (input.value) run();
+  }
+</script>
+
+<style>
+  .qrg-opts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; }
+  .qrg-opts .tu-opt { margin-bottom: 0; }
+  .qrg-preview { min-height: 120px; display: flex; align-items: center; justify-content: center; }
+  .tu-preview.qrg-preview { max-width: none; max-height: none; border: 0; margin-top: 6px; }
+  .qrg-meta { overflow-wrap: anywhere; margin-top: 8px; }
+</style>

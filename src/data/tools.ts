@@ -891,6 +891,311 @@ export const tools: Tool[] = [
     updated: '2026-12-19',
   },
 
+  {
+    slug: 'json-to-go',
+    category: 'json',
+    emoji: '🐹',
+    name: 'JSON to Go',
+    brand: 'JSON to Go',
+    brandHtml: 'JSON<span>→Go</span>',
+    title: 'JSON to Go Struct — Generate Go Types Online, Free',
+    description:
+      'Turn any JSON sample into Go struct types with json tags, nested structs and slices. Optional fields get omitempty. Runs in your browser, free.',
+    h1: 'JSON to Go struct generator',
+    intro:
+      'Paste a JSON sample and get ready-to-paste Go struct definitions. Nested objects become their own named structs, arrays become typed slices, integer and decimal numbers map to int64 and float64, and every field gets the correct json tag. Fields that do not appear in every array element are marked omitempty. Nothing is uploaded.',
+    steps: [
+      'Paste a JSON object or array into the left box.',
+      'Optionally change the struct name and tick “Mark nullable fields optional”.',
+      'Press Convert, then use Copy to paste the Go types into your project.',
+    ],
+    faq: [
+      {
+        q: 'How are numbers mapped to Go types?',
+        a: 'Whole numbers become int64 and decimals become float64. Mixed integers and decimals in an array widen to float64.',
+      },
+      {
+        q: 'What do the json tags look like?',
+        a: 'Each field keeps the original JSON key, like `json:"user_name"`. Fields that only exist on some array items get `omitempty`.',
+      },
+      {
+        q: 'My keys are snake_case or contain dashes — what happens?',
+        a: 'Field names are converted to exported PascalCase so Go can serialise them. The original key is preserved in the json tag, including dashes and spaces.',
+      },
+      {
+        q: 'Is my JSON sent to a server?',
+        a: 'No. Type inference and code generation run entirely in your browser tab.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'url-encode-decode',
+    category: 'text',
+    emoji: '🔗',
+    name: 'URL Encoder / Decoder',
+    brand: 'URL Encoder',
+    brandHtml: 'URL<span>Encode</span>',
+    title: 'URL Encoder & Decoder Online — Percent Encoding, Free',
+    description:
+      'Encode or decode URLs and query parameters online. Choose encodeURIComponent for values or encodeURI for full URLs, with Chinese and emoji support.',
+    h1: 'URL encoder and decoder with percent-encoding',
+    intro:
+      'Convert text to percent-encoded form and back. Use encodeURIComponent to safely escape query values, path segments and form data (spaces become %20 and &, =, ? are encoded), or encodeURI when you want to keep a whole URL structure intact. Both directions handle UTF-8, so Chinese characters and emoji work correctly. Everything runs in your browser.',
+    steps: [
+      'Paste a URL or text into the Input box.',
+      'Pick encodeURIComponent for values or encodeURI for a full URL.',
+      'Press Encode or Decode, then Copy the result.',
+    ],
+    faq: [
+      {
+        q: 'Should I use encodeURI or encodeURIComponent?',
+        a: 'Use encodeURIComponent for individual values such as a search term or redirect target, because it escapes &, =, ? and /. Use encodeURI only when escaping an already complete URL and you want its separators kept.',
+      },
+      {
+        q: 'Does it handle spaces as +?',
+        a: 'This tool percent-encodes spaces as %20, which works everywhere in URLs and is required by encodeURIComponent. Form-urlencoded + is not substituted automatically.',
+      },
+      {
+        q: 'Why did decoding fail on my text?',
+        a: 'decodeURIComponent throws on malformed sequences such as a lone % or %ZZ. The tool shows that message instead of guessing, so you can fix the input.',
+      },
+      {
+        q: 'Is anything sent to a server?',
+        a: 'No. Encoding and decoding use built-in browser functions only.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'jwt-decoder',
+    category: 'text',
+    emoji: '🪪',
+    name: 'JWT Decoder',
+    brand: 'JWT Decoder',
+    brandHtml: 'JWT<span>Decoder</span>',
+    title: 'JWT Decoder Online — Decode Header, Payload & Expiry, Free',
+    description:
+      'Decode a JSON Web Token to inspect its header, payload and claims. See whether exp is expired or still valid. Runs in your browser, signature not verified.',
+    h1: 'JWT decoder — inspect header, payload and expiry',
+    intro:
+      'Paste a JWT and see what is inside: the decoded header (algorithm and type), the payload as formatted JSON, and a plain list of claims including iat, nbf and exp converted to readable dates with an expired / valid indicator. Useful for debugging login flows and API errors. Decoding happens in your browser; the signature is shown but not cryptographically verified.',
+    steps: [
+      'Paste the JWT (with or without a Bearer prefix) into the token box.',
+      'Press Decode or hit Ctrl / ⌘ + Enter.',
+      'Read the Header, Payload and Claims panels, and copy what you need.',
+    ],
+    faq: [
+      {
+        q: 'Does this prove a token is valid or authentic?',
+        a: 'No. It only base64url-decodes the data and checks the exp timestamp. A token can be decoded and still be forged, so never trust it for security decisions without verifying the signature on your server.',
+      },
+      {
+        q: 'Is it safe to paste a real token here?',
+        a: 'The token is processed locally and never uploaded. Still, treat production tokens like passwords — copy and paste carefully and prefer test tokens when possible.',
+      },
+      {
+        q: 'What do exp, iat and nbf mean?',
+        a: 'exp is the expiry time, iat is when the token was issued, and nbf is the earliest time it may be used. Each is a Unix timestamp in seconds and is shown converted to UTC.',
+      },
+      {
+        q: 'Why is my token rejected by the decoder?',
+        a: 'A JWT needs three dot-separated parts, and the header and payload must each be base64url-encoded JSON objects. If any part is corrupted the tool says which section could not be decoded.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'hash-generator',
+    category: 'text',
+    emoji: '🔐',
+    name: 'Hash Generator',
+    brand: 'Hash Generator',
+    brandHtml: 'Hash<span>Generator</span>',
+    title: 'Hash Generator — MD5, SHA-1, SHA-256, SHA-384, SHA-512',
+    description:
+      'Generate MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes of any text at once. Output in hex or Base64, copy one digest or all. Runs in your browser.',
+    h1: 'Hash generator for MD5 and SHA-1 / SHA-256 / SHA-384 / SHA-512',
+    intro:
+      'Type or paste any text and get all five common digests at once: MD5, SHA-1, SHA-256, SHA-384 and SHA-512. Results are shown in lowercase hex by default, with a switch for Base64 output and a copy button next to each digest. Hashing uses the browser Web Crypto API for SHA and a bundled MD5 implementation, so input never leaves your tab.',
+    steps: [
+      'Type or paste text into the input box.',
+      'Press Hash (or Ctrl / ⌘ + Enter). All five digests appear at once.',
+      'Choose hex or Base64, then copy a single digest or all of them.',
+    ],
+    faq: [
+      {
+        q: 'Is MD5 still safe for passwords or signatures?',
+        a: 'No. MD5 and SHA-1 are both broken for cryptographic use such as signatures and password storage. Use them only for checksums, cache keys or legacy compatibility and pick SHA-256 or better for anything new.',
+      },
+      {
+        q: 'Does the tool hash what I actually pasted, including spaces and newlines?',
+        a: 'Yes — every character counts, including trailing newlines and spaces. That is usually why a hash differs from another tool that trimmed the input.',
+      },
+      {
+        q: 'How are non-ASCII characters handled?',
+        a: 'The text is encoded as UTF-8 before hashing, which matches what most APIs and command-line tools do for Chinese, emoji and accented characters.',
+      },
+      {
+        q: 'Is my text uploaded?',
+        a: 'No. All hashing happens in your browser tab.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'uuid-generator',
+    category: 'text',
+    emoji: '🆔',
+    name: 'UUID Generator',
+    brand: 'UUID Generator',
+    brandHtml: 'UUID<span>Generator</span>',
+    title: 'UUID Generator Online — Bulk UUID v4, Copy & Download, Free',
+    description:
+      'Generate one or many random UUID v4 values instantly. Options for uppercase, braces and no hyphens, with copy per line or copy all. Runs in your browser.',
+    h1: 'UUID v4 generator — bulk generate and copy',
+    intro:
+      'Create random version 4 UUIDs using the browser cryptographic random generator. Generate up to 500 at a time, toggle uppercase, braces or hyphen-free formatting, copy a single ID or all of them. Nothing is sent to a server and no account is needed — ready for database primary keys, idempotency keys, test data or request IDs.',
+    steps: [
+      'Pick how many UUIDs you need (1–500).',
+      'Optionally enable Uppercase, Wrap in braces or No hyphens.',
+      'Press Generate, then copy one line or use Copy all.',
+    ],
+    faq: [
+      {
+        q: 'Are these UUIDs random and unique?',
+        a: 'Yes. They are version 4 UUIDs built from crypto.getRandomValues, the browser secure random source. With 122 random bits, collisions are astronomically unlikely.',
+      },
+      {
+        q: 'Can I use a UUID as a database primary key?',
+        a: 'Yes, it is common. One practical tip: random UUIDs fragment B-tree indexes slightly more than sequential IDs, so heavy insert workloads sometimes prefer UUID v7 or ULIDs. For normal apps UUID v4 works fine.',
+      },
+      {
+        q: 'What is the difference between v4 and other UUID versions?',
+        a: 'Version 4 is purely random. Versions 1 and 7 include time information and can be sorted, while v3 and v5 are derived deterministically from a name and a namespace.',
+      },
+      {
+        q: 'Are generated UUIDs stored anywhere?',
+        a: 'No. They exist only in your browser tab and whatever you paste them into.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'number-base-converter',
+    category: 'text',
+    emoji: '🔢',
+    name: 'Number Base Converter',
+    brand: 'Base Converter',
+    brandHtml: 'Base<span>Converter</span>',
+    title: 'Number Base Converter — Binary, Octal, Decimal, Hex Online',
+    description:
+      'Convert numbers between binary, octal, decimal, hexadecimal and base 36 at once. Handles very large numbers with arbitrary precision, right in your browser.',
+    h1: 'Binary, octal, decimal and hex converter',
+    intro:
+      'Type a number in binary, octal, decimal or hexadecimal and see it simultaneously in every common base: binary, octal, decimal, hexadecimal and base 36. Parsing uses BigInt, so numbers larger than JavaScript’s 2^53 safe integer limit still convert exactly instead of losing digits. Supports negatives, 0x / 0b / 0o prefixes and underscores as separators.',
+    steps: [
+      'Choose the base of your input number (2, 8, 10, 16 or 36).',
+      'Type or paste the number — results update as you type.',
+      'Copy any base with its Copy button.',
+    ],
+    faq: [
+      {
+        q: 'How large can the numbers be?',
+        a: 'Arbitrarily large. Conversion uses BigInt arithmetic rather than floating-point numbers, so a 100-digit hex value converts exactly. Only your browser memory limits the size.',
+      },
+      {
+        q: 'Does it support prefixes like 0xFF or 0b1010?',
+        a: 'Yes. When the input base is 16, 2 or 8, a matching 0x, 0b or 0o prefix is accepted and ignored during conversion.',
+      },
+      {
+        q: 'Why does it say a digit is not valid for the base?',
+        a: 'Each base allows only certain digits: binary uses 0–1, octal 0–7, decimal 0–9, hex 0–9 and a–f. Any other character triggers an error naming the bad digit.',
+      },
+      {
+        q: 'Is this useful for bitmasks and colour codes?',
+        a: 'Yes. Convert hex like ff8800 to binary to inspect bitfields, permissions, masks or colour channels quickly.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'subnet-calculator',
+    category: 'network',
+    emoji: '🌐',
+    name: 'Subnet Calculator',
+    brand: 'Subnet Calculator',
+    brandHtml: 'Subnet<span>Calculator</span>',
+    title: 'Subnet Calculator — IPv4 CIDR, Netmask & Host Range, Free',
+    description:
+      'Calculate IPv4 subnet details from an IP and CIDR prefix: network and broadcast address, netmask, wildcard, usable host range, total hosts and binary view.',
+    h1: 'IPv4 subnet calculator — CIDR, netmask and host range',
+    intro:
+      'Enter an IPv4 address and pick a CIDR prefix to see everything about that subnet at once: network and broadcast addresses, dotted netmask and wildcard mask, usable host range, total addresses and usable host count, IP class, whether the address is in a private RFC 1918 range, and the 32-bit binary form. Handles edge cases such as /31 point-to-point links and /32 host routes. Runs in your browser.',
+    steps: [
+      'Type an IPv4 address such as 192.168.1.10.',
+      'Pick the CIDR prefix, from /0 to /32.',
+      'Read the results; use Copy on any row you need.',
+    ],
+    faq: [
+      {
+        q: 'How do I know what prefix to use?',
+        a: 'A /24 is the classic 256-address network (254 usable hosts), a /16 holds 65,536 addresses and a /28 is a small 16-address block. Pick the smallest block that fits your hosts.',
+      },
+      {
+        q: 'How many usable hosts does a subnet have?',
+        a: 'For /0 to /30, usable hosts are total addresses minus two (network and broadcast). A /31 point-to-point link has 2 usable addresses and a /32 has 1.',
+      },
+      {
+        q: 'What is the difference between netmask and wildcard mask?',
+        a: 'The netmask marks network bits with 1s (255.255.255.0). The wildcard mask is its inverse (0.0.0.255) and is commonly used in ACLs and OSPF statements.',
+      },
+      {
+        q: 'Does it work offline?',
+        a: 'Yes. The calculation is pure IPv4 math in your browser and makes no network request.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'qr-code-generator',
+    category: 'network',
+    emoji: '📱',
+    name: 'QR Code Generator',
+    brand: 'QR Code',
+    brandHtml: 'QR<span>Generator</span>',
+    title: 'QR Code Generator — Free, PNG & SVG Download Online',
+    description:
+      'Create QR codes for any URL, text or Wi-Fi string. Choose error correction and PNG size up to 1024 px, preview instantly, download PNG or SVG. No signup.',
+    h1: 'Free QR code generator with PNG and SVG download',
+    intro:
+      'Turn any URL, plain text or contact string into a crisp QR code right in your browser. Pick the error correction level (L to H) and the PNG export size, preview updates instantly, then download a scalable SVG for print or a PNG up to 1024 pixels wide. Full UTF-8 support means Chinese text and emoji encode correctly. No signup, no watermark, nothing uploaded.',
+    steps: [
+      'Paste a URL or any text to encode.',
+      'Choose error correction and PNG size.',
+      'Preview the code, then press Download PNG or Download SVG.',
+    ],
+    faq: [
+      {
+        q: 'Is the QR code permanent?',
+        a: 'Yes. The code stays valid as long as the encoded URL or text exists — it is generated locally and not a short link or redirect service.',
+      },
+      {
+        q: 'Which error correction level should I pick?',
+        a: 'Level M (15%) is a good default. Use Q or H if the code will be printed small, placed on packaging, or might get partly covered; higher levels make the pattern denser.',
+      },
+      {
+        q: 'Why did my long text fail to generate?',
+        a: 'QR codes have a maximum capacity (roughly 2,900 bytes at the lowest error correction). Very long text can exceed it — shorten the content or lower the error correction level.',
+      },
+      {
+        q: 'Does the QR code have a watermark or expire?',
+        a: 'No. It is a plain static QR code generated in your browser, free for personal and commercial use, with no tracking and no expiry.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

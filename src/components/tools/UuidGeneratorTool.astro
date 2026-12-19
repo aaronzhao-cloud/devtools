@@ -1,0 +1,96 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu uuid">
+  <div class="tu-pane">
+    <span class="tu-head">UUID v4 generator</span>
+    <div class="tu-grid even" style="margin-top:4px">
+      <label class="tu-opt">
+        <span>How many</span>
+        <input class="uuid-count" type="number" min="1" max="500" value="5" />
+      </label>
+      <div class="uuid-opts">
+        <label class="tu-opt check"><input type="checkbox" class="uuid-upper" /> Uppercase</label>
+        <label class="tu-opt check"><input type="checkbox" class="uuid-braces" /> Wrap in { }</label>
+        <label class="tu-opt check"><input type="checkbox" class="uuid-nohyphen" /> No hyphens</label>
+      </div>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary uuid-gen" type="button">Generate</button>
+      <button class="tu-btn uuid-copy" type="button">Copy all</button>
+    </div>
+    <p class="tu-status uuid-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Generated UUIDs (version 4, random)</span>
+    <div class="tu-rows uuid-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { uuidV4 } from '../../lib/web-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.uuid')) {
+    const countEl = root.querySelector<HTMLInputElement>('.uuid-count')!;
+    const upper = root.querySelector<HTMLInputElement>('.uuid-upper')!;
+    const braces = root.querySelector<HTMLInputElement>('.uuid-braces')!;
+    const noHyphen = root.querySelector<HTMLInputElement>('.uuid-nohyphen')!;
+    const rowsEl = root.querySelector<HTMLElement>('.uuid-rows')!;
+    const status = root.querySelector<HTMLElement>('.uuid-status')!;
+    let list: string[] = [];
+
+    const run = () => {
+      list = uuidV4(Number(countEl.value), { uppercase: upper.checked, braces: braces.checked, noHyphens: noHyphen.checked });
+      rowsEl.innerHTML = '';
+      for (const id of list) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+        v.style.wordBreak = 'break-all';
+        v.textContent = id;
+        left.append(v);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tu-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(id);
+            status.textContent = 'Copied.';
+            status.className = 'tu-status uuid-status ok';
+          } catch {
+            status.textContent = 'Copy blocked — select the text manually.';
+            status.className = 'tu-status uuid-status bad';
+          }
+        });
+        row.append(left, btn);
+        rowsEl.append(row);
+      }
+      status.textContent = 'Generated ' + list.length + ' UUID' + (list.length === 1 ? '' : 's') + ' in your browser.';
+      status.className = 'tu-status uuid-status ok';
+    };
+
+    root.querySelector('.uuid-gen')!.addEventListener('click', run);
+    root.querySelector('.uuid-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(list.join('\n'));
+        status.textContent = 'Copied all.';
+        status.className = 'tu-status uuid-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status uuid-status bad';
+      }
+    });
+    run();
+  }
+</script>
+
+<style>
+  .uuid-opts { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+  .uuid-opts .tu-opt { margin-bottom: 0; }
+</style>

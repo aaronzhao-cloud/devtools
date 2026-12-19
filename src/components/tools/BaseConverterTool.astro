@@ -1,0 +1,117 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu bc">
+  <div class="tu-pane">
+    <span class="tu-head">Number base converter (binary / octal / decimal / hex / any base 2–36)</span>
+    <label class="tu-opt">
+      <span>From base</span>
+      <select class="bc-from">
+        <option value="10">Decimal (10)</option>
+        <option value="16">Hexadecimal (16)</option>
+        <option value="2">Binary (2)</option>
+        <option value="8">Octal (8)</option>
+        <option value="36">Base 36</option>
+      </select>
+    </label>
+    <input class="tu-input bc-in" type="text" spellcheck="false" value="255" placeholder="Enter a number…" aria-label="Number to convert" />
+    <div class="tu-btns">
+      <button class="tu-btn bc-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status bc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Result in every base</span>
+    <div class="tu-rows bc-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { convertBase } from '../../lib/web-tools';
+
+  const TARGETS: Array<{ base: number; label: string }> = [
+    { base: 2, label: 'Binary (2)' },
+    { base: 8, label: 'Octal (8)' },
+    { base: 10, label: 'Decimal (10)' },
+    { base: 16, label: 'Hexadecimal (16)' },
+    { base: 36, label: 'Base 36' },
+  ];
+
+  for (const root of document.querySelectorAll<HTMLElement>('.bc')) {
+    const input = root.querySelector<HTMLInputElement>('.bc-in')!;
+    const from = root.querySelector<HTMLSelectElement>('.bc-from')!;
+    const rowsEl = root.querySelector<HTMLElement>('.bc-rows')!;
+    const status = root.querySelector<HTMLElement>('.bc-status')!;
+    let rows: Array<{ k: string; v: string }> = [];
+
+    const render = () => {
+      rowsEl.innerHTML = '';
+      for (const r of rows) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k;
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.style.wordBreak = 'break-all';
+        v.textContent = r.v;
+        left.append(k, v);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tu-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(r.v);
+            status.textContent = 'Copied ' + r.k + '.';
+            status.className = 'tu-status bc-status ok';
+          } catch {
+            status.textContent = 'Copy blocked — select the text manually.';
+            status.className = 'tu-status bc-status bad';
+          }
+        });
+        row.append(left, btn);
+        rowsEl.append(row);
+      }
+    };
+
+    const run = () => {
+      const base = Number(from.value);
+      const raw = input.value.trim();
+      if (!raw) {
+        rows = [];
+        render();
+        status.textContent = '';
+        return;
+      }
+      const out: Array<{ k: string; v: string }> = [];
+      for (const t of TARGETS) {
+        const res = convertBase(raw, base, t.base);
+        if (!res.ok) {
+          rows = [];
+          render();
+          status.textContent = res.message;
+          status.className = 'tu-status bc-status bad';
+          return;
+        }
+        out.push({ k: t.label, v: res.value });
+      }
+      rows = out;
+      render();
+      status.textContent = 'Converted — nothing left your browser.';
+      status.className = 'tu-status bc-status ok';
+    };
+
+    input.addEventListener('input', run);
+    from.addEventListener('change', run);
+    root.querySelector('.bc-clear')!.addEventListener('click', () => {
+      input.value = '';
+      run();
+    });
+    run();
+  }
+</script>

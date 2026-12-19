@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { infer, merge, toTypeScript, toJavaRecords, toJsonSchema, toCSharpClasses } from '../src/lib/json-code.ts';
+import { infer, merge, toTypeScript, toJavaRecords, toJsonSchema, toCSharpClasses, toGoStruct } from '../src/lib/json-code.ts';
 
 const sample = {
   id: 1,
@@ -127,4 +127,43 @@ test('toCSharpClasses: root array wraps Value', () => {
   const out = toCSharpClasses(infer([{ a: 1 }]), 'Row');
   assert.match(out, /public class Row/);
   assert.match(out, /List<Row2> Value/);
+});
+
+test('toGoStruct: root object with nested structs, slices, json tags and nullable field', () => {
+  const out = toGoStruct(infer({ id: 1, score: 9.5, name: 'Ada', active: true, address: { city: 'SZ' }, orders: [{ sku: 'A', qty: 2 }], note: null }), 'Order');
+  assert.match(out, /type Order struct \{/);
+  assert.match(out, /Id int64 `json:"id"`/);
+  assert.match(out, /Score float64 `json:"score"`/);
+  assert.match(out, /Name string `json:"name"`/);
+  assert.match(out, /Active bool `json:"active"`/);
+  assert.match(out, /Address Address `json:"address"`/);
+  assert.match(out, /Orders \[\]Order2 `json:"orders"`|Orders \[\]Order2? `json:"orders"`/);
+  assert.match(out, /Note interface\{\} `json:"note"`/);
+  assert.match(out, /type Address struct \{\n\tCity string `json:"city"`\n\}/);
+  assert.match(out, /type Order2 struct \{/);
+  assert.ok(!/type undefined/.test(out));
+});
+
+test('toGoStruct: optional array fields get omitempty and odd keys use json tags', () => {
+  const out = toGoStruct(infer([{ id: 1, 'user-name': 'a' }, { id: 2, 'user-name': 'b', extra: true }]), 'Row');
+  assert.match(out, /type Row \[\]Row2/);
+  assert.match(out, /type Row2 struct \{/);
+  assert.match(out, /UserName string `json:"user-name"`/);
+  assert.match(out, /Extra bool `json:"extra,omitempty"`/);
+});
+
+test('toGoStruct: non-object root (primitive) produces a type alias', () => {
+  const out = toGoStruct(infer('hi'), 'Label');
+  assert.equal(out.trim(), 'type Label string');
+});
+
+
+test('infer: empty array merged with a typed array keeps the concrete element type', () => {
+  const n = infer([{ items: [{ sku: 'A', qty: 1 }] }, { items: [] }]) as any;
+  const items = n.of.fields.find((f: any) => f.key === 'items');
+  assert.equal(items.node.t, 'array');
+  assert.equal(items.node.of.t, 'object');
+  const go = toGoStruct(infer({ orders: [{ items: [{ sku: 'A' }] }, { items: [] }] }), 'Root');
+  assert.match(go, /Items \[\]Item `json:"items"`/);
+  assert.ok(!/\[\]interface\{\}/.test(go));
 });

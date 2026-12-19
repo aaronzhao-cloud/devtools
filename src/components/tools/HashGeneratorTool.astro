@@ -1,0 +1,115 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu hash">
+  <div class="tu-pane">
+    <span class="tu-head">Text to hash</span>
+    <textarea class="tu-ta hash-in" spellcheck="false" rows="8" placeholder="Type or paste text here…" set:text="hello world"></textarea>
+    <label class="tu-opt check" style="margin-top:8px">
+      <input type="checkbox" class="hash-b64" /> Show Base64 instead of hex
+    </label>
+    <div class="tu-btns">
+      <button class="tu-btn primary hash-run" type="button">Hash</button>
+      <button class="tu-btn hash-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status hash-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Digests — MD5, SHA-1, SHA-256, SHA-384, SHA-512</span>
+      <div class="tu-actions"><button class="tu-btn hash-copyall" type="button">Copy all</button></div>
+    </div>
+    <div class="tu-rows hash-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { md5Bytes, shaBytes, bytesToHex, bytesToBase64 } from '../../lib/web-tools';
+
+  const ALGS: Array<{ label: string; alg: 'MD5' | 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512' }> = [
+    { label: 'MD5', alg: 'MD5' },
+    { label: 'SHA-1', alg: 'SHA-1' },
+    { label: 'SHA-256', alg: 'SHA-256' },
+    { label: 'SHA-384', alg: 'SHA-384' },
+    { label: 'SHA-512', alg: 'SHA-512' },
+  ];
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hash')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.hash-in')!;
+    const b64 = root.querySelector<HTMLInputElement>('.hash-b64')!;
+    const rowsEl = root.querySelector<HTMLElement>('.hash-rows')!;
+    const status = root.querySelector<HTMLElement>('.hash-status')!;
+    let results: Array<{ k: string; v: string }> = [];
+
+    const render = () => {
+      rowsEl.innerHTML = '';
+      for (const r of results) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k;
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.style.wordBreak = 'break-all';
+        v.textContent = r.v;
+        left.append(k, v);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tu-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(r.v);
+            status.textContent = 'Copied ' + r.k + '.';
+            status.className = 'tu-status hash-status ok';
+          } catch {
+            status.textContent = 'Copy blocked — select the text manually.';
+            status.className = 'tu-status hash-status bad';
+          }
+        });
+        row.append(left, btn);
+        rowsEl.append(row);
+      }
+    };
+
+    const run = async () => {
+      const bytes = new TextEncoder().encode(input.value);
+      const encoded = b64.checked ? bytesToBase64 : bytesToHex;
+      results = [];
+      for (const a of ALGS) {
+        const digest = a.alg === 'MD5' ? md5Bytes(bytes) : await shaBytes(a.alg, bytes);
+        results.push({ k: a.label, v: encoded(digest) });
+      }
+      render();
+      status.textContent = 'Done — hashing ran in your browser.';
+      status.className = 'tu-status hash-status ok';
+    };
+
+    root.querySelector('.hash-run')!.addEventListener('click', run);
+    root.querySelector('.hash-b64')!.addEventListener('change', run);
+    root.querySelector('.hash-clear')!.addEventListener('click', () => {
+      input.value = '';
+      results = [];
+      render();
+      status.textContent = '';
+    });
+    root.querySelector('.hash-copyall')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(results.map((r) => r.k + ': ' + r.v).join('\n'));
+        status.textContent = 'Copied all digests.';
+        status.className = 'tu-status hash-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status hash-status bad';
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    run();
+  }
+</script>

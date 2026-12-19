@@ -1,0 +1,118 @@
+---
+import '../../styles/tool-ui.css';
+const sample =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxODkzNDU2MDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+---
+
+<div class="tu jwt">
+  <div class="tu-pane">
+    <span class="tu-head">JWT token</span>
+    <textarea class="tu-ta jwt-in" spellcheck="false" rows="5" placeholder="Paste a JSON Web Token (header.payload.signature)…" set:text={sample}></textarea>
+    <div class="tu-btns">
+      <button class="tu-btn primary jwt-run" type="button">Decode</button>
+      <button class="tu-btn jwt-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status jwt-status" role="status"></p>
+  </div>
+
+  <div class="tu-grid even" style="margin-top:16px">
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Header</span>
+        <div class="tu-actions"><button class="tu-btn jwt-copy-h" type="button">Copy</button></div>
+      </div>
+      <pre class="tu-out jwt-head"></pre>
+    </div>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Payload</span>
+        <div class="tu-actions"><button class="tu-btn jwt-copy-p" type="button">Copy</button></div>
+      </div>
+      <pre class="tu-out jwt-payload"></pre>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Claims &amp; timestamps</span>
+    <div class="tu-rows jwt-claims"></div>
+    <p class="tu-status jwt-note" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { decodeJwt } from '../../lib/web-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jwt')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.jwt-in')!;
+    const head = root.querySelector<HTMLElement>('.jwt-head')!;
+    const payload = root.querySelector<HTMLElement>('.jwt-payload')!;
+    const claimsEl = root.querySelector<HTMLElement>('.jwt-claims')!;
+    const status = root.querySelector<HTMLElement>('.jwt-status')!;
+    const note = root.querySelector<HTMLElement>('.jwt-note')!;
+
+    const run = () => {
+      const res = decodeJwt(input.value);
+      if (!res.ok) {
+        head.textContent = '';
+        payload.textContent = '';
+        claimsEl.innerHTML = '';
+        status.textContent = res.message;
+        status.className = 'tu-status jwt-status bad';
+        note.textContent = '';
+        return;
+      }
+      head.textContent = JSON.stringify(res.header, null, 2);
+      payload.textContent = JSON.stringify(res.payload, null, 2);
+      claimsEl.innerHTML = '';
+      for (const c of res.claims) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = c.name + (c.note ? ' (' + c.note + ')' : '');
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = c.iso ? c.value + ' → ' + c.iso : c.value;
+        left.append(k, v);
+        row.append(left);
+        claimsEl.append(row);
+      }
+      if (res.expired === true) {
+        status.textContent = 'Decoded — this token is EXPIRED.';
+        status.className = 'tu-status jwt-status bad';
+      } else {
+        status.textContent = 'Decoded — nothing left your browser.';
+        status.className = 'tu-status jwt-status ok';
+      }
+      note.textContent = 'The signature is shown for reference only and is NOT verified here — decoding does not prove a token is genuine.';
+    };
+
+    const copy = async (text: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = 'Copied.';
+        status.className = 'tu-status jwt-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status jwt-status bad';
+      }
+    };
+
+    root.querySelector('.jwt-run')!.addEventListener('click', run);
+    root.querySelector('.jwt-clear')!.addEventListener('click', () => {
+      input.value = '';
+      head.textContent = '';
+      payload.textContent = '';
+      claimsEl.innerHTML = '';
+      status.textContent = '';
+      note.textContent = '';
+    });
+    root.querySelector('.jwt-copy-h')!.addEventListener('click', () => copy(head.textContent || ''));
+    root.querySelector('.jwt-copy-p')!.addEventListener('click', () => copy(payload.textContent || ''));
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    if (input.value.trim()) run();
+  }
+</script>
