@@ -700,6 +700,197 @@ export const tools: Tool[] = [
     updated: '2026-12-19',
   },
 
+  {
+    slug: 'json-viewer',
+    category: 'json',
+    emoji: '🌲',
+    name: 'JSON Viewer',
+    brand: 'JSON Viewer',
+    brandHtml: 'JSON<span>Viewer</span>',
+    title: 'JSON Viewer — Collapsible Tree, Search & Stats, Free Online',
+    description:
+      'View any JSON as an interactive collapsible tree. Filter keys and values, copy any node, see node counts and depth, with everything parsed in your browser.',
+    h1: 'JSON viewer with tree, filter and node stats',
+    intro:
+      'Paste JSON and explore it as a collapsible tree instead of a wall of text. Objects and arrays expand on click, the filter box highlights matching keys and values across the whole document, every node has a one-click copy button, and a stats line shows node count, keys and maximum nesting depth. Everything runs in your tab.',
+    steps: [
+      'Paste JSON into the left box and press View (or load the sample).',
+      'Click rows to expand or collapse; use Expand all / Collapse all for the whole tree.',
+      'Type in the filter box to find keys or values, and use copy on any row.',
+    ],
+    faq: [
+      {
+        q: 'How does filtering work?',
+        a: 'The filter matches key names and primitive values anywhere in the document. Matching branches are expanded automatically and non-matching rows are hidden.',
+      },
+      {
+        q: 'Is there a size limit for the tree?',
+        a: 'The tree stops rendering after 8,000 nodes to keep the page snappy. For bigger files, use the Large JSON Formatter or the JSON Editor, or copy the full document with Copy JSON.',
+      },
+      {
+        q: 'Can I edit values in the tree?',
+        a: 'The viewer is read-only. Use the Online JSON Editor if you want to edit the source while watching the tree update live.',
+      },
+      {
+        q: 'Does my JSON leave my computer?',
+        a: 'No. Parsing and rendering are plain JavaScript in your browser tab with no upload and no network request.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'json-editor',
+    category: 'json',
+    emoji: '✏️',
+    name: 'Online JSON Editor',
+    brand: 'JSON Editor',
+    brandHtml: 'JSON<span>Editor</span>',
+    title: 'Online JSON Editor — Live Tree Preview, Validate, Format',
+    description:
+      'Edit JSON online with live validation, error line and column, a live collapsible tree preview, format, minify, sort keys, copy and download. Runs in your browser.',
+    h1: 'Online JSON editor with live tree preview',
+    intro:
+      'A clean two-pane JSON editor: type or paste on the left, and watch the right side turn into a collapsible tree as soon as the document is valid. Mistakes are pointed out with the exact line and column, while Format, Minify, Sort keys, Copy and Download sit one click away. Nothing is uploaded or autosaved to a server.',
+    steps: [
+      'Type or paste JSON in the Source panel — the tree preview updates automatically.',
+      'Fix any red validation message; the line and column are shown.',
+      'Use Format, Minify or Sort keys, then Copy or Download data.json.',
+    ],
+    faq: [
+      {
+        q: 'Does the editor validate as I type?',
+        a: 'Yes. Input is checked after a short pause; valid JSON refreshes the tree preview, invalid JSON shows the parser message with line and column so you can fix it quickly.',
+      },
+      {
+        q: 'Why is there no syntax highlighting in the text box?',
+        a: 'A plain textarea keeps the page light, fast and accessible, and avoids loading a heavy code-editor bundle. The tree preview provides the colour and structure as you work.',
+      },
+      {
+        q: 'Where is my draft stored?',
+        a: 'Nowhere — drafts are not saved to localStorage or a server. Reloading the page clears your edits, so use Download before closing the tab.',
+      },
+      {
+        q: 'Is my data sent anywhere?',
+        a: 'No. Validation, formatting and tree rendering all run locally in your browser.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'json-escape-unescape',
+    category: 'json',
+    emoji: '🔁',
+    name: 'JSON Escape / Unescape',
+    brand: 'JSON Escape',
+    brandHtml: 'JSON<span>Escape</span>',
+    title: 'JSON Escape & Unescape Online — Compress & Minify JSON',
+    description:
+      'Escape text into a JSON string literal, unescape an escaped JSON string back to readable JSON, or minify JSON to one line. Runs in your browser, free.',
+    h1: 'JSON escape, unescape and minify',
+    intro:
+      'Turn any text or JSON document into an escaped JSON string literal for embedding in logs, code or config values — or reverse the process and unescape a string like {\\"a\\":1} back into valid JSON. A one-click Minify JSON button also compresses valid JSON onto a single line.',
+    steps: [
+      'Paste text or JSON into Input.',
+      'Press Escape to JSON string, Unescape, or Minify JSON.',
+      'Copy the result. Tick the checkbox if you want surrounding double quotes.',
+    ],
+    faq: [
+      {
+        q: 'What is the difference between escaping and minifying?',
+        a: 'Escaping turns a whole document into a single string literal (quotes became \\", newlines became \\n). Minifying keeps it as JSON but removes all insignificant whitespace so it fits on one line.',
+      },
+      {
+        q: 'How do I unescape a string that starts with a quote?',
+        a: 'Paste it with or without the outer quotes. The tool first tries to parse the input as JSON; if that fails it wraps the text in quotes and tries again.',
+      },
+      {
+        q: 'Will escape/unescape handle Unicode and emoji?',
+        a: 'Yes. Non-ASCII characters are preserved as-is in the output, which is valid JSON and keeps Chinese text and emoji readable.',
+      },
+      {
+        q: 'Is anything uploaded?',
+        a: 'No. All conversions run in your browser tab.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'json-to-excel',
+    category: 'json',
+    emoji: '📊',
+    name: 'JSON to Excel',
+    brand: 'JSON to Excel',
+    brandHtml: 'JSON<span>→Excel</span>',
+    title: 'JSON to Excel Converter — Download .xlsx and .csv, Free',
+    description:
+      'Convert JSON to Excel (.xlsx) or CSV in your browser. Nested objects flatten into dot-separated columns, see a table preview first, then download the file.',
+    h1: 'JSON to Excel (.xlsx) and CSV converter',
+    intro:
+      'Paste a JSON array of objects and get a spreadsheet-ready table. Nested objects become dot-separated columns like customer.name, arrays of simple values are joined into one cell, and you can preview the table before downloading a real .xlsx file or a UTF-8 CSV that opens cleanly in Excel and Google Sheets. Conversion runs in your tab — data never leaves it.',
+    steps: [
+      'Paste a JSON array of objects (an object wrapping one array also works).',
+      'Check the table preview; toggle flattening if you prefer nested objects as JSON strings.',
+      'Press Download .xlsx or Download .csv.',
+    ],
+    faq: [
+      {
+        q: 'Is the .xlsx file a real Excel workbook?',
+        a: 'Yes. It is generated in your browser as a standard Office Open XML workbook with one worksheet, a header row and your data as text cells — no library, no upload, no server.',
+      },
+      {
+        q: 'How are nested objects and arrays handled?',
+        a: 'With flattening on, nested objects become columns joined by dots (address.city) and arrays of objects become indexed columns (items.0.sku). Arrays of simple values are joined with commas into a single cell. Turn flattening off to keep them as JSON strings.',
+      },
+      {
+        q: 'Is there a row limit?',
+        a: 'The preview shows the first 100 rows and downloads include up to 5,000 rows to stay within browser memory limits.',
+      },
+      {
+        q: 'Why does CSV look right in Excel with Chinese text?',
+        a: 'The CSV export starts with a UTF-8 BOM, which tells Excel to read Chinese and other non-ASCII characters correctly instead of showing garbled text.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'large-json-formatter',
+    category: 'json',
+    emoji: '🗃️',
+    name: 'Large JSON Formatter',
+    brand: 'Large JSON',
+    brandHtml: 'Large<span>JSON</span>',
+    title: 'Large JSON Formatter — Format Big JSON Files (10MB+) Free',
+    description:
+      'Format or minify large JSON files in your browser using a background Web Worker. Load a .json file or paste, preview the output, then copy or download the full result.',
+    h1: 'Formatter for large JSON files, without freezing the tab',
+    intro:
+      'Big JSON is where ordinary formatters lock up the page. This tool parses and formats in a Web Worker, so scrolling and buttons stay responsive while a multi-megabyte file is processed. Load a .json file or paste text, choose the indent, then copy or download the full formatted result — the preview only shows the first 150,000 characters to keep rendering fast.',
+    steps: [
+      'Load a .json file or paste JSON into the input box.',
+      'Pick an indent and press Format (or Minify). Processing runs in a background worker.',
+      'Copy all or Download .json to save the complete result.',
+    ],
+    faq: [
+      {
+        q: 'How large a file can it handle?',
+        a: 'It depends on your device memory, since JSON.parse builds the whole object in memory. Files of tens of megabytes usually work on a laptop; very large files may still fail with an out-of-memory error.',
+      },
+      {
+        q: 'Why does the output box stop after a certain point?',
+        a: 'Only the first 150,000 characters are placed in the preview box to keep the page responsive. Copy all and Download use the full output stored in memory.',
+      },
+      {
+        q: 'Is my file uploaded to a server?',
+        a: 'No. The file is read locally with the File API, and parsing/formatting runs in a Web Worker inside your browser.',
+      },
+      {
+        q: 'What is different from the regular JSON Formatter?',
+        a: 'The regular formatter handles everyday payloads with sorting and extra options. This page adds file loading, worker-based processing and full-file download for large inputs.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

@@ -19,6 +19,11 @@ import WhoisLookupTool from './tools/WhoisLookupTool.astro';
 import SslCheckerTool from './tools/SslCheckerTool.astro';
 import HttpHeadersTool from './tools/HttpHeadersTool.astro';
 import QrCodeDecoderTool from './tools/QrCodeDecoderTool.astro';
+import JsonViewerTool from './tools/JsonViewerTool.astro';
+import JsonEditorTool from './tools/JsonEditorTool.astro';
+import JsonEscapeTool from './tools/JsonEscapeTool.astro';
+import JsonToExcelTool from './tools/JsonToExcelTool.astro';
+import LargeJsonFormatter from './tools/LargeJsonFormatter.astro';
 
 interface Props {
   tool: Tool;
@@ -46,6 +51,11 @@ const registry: Record<string, any> = {
   'ssl-certificate-checker': SslCheckerTool,
   'http-headers-checker': HttpHeadersTool,
   'qr-code-decoder': QrCodeDecoderTool,
+  'json-viewer': JsonViewerTool,
+  'json-editor': JsonEditorTool,
+  'json-escape-unescape': JsonEscapeTool,
+  'json-to-excel': JsonToExcelTool,
+  'large-json-formatter': LargeJsonFormatter,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];

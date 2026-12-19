@@ -1,0 +1,157 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu lj">
+  <div class="tu-pane">
+    <span class="tu-head">Large JSON input</span>
+    <textarea class="tu-ta lj-in" spellcheck="false" rows="9" placeholder="Paste a big JSON document here, or load a .json file below…"></textarea>
+    <div class="tu-btns">
+      <button class="tu-btn primary lj-fmt" type="button">Format</button>
+      <button class="tu-btn lj-min" type="button">Minify</button>
+      <label class="tu-field" style="flex:0 0 120px;flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:13px">
+        Indent
+        <select class="lj-indent" style="flex:1">
+          <option value="2" selected>2</option>
+          <option value="4">4</option>
+          <option value="\t">Tab</option>
+        </select>
+      </label>
+      <span class="tu-btn lj-file-btn">Load .json file<input class="lj-file" type="file" accept=".json,application/json,text/plain" /></span>
+      <button class="tu-btn lj-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status lj-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Formatted output (preview)</span>
+      <div class="tu-actions">
+        <button class="tu-btn lj-copy" type="button">Copy all</button>
+        <button class="tu-btn lj-dl" type="button">Download .json</button>
+      </div>
+    </div>
+    <textarea class="tu-ta lj-out" rows="14" readonly spellcheck="false" placeholder="Output appears here…"></textarea>
+    <p class="lj-note lj-note-text"></p>
+  </div>
+</div>
+
+<script>
+  import { formatBytes } from '../../lib/json-format';
+
+  const workerSrc = `
+self.onmessage = function (e) {
+  var d = e.data;
+  try {
+    var t0 = Date.now();
+    var v = JSON.parse(d.text);
+    var out = d.mode === 'min' ? JSON.stringify(v) : JSON.stringify(v, null, d.indent);
+    self.postMessage({ ok: true, out: out, ms: Date.now() - t0 });
+  } catch (err) {
+    self.postMessage({ ok: false, error: err && err.message ? err.message : String(err) });
+  }
+};
+`;
+  let worker: Worker | null = null;
+  let workerUrl = '';
+
+  function getWorker(): Worker {
+    if (worker) return worker;
+    const blob = new Blob([workerSrc], { type: 'text/javascript' });
+    workerUrl = URL.createObjectURL(blob);
+    worker = new Worker(workerUrl);
+    return worker;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.lj')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.lj-in')!;
+    const outEl = root.querySelector<HTMLTextAreaElement>('.lj-out')!;
+    const indent = root.querySelector<HTMLSelectElement>('.lj-indent')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.lj-file')!;
+    const status = root.querySelector<HTMLElement>('.lj-status')!;
+    const noteEl = root.querySelector<HTMLElement>('.lj-note-text')!;
+    let loadedName = '';
+    let loadedText = '';
+    let lastOut = '';
+    let busy = false;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status lj-status ' + kind;
+    };
+
+    const getText = () => (loadedText ? loadedText : input.value);
+
+    const run = (mode: 'pretty' | 'min') => {
+      const text = getText();
+      if (!text.trim()) { setStatus('Paste JSON or load a .json file first.', 'bad'); return; }
+      if (busy) return;
+      busy = true;
+      setStatus('Formatting in a background worker — the page stays responsive…');
+      noteEl.textContent = '';
+      const w = getWorker();
+      w.onmessage = (e) => {
+        busy = false;
+        const d = e.data;
+        if (!d.ok) {
+          setStatus('Invalid JSON: ' + d.error, 'bad');
+          return;
+        }
+        lastOut = d.out;
+        const PREVIEW = 150000;
+        outEl.value = d.out.length > PREVIEW ? d.out.slice(0, PREVIEW) + '\n\n… output preview truncated. Download or Copy to get the full result.' : d.out;
+        const inSize = formatBytes(new Blob([text]).size);
+        const outSize = formatBytes(new Blob([d.out]).size);
+        const src = loadedName ? loadedName + ' · ' : '';
+        noteEl.textContent = src + 'Input ' + inSize + ' → output ' + outSize + ' · parsed and formatted in ' + d.ms + ' ms' + (d.out.length > PREVIEW ? ' · preview shows first 150,000 characters' : '');
+        setStatus('Done — processed locally in a Web Worker, nothing uploaded.', 'ok');
+      };
+      w.onerror = () => {
+        busy = false;
+        setStatus('Worker error — try a smaller file or use JSON Formatter.', 'bad');
+      };
+      w.postMessage({ text, mode, indent: indent.value });
+    };
+
+    root.querySelector('.lj-fmt')!.addEventListener('click', () => run('pretty'));
+    root.querySelector('.lj-min')!.addEventListener('click', () => run('min'));
+    fileIn.addEventListener('change', async () => {
+      const f = fileIn.files && fileIn.files[0];
+      if (!f) return;
+      loadedName = f.name;
+      loadedText = await f.text();
+      input.value = '';
+      setStatus('Loaded ' + f.name + ' (' + formatBytes(f.size) + '). Press Format or Minify.');
+    });
+    input.addEventListener('input', () => { loadedText = ''; loadedName = ''; });
+    root.querySelector('.lj-clear')!.addEventListener('click', () => {
+      loadedText = ''; loadedName = ''; lastOut = '';
+      input.value = ''; outEl.value = ''; noteEl.textContent = ''; setStatus('');
+      fileIn.value = '';
+    });
+    root.querySelector('.lj-copy')!.addEventListener('click', async () => {
+      if (!lastOut) { setStatus('Nothing to copy yet.', 'bad'); return; }
+      try {
+        await navigator.clipboard.writeText(lastOut);
+        setStatus('Copied all ' + formatBytes(new Blob([lastOut]).size) + '.', 'ok');
+      } catch {
+        setStatus('Copy blocked — use Download instead.', 'bad');
+      }
+    });
+    root.querySelector('.lj-dl')!.addEventListener('click', () => {
+      if (!lastOut) { setStatus('Nothing to download yet.', 'bad'); return; }
+      const blob = new Blob([lastOut], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'formatted.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run('pretty');
+    });
+  }
+</script>

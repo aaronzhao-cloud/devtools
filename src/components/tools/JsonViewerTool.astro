@@ -1,0 +1,118 @@
+---
+import '../../styles/tool-ui.css';
+const sample = JSON.stringify(
+  {
+    store: 'CodeTiny Books',
+    updated: '2026-12-19T10:30:00Z',
+    orders: [
+      { id: 'A-1001', customer: { name: 'Ada Lovelace', email: 'ada@example.com', vip: true }, total: 129.5, tags: ['priority', 'gift'] },
+      { id: 'A-1002', customer: { name: 'Alan Turing', email: 'alan@example.com', vip: false }, total: 42, tags: [], note: null },
+    ],
+    meta: { page: 1, pageSize: 20, hasMore: false },
+  },
+  null,
+  2
+);
+---
+
+<div class="tu jv">
+  <div class="jv-grid">
+    <div class="tu-pane">
+      <span class="tu-head">JSON input</span>
+      <textarea class="tu-ta jv-in" spellcheck="false" rows="16" placeholder="Paste JSON to explore as a tree…" set:text={sample}></textarea>
+      <div class="tu-btns">
+        <button class="tu-btn primary jv-run" type="button">View</button>
+        <button class="tu-btn jv-sample" type="button" data-sample={sample}>Load sample</button>
+        <button class="tu-btn jv-clear" type="button">Clear</button>
+      </div>
+      <p class="tu-status jv-status" role="status"></p>
+    </div>
+
+    <div class="tu-pane">
+      <div class="jv-toolbar">
+        <input class="tu-input jv-filter" type="text" placeholder="Filter keys or values…" aria-label="Filter JSON keys or values" />
+        <button class="tu-btn jv-expand" type="button">Expand all</button>
+        <button class="tu-btn jv-collapse" type="button">Collapse all</button>
+        <button class="tu-btn jv-copyall" type="button">Copy JSON</button>
+      </div>
+      <div class="jv-tree-host"><p class="tu-empty">Paste JSON and press View.</p></div>
+      <p class="jv-stats"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { parseJson } from '../../lib/json-format';
+  import { renderJsonTree, type TreeHandle } from '../../lib/json-tree';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jv')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.jv-in')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.jv-run')!;
+    const sampleBtn = root.querySelector<HTMLButtonElement>('.jv-sample')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.jv-clear')!;
+    const status = root.querySelector<HTMLElement>('.jv-status')!;
+    const filter = root.querySelector<HTMLInputElement>('.jv-filter')!;
+    const host = root.querySelector<HTMLElement>('.jv-tree-host')!;
+    const statsEl = root.querySelector<HTMLElement>('.jv-stats')!;
+    let handle: TreeHandle | null = null;
+    let current: unknown = undefined;
+    let hasValue = false;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status jv-status ' + kind;
+    };
+
+    const run = () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        host.innerHTML = '<p class="tu-empty">Paste JSON and press View.</p>';
+        statsEl.textContent = '';
+        handle = null; hasValue = false;
+        setStatus('Paste some JSON first.', 'bad');
+        return;
+      }
+      const res = parseJson(raw);
+      if (!res.ok) {
+        setStatus(
+          'Invalid JSON' + (res.line ? ` at line ${res.line}, column ${res.column}` : '') + ': ' + res.message,
+          'bad'
+        );
+        return;
+      }
+      current = res.value;
+      hasValue = true;
+      handle = renderJsonTree(host, current, 2, 8000);
+      const s = handle.stats;
+      statsEl.textContent = `${s.nodes.toLocaleString()} nodes · ${s.objects} objects · ${s.arrays} arrays · ${s.keys} keys · max depth ${s.depth}`;
+      filter.value = '';
+      setStatus('Parsed — nothing left your browser.', 'ok');
+    };
+
+    runBtn.addEventListener('click', run);
+    sampleBtn.addEventListener('click', () => { input.value = sampleBtn.dataset.sample || ''; run(); });
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      host.innerHTML = '<p class="tu-empty">Paste JSON and press View.</p>';
+      statsEl.textContent = '';
+      handle = null; hasValue = false;
+      setStatus('');
+    });
+    root.querySelector('.jv-expand')!.addEventListener('click', () => handle?.expandAll());
+    root.querySelector('.jv-collapse')!.addEventListener('click', () => handle?.collapseAll());
+    root.querySelector('.jv-copyall')!.addEventListener('click', async () => {
+      if (!hasValue) { setStatus('Nothing to copy yet.', 'bad'); return; }
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(current, null, 2));
+        setStatus('Copied formatted JSON.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    filter.addEventListener('input', () => handle?.setFilter(filter.value));
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    if (input.value.trim()) run();
+  }
+</script>

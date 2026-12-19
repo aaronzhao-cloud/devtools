@@ -1,0 +1,96 @@
+---
+import '../../styles/tool-ui.css';
+const sample = JSON.stringify({ title: 'CodeTiny', path: 'C:\\tools\\json', note: 'He said "hi"\nnew line', tags: ['a', 'b'] }, null, 2);
+---
+
+<div class="tu jesc">
+  <div class="tu-pane">
+    <span class="tu-head">Input</span>
+    <textarea class="tu-ta jesc-in" spellcheck="false" rows="10" placeholder="Paste JSON or text to escape…" set:text={sample}></textarea>
+    <label class="tu-switch" style="margin-top:8px">
+      <input type="checkbox" class="jesc-quotes" /> Wrap escaped result in surrounding double quotes
+    </label>
+    <div class="tu-btns">
+      <button class="tu-btn primary jesc-esc" type="button">Escape to JSON string</button>
+      <button class="tu-btn jesc-unesc" type="button">Unescape</button>
+      <button class="tu-btn jesc-min" type="button">Minify JSON</button>
+      <button class="tu-btn jesc-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status jesc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Output</span>
+      <div class="tu-actions"><button class="tu-btn jesc-copy" type="button">Copy</button></div>
+    </div>
+    <pre class="tu-out jesc-out"></pre>
+  </div>
+</div>
+
+<script>
+  import { parseJson } from '../../lib/json-format';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jesc')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.jesc-in')!;
+    const out = root.querySelector<HTMLElement>('.jesc-out')!;
+    const status = root.querySelector<HTMLElement>('.jesc-status')!;
+    const quoteBox = root.querySelector<HTMLInputElement>('.jesc-quotes')!;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status jesc-status ' + kind;
+    };
+
+    const escape = () => {
+      const full = JSON.stringify(input.value);
+      out.textContent = quoteBox.checked ? full : full.slice(1, -1);
+      setStatus('Escaped as a JSON string literal — nothing left your browser.', 'ok');
+    };
+
+    const unescape = () => {
+      const raw = input.value.trim();
+      if (!raw) { setStatus('Paste an escaped string first.', 'bad'); return; }
+      const candidates = [raw, '"' + raw + '"'];
+      for (const c of candidates) {
+        try {
+          const v = JSON.parse(c);
+          out.textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2);
+          setStatus('Unescaped — valid JSON string literal.', 'ok');
+          return;
+        } catch {
+          /* try next */
+        }
+      }
+      setStatus('Not a valid escaped JSON string. Check that quotes and backslashes are intact.', 'bad');
+    };
+
+    const minify = () => {
+      const res = parseJson(input.value);
+      if (!res.ok) {
+        setStatus('Invalid JSON' + (res.line ? ` at line ${res.line}, column ${res.column}` : '') + ': ' + res.message, 'bad');
+        return;
+      }
+      out.textContent = JSON.stringify(res.value);
+      setStatus('Minified to one line — nothing left your browser.', 'ok');
+    };
+
+    root.querySelector('.jesc-esc')!.addEventListener('click', escape);
+    root.querySelector('.jesc-unesc')!.addEventListener('click', unescape);
+    root.querySelector('.jesc-min')!.addEventListener('click', minify);
+    root.querySelector('.jesc-clear')!.addEventListener('click', () => {
+      input.value = ''; out.textContent = ''; setStatus('');
+    });
+    root.querySelector('.jesc-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.textContent || '');
+        setStatus('Copied.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') escape();
+    });
+  }
+</script>

@@ -1,0 +1,156 @@
+---
+import '../../styles/tool-ui.css';
+const sample = JSON.stringify(
+  {
+    project: 'CodeTiny',
+    version: 2,
+    features: ['json', 'text', 'network'],
+    config: { theme: 'dark', autosave: true, maxRows: 500 },
+    todos: [
+      { id: 1, done: true, title: 'Ship JSON viewer' },
+      { id: 2, done: false, title: 'Add JSON to Excel' },
+    ],
+  },
+  null,
+  2
+);
+---
+
+<div class="tu je">
+  <div class="tu-pane">
+    <div class="je-head">
+      <span class="tu-head">Online JSON editor</span>
+      <span class="je-meta"></span>
+    </div>
+    <div class="tu-btns" style="margin-top:0">
+      <button class="tu-btn primary je-format" type="button">Format</button>
+      <button class="tu-btn je-minify" type="button">Minify</button>
+      <button class="tu-btn je-sort" type="button">Sort keys</button>
+      <button class="tu-btn je-copy" type="button">Copy</button>
+      <button class="tu-btn je-dl" type="button">Download</button>
+      <button class="tu-btn je-sample" type="button">Load sample</button>
+      <button class="tu-btn je-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status je-status" role="status"></p>
+  </div>
+
+  <div class="je-grid">
+    <div class="tu-pane">
+      <div class="je-head">
+        <span class="tu-head">Source</span>
+        <span class="je-bytes"></span>
+      </div>
+      <textarea class="tu-ta je-in" spellcheck="false" rows="20" aria-label="JSON source editor" set:text={sample}></textarea>
+    </div>
+    <div class="tu-pane">
+      <div class="je-head">
+        <span class="tu-head">Tree preview (live)</span>
+        <span class="je-stats"></span>
+      </div>
+      <div class="je-tree"><p class="tu-empty">Valid JSON appears here as an editable preview tree.</p></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { parseJson, sortKeysDeep, formatBytes } from '../../lib/json-format';
+  import { renderJsonTree } from '../../lib/json-tree';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.je')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.je-in')!;
+    const status = root.querySelector<HTMLElement>('.je-status')!;
+    const meta = root.querySelector<HTMLElement>('.je-meta')!;
+    const bytesEl = root.querySelector<HTMLElement>('.je-bytes')!;
+    const statsEl = root.querySelector<HTMLElement>('.je-stats')!;
+    const treeEl = root.querySelector<HTMLElement>('.je-tree')!;
+    let timer = 0;
+    let valid = false;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status je-status ' + kind;
+    };
+
+    const update = () => {
+      const raw = input.value;
+      bytesEl.textContent = formatBytes(new Blob([raw]).size);
+      meta.textContent = valid ? 'Valid JSON' : 'Waiting for valid JSON';
+      if (!raw.trim()) {
+        valid = false;
+        treeEl.innerHTML = '<p class="tu-empty">Paste or type JSON on the left.</p>';
+        statsEl.textContent = '';
+        setStatus('Empty document.', '');
+        return;
+      }
+      const res = parseJson(raw);
+      if (!res.ok) {
+        valid = false;
+        setStatus(
+          'Invalid JSON' + (res.line ? ` at line ${res.line}, column ${res.column}` : '') + ': ' + res.message,
+          'bad'
+        );
+        meta.textContent = 'Invalid JSON';
+        return;
+      }
+      valid = true;
+      const h = renderJsonTree(treeEl, res.value, 2, 3000);
+      const s = h.stats;
+      statsEl.textContent = `${s.nodes.toLocaleString()} nodes · depth ${s.depth}`;
+      setStatus('Valid JSON — live preview updated. Nothing left your browser.', 'ok');
+    };
+
+    const debounced = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(update, 280);
+    };
+
+    input.addEventListener('input', debounced);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        input.value = input.value.slice(0, start) + '  ' + input.value.slice(end);
+        input.selectionStart = input.selectionEnd = start + 2;
+        debounced();
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') update();
+    });
+
+    const applyTransform = (fn: (v: unknown) => string, label: string) => {
+      const res = parseJson(input.value);
+      if (!res.ok) {
+        setStatus('Fix the JSON error before ' + label + '.', 'bad');
+        return;
+      }
+      input.value = fn(res.value);
+      update();
+    };
+
+    root.querySelector('.je-format')!.addEventListener('click', () => applyTransform((v) => JSON.stringify(v, null, 2), 'formatting'));
+    root.querySelector('.je-minify')!.addEventListener('click', () => applyTransform((v) => JSON.stringify(v), 'minifying'));
+    root.querySelector('.je-sort')!.addEventListener('click', () => applyTransform((v) => JSON.stringify(sortKeysDeep(v), null, 2), 'sorting'));
+    root.querySelector('.je-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(input.value);
+        setStatus('Copied.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    root.querySelector('.je-dl')!.addEventListener('click', () => {
+      const blob = new Blob([input.value], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'data.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+    root.querySelector('.je-sample')!.addEventListener('click', () => { input.value = sample; update(); });
+    root.querySelector('.je-clear')!.addEventListener('click', () => { input.value = ''; update(); });
+    update();
+  }
+</script>

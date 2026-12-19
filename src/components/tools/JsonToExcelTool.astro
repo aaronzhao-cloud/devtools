@@ -1,0 +1,178 @@
+---
+import '../../styles/tool-ui.css';
+const sample = JSON.stringify(
+  [
+    {
+      orderId: 'A-1001',
+      customer: { name: 'Ada Lovelace', email: 'ada@example.com' },
+      total: 129.5,
+      status: 'paid',
+      tags: ['vip', 'priority'],
+      items: [{ sku: 'KB-01', qty: 1 }, { sku: 'MS-02', qty: 2 }],
+    },
+    {
+      orderId: 'A-1002',
+      customer: { name: 'Alan Turing', email: 'alan@example.com' },
+      total: 42,
+      status: 'pending',
+      tags: [],
+      items: [{ sku: 'HD-10', qty: 1 }],
+    },
+    {
+      orderId: 'A-1003',
+      customer: { name: 'Grace Hopper', email: 'grace@example.com' },
+      total: 310,
+      status: 'shipped',
+      tags: ['priority'],
+      items: [{ sku: 'KB-01', qty: 2 }, { sku: 'MN-27', qty: 1 }],
+    },
+  ],
+  null,
+  2
+);
+---
+
+<div class="tu jx">
+  <div class="tu-pane">
+    <span class="tu-head">JSON input (array of objects works best)</span>
+    <textarea class="tu-ta jx-in" spellcheck="false" rows="11" placeholder="Paste a JSON array, like [{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada&quot;}]…" set:text={sample}></textarea>
+    <label class="tu-switch" style="margin-top:8px">
+      <input type="checkbox" class="jx-flatten" checked /> Flatten nested objects into columns (a.b.c)
+    </label>
+    <div class="tu-btns">
+      <button class="tu-btn primary jx-run" type="button">Convert to table</button>
+      <button class="tu-btn jx-xlsx" type="button">Download .xlsx</button>
+      <button class="tu-btn jx-csv" type="button">Download .csv</button>
+      <button class="tu-btn jx-sample" type="button" data-sample={sample}>Load sample</button>
+      <button class="tu-btn jx-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status jx-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Preview</span>
+      <span class="jx-meta" style="font-size:12.5px;color:var(--muted)"></span>
+    </div>
+    <div class="jx-table"><p class="tu-empty">Paste JSON and press Convert to table.</p></div>
+  </div>
+</div>
+
+<script>
+  import { parseJson } from '../../lib/json-format';
+  import { jsonToTable, tableToCsv, type TableResult } from '../../lib/json-table';
+  import { buildXlsx } from '../../lib/xlsx';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jx')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.jx-in')!;
+    const flatten = root.querySelector<HTMLInputElement>('.jx-flatten')!;
+    const status = root.querySelector<HTMLElement>('.jx-status')!;
+    const meta = root.querySelector<HTMLElement>('.jx-meta')!;
+    const tableEl = root.querySelector<HTMLElement>('.jx-table')!;
+    let current: TableResult | null = null;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status jx-status ' + kind;
+    };
+
+    const run = (): boolean => {
+      const res = parseJson(input.value);
+      if (!res.ok) {
+        current = null;
+        setStatus('Invalid JSON' + (res.line ? ` at line ${res.line}, column ${res.column}` : '') + ': ' + res.message, 'bad');
+        return false;
+      }
+      const t = jsonToTable(res.value, { flatten: flatten.checked, maxRows: 5000 });
+      current = t;
+      tableEl.innerHTML = '';
+      if (!t.columns.length) {
+        tableEl.append(Object.assign(document.createElement('p'), { className: 'tu-empty', textContent: 'No rows found in that JSON.' }));
+        meta.textContent = '';
+        setStatus('No table data.', 'bad');
+        return false;
+      }
+      const wrap = document.createElement('div');
+      wrap.className = 'tu-scroll';
+      wrap.style.maxHeight = '460px';
+      wrap.style.overflow = 'auto';
+      const table = document.createElement('table');
+      table.className = 'tu-table';
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      for (const c of t.columns) {
+        const th = document.createElement('th');
+        th.textContent = c;
+        hr.append(th);
+      }
+      thead.append(hr);
+      table.append(thead);
+      const tbody = document.createElement('tbody');
+      const previewRows = t.rows.slice(0, 100);
+      for (const r of previewRows) {
+        const tr = document.createElement('tr');
+        for (const c of t.columns) {
+          const td = document.createElement('td');
+          td.textContent = r[c] ?? '';
+          tr.append(td);
+        }
+        tbody.append(tr);
+      }
+      table.append(tbody);
+      wrap.append(table);
+      tableEl.append(wrap);
+      const note = document.createElement('p');
+      note.className = 'lj-note';
+      note.textContent = t.rows.length > previewRows.length
+        ? `Showing first ${previewRows.length} of ${t.rowCount} rows. Downloads include up to 5,000 rows.`
+        : `Showing all ${t.rowCount} rows.`;
+      tableEl.append(note);
+      meta.textContent = `${t.rowCount} rows · ${t.columns.length} columns`;
+      setStatus('Converted — preview only, nothing uploaded.', 'ok');
+      return true;
+    };
+
+    const download = (blob: Blob, name: string) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    };
+
+    root.querySelector('.jx-run')!.addEventListener('click', run);
+    flatten.addEventListener('change', () => { if (input.value.trim()) run(); });
+    root.querySelector('.jx-sample')!.addEventListener('click', (e) => {
+      input.value = (e.currentTarget as HTMLElement).dataset.sample || '';
+      run();
+    });
+    root.querySelector('.jx-clear')!.addEventListener('click', () => {
+      input.value = '';
+      current = null;
+      tableEl.innerHTML = '<p class="tu-empty">Paste JSON and press Convert to table.</p>';
+      meta.textContent = '';
+      setStatus('');
+    });
+    root.querySelector('.jx-csv')!.addEventListener('click', () => {
+      if (!current && !run()) return;
+      if (!current) return;
+      const csv = tableToCsv(current.columns, current.rows);
+      download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'data.csv');
+      setStatus('Downloaded data.csv.', 'ok');
+    });
+    root.querySelector('.jx-xlsx')!.addEventListener('click', () => {
+      if (!current && !run()) return;
+      if (!current) return;
+      const bytes = buildXlsx(current.columns, current.rows, 'Data');
+      download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'data.xlsx');
+      setStatus('Downloaded data.xlsx — open it in Excel, Numbers or Google Sheets.', 'ok');
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    if (input.value.trim()) run();
+  }
+</script>
