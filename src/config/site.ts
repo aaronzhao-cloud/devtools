@@ -19,7 +19,8 @@ export const site = {
   tagline: hub.tagline,
   adsEnabled: true, // 已放 AdSense 验证脚本，等审核通过后再放广告位
   adsenseClientId: 'ca-pub-4539828417898921',
-  gaId: 'G-FH50YWW2QB', // GA4 衡量 ID，如 "G-XXXXXXX"；也支持环境变量 PUBLIC_GA_ID（优先用环境变量）
+  gaId: 'G-FH50YWW2QB',
+  googleSiteVerification: '', // GSC「HTML 标记」验证的 content 值，拿到填这里 // GA4 衡量 ID，如 "G-XXXXXXX"；也支持环境变量 PUBLIC_GA_ID（优先用环境变量）
 };
 
 export const toolDomains: Record<string, string> = {};

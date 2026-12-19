@@ -83,3 +83,10 @@ test('adsense: client ID is configured and script is wired when enabled', () => 
   const layout = fs.readFileSync(path.join(root, 'src/layouts/BaseLayout.astro'), 'utf8');
   assert.match(layout, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=/);
 });
+
+test('seo: googleSiteVerification field exists and BaseLayout renders the meta tag', () => {
+  const cfg = fs.readFileSync(path.join(root, 'src/config/site.ts'), 'utf8');
+  assert.match(cfg, /googleSiteVerification:\s*'/, 'site config should have googleSiteVerification');
+  const layout = fs.readFileSync(path.join(root, 'src/layouts/BaseLayout.astro'), 'utf8');
+  assert.match(layout, /name="google-site-verification"\s+content=\{site\.googleSiteVerification\}/);
+});

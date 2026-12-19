@@ -56,6 +56,9 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
         } catch (e) {}
       })();
     </script>
+    {site.googleSiteVerification && (
+      <meta name="google-site-verification" content={site.googleSiteVerification} />
+    )}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     {site.adsEnabled && site.adsenseClientId && (
       <script
