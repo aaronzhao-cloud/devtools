@@ -1,0 +1,247 @@
+---
+// JSON formatter / validator / minifier. Everything runs in the browser.
+const sample = JSON.stringify({
+  id: 1024,
+  name: 'Ada Lovelace',
+  active: true,
+  tags: ['math', 'engines'],
+  meta: { role: 'admin', logins: 7, lastSeen: '2026-12-18T09:30:00Z' },
+  orders: [
+    { orderId: 'A-1', total: 12.5, items: [{ sku: 'X1', qty: 2 }] },
+    { orderId: 'A-2', total: 7, items: [] },
+  ],
+});
+---
+
+<div class="jf" data-sample={sample}>
+  <div class="jf-grid">
+    <label class="pane">
+      <span class="pane-head">JSON input</span>
+      <textarea class="jf-in" spellcheck="false" rows="13" placeholder="Paste JSON here, or load the sample…"></textarea>
+    </label>
+
+    <div class="pane jf-opts">
+      <span class="pane-head">Options</span>
+      <label class="opt">
+        Indent
+        <select class="jf-indent">
+          <option value="2" selected>2 spaces</option>
+          <option value="4">4 spaces</option>
+          <option value="tab">Tab</option>
+        </select>
+      </label>
+      <label class="opt check">
+        <input type="checkbox" class="jf-sort" /> Sort keys A → Z
+      </label>
+      <div class="btns">
+        <button class="jf-run" type="button">Format</button>
+        <button class="jf-min" type="button">Minify</button>
+      </div>
+      <div class="btns">
+        <button class="jf-sample" type="button">Load sample</button>
+        <button class="jf-clear" type="button">Clear</button>
+      </div>
+      <p class="jf-status" role="status"></p>
+    </div>
+  </div>
+
+  <div class="pane out">
+    <div class="out-head">
+      <span class="pane-head jf-label">Formatted JSON</span>
+      <div class="out-actions">
+        <button class="jf-copy" type="button">Copy</button>
+        <button class="jf-dl" type="button">Download</button>
+      </div>
+    </div>
+    <pre class="jf-out" aria-live="polite"><code></code></pre>
+  </div>
+</div>
+
+<script>
+  import {
+    parseJson,
+    stringifyPretty,
+    stringifyMin,
+    byteLength,
+    formatBytes,
+    type Indent,
+  } from '../../lib/json-format';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jf')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.jf-in')!;
+    const indentSel = root.querySelector<HTMLSelectElement>('.jf-indent')!;
+    const sortBox = root.querySelector<HTMLInputElement>('.jf-sort')!;
+    const out = root.querySelector<HTMLElement>('.jf-out code')!;
+    const label = root.querySelector<HTMLElement>('.jf-label')!;
+    const status = root.querySelector<HTMLElement>('.jf-status')!;
+    const sample = root.dataset.sample || '';
+    const copyBtn = root.querySelector<HTMLButtonElement>('.jf-copy')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.jf-dl')!;
+
+    let mode: 'pretty' | 'min' = 'pretty';
+    let timer: number | undefined;
+
+    const setStatus = (text: string, bad = false) => {
+      status.textContent = text;
+      status.classList.toggle('bad', bad);
+    };
+
+    const indent = (): Indent => {
+      const v = indentSel.value;
+      return v === '4' ? 4 : v === 'tab' ? 'tab' : 2;
+    };
+
+    const run = (nextMode: 'pretty' | 'min' = mode) => {
+      mode = nextMode;
+      const raw = input.value.trim();
+      if (!raw) {
+        out.textContent = '';
+        label.textContent = 'Formatted JSON';
+        setStatus('Paste some JSON first.');
+        return;
+      }
+      const parsed = parseJson(raw);
+      if (!parsed.ok) {
+        out.textContent = '';
+        const where =
+          parsed.line && parsed.column ? ` (line ${parsed.line}, column ${parsed.column})` : '';
+        setStatus(`Invalid JSON${where}: ${parsed.message}`, true);
+        return;
+      }
+      const sort = sortBox.checked;
+      const text =
+        mode === 'min' ? stringifyMin(parsed.value, sort) : stringifyPretty(parsed.value, indent(), sort);
+      out.textContent = text;
+      label.textContent = mode === 'min' ? 'Minified JSON' : 'Formatted JSON';
+      const inBytes = byteLength(raw);
+      const outBytes = byteLength(text);
+      const saved = inBytes > outBytes ? ` · saved ${Math.round((1 - outBytes / inBytes) * 100)}%` : '';
+      setStatus(
+        `Valid JSON · ${mode === 'min' ? 'minified' : 'formatted'} · ${formatBytes(inBytes)} → ${formatBytes(outBytes)}${saved} · nothing left your browser.`
+      );
+    };
+
+    const debounce = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => run(), 220);
+    };
+
+    root.querySelector('.jf-run')!.addEventListener('click', () => run('pretty'));
+    root.querySelector('.jf-min')!.addEventListener('click', () => run('min'));
+    root.querySelector('.jf-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.textContent = '';
+      setStatus('Cleared.');
+      input.focus();
+    });
+    root.querySelector('.jf-sample')!.addEventListener('click', () => {
+      input.value = sample;
+      run('pretty');
+    });
+    input.addEventListener('input', debounce);
+    indentSel.addEventListener('change', () => run());
+    sortBox.addEventListener('change', () => run());
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    copyBtn.addEventListener('click', async () => {
+      const text = out.textContent || '';
+      if (!text) return setStatus('Nothing to copy yet.', true);
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus('Copied to clipboard.');
+      } catch {
+        setStatus('Copy blocked by the browser — select the text manually.', true);
+      }
+    });
+    dlBtn.addEventListener('click', () => {
+      const text = out.textContent || '';
+      if (!text) return setStatus('Nothing to download yet.', true);
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = mode === 'min' ? 'minified.json' : 'formatted.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    if (input.value.trim()) run();
+  }
+</script>
+
+<style>
+  .jf { margin: 26px 0 8px; }
+  .jf-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .jf-grid { grid-template-columns: 1fr; }
+  }
+  .pane {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card, #fff);
+    padding: 12px 14px 14px;
+  }
+  .pane-head {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    border: 0;
+    resize: vertical;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: inherit;
+    background: transparent;
+    outline: none;
+  }
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .opt select {
+    flex: 1;
+    min-width: 0;
+  }
+  .check { gap: 6px; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: transparent;
+    cursor: pointer;
+  }
+  button.jf-run { background: var(--accent, #111); color: #fff; border-color: transparent; }
+  .jf-status { font-size: 13px; color: var(--muted); margin: 10px 0 0; min-height: 18px; }
+  .jf-status.bad { color: #a3241b; }
+  .out { margin-top: 16px; }
+  .out-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .out-head .pane-head { margin-bottom: 0; }
+  .out-actions { display: flex; gap: 8px; }
+  .out-actions button { padding: 5px 10px; font-size: 13px; }
+  pre {
+    margin: 10px 0 0;
+    overflow: auto;
+    max-height: 520px;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  pre code { white-space: pre; }
+</style>

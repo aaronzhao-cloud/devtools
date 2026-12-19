@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
+    "@plantuml/core": "^1.2026.10",
     "astro": "^5.16.0"
   }
 }

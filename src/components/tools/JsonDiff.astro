@@ -1,0 +1,309 @@
+---
+// JSON diff — compare two JSON documents in the browser.
+const before = JSON.stringify(
+  {
+    id: 1024,
+    name: 'Ada Lovelace',
+    active: true,
+    plan: 'free',
+    tags: ['math', 'engines'],
+    address: { city: 'London', zip: 'N1 9GU' },
+    orders: [
+      { orderId: 'A-1', total: 12.5 },
+      { orderId: 'A-2', total: 7 },
+    ],
+  },
+  null,
+  2
+);
+const after = JSON.stringify(
+  {
+    id: 1024,
+    name: 'Ada Lovelace',
+    active: true,
+    plan: 'pro',
+    tags: ['math', 'engines', 'ai'],
+    address: { city: 'London', zip: 'SW1A 1AA', country: 'UK' },
+    orders: [
+      { orderId: 'A-1', total: 12.5 },
+      { orderId: 'A-2', total: 9.5 },
+      { orderId: 'A-3', total: 4 },
+    ],
+  },
+  null,
+  2
+);
+---
+
+<div class="jd" data-before={before} data-after={after}>
+  <div class="jd-grid">
+    <label class="pane">
+      <span class="pane-head">Original JSON</span>
+      <textarea class="jd-a" spellcheck="false" rows="12" placeholder="Paste the original JSON…"></textarea>
+    </label>
+    <label class="pane">
+      <span class="pane-head">Modified JSON</span>
+      <textarea class="jd-b" spellcheck="false" rows="12" placeholder="Paste the modified JSON…"></textarea>
+    </label>
+  </div>
+
+  <div class="jd-bar">
+    <div class="btns">
+      <button class="jd-run" type="button">Compare</button>
+      <button class="jd-swap" type="button">Swap</button>
+      <button class="jd-sample" type="button">Load sample</button>
+      <button class="jd-clear" type="button">Clear</button>
+    </div>
+    <label class="opt">
+      Output
+      <select class="jd-mode">
+        <option value="list" selected>Changes list</option>
+        <option value="patch">JSON Patch (RFC 6902)</option>
+      </select>
+    </label>
+  </div>
+
+  <p class="jd-status" role="status"></p>
+
+  <div class="pane out">
+    <div class="out-head">
+      <span class="pane-head">Differences</span>
+      <button class="jd-copy" type="button">Copy result</button>
+    </div>
+    <div class="jd-result" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+  import { parseJson } from '../../lib/json-format';
+  import {
+    diffJson,
+    diffToText,
+    diffToPatch,
+    countByKind,
+    previewValue,
+    type DiffEntry,
+  } from '../../lib/json-diff';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jd')) {
+    const inputA = root.querySelector<HTMLTextAreaElement>('.jd-a')!;
+    const inputB = root.querySelector<HTMLTextAreaElement>('.jd-b')!;
+    const modeSel = root.querySelector<HTMLSelectElement>('.jd-mode')!;
+    const status = root.querySelector<HTMLElement>('.jd-status')!;
+    const result = root.querySelector<HTMLElement>('.jd-result')!;
+    const sampleA = root.dataset.before || '';
+    const sampleB = root.dataset.after || '';
+
+    let entries: DiffEntry[] = [];
+    let plainText = '';
+
+    const setStatus = (text: string, bad = false) => {
+      status.textContent = text;
+      status.classList.toggle('bad', bad);
+    };
+
+    const render = () => {
+      result.textContent = '';
+      if (entries.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'jd-same';
+        p.textContent = 'No differences — the two JSON documents are identical.';
+        result.appendChild(p);
+        plainText = 'No differences.';
+        return;
+      }
+      if (modeSel.value === 'patch') {
+        const patch = diffToPatch(entries);
+        const text = JSON.stringify(patch, null, 2);
+        const pre = document.createElement('pre');
+        const code = document.createElement('code');
+        code.textContent = text;
+        pre.appendChild(code);
+        result.appendChild(pre);
+        plainText = text;
+        return;
+      }
+      const ul = document.createElement('ul');
+      ul.className = 'jd-list';
+      for (const e of entries) {
+        const li = document.createElement('li');
+        li.className = e.kind;
+        const badge = document.createElement('span');
+        badge.className = 'jd-badge';
+        badge.textContent = e.kind === 'added' ? '+' : e.kind === 'removed' ? '−' : '~';
+        const path = document.createElement('code');
+        path.className = 'jd-path';
+        path.textContent = e.path;
+        const val = document.createElement('span');
+        val.className = 'jd-val';
+        if (e.kind === 'added') val.textContent = previewValue(e.after);
+        else if (e.kind === 'removed') val.textContent = previewValue(e.before);
+        else val.textContent = `${previewValue(e.before)} → ${previewValue(e.after)}`;
+        li.append(badge, path, val);
+        ul.appendChild(li);
+      }
+      result.appendChild(ul);
+      plainText = diffToText(entries);
+    };
+
+    const run = () => {
+      const rawA = inputA.value.trim();
+      const rawB = inputB.value.trim();
+      entries = [];
+      if (!rawA || !rawB) {
+        result.textContent = '';
+        plainText = '';
+        setStatus('Paste both JSON documents first.', true);
+        return;
+      }
+      const a = parseJson(rawA);
+      const b = parseJson(rawB);
+      if (!a.ok) {
+        result.textContent = '';
+        const where = a.line && a.column ? ` (line ${a.line}, column ${a.column})` : '';
+        setStatus(`Original JSON is invalid${where}: ${a.message}`, true);
+        return;
+      }
+      if (!b.ok) {
+        result.textContent = '';
+        const where = b.line && b.column ? ` (line ${b.line}, column ${b.column})` : '';
+        setStatus(`Modified JSON is invalid${where}: ${b.message}`, true);
+        return;
+      }
+      entries = diffJson(a.value, b.value);
+      render();
+      const c = countByKind(entries);
+      if (entries.length === 0) setStatus('Identical — no differences found.');
+      else setStatus(`${entries.length} difference${entries.length === 1 ? '' : 's'} · +${c.added} added · −${c.removed} removed · ~${c.changed} changed · nothing left your browser.`);
+    };
+
+    root.querySelector('.jd-run')!.addEventListener('click', run);
+    root.querySelector('.jd-clear')!.addEventListener('click', () => {
+      inputA.value = '';
+      inputB.value = '';
+      entries = [];
+      result.textContent = '';
+      plainText = '';
+      setStatus('Cleared.');
+      inputA.focus();
+    });
+    root.querySelector('.jd-sample')!.addEventListener('click', () => {
+      inputA.value = sampleA;
+      inputB.value = sampleB;
+      run();
+    });
+    root.querySelector('.jd-swap')!.addEventListener('click', () => {
+      const t = inputA.value;
+      inputA.value = inputB.value;
+      inputB.value = t;
+      if (inputA.value.trim() && inputB.value.trim()) run();
+    });
+    modeSel.addEventListener('change', () => {
+      if (entries.length || result.querySelector('.jd-same')) render();
+    });
+    inputA.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    inputB.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    root.querySelector('.jd-copy')!.addEventListener('click', async () => {
+      if (!plainText) return setStatus('Run Compare first.', true);
+      try {
+        await navigator.clipboard.writeText(plainText);
+        setStatus('Copied to clipboard.');
+      } catch {
+        setStatus('Copy blocked by the browser — select the text manually.', true);
+      }
+    });
+
+    if (inputA.value.trim() && inputB.value.trim()) run();
+  }
+</script>
+
+<style>
+  .jd { margin: 26px 0 8px; }
+  .jd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .jd-grid { grid-template-columns: 1fr; }
+  }
+  .pane {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card, #fff);
+    padding: 12px 14px 14px;
+  }
+  .pane-head {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    border: 0;
+    resize: vertical;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: inherit;
+    background: transparent;
+    outline: none;
+  }
+  .jd-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0; }
+  button {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: transparent;
+    cursor: pointer;
+  }
+  button.jd-run { background: var(--accent, #111); color: #fff; border-color: transparent; }
+  .jd-status { font-size: 13px; color: var(--muted); margin: 10px 0 0; min-height: 18px; }
+  .jd-status.bad { color: #a3241b; }
+  .out { margin-top: 12px; }
+  .out-head { display: flex; align-items: center; justify-content: space-between; }
+  .out-head .pane-head { margin-bottom: 0; }
+  .out-head button { padding: 5px 10px; font-size: 13px; }
+  .jd-result { margin-top: 10px; max-height: 480px; overflow: auto; }
+  .jd-same { margin: 0; color: var(--muted); }
+  .jd-list { list-style: none; margin: 0; padding: 0; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .jd-list li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+  .jd-list li.added { background: #eaf7ee; }
+  .jd-list li.removed { background: #fdeeee; }
+  .jd-list li.changed { background: #fff6e0; }
+  .jd-badge { font-weight: 700; width: 12px; flex: none; }
+  .jd-list li.added .jd-badge { color: #1a7f37; }
+  .jd-list li.removed .jd-badge { color: #b42318; }
+  .jd-list li.changed .jd-badge { color: #b25e00; }
+  .jd-path { font-weight: 600; white-space: pre-wrap; word-break: break-all; }
+  .jd-val { color: var(--muted); white-space: pre-wrap; word-break: break-all; }
+  pre {
+    margin: 0;
+    overflow: auto;
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  pre code { white-space: pre; }
+</style>

@@ -13,6 +13,8 @@ interface Props {
 const { title, description, locale = 'en', canonical, jsonLd = null } = Astro.props;
 const d = t(locale);
 const ogImage = `${site.domain}/og.png`;
+// 埋点：GA4 测量 ID，配置 PUBLIC_GA_ID 环境变量后自动生效；不填则页面不加载任何统计脚本
+const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
 ---
 <!doctype html>
 <html lang={locale}>
@@ -38,6 +40,17 @@ const ogImage = `${site.domain}/og.png`;
         crossorigin="anonymous"
       ></script>
     )}
+    {gaId && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
+        <script is:inline define:vars={{ gaId }}>
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+          window.gtag('js', new Date());
+          window.gtag('config', gaId);
+        </script>
+      </>
+    )}
   </head>
   <body>
     <header class="site">
@@ -61,5 +74,18 @@ const ogImage = `${site.domain}/og.png`;
         <div style="margin-top:10px">{d.footerNote} · {site.email}</div>
       </div>
     </footer>
+    {gaId && (
+      <script is:inline>
+        document.addEventListener('click', function (e) {
+          var el = e.target && e.target.closest ? e.target.closest('[data-tool] button') : null;
+          if (!el || typeof window.gtag !== 'function') return;
+          var root = el.closest('[data-tool]');
+          window.gtag('event', 'tool_click', {
+            tool: root ? root.getAttribute('data-tool') : '',
+            button: (el.textContent || '').trim().slice(0, 40),
+          });
+        });
+      </script>
+    )}
   </body>
 </html>

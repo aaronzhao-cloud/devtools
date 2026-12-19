@@ -1,24 +1,44 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { site } from '../config/site';
-import { t } from '../i18n/dict';
-const d = t('en');
----
-<BaseLayout title="Privacy — NoUpload" description="What this site does and does not do with your files: nothing is uploaded, nothing is stored." canonical={`${site.domain}/privacy/`}>
-  <h1>Privacy</h1>
-  <p class="lead">{d.privacyBody}</p>
 
-  <h2>What is collected</h2>
-  <p>
-    No account, no file storage, no document metadata. Standard server logs from the host (IP,
-    user agent, requested URL) exist for abuse prevention, as on any website.
+const canonical = `${site.domain}/privacy/`;
+---
+<BaseLayout
+  title={`Privacy — ${site.name}`}
+  description={`How ${site.name} handles data: tools run in your browser and nothing you paste is uploaded; what analytics and ad cookies may be set.`}
+  canonical={canonical}
+>
+  <h1>Privacy Policy</h1>
+  <p class="lead">
+    The tools on this site run entirely in your browser. Text or files you paste into a tool are not
+    sent to us and are not stored on a server.
   </p>
 
-  <h2>Advertising and analytics</h2>
+  <h2>What we collect</h2>
   <p>
-    If ads are enabled on this site, the ad network may set cookies in your browser. Ad slots are
-    kept outside the tool area and never receive file contents. No analytics script reads your
-    documents — it could not, since they never leave the page.
+    No account is required. We do not store tool inputs or outputs. Like any website, our host
+    (Cloudflare) keeps standard server logs such as IP address, browser type and requested URL for
+    security and abuse prevention.
+  </p>
+
+  <h2>Analytics</h2>
+  <p>
+    We use Google Analytics 4 to understand how many people visit each page and which buttons are
+    clicked. Google Analytics sets cookies and collects information such as your IP address, device
+    and browser, referring page, and interactions on this site. It does not receive anything you
+    type into a tool. Learn more in
+    <a href="https://policies.google.com/technologies/partner-sites" rel="noopener" target="_blank">How Google uses information from sites that use its services</a>.
+  </p>
+
+  <h2>Advertising</h2>
+  <p>
+    This site may show ads served by Google AdSense. Google and its partners may use cookies to
+    serve ads based on your prior visits to this and other websites. You can opt out of
+    personalised advertising in
+    <a href="https://adssettings.google.com" rel="noopener" target="_blank">Google Ads Settings</a>
+    or at
+    <a href="https://www.aboutads.info" rel="noopener" target="_blank">aboutads.info</a>.
   </p>
 
   <h2>Contact</h2>

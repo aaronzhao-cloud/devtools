@@ -133,6 +133,120 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-18',
   },
+  {
+    slug: 'json-formatter',
+    category: 'json',
+    emoji: '🪄',
+    name: 'JSON Formatter',
+    brand: 'JSON Format',
+    brandHtml: 'JSON<span>Format</span>',
+    title: 'JSON Formatter & Validator — Free Online Tool, No Upload',
+    description:
+      'Format, validate and minify JSON in your browser. Pick 2-space, 4-space or tab indent, sort keys alphabetically, and see the exact line of any syntax error.',
+    h1: 'JSON formatter, validator and minifier',
+    intro:
+      'Paste JSON and get clean, indented output — or minify it in one click. Invalid input is rejected with the line and column of the problem, and everything runs in this tab, so API responses with real data never leave your machine.',
+    steps: [
+      'Paste your JSON into the box — an object, an array, or any valid JSON value.',
+      'Choose the indentation (2 spaces, 4 spaces or tab) and optionally sort keys A → Z.',
+      'Press Format or Minify, then Copy or Download. Ctrl/⌘ + Enter formats too.',
+    ],
+    faq: [
+      {
+        q: 'Is my JSON uploaded anywhere?',
+        a: 'No. Parsing, formatting and minifying run as JavaScript in your browser tab. There is no server endpoint, so it is safe to paste internal API responses, configs and logs.',
+      },
+      {
+        q: 'What does "Sort keys A → Z" do?',
+        a: 'It rebuilds every object with its keys in alphabetical order, recursively. Arrays keep their original order. Useful when you want stable output to compare two files.',
+      },
+      {
+        q: 'Does it fix invalid JSON?',
+        a: 'It tells you where the problem is (line and column) instead of guessing. Common culprits are trailing commas, single quotes and unquoted keys; fix those and format again.',
+      },
+      {
+        q: 'Does it work offline?',
+        a: 'After the page has loaded, formatting and minifying make no network requests at all, so it keeps working if you go offline.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'json-diff',
+    category: 'json',
+    emoji: '🔍',
+    name: 'JSON Diff',
+    brand: 'JSON Diff',
+    brandHtml: 'JSON<span>Diff</span>',
+    title: 'JSON Diff — Compare Two JSON Files Online, Free & Private',
+    description:
+      'Compare two JSON documents and see every added, removed or changed value with its path. Copy the result as a readable list or RFC 6902 JSON Patch.',
+    h1: 'JSON diff: compare two JSON documents',
+    intro:
+      'Paste the original and modified JSON side by side to see exactly what changed — added keys, removed items, new array elements and changed values, each with a path like $.orders[1].total. Copy the result as a list or as a standard RFC 6902 JSON Patch.',
+    steps: [
+      'Paste the original JSON on the left and the modified JSON on the right.',
+      'Press Compare — added, removed and changed values are listed with their paths.',
+      'Switch the output to JSON Patch (RFC 6902) if you need a machine-readable patch, then Copy.',
+    ],
+    faq: [
+      {
+        q: 'Does key order matter when comparing?',
+        a: 'No. Objects are compared by key and value, so reordering keys alone is not reported as a difference. Array order does matter, because arrays are compared by index.',
+      },
+      {
+        q: 'How are arrays compared?',
+        a: 'Items at the same index are compared recursively. Extra items at the end of the modified array are reported as added, missing items as removed.',
+      },
+      {
+        q: 'What is JSON Patch (RFC 6902)?',
+        a: 'A standard list of add / remove / replace operations with JSON Pointer paths that tools like fast-json-patch can apply to the original document to produce the modified one.',
+      },
+      {
+        q: 'Is my data sent anywhere?',
+        a: 'No. Both documents are parsed and compared in your browser tab; nothing is uploaded and there is no server call.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'plantuml-editor',
+    category: 'diagram',
+    emoji: '📐',
+    name: 'PlantUML Editor',
+    brand: 'PlantUML Editor',
+    brandHtml: 'PlantUML<span>Editor</span>',
+    title: 'Online PlantUML Editor — Render Diagrams in Your Browser',
+    description:
+      'Write PlantUML and see the diagram rendered instantly, fully in your browser. No server, no login, and your diagram text never leaves the page.',
+    h1: 'PlantUML editor with instant browser preview',
+    intro:
+      'Type PlantUML on the left and get the rendered diagram on the right — sequence, class, component, state, activity, use case, mindmap and more. The official PlantUML engine is compiled to JavaScript and runs inside your browser, so no server ever sees your diagram.',
+    steps: [
+      'Write or paste PlantUML source. If @startuml / @enduml are missing they are added for you.',
+      'Press Render or Ctrl/⌘ + Enter. The first render loads the engine (about 5 MB, one time only).',
+      'Copy the SVG or download it as diagram.svg to embed in docs or a slide.',
+    ],
+    faq: [
+      {
+        q: 'Does my diagram get sent to a PlantUML server?',
+        a: 'No. The page runs the official PlantUML engine compiled to JavaScript (@plantuml/core, TeaVM build) inside your browser tab. There is no PlantUML server and no upload.',
+      },
+      {
+        q: 'Which diagram types are supported?',
+        a: 'Everything the official PlantUML engine supports: sequence, class, object, component, deployment, state, activity, use case, timing, mindmap, WBS, JSON, YAML and more.',
+      },
+      {
+        q: 'Why does the first render take a few seconds?',
+        a: 'The full PlantUML engine is about 5 MB and is downloaded only when you press Render the first time. After that it stays in memory and later renders are fast.',
+      },
+      {
+        q: 'Can I use !include or external sprite libraries?',
+        a: 'Core PlantUML features and built-in themes render offline. External sprite libraries or local files referenced with !include are not bundled here and need network access or a file loader.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

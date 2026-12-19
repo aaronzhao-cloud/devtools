@@ -5,6 +5,9 @@ import { isSingleSite, toolDomains, toolHref } from '../config/site';
 import JsonToTypeScript from './tools/JsonToTypeScript.astro';
 import JsonToJavaRecord from './tools/JsonToJavaRecord.astro';
 import JsonSchemaGenerator from './tools/JsonSchemaGenerator.astro';
+import JsonFormatter from './tools/JsonFormatter.astro';
+import JsonDiff from './tools/JsonDiff.astro';
+import PlantUmlEditor from './tools/PlantUmlEditor.astro';
 
 interface Props {
   tool: Tool;
@@ -17,6 +20,9 @@ const registry: Record<string, any> = {
   'json-to-typescript-interface': JsonToTypeScript,
   'json-to-java-record': JsonToJavaRecord,
   'json-schema-generator': JsonSchemaGenerator,
+  'json-formatter': JsonFormatter,
+  'json-diff': JsonDiff,
+  'plantuml-editor': PlantUmlEditor,
 };
 const ToolUi = registry[tool.slug];
 // 目录站：互链所有兄弟工具；单工具站：只链已经拆出去的独立域名
@@ -27,7 +33,7 @@ const others = tools.filter(
 <h1>{tool.h1}</h1>
 <p class="lead">{tool.intro}</p>
 
-<ToolUi locale={locale} />
+<div data-tool={tool.slug}><ToolUi locale={locale} /></div>
 
 <section id="how">
   <h2>{d.howTitle}</h2>

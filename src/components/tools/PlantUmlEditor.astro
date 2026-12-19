@@ -1,0 +1,311 @@
+---
+// PlantUML editor — renders diagrams fully in the browser via @plantuml/core (TeaVM build).
+// The engine (~5 MB) is loaded lazily on the first Render click so the page itself stays light.
+const sample = `@startuml
+actor User
+participant "Web App" as App
+database "Database" as DB
+
+User -> App : Open order page
+App -> DB : SELECT * FROM orders
+DB --> App : rows
+App --> User : Rendered page
+@enduml`;
+---
+
+<div class="pu" data-sample={sample}>
+  <div class="pu-toolbar">
+    <div class="pu-btns">
+      <button class="pu-run" type="button">Render</button>
+      <button class="pu-sample" type="button">Load sample</button>
+      <button class="pu-clear" type="button">Clear</button>
+    </div>
+    <div class="pu-btns">
+      <button class="pu-copy" type="button">Copy SVG</button>
+      <button class="pu-dl" type="button">Download SVG</button>
+    </div>
+  </div>
+
+  <div class="pu-grid">
+    <label class="pane">
+      <span class="pane-head">PlantUML source</span>
+      <textarea class="pu-in" spellcheck="false" rows="16" placeholder="Write PlantUML here…"></textarea>
+    </label>
+    <div class="pane">
+      <span class="pane-head">Preview</span>
+      <div class="pu-preview" aria-live="polite">
+        <p class="pu-placeholder">Press <b>Render</b> (or Ctrl/⌘ + Enter) to draw the diagram.</p>
+      </div>
+    </div>
+  </div>
+
+  <p class="pu-status" role="status"></p>
+</div>
+
+<script>
+  type PlantUmlModule = {
+    renderToString: (
+      lines: string[],
+      onSuccess: (svg: string) => void,
+      onError: (message: string) => void
+    ) => void;
+  };
+
+  let enginePromise: Promise<PlantUmlModule> | null = null;
+
+  const loadScript = (src: string) =>
+    new Promise<void>((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>(`script[data-pu-src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === '1') resolve();
+        else {
+          existing.addEventListener('load', () => resolve(), { once: true });
+          existing.addEventListener('error', () => reject(new Error('Failed to load ' + src)), {
+            once: true,
+          });
+        }
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.dataset.puSrc = src;
+      s.addEventListener(
+        'load',
+        () => {
+          s.dataset.loaded = '1';
+          resolve();
+        },
+        { once: true }
+      );
+      s.addEventListener('error', () => reject(new Error('Failed to load ' + src)), { once: true });
+      document.head.appendChild(s);
+    });
+
+  const loadEngine = (): Promise<PlantUmlModule> => {
+    if (!enginePromise) {
+      enginePromise = (async () => {
+        await loadScript('/vendor/plantuml/themes.js');
+        await loadScript('/vendor/plantuml/viz-global.js');
+        const url = '/vendor/plantuml/plantuml.js';
+        const mod = (await import(/* @vite-ignore */ url)) as PlantUmlModule;
+        return mod;
+      })();
+      enginePromise.catch(() => {
+        enginePromise = null;
+      });
+    }
+    return enginePromise;
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.pu')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.pu-in')!;
+    const preview = root.querySelector<HTMLElement>('.pu-preview')!;
+    const statusEl = root.querySelector<HTMLElement>('.pu-status')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.pu-run')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.pu-copy')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.pu-dl')!;
+    const sample = root.dataset.sample || '';
+
+    let seq = 0;
+    let lastSvg = '';
+    let loaded = false;
+
+    const setStatus = (text: string, bad = false) => {
+      statusEl.textContent = text;
+      statusEl.classList.toggle('bad', bad);
+    };
+
+    const showMessage = (text: string, isError = false) => {
+      const p = document.createElement('p');
+      p.className = isError ? 'pu-error' : 'pu-placeholder';
+      p.textContent = text;
+      preview.replaceChildren(p);
+    };
+
+    const render = async () => {
+      const src = input.value.trim();
+      if (!src) {
+        setStatus('Write some PlantUML first.', true);
+        return;
+      }
+      const mySeq = ++seq;
+      lastSvg = '';
+      runBtn.disabled = true;
+      setStatus(
+        loaded
+          ? 'Rendering…'
+          : 'Loading the PlantUML engine (about 5 MB, one time only)…'
+      );
+      statusEl.classList.remove('bad');
+
+      let mod: PlantUmlModule;
+      try {
+        mod = await loadEngine();
+      } catch (e) {
+        if (mySeq === seq) {
+          runBtn.disabled = false;
+          setStatus('Could not load the PlantUML engine. Check your connection and try again.', true);
+          showMessage('Engine failed to load.', true);
+        }
+        return;
+      }
+      loaded = true;
+      if (mySeq !== seq) return;
+
+      let lines = src.split(/\r?\n/);
+      if (!lines.some((l) => /^\s*@start/i.test(l))) {
+        lines = ['@startuml', ...lines, '@enduml'];
+      }
+
+      const t0 = performance.now();
+      await new Promise<void>((resolve) => {
+        try {
+          mod.renderToString(
+            lines,
+            (svg) => {
+              if (mySeq === seq) {
+                preview.innerHTML = svg;
+                lastSvg = svg;
+                setStatus(
+                  `Rendered in ${Math.round(performance.now() - t0)} ms · nothing left your browser.`
+                );
+              }
+              resolve();
+            },
+            (message) => {
+              if (mySeq === seq) {
+                lastSvg = '';
+                const text =
+                  (message || 'PlantUML could not render this diagram.')
+                    .replace(/<[^>]+>/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                setStatus('Diagram error: ' + text, true);
+                showMessage('PlantUML reported an error — see the message below the editor.', true);
+              }
+              resolve();
+            }
+          );
+        } catch (e) {
+          if (mySeq === seq) {
+            setStatus('Diagram error: ' + ((e as Error).message || String(e)), true);
+          }
+          resolve();
+        }
+      });
+      if (mySeq === seq) runBtn.disabled = false;
+    };
+
+    runBtn.addEventListener('click', render);
+    root.querySelector('.pu-sample')!.addEventListener('click', () => {
+      input.value = sample;
+      render();
+    });
+    root.querySelector('.pu-clear')!.addEventListener('click', () => {
+      seq++;
+      input.value = '';
+      lastSvg = '';
+      runBtn.disabled = false;
+      showMessage('Press Render (or Ctrl/⌘ + Enter) to draw the diagram.');
+      setStatus('Cleared.');
+      input.focus();
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        render();
+      }
+    });
+    copyBtn.addEventListener('click', async () => {
+      if (!lastSvg) return setStatus('Render a diagram first.', true);
+      try {
+        await navigator.clipboard.writeText(lastSvg);
+        setStatus('SVG copied to clipboard.');
+      } catch {
+        setStatus('Copy blocked by the browser.', true);
+      }
+    });
+    dlBtn.addEventListener('click', () => {
+      if (!lastSvg) return setStatus('Render a diagram first.', true);
+      const blob = new Blob([lastSvg], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'diagram.svg';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+  }
+</script>
+
+<style>
+  .pu { margin: 26px 0 8px; }
+  .pu-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .pu-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pu-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 760px) {
+    .pu-grid { grid-template-columns: 1fr; }
+  }
+  .pane {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card, #fff);
+    padding: 12px 14px 14px;
+    min-width: 0;
+  }
+  .pane-head {
+    display: block;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  textarea {
+    width: 100%;
+    border: 0;
+    resize: vertical;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: inherit;
+    background: transparent;
+    outline: none;
+  }
+  button {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: transparent;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: wait; }
+  button.pu-run { background: var(--accent, #111); color: #fff; border-color: transparent; }
+  .pu-preview {
+    min-height: 250px;
+    overflow: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .pu-preview :global(svg) { max-width: 100%; height: auto; }
+  .pu-placeholder { color: var(--muted); font-size: 14px; margin: 20px 0; text-align: center; }
+  .pu-error { color: #a3241b; font-size: 14px; margin: 20px 0; text-align: center; }
+  .pu-status { font-size: 13px; color: var(--muted); margin: 10px 0 0; min-height: 18px; word-break: break-word; }
+  .pu-status.bad { color: #a3241b; }
+</style>
