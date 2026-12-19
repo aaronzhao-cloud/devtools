@@ -1,0 +1,26 @@
+import type { APIRoute } from 'astro';
+import { site } from '../config/site';
+import { tools } from '../data/tools';
+
+// llms.txt：给 AI 搜索/助手看的站点导航（https://llmstxt.org 约定）
+export const GET: APIRoute = () => {
+  const lines = [
+    `# ${site.name} (${site.domain})`,
+    '',
+    `> ${site.tagline}`,
+    '',
+    'All tools are free, require no sign-up, and run in the browser tab. Network lookups (DNS, WHOIS, HTTP headers) run through our edge helper. Inputs are not stored.',
+    '',
+    '## Tools',
+    ...tools.map((t) => `- [${t.name}](${site.domain}/${t.slug}/): ${t.description}`),
+    '',
+    '## Pages',
+    `- [About](${site.domain}/about/): what ${site.name} is and how it handles your data`,
+    `- [Privacy](${site.domain}/privacy/)`,
+    `- [Terms](${site.domain}/terms/)`,
+    '',
+  ];
+  return new Response(lines.join('\n'), {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+};

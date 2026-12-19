@@ -42,6 +42,13 @@ const title = tool ? tool.title : `${site.name} — free dev tools that run in y
 const description = tool ? tool.description : site.tagline;
 const canonical = `${site.domain}${path}`;
 
+const organization = {
+  '@type': 'Organization',
+  name: site.name,
+  url: site.domain,
+  email: site.email,
+};
+
 const jsonLd = tool
   ? {
       '@context': 'https://schema.org',
@@ -52,7 +59,9 @@ const jsonLd = tool
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'Any (browser)',
           url: canonical,
+          description: tool.description,
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          publisher: organization,
         },
         {
           '@type': 'FAQPage',
@@ -62,13 +71,21 @@ const jsonLd = tool
             acceptedAnswer: { '@type': 'Answer', text: f.a },
           })),
         },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: site.name, item: site.domain },
+            { '@type': 'ListItem', position: 2, name: tool.name, item: canonical },
+          ],
+        },
       ],
     }
   : {
       '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: site.name,
-      url: site.domain,
+      '@graph': [
+        { '@type': 'WebSite', name: site.name, url: site.domain, description: site.tagline },
+        organization,
+      ],
     };
 ---
 <BaseLayout title={title} description={description} locale={locale} canonical={canonical} jsonLd={jsonLd}>
