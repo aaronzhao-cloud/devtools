@@ -1,0 +1,246 @@
+---
+import '../../styles/tool-ui.css';
+const sampleXml = `<?xml version="1.0" encoding="UTF-8"?>
+<bookstore>
+  <book category="fiction">
+    <title lang="en">The Hobbit</title>
+    <author>J. R. R. Tolkien</author>
+    <price>19.95</price>
+  </book>
+  <book category="tech">
+    <title lang="en">Clean Code</title>
+    <author>Robert C. Martin</author>
+    <price>42.50</price>
+  </book>
+  <book category="tech">
+    <title lang="de">Die Kunst der Programmierung</title>
+    <author>Donald Knuth</author>
+    <price>68.00</price>
+  </book>
+</bookstore>`;
+---
+
+<div class="tu xpath">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">XPath expression</span>
+      <div class="tu-actions">
+        <button class="tu-btn xp-sample" type="button">Load sample</button>
+        <button class="tu-btn xp-clear" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:3;min-width:240px">Expression
+        <input class="xp-expr" type="text" spellcheck="false" value="//book[price>35]/title" placeholder="e.g. //book/title or //*[@id='main']" />
+      </label>
+      <label class="tu-field" style="max-width:140px">Document type
+        <select class="xp-mode">
+          <option value="xml">XML</option>
+          <option value="html">HTML</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary xp-run" type="button">Evaluate XPath</button>
+    </div>
+    <p class="tu-status xp-status" role="status"></p>
+  </div>
+
+  <div class="tu-grid" style="margin-top:16px">
+    <div class="tu-pane">
+      <span class="tu-head">Document</span>
+      <textarea class="tu-ta xp-in" rows="18" spellcheck="false" placeholder="Paste XML or HTML here…" set:text={sampleXml}></textarea>
+    </div>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Matches</span>
+        <span class="xp-count" style="font-size:12.5px;color:var(--muted)"></span>
+      </div>
+      <div class="xp-results" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SAMPLE = (document.querySelector('.xp-in') as HTMLTextAreaElement | null)?.value || '';
+  const SAMPLE_EXPR = '//book[price>35]/title';
+
+  const describeNode = (node: Node): { tag: string; text: string } => {
+    if (node.nodeType === 2) {
+      const a = node as Attr;
+      return { tag: '@' + a.name, text: a.value };
+    }
+    if (node.nodeType === 3) return { tag: '#text', text: (node.textContent || '').trim() };
+    if (node.nodeType === 9) return { tag: '#document', text: '' };
+    const el = node as Element;
+    const attrs = Array.from(el.attributes || [])
+      .map((a) => `${a.name}="${a.value}"`)
+      .join(' ');
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    return { tag: '<' + el.tagName.toLowerCase() + (attrs ? ' ' + attrs : '') + '>', text: text.length > 160 ? text.slice(0, 160) + '…' : text };
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.xpath')) {
+    const exprIn = root.querySelector<HTMLInputElement>('.xp-expr')!;
+    const modeSel = root.querySelector<HTMLSelectElement>('.xp-mode')!;
+    const inArea = root.querySelector<HTMLTextAreaElement>('.xp-in')!;
+    const resultsEl = root.querySelector<HTMLElement>('.xp-results')!;
+    const countEl = root.querySelector<HTMLElement>('.xp-count')!;
+    const status = root.querySelector<HTMLElement>('.xp-status')!;
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status xp-status' + (cls ? ' ' + cls : '');
+    };
+
+    const empty = (msg: string) => {
+      resultsEl.innerHTML = '<p class="tu-empty">' + msg + '</p>';
+      countEl.textContent = '';
+    };
+
+    const run = () => {
+      const src = inArea.value;
+      const expr = exprIn.value.trim();
+      resultsEl.innerHTML = '';
+      if (!src.trim()) {
+        empty('Paste a document on the left first.');
+        setStatus('Paste XML or HTML, then evaluate the expression.', 'bad');
+        return;
+      }
+      if (!expr) {
+        empty('Enter an XPath expression above.');
+        setStatus('Enter an XPath expression such as //book/title.', 'bad');
+        return;
+      }
+      const isXml = modeSel.value === 'xml';
+      let doc: Document;
+      try {
+        doc = new DOMParser().parseFromString(src, isXml ? 'application/xml' : 'text/html');
+      } catch {
+        empty('Could not parse the document.');
+        setStatus('Could not parse the document.', 'bad');
+        return;
+      }
+      if (isXml) {
+        const err = doc.getElementsByTagName('parsererror')[0];
+        if (err) {
+          empty('The XML is not well-formed.');
+          const detail = (err.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+          setStatus('XML error: ' + detail, 'bad');
+          return;
+        }
+      }
+      let result: XPathResult;
+      try {
+        result = doc.evaluate(expr, doc, null, XPathResult.ANY_TYPE, null);
+      } catch (e) {
+        empty('Invalid XPath expression.');
+        setStatus('Invalid XPath: ' + (e instanceof Error ? e.message : 'syntax error'), 'bad');
+        return;
+      }
+      const rt = result.resultType;
+      if (rt === XPathResult.NUMBER_TYPE) {
+        const n = result.numberValue;
+        countEl.textContent = 'number';
+        const box = document.createElement('div');
+        box.className = 'tu-row';
+        box.innerHTML = '<div class="k">Result</div><div class="v">' + (Number.isFinite(n) ? n : 'NaN') + '</div>';
+        resultsEl.append(box);
+        setStatus('XPath evaluated to a number.', 'ok');
+        return;
+      }
+      if (rt === XPathResult.STRING_TYPE) {
+        countEl.textContent = 'string';
+        const box = document.createElement('div');
+        box.className = 'tu-row';
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = 'Result';
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = result.stringValue || '(empty string)';
+        box.append(k, v);
+        resultsEl.append(box);
+        setStatus('XPath evaluated to a string.', 'ok');
+        return;
+      }
+      if (rt === XPathResult.BOOLEAN_TYPE) {
+        countEl.textContent = 'boolean';
+        const box = document.createElement('div');
+        box.className = 'tu-row';
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = 'Result';
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = String(result.booleanValue);
+        box.append(k, v);
+        resultsEl.append(box);
+        setStatus('XPath evaluated to a boolean.', 'ok');
+        return;
+      }
+      // Node set (snapshot works for both XML and HTML documents)
+      const snap = doc.evaluate(expr, doc, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+      const count = snap.snapshotLength;
+      countEl.textContent = count + (count === 1 ? ' match' : ' matches');
+      if (!count) {
+        empty('No nodes matched. Check the path or try //* to list everything.');
+        setStatus('Expression is valid but matched 0 nodes.', '');
+        return;
+      }
+      const max = Math.min(count, 100);
+      for (let i = 0; i < max; i++) {
+        const node = snap.snapshotItem(i)!;
+        const d = describeNode(node);
+        const item = document.createElement('div');
+        item.className = 'xp-item';
+        const tag = document.createElement('div');
+        tag.className = 'xp-tag';
+        tag.textContent = d.tag;
+        const txt = document.createElement('div');
+        txt.className = 'xp-text';
+        txt.textContent = d.text || '(no text)';
+        item.append(tag, txt);
+        resultsEl.append(item);
+      }
+      if (count > max) {
+        const more = document.createElement('p');
+        more.className = 'tu-empty';
+        more.textContent = 'Showing the first ' + max + ' of ' + count + ' matches.';
+        resultsEl.append(more);
+      }
+      setStatus('Matched ' + count + ' node(s) — evaluated locally in your browser.', 'ok');
+    };
+
+    root.querySelector('.xp-run')!.addEventListener('click', run);
+    root.querySelector('.xp-sample')!.addEventListener('click', () => {
+      inArea.value = SAMPLE;
+      exprIn.value = SAMPLE_EXPR;
+      modeSel.value = 'xml';
+      run();
+    });
+    root.querySelector('.xp-clear')!.addEventListener('click', () => {
+      inArea.value = '';
+      exprIn.value = '';
+      run();
+      inArea.focus();
+    });
+    inArea.addEventListener('input', run);
+    exprIn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        run();
+      }
+    });
+    modeSel.addEventListener('change', run);
+    run();
+  }
+</script>
+
+<style>
+  .xpath .tu-input, .xpath select { min-height: 42px; }
+  .xp-results { display: grid; gap: 8px; max-height: 460px; overflow: auto; }
+  .xp-item { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--code-bg, #f8fafc); }
+  .xp-tag { font: 12.5px/1.5 var(--mono, ui-monospace, Menlo, monospace); color: var(--accent); word-break: break-all; }
+  .xp-text { font-size: 13px; color: var(--fg-soft); margin-top: 3px; word-break: break-word; }
+</style>

@@ -3,6 +3,7 @@ import { site, nav, toolHref } from '../config/site';
 import { t, href } from '../i18n/dict';
 import { tools } from '../data/tools';
 import '../styles/global.css';
+import { categoryById } from '../config/categories';
 
 interface Props {
   title: string;
@@ -129,7 +130,7 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
               <a href={toolHref(tool.slug)}>
                 <span class="palette-emoji" aria-hidden="true">{tool.emoji}</span>
                 <span class="palette-name">{tool.name}</span>
-                <span class="palette-cat">{tool.category}</span>
+                <span class="palette-cat">{categoryById(tool.category).label}</span>
               </a>
             </li>
           ))}
@@ -202,6 +203,18 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
           e.preventDefault();
           if (dlg && !dlg.open) openPalette(); else if (dlg) dlg.close();
+        }
+      });
+
+      // ---- Cmd/Ctrl + Enter runs the primary action of the current tool ----
+      document.addEventListener('keydown', (e) => {
+        if (!(e.metaKey || e.ctrlKey) || e.key !== 'Enter') return;
+        const ws = document.querySelector<HTMLElement>('[data-tool]');
+        if (!ws) return;
+        const btn = ws.querySelector<HTMLButtonElement>('.tu-btn.primary, button.primary, input[type="submit"]');
+        if (btn && !btn.disabled) {
+          e.preventDefault();
+          btn.click();
         }
       });
 

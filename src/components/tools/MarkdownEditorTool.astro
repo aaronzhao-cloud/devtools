@@ -1,0 +1,168 @@
+---
+import '../../styles/tool-ui.css';
+const sample = `# Markdown editor
+
+Write on the left, see the result instantly on the right.
+
+## Why it is handy
+
+- **Bold**, *italic* and \`inline code\`
+- [Links](https://codetiny.org) and images
+- Task lists:
+  - [x] Draft the README
+  - [ ] Ship it
+
+> Everything renders in your browser — the preview is sanitized before display.
+
+\`\`\`js
+const tools = await fetchTools();
+console.log(\`Loaded \${tools.length} tools\`);
+\`\`\`
+
+| Feature | Supported |
+| --- | --- |
+| Tables | Yes |
+| Code blocks | Yes |
+`;
+---
+
+<div class="tu md">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Markdown</span>
+        <div class="tu-actions">
+          <button class="tu-btn md-clear" type="button">Clear</button>
+          <button class="tu-btn md-sample" type="button">Load sample</button>
+        </div>
+      </div>
+      <textarea class="tu-ta md-in" rows="18" spellcheck="false" placeholder="Type or paste Markdown here…" set:text={sample}></textarea>
+      <p class="md-meta" style="font-size:12.5px;color:var(--muted);margin:8px 0 0"></p>
+    </div>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Output</span>
+        <div class="tu-actions">
+          <button class="tu-btn md-tab primary" type="button" data-tab="preview">Preview</button>
+          <button class="tu-btn md-tab" type="button" data-tab="html">HTML</button>
+          <button class="tu-btn md-copy" type="button">Copy HTML</button>
+        </div>
+      </div>
+      <div class="md-preview" aria-live="polite"></div>
+      <textarea class="tu-ta md-html" rows="18" readonly spellcheck="false" hidden></textarea>
+    </div>
+  </div>
+  <p class="tu-status md-status" role="status"></p>
+</div>
+
+<script>
+  import { renderMarkdown } from '../../lib/markdown';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.md')) {
+    const inArea = root.querySelector<HTMLTextAreaElement>('.md-in')!;
+    const preview = root.querySelector<HTMLElement>('.md-preview')!;
+    const htmlOut = root.querySelector<HTMLTextAreaElement>('.md-html')!;
+    const meta = root.querySelector<HTMLElement>('.md-meta')!;
+    const status = root.querySelector<HTMLElement>('.md-status')!;
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.md-tab'));
+    let tab: 'preview' | 'html' = 'preview';
+    let lastHtml = '';
+    const initial = inArea.value;
+
+    const render = () => {
+      const src = inArea.value;
+      try {
+        lastHtml = renderMarkdown(src);
+      } catch (err) {
+        lastHtml = '';
+        status.textContent = 'Could not render Markdown: ' + (err instanceof Error ? err.message : 'unknown error');
+        status.className = 'tu-status md-status bad';
+      }
+      htmlOut.value = lastHtml;
+      preview.innerHTML = lastHtml || '<p class="md-empty">Nothing to preview yet — start typing on the left.</p>';
+      // Open links in a new tab; external links only get rel hardening.
+      for (const a of preview.querySelectorAll('a')) {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer nofollow');
+      }
+      const words = src.trim() ? src.trim().split(/\s+/).length : 0;
+      const mins = Math.max(1, Math.round(words / 200));
+      meta.textContent = words + ' words · ~' + (words ? mins : 0) + ' min read · ' + src.split('\n').length + ' lines';
+    };
+
+    const syncTab = () => {
+      for (const b of tabs) b.classList.toggle('primary', b.dataset.tab === tab);
+      preview.hidden = tab !== 'preview';
+      htmlOut.hidden = tab !== 'html';
+    };
+
+    for (const b of tabs) {
+      b.addEventListener('click', () => {
+        tab = b.dataset.tab === 'html' ? 'html' : 'preview';
+        syncTab();
+      });
+    }
+    inArea.addEventListener('input', render);
+    root.querySelector('.md-clear')!.addEventListener('click', () => {
+      inArea.value = '';
+      render();
+      inArea.focus();
+    });
+    root.querySelector('.md-sample')!.addEventListener('click', () => {
+      inArea.value = initial;
+      render();
+    });
+    root.querySelector('.md-copy')!.addEventListener('click', async () => {
+      if (!lastHtml) {
+        status.textContent = 'Nothing to copy yet — type some Markdown first.';
+        status.className = 'tu-status md-status bad';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(lastHtml);
+        status.textContent = 'Copied sanitized HTML (' + lastHtml.length + ' characters).';
+        status.className = 'tu-status md-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — open the HTML tab and copy it manually.';
+        status.className = 'tu-status md-status bad';
+      }
+    });
+    render();
+    syncTab();
+  }
+</script>
+
+<style>
+  .md .tu-ta { min-height: 360px; }
+  .md-preview {
+    min-height: 360px;
+    max-height: 560px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--code-bg, #f8fafc);
+    padding: 14px 18px;
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+  .md-preview[hidden], .md .md-html[hidden] { display: none; }
+  .md-preview > :first-child { margin-top: 0; }
+  .md-preview h1 { font-size: 22px; margin: 0 0 10px; }
+  .md-preview h2 { font-size: 18px; margin: 18px 0 8px; }
+  .md-preview h3 { font-size: 15.5px; margin: 14px 0 6px; }
+  .md-preview p { margin: 0 0 10px; }
+  .md-preview ul, .md-preview ol { margin: 0 0 10px; padding-left: 22px; }
+  .md-preview li { margin: 2px 0; }
+  .md-preview li input[type="checkbox"] { margin-right: 6px; }
+  .md-preview blockquote { margin: 0 0 10px; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; color: var(--fg-soft); }
+  .md-preview code { font-family: var(--mono); font-size: 13px; background: var(--bg-hover); padding: 1px 5px; border-radius: 4px; }
+  .md-preview pre { margin: 0 0 12px; padding: 10px 12px; border-radius: 8px; background: var(--bg-hover); overflow: auto; }
+  .md-preview pre code { background: transparent; padding: 0; }
+  .md-preview table { border-collapse: collapse; margin: 0 0 12px; font-size: 13.5px; display: block; overflow-x: auto; }
+  .md-preview th, .md-preview td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+  .md-preview th { background: var(--bg-hover); }
+  .md-preview img { max-width: 100%; border-radius: 8px; }
+  .md-preview a { color: var(--accent); text-decoration: underline; }
+  .md-preview hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  .md-preview .md-empty { color: var(--muted); }
+</style>

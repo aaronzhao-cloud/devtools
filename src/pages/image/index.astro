@@ -2,14 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home from '../../components/Home.astro';
 import { site } from '../../config/site';
+import { tools } from '../../data/tools';
+import { categoryById, categoryJsonLd } from '../../config/categories';
 
-const canonical = `${site.domain}/image/`;
+const meta = categoryById('image');
+const canonical = `${site.domain}${meta.href}`;
+const jsonLd = categoryJsonLd(meta, tools.filter((t) => t.category === 'image'), site.domain);
 ---
 
-<BaseLayout
-  title="Image Tools — Convert PNG, JPEG, WebP & Image to Base64 | CodeTiny"
-  description="Free browser-based image tools: convert PNG, JPEG and WebP, resize and compress images, and turn images into Base64 data URIs or decode Base64 back to an image."
-  canonical={canonical}
->
+<BaseLayout title={meta.title} description={meta.description} canonical={canonical} jsonLd={jsonLd}>
   <Home category="image" />
 </BaseLayout>

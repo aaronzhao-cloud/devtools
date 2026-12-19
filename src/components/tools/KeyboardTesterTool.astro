@@ -1,0 +1,249 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu kbtest">
+  <div class="tu-pane">
+    <div class="kbtest-stats">
+      <div class="tu-kv">
+        <div class="tu-kv-item"><div class="k">Last key</div><div class="v mono kb-key">—</div></div>
+        <div class="tu-kv-item"><div class="k">event.code</div><div class="v mono kb-code">—</div></div>
+        <div class="tu-kv-item"><div class="k">event.keyCode / which</div><div class="v mono kb-keycode">—</div></div>
+        <div class="tu-kv-item"><div class="k">Location</div><div class="v kb-loc">—</div></div>
+        <div class="tu-kv-item"><div class="k">Modifiers</div><div class="v kb-mods">—</div></div>
+        <div class="tu-kv-item"><div class="k">Presses</div><div class="v mono kb-count">0</div></div>
+      </div>
+    </div>
+    <div class="kb-hint" style="margin-top:12px;font-size:13px;color:var(--muted)">
+      Click the keyboard below, then press any key. Keys light up while held and stay tinted once tested.
+      Press <kbd>Esc</kbd> to release focus. <span class="kb-tested"></span>
+      <button class="tu-btn kb-reset" type="button" style="margin-left:8px;padding:4px 10px;font-size:12.5px">Reset</button>
+    </div>
+  </div>
+
+  <div class="tu-pane kb-wrap" style="margin-top:16px">
+    <div class="kb-board" tabindex="0" role="application" aria-label="Keyboard tester">
+      <div class="kb-rows"></div>
+    </div>
+    <p class="tu-status kb-status" role="status">Waiting for a key press…</p>
+  </div>
+</div>
+
+<script>
+  type KeyDef = { code: string; label: string; w?: number; gap?: number };
+
+  const fnRow: KeyDef[] = [{ code: 'Escape', label: 'Esc' }];
+  for (let i = 1; i <= 12; i++) fnRow.push({ code: 'F' + i, label: 'F' + i });
+  const digits: KeyDef[] = [
+    { code: 'Backquote', label: '` ~' },
+    { code: 'Digit1', label: '1 !' }, { code: 'Digit2', label: '2 @' }, { code: 'Digit3', label: '3 #' },
+    { code: 'Digit4', label: '4 $' }, { code: 'Digit5', label: '5 %' }, { code: 'Digit6', label: '6 ^' },
+    { code: 'Digit7', label: '7 &' }, { code: 'Digit8', label: '8 *' }, { code: 'Digit9', label: '9 (' },
+    { code: 'Digit0', label: '0 )' }, { code: 'Minus', label: '- _' }, { code: 'Equal', label: '= +' },
+    { code: 'Backspace', label: 'Backspace', w: 2 },
+  ];
+  const qRow: KeyDef[] = [
+    { code: 'Tab', label: 'Tab', w: 1.5 },
+    ...'QWERTYUIOP'.split('').map((c) => ({ code: 'Key' + c, label: c })),
+    { code: 'BracketLeft', label: '[ {' }, { code: 'BracketRight', label: '] }' },
+    { code: 'Backslash', label: '\\ |', w: 1.5 },
+  ];
+  const aRow: KeyDef[] = [
+    { code: 'CapsLock', label: 'Caps Lock', w: 1.75 },
+    ...'ASDFGHJKL'.split('').map((c) => ({ code: 'Key' + c, label: c })),
+    { code: 'Semicolon', label: '; :' }, { code: 'Quote', label: "' \"" },
+    { code: 'Enter', label: 'Enter', w: 2.25 },
+  ];
+  const zRow: KeyDef[] = [
+    { code: 'ShiftLeft', label: 'Shift', w: 2.25 },
+    ...'ZXCVBNM'.split('').map((c) => ({ code: 'Key' + c, label: c })),
+    { code: 'Comma', label: ', <' }, { code: 'Period', label: '. >' }, { code: 'Slash', label: '/ ?' },
+    { code: 'ShiftRight', label: 'Shift', w: 2.75 },
+  ];
+  const bottomRow: KeyDef[] = [
+    { code: 'ControlLeft', label: 'Ctrl', w: 1.25 },
+    { code: 'MetaLeft', label: '⌘ / Win', w: 1.25 },
+    { code: 'AltLeft', label: 'Alt', w: 1.25 },
+    { code: 'Space', label: 'Space', w: 6.25 },
+    { code: 'AltRight', label: 'Alt', w: 1.25 },
+    { code: 'MetaRight', label: '⌘ / Win', w: 1.25 },
+    { code: 'ContextMenu', label: 'Menu', w: 1.25 },
+    { code: 'ControlRight', label: 'Ctrl', w: 1.25 },
+  ];
+  const arrowRow: KeyDef[] = [
+    { code: 'ArrowLeft', label: '←' },
+    { code: 'ArrowUp', label: '↑' },
+    { code: 'ArrowDown', label: '↓' },
+    { code: 'ArrowRight', label: '→' },
+  ];
+  const ROWS: KeyDef[][] = [fnRow, digits, qRow, aRow, zRow, bottomRow, arrowRow];
+  const LOCATIONS: Record<number, string> = { 0: 'Standard', 1: 'Left', 2: 'Right', 3: 'Numpad' };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.kbtest')) {
+    const board = root.querySelector<HTMLElement>('.kb-board')!;
+    const rowsEl = root.querySelector<HTMLElement>('.kb-rows')!;
+    const status = root.querySelector<HTMLElement>('.kb-status')!;
+    const keyEl = root.querySelector<HTMLElement>('.kb-key')!;
+    const codeEl = root.querySelector<HTMLElement>('.kb-code')!;
+    const keycodeEl = root.querySelector<HTMLElement>('.kb-keycode')!;
+    const locEl = root.querySelector<HTMLElement>('.kb-loc')!;
+    const modsEl = root.querySelector<HTMLElement>('.kb-mods')!;
+    const countEl = root.querySelector<HTMLElement>('.kb-count')!;
+    const testedEl = root.querySelector<HTMLElement>('.kb-tested')!;
+
+    const byCode = new Map<string, HTMLElement[]>();
+    let total = 0;
+    rowsEl.innerHTML = '';
+    for (const row of ROWS) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'kb-row';
+      for (const k of row) {
+        const el = document.createElement('div');
+        el.className = 'kb-key' + (k.code === 'Escape' ? ' kb-esc' : '');
+        el.style.flex = String(k.w ?? 1) + ' 1 0';
+        el.dataset.code = k.code;
+        el.textContent = k.label;
+        rowEl.append(el);
+        total++;
+        if (!byCode.has(k.code)) byCode.set(k.code, []);
+        byCode.get(k.code)!.push(el);
+      }
+      rowsEl.append(rowEl);
+    }
+
+    let presses = 0;
+    const tested = new Set<string>();
+    const pressed = new Set<string>();
+
+    const updateTested = () => {
+      testedEl.textContent = 'Tested ' + tested.size + ' of ' + total + ' keys.';
+    };
+
+    const reset = () => {
+      for (const el of board.querySelectorAll<HTMLElement>('.kb-key')) el.classList.remove('active', 'tested');
+      tested.clear();
+      pressed.clear();
+      presses = 0;
+      countEl.textContent = '0';
+      keyEl.textContent = '—';
+      codeEl.textContent = '—';
+      keycodeEl.textContent = '—';
+      locEl.textContent = '—';
+      modsEl.textContent = '—';
+      testedEl.textContent = '';
+      updateTested();
+      status.textContent = 'Waiting for a key press…';
+      status.className = 'tu-status kb-status';
+    };
+
+    board.addEventListener('focus', () => {
+      board.classList.add('focused');
+      status.textContent = 'Listening… press any key (Esc to stop).';
+      status.className = 'tu-status kb-status ok';
+    });
+    board.addEventListener('blur', () => {
+      board.classList.remove('focused');
+      for (const el of board.querySelectorAll<HTMLElement>('.kb-key.active')) el.classList.remove('active');
+      pressed.clear();
+    });
+
+    board.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        // Let Esc blur the board so people never get trapped.
+        board.blur();
+        return;
+      }
+      e.preventDefault();
+      presses++;
+      countEl.textContent = String(presses);
+      const shownKey = e.key === ' ' ? 'Space' : e.key;
+      keyEl.textContent = shownKey;
+      codeEl.textContent = e.code || '(empty)';
+      keycodeEl.textContent = e.keyCode + ' / ' + (e.which ?? e.keyCode);
+      locEl.textContent = LOCATIONS[e.location] ?? String(e.location);
+      const mods: string[] = [];
+      if (e.ctrlKey) mods.push('Ctrl');
+      if (e.altKey) mods.push('Alt');
+      if (e.shiftKey) mods.push('Shift');
+      if (e.metaKey) mods.push('Meta');
+      if (e.getModifierState && e.getModifierState('CapsLock')) mods.push('CapsLock');
+      if (e.getModifierState && e.getModifierState('NumLock')) mods.push('NumLock');
+      modsEl.textContent = mods.length ? mods.join(' + ') : 'none';
+      if (e.repeat) status.textContent = 'Repeat detected — holding ' + shownKey + ' down.';
+      else status.textContent = 'Captured ' + shownKey + ' (' + (e.code || 'no code') + ').';
+      status.className = 'tu-status kb-status ok';
+
+      const els = byCode.get(e.code);
+      if (els) {
+        tested.add(e.code);
+        for (const el of els) {
+          el.classList.add('active', 'tested');
+        }
+      }
+      pressed.add(e.code || e.key);
+      updateTested();
+    });
+
+    board.addEventListener('keyup', (e) => {
+      if (e.key !== 'Escape') e.preventDefault();
+      pressed.delete(e.code || e.key);
+      const els = byCode.get(e.code);
+      if (els) for (const el of els) el.classList.remove('active');
+    });
+
+    // Layout keys we could not map (e.g. numpad) still count when released outside the board.
+    window.addEventListener('blur', () => {
+      pressed.clear();
+      for (const el of board.querySelectorAll<HTMLElement>('.kb-key.active')) el.classList.remove('active');
+    });
+
+    root.querySelector('.kb-reset')!.addEventListener('click', (e) => {
+      e.stopPropagation();
+      reset();
+      board.focus();
+    });
+    board.addEventListener('click', () => board.focus());
+    updateTested();
+  }
+</script>
+
+<style>
+  .kb-board {
+    outline: none;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--bg-soft);
+    border: 2px solid transparent;
+    transition: border-color 0.15s;
+    user-select: none;
+    overflow-x: auto;
+  }
+  .kb-board.focused { border-color: var(--accent); }
+  .kb-rows { display: flex; flex-direction: column; gap: 6px; min-width: 640px; }
+  .kb-row { display: flex; gap: 6px; }
+  .kb-key {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0 4px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong, #cbd5e1);
+    background: var(--card, #fff);
+    color: var(--fg-soft);
+    font: 12px/1.1 var(--mono, ui-monospace, Menlo, monospace);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 1px 0 var(--line, #e2e8f0);
+    transition: background 0.08s, color 0.08s, transform 0.08s;
+  }
+  .kb-key.tested { background: var(--accent-soft, #eff6ff); border-color: var(--accent-border, #bfdbfe); color: var(--accent, #2563eb); }
+  .kb-key.active { background: var(--accent, #2563eb); border-color: var(--accent); color: #fff; transform: translateY(1px); box-shadow: none; }
+  .kb-esc { color: var(--muted); }
+  @media (max-width: 640px) {
+    .kb-rows { min-width: 560px; }
+    .kb-key { height: 38px; font-size: 10.5px; }
+  }
+</style>

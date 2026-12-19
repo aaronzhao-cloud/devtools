@@ -1,0 +1,96 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ntw">
+  <div class="tu-pane">
+    <span class="tu-head">Number</span>
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:2;min-width:220px">Enter a number
+        <input class="ntw-in" type="text" inputmode="decimal" spellcheck="false" value="1,234,567.89" placeholder="e.g. 1234 or 99.5" />
+      </label>
+    </div>
+    <div class="ntw-chips" style="margin-top:10px">
+      <button class="tu-btn ntw-ex" type="button" data-v="42">42</button>
+      <button class="tu-btn ntw-ex" type="button" data-v="1001">1001</button>
+      <button class="tu-btn ntw-ex" type="button" data-v="1234567">1,234,567</button>
+      <button class="tu-btn ntw-ex" type="button" data-v="1000000000">1 billion</button>
+      <button class="tu-btn ntw-ex" type="button" data-v="3.14">3.14</button>
+      <button class="tu-btn ntw-ex" type="button" data-v="-250">-250</button>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">In English words</span>
+      <div class="tu-actions"><button class="tu-btn ntw-copy" type="button">Copy</button></div>
+    </div>
+    <div class="ntw-out" aria-live="polite">—</div>
+    <p class="tu-status ntw-status" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { numberToWords } from '../../lib/number-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ntw')) {
+    const input = root.querySelector<HTMLInputElement>('.ntw-in')!;
+    const out = root.querySelector<HTMLElement>('.ntw-out')!;
+    const status = root.querySelector<HTMLElement>('.ntw-status')!;
+
+    const run = () => {
+      const res = numberToWords(input.value);
+      if (!res.ok) {
+        out.textContent = '—';
+        status.textContent = res.message;
+        status.className = 'tu-status ntw-status bad';
+        return;
+      }
+      out.textContent = res.value;
+      status.textContent = 'Words use short-scale English (million, billion, trillion); decimals are read digit by digit.';
+      status.className = 'tu-status ntw-status ok';
+    };
+
+    input.addEventListener('input', run);
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.ntw-ex')) {
+      b.addEventListener('click', () => {
+        input.value = b.dataset.v || '';
+        run();
+        input.focus();
+      });
+    }
+    root.querySelector('.ntw-copy')!.addEventListener('click', async () => {
+      const text = out.textContent || '';
+      if (!text || text === '—') {
+        status.textContent = 'Nothing to copy yet.';
+        status.className = 'tu-status ntw-status bad';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = 'Copied words.';
+        status.className = 'tu-status ntw-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the words manually.';
+        status.className = 'tu-status ntw-status bad';
+      }
+    });
+    run();
+  }
+</script>
+
+<style>
+  .ntw-out {
+    font-size: 22px;
+    line-height: 1.45;
+    font-weight: 600;
+    color: var(--fg);
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--code-bg, #f8fafc);
+    word-break: break-word;
+  }
+  .ntw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ntw-chips .tu-btn { padding: 4px 10px; font-size: 12.5px; font-family: var(--mono); }
+</style>

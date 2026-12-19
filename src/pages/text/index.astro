@@ -2,14 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home from '../../components/Home.astro';
 import { site } from '../../config/site';
+import { tools } from '../../data/tools';
+import { categoryById, categoryJsonLd } from '../../config/categories';
 
-const canonical = `${site.domain}/text/`;
+const meta = categoryById('text');
+const canonical = `${site.domain}${meta.href}`;
+const jsonLd = categoryJsonLd(meta, tools.filter((t) => t.category === 'text'), site.domain);
 ---
 
-<BaseLayout
-  title="Text & Encoding Tools — Base64, Hash, UUID, JWT, Regex | CodeTiny"
-  description="Free text and encoding tools: Base64, URL encode and decode, HTML escape, JWT decoder, MD5 and SHA hash generator, UUID, base converter, regex tester and timestamp converter."
-  canonical={canonical}
->
+<BaseLayout title={meta.title} description={meta.description} canonical={canonical} jsonLd={jsonLd}>
   <Home category="text" />
 </BaseLayout>

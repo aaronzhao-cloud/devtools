@@ -1,0 +1,193 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu datecalc">
+  <div class="tu-pane">
+    <span class="tu-head">Days between two dates</span>
+    <div class="tu-row2">
+      <label class="tu-field">Start date
+        <input class="dc-start" type="date" />
+      </label>
+      <button class="tu-btn dc-swap" type="button" title="Swap dates" aria-label="Swap dates" style="margin-bottom:2px">⇄</button>
+      <label class="tu-field">End date
+        <input class="dc-end" type="date" />
+      </label>
+    </div>
+    <div class="dc-result">
+      <div class="dc-big"><b class="dc-days">—</b> <span class="dc-days-unit">days</span></div>
+      <div class="dc-sub"></div>
+    </div>
+    <p class="tu-status dc-status" role="status"></p>
+  </div>
+
+  <div class="tu-grid even" style="margin-top:16px">
+    <div class="tu-pane">
+      <span class="tu-head">Add or subtract from a date</span>
+      <div class="tu-row2">
+        <label class="tu-field">Start date
+          <input class="dc-base" type="date" />
+        </label>
+        <label class="tu-field" style="max-width:120px">Amount
+          <input class="dc-amount" type="number" value="30" step="1" />
+        </label>
+        <label class="tu-field" style="max-width:150px">Unit
+          <select class="dc-unit">
+            <option value="days">Days</option>
+            <option value="weeks">Weeks</option>
+            <option value="months">Months</option>
+            <option value="years">Years</option>
+          </select>
+        </label>
+      </div>
+      <div class="dc-add-out">
+        <b class="dc-add-date">—</b>
+        <span class="dc-add-weekday"></span>
+      </div>
+      <p class="tu-status dc-add-status" role="status"></p>
+    </div>
+
+    <div class="tu-pane">
+      <span class="tu-head">Facts about the start date</span>
+      <div class="tu-kv dc-info"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { daysBetween, addToDate, dateInfo, parseISODate } from '../../lib/time-tools';
+
+  const isoOf = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  };
+  const pretty = (iso: string) => {
+    const p = parseISODate(iso);
+    if (!p.ok) return iso;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[p.m - 1] + ' ' + p.d + ', ' + p.y;
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.datecalc')) {
+    const startIn = root.querySelector<HTMLInputElement>('.dc-start')!;
+    const endIn = root.querySelector<HTMLInputElement>('.dc-end')!;
+    const daysEl = root.querySelector<HTMLElement>('.dc-days')!;
+    const daysUnit = root.querySelector<HTMLElement>('.dc-days-unit')!;
+    const subEl = root.querySelector<HTMLElement>('.dc-sub')!;
+    const status = root.querySelector<HTMLElement>('.dc-status')!;
+
+    const baseIn = root.querySelector<HTMLInputElement>('.dc-base')!;
+    const amountIn = root.querySelector<HTMLInputElement>('.dc-amount')!;
+    const unitSel = root.querySelector<HTMLSelectElement>('.dc-unit')!;
+    const addDateEl = root.querySelector<HTMLElement>('.dc-add-date')!;
+    const addWeekdayEl = root.querySelector<HTMLElement>('.dc-add-weekday')!;
+    const addStatus = root.querySelector<HTMLElement>('.dc-add-status')!;
+    const infoEl = root.querySelector<HTMLElement>('.dc-info')!;
+
+    const today = new Date();
+    const todayIso = isoOf(today);
+    const plus30 = addToDate(todayIso, 30, 'days');
+    startIn.value = todayIso;
+    baseIn.value = todayIso;
+    endIn.value = plus30.ok ? plus30.value.date : todayIso;
+
+    const setInfo = (el: HTMLElement, msg: string, cls = '') => {
+      el.textContent = msg;
+      el.className = 'tu-status ' + (el === status ? 'dc-status' : 'dc-add-status') + (cls ? ' ' + cls : '');
+    };
+
+    const runBetween = () => {
+      const r = daysBetween(startIn.value, endIn.value);
+      if (!r.ok) {
+        daysEl.textContent = '—';
+        subEl.textContent = '';
+        setInfo(status, r.message, 'bad');
+        return;
+      }
+      const v = r.value;
+      daysEl.textContent = String(v.absDays);
+      daysUnit.textContent = v.absDays === 1 ? 'day' : 'days';
+      let sub = '';
+      if (v.absDays >= 7) sub += v.weeks + (v.weeks === 1 ? ' week ' : ' weeks ') + v.extraDays + (v.extraDays === 1 ? ' day' : ' days') + ' · ';
+      sub += v.weekdays + ' weekdays · ' + v.weekends + ' weekend days';
+      if (v.days < 0) sub += ' · the end date is earlier than the start date';
+      subEl.textContent = sub;
+      setInfo(status, v.absDays === 0 ? 'Both dates are the same day.' : 'Difference counted in calendar days (DST-safe).', 'ok');
+    };
+
+    const runAdd = () => {
+      const res = addToDate(baseIn.value, Number(amountIn.value), unitSel.value as 'days' | 'weeks' | 'months' | 'years');
+      if (!res.ok) {
+        addDateEl.textContent = '—';
+        addWeekdayEl.textContent = '';
+        setInfo(addStatus, res.message, 'bad');
+        return;
+      }
+      addDateEl.textContent = pretty(res.value.date);
+      addWeekdayEl.textContent = res.value.weekday;
+      const n = Number(amountIn.value);
+      setInfo(addStatus, (n < 0 ? 'Subtracted ' : 'Added ') + Math.abs(n) + ' ' + unitSel.value + ' — ' + res.value.date, 'ok');
+    };
+
+    const runInfo = () => {
+      const r = dateInfo(startIn.value);
+      infoEl.innerHTML = '';
+      if (!r.ok) {
+        setInfo(status, r.message, 'bad');
+        return;
+      }
+      const items: Array<[string, string]> = [
+        ['Weekday', r.value.weekday],
+        ['Day of year', r.value.dayOfYear + ' of ' + r.value.daysInYear],
+        ['ISO week', 'W' + String(r.value.isoWeek).padStart(2, '0') + ' · ' + r.value.isoWeekYear],
+        ['Days in month', String(r.value.daysInMonth)],
+        ['Leap year', r.value.isLeapYear ? 'Yes' : 'No'],
+      ];
+      for (const [k, v] of items) {
+        const box = document.createElement('div');
+        box.className = 'tu-kv-item';
+        const kk = document.createElement('div');
+        kk.className = 'k';
+        kk.textContent = k;
+        const vv = document.createElement('div');
+        vv.className = 'v';
+        vv.textContent = v;
+        box.append(kk, vv);
+        infoEl.append(box);
+      }
+    };
+
+    const runAll = () => {
+      runBetween();
+      runAdd();
+      runInfo();
+    };
+
+    startIn.addEventListener('change', runAll);
+    endIn.addEventListener('change', runBetween);
+    baseIn.addEventListener('change', runAdd);
+    amountIn.addEventListener('input', runAdd);
+    unitSel.addEventListener('change', runAdd);
+    root.querySelector('.dc-swap')!.addEventListener('click', () => {
+      const tmp = startIn.value;
+      startIn.value = endIn.value;
+      endIn.value = tmp;
+      runAll();
+    });
+    runAll();
+  }
+</script>
+
+<style>
+  .datecalc input[type="date"], .datecalc input[type="number"], .datecalc select { min-height: 42px; }
+  .dc-swap { padding: 8px 12px; font-size: 16px; line-height: 1; height: 42px; }
+  .dc-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg, #f8fafc); }
+  .dc-big b { font-size: 38px; line-height: 1.1; font-weight: 750; color: var(--accent); letter-spacing: -1px; }
+  .dc-big span { font-size: 15px; color: var(--muted); margin-left: 4px; }
+  .dc-sub { font-size: 13.5px; color: var(--muted); }
+  .dc-add-out { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg, #f8fafc); }
+  .dc-add-date { font-size: 20px; color: var(--accent); }
+  .dc-add-weekday { color: var(--muted); font-size: 14px; }
+</style>

@@ -5,6 +5,7 @@ import ToolPage from '../components/ToolPage.astro';
 import { tools, toolBySlug } from '../data/tools';
 import { locales } from '../i18n/dict';
 import { site, singleTool, toolDomains } from '../config/site';
+import { categoryById } from '../config/categories';
 
 export function getStaticPaths() {
   const paths: any[] = [];
@@ -49,6 +50,9 @@ const organization = {
   email: site.email,
 };
 
+const cat = tool ? categoryById(tool.category) : null;
+const catUrl = cat ? `${site.domain}${cat.href}` : '';
+
 const jsonLd = tool
   ? {
       '@context': 'https://schema.org',
@@ -75,7 +79,8 @@ const jsonLd = tool
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: site.name, item: site.domain },
-            { '@type': 'ListItem', position: 2, name: tool.name, item: canonical },
+            { '@type': 'ListItem', position: 2, name: cat!.label, item: catUrl },
+            { '@type': 'ListItem', position: 3, name: tool.name, item: canonical },
           ],
         },
       ],

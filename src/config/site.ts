@@ -1,4 +1,5 @@
 // 站点配置 —— 换域名、换品牌只改这里
+import { CATEGORIES } from './categories.ts';
 const hub = {
   name: 'CodeTiny',
   brandHtml: 'code<span>tiny</span>',
@@ -29,13 +30,7 @@ export const toolHref = (slug: string, _locale = 'en') => `/${slug}/`;
 
 export const nav = [
   { label: 'All tools', href: '/' },
-  { label: 'JSON', href: '/json/' },
-  { label: 'Diagrams', href: '/diagram/' },
-  { label: 'Text', href: '/text/' },
-  { label: 'Network', href: '/network/' },
-  { label: 'Converters', href: '/convert/' },
-  { label: 'Images', href: '/image/' },
-  { label: 'Dev & Test', href: '/dev/' },
+  ...CATEGORIES.map((c) => ({ label: c.navLabel, href: c.href })),
   { label: 'About', href: '/about/' },
 ];
 

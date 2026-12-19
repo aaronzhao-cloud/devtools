@@ -29,7 +29,7 @@ export const dict = {
     margin: 'Margin (mm)',
     howTitle: 'How it works',
     faqTitle: 'Questions',
-    otherTools: 'Other tools',
+    otherTools: 'Related tools',
     privacyTitle: 'Privacy',
     privacyBody:
       'This site has no backend. Whatever you paste into a tool is processed by JavaScript in your browser tab and never sent over the network. There is no upload endpoint to send it to.',

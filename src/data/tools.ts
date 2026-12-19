@@ -1,6 +1,6 @@
 // 工具注册表 —— 加新工具只在这里加一条，路由 / 首页 / sitemap 自动生成
 // 一个 slug 对应一个长尾词，一个页面只服务这一个词
-export type ToolCategory = 'json' | 'diagram' | 'text' | 'network' | 'convert' | 'image';
+export type ToolCategory = 'json' | 'diagram' | 'text' | 'network' | 'convert' | 'image' | 'dev' | 'time';
 
 export type Tool = {
   slug: string;
@@ -439,7 +439,7 @@ export const tools: Tool[] = [
   },
   {
     slug: 'unix-timestamp-converter',
-    category: 'convert',
+    category: 'time',
     emoji: '🕒',
     name: 'Unix Timestamp Converter',
     brand: 'Timestamp',
@@ -1741,6 +1741,388 @@ export const tools: Tool[] = [
       {
         q: 'Is my config sent to a server?',
         a: 'No. Parsing and emitting happen in your browser tab, so secrets in Kubernetes manifests or CI configs never leave your device.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'password-generator',
+    category: 'dev',
+    emoji: '🛡️',
+    name: 'Password Generator',
+    brand: 'Password',
+    brandHtml: 'Password<span>Generator</span>',
+    title: 'Password Generator — Strong Random Passwords, Free',
+    description:
+      'Generate strong random passwords with custom length, symbols and no look-alike characters. See the entropy and strength meter — created locally, never sent.',
+    h1: 'Strong random password generator',
+    intro:
+      'Create one or a batch of random passwords with your browser’s secure random generator. Pick the length from 6 to 64 characters, choose which character sets to include, skip look-alikes such as 0/O or 1/l, and watch the strength meter and entropy estimate update live. Nothing is sent to a server or saved.',
+    steps: [
+      'Drag the length slider and tick the character types you want.',
+      'Pick how many passwords to generate, then press Generate.',
+      'Copy one password or copy the whole batch.',
+    ],
+    faq: [
+      {
+        q: 'Are these passwords really random?',
+        a: 'Yes. Characters are drawn with crypto.getRandomValues using rejection sampling, which avoids modulo bias. That is the same secure random source browsers use for keys and tokens.',
+      },
+      {
+        q: 'Why exclude ambiguous characters?',
+        a: 'Look-alike characters (0 and O, 1 and l and I) are easy to misread when you type a password by hand or read it off a screen. Excluding them keeps strong passwords easier to enter correctly.',
+      },
+      {
+        q: 'What does the entropy number mean?',
+        a: 'Entropy in bits estimates how hard a password is to guess when every character is random. Under 40 bits is weak, 60–80 is good for most accounts and over 100 bits is excellent. Enable a password manager to store the result safely.',
+      },
+      {
+        q: 'Is my password sent or stored anywhere?',
+        a: 'No. Passwords are generated and shown entirely in this browser tab. There is no account, no server call and nothing is saved between visits.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'aes-encrypt-decrypt',
+    category: 'dev',
+    emoji: '🔒',
+    name: 'AES Encryption',
+    brand: 'AES',
+    brandHtml: 'AES<span>Encrypt</span>',
+    title: 'AES Encryption Online — Encrypt & Decrypt Text in Browser',
+    description:
+      'Encrypt and decrypt text with AES-256-GCM and a passphrase, right in your browser. Keys are derived with PBKDF2-SHA256 — nothing is uploaded or stored.',
+    h1: 'AES-256-GCM encrypt and decrypt text',
+    intro:
+      'Protect a message, a note or a config value with a passphrase. This tool derives a 256-bit key from your passphrase with PBKDF2-SHA256 (150,000 rounds), encrypts with AES-256-GCM and packs the random salt and IV into a compact CT1: string. Paste that string back with the same passphrase to decrypt — everything happens in your tab using the Web Crypto API.',
+    steps: [
+      'Keep Encrypt selected, type the text and a strong passphrase.',
+      'Press Encrypt and copy the CT1:… result; share the passphrase separately.',
+      'To read it later, switch to Decrypt, paste the CT1:… text, enter the passphrase and press Decrypt.',
+    ],
+    faq: [
+      {
+        q: 'Which encryption algorithm is used?',
+        a: 'AES-256-GCM, an authenticated cipher that detects tampered ciphertext. The key is derived from your passphrase with PBKDF2-SHA256 over 150,000 iterations and a random 16-byte salt. A fresh 12-byte IV is generated for every encryption.',
+      },
+      {
+        q: 'What does the CT1: prefix mean?',
+        a: 'It marks the format of the output: CT1: followed by base64 of salt + IV + ciphertext. The version prefix lets the tool recognise its own ciphertext so you can paste an entire encrypted block without extra fields.',
+      },
+      {
+        q: 'Can I recover the text if I forget the passphrase?',
+        a: 'No. There is no backdoor or key escrow — without the exact passphrase the data cannot be decrypted. This is why strong, unique passphrases matter.',
+      },
+      {
+        q: 'Is my text uploaded to decrypt?',
+        a: 'Never. Key derivation, encryption and decryption all run in your browser with the Web Crypto API; nothing leaves your device.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'markdown-editor',
+    category: 'text',
+    emoji: '✍️',
+    name: 'Markdown Editor',
+    brand: 'Markdown',
+    brandHtml: 'Markdown<span>Editor</span>',
+    title: 'Markdown Editor — Live Preview & HTML Output, Free Online',
+    description:
+      'Write Markdown with live preview, GFM tables, task lists and code blocks. Copy clean sanitized HTML — everything runs in your browser and is never uploaded.',
+    h1: 'Markdown editor with live preview and HTML export',
+    intro:
+      'Type Markdown on the left and see a live preview on the right — headings, lists, task lists, tables, blockquotes, code blocks and links all render as you type. Switch to the HTML tab to grab the generated markup for a README, blog draft or email. The output is sanitized (scripts and event handlers are stripped) and nothing is uploaded.',
+    steps: [
+      'Type or paste Markdown in the left panel.',
+      'Check the live preview on the right, or switch to the HTML tab.',
+      'Press Copy HTML to copy the sanitized markup.',
+    ],
+    faq: [
+      {
+        q: 'Which Markdown features are supported?',
+        a: 'GitHub-flavored Markdown: headings, bold and italic, links, images, blockquotes, ordered and unordered lists, task lists, tables, fenced code blocks, horizontal rules and inline code.',
+      },
+      {
+        q: 'Is the HTML safe to embed?',
+        a: 'The preview and copied HTML are sanitized: script and style blocks, iframes, forms and event handler attributes like onclick are removed, and javascript: URLs are neutralised before display.',
+      },
+      {
+        q: 'Is my Markdown sent to a server?',
+        a: 'No. Parsing and previewing run entirely in this browser tab.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'morse-code-translator',
+    category: 'text',
+    emoji: '📡',
+    name: 'Morse Code Translator',
+    brand: 'Morse',
+    brandHtml: 'Morse<span>Translator</span>',
+    title: 'Morse Code Translator — Text to Morse & Morse to Text',
+    description:
+      'Translate text to Morse code and Morse code back to text, with letters, numbers and punctuation. Play the dots and dashes as audio — all in your browser.',
+    h1: 'Morse code translator with audio playback',
+    intro:
+      'Convert plain text into International Morse code (letters A–Z, digits and punctuation) or decode Morse back into text. Letters are separated by a space and words by a slash, and you can press Play sound to hear the dots and dashes as tones. Both directions run instantly in your browser — handy for puzzles, learning Morse or checking a message.',
+    steps: [
+      'Choose Text → Morse or Morse → Text.',
+      'Type or paste your text in the left box and watch the result update live.',
+      'Copy the result, or press Play sound to hear the Morse tones.',
+    ],
+    faq: [
+      {
+        q: 'How are letters and words separated in Morse?',
+        a: 'Each letter is written as dots and dashes (SOS is ... --- ...), letters are separated by a single space and words by " / ". The decoder also accepts | or multiple spaces between words.',
+      },
+      {
+        q: 'What characters are supported?',
+        a: 'All 26 letters A–Z, digits 0–9 and common punctuation such as . , ? ! / ( ) & : ; = + - _ " $ @. Characters without a Morse code are marked with a question mark.',
+      },
+      {
+        q: 'How does the sound playback work?',
+        a: 'The browser’s Web Audio API plays short and long tones for dots and dashes, using timing similar to standard Morse. No audio file is downloaded and nothing is sent to the server.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'remove-duplicate-lines',
+    category: 'text',
+    emoji: '🧹',
+    name: 'Remove Duplicate Lines',
+    brand: 'Dedupe',
+    brandHtml: 'Dedupe<span>Lines</span>',
+    title: 'Remove Duplicate Lines — Dedupe & Sort Text Lists Free',
+    description:
+      'Remove duplicate lines from any list, optionally ignoring case, trimming spaces, dropping empty lines and sorting A–Z. See how many were removed instantly.',
+    h1: 'Remove duplicate lines from a list',
+    intro:
+      'Paste any list — keywords, emails, URLs, IDs or log lines — and get a clean list with duplicates removed. The first occurrence of each line is kept, and you can optionally ignore case, trim surrounding spaces, remove empty lines and sort A–Z or Z–A. A live counter shows how many lines went in, how many came out and how many were removed.',
+    steps: [
+      'Paste your list into the input box — one item per line.',
+      'Tick the options you need: ignore case, trim spaces, remove empty lines, or sort.',
+      'Copy the deduplicated list from the right panel.',
+    ],
+    faq: [
+      {
+        q: 'Which duplicate is kept?',
+        a: 'The first occurrence in the original order. When sorting is off, the output keeps the order of the remaining lines; with ignore case on, the first spelling seen is the one that appears in the result.',
+      },
+      {
+        q: 'Can I remove empty lines?',
+        a: 'Yes — tick "Remove empty lines" and lines that are empty or contain only spaces are dropped before counting, so a trailing newline does not show up as an extra entry.',
+      },
+      {
+        q: 'Is the list uploaded?',
+        a: 'No. The whole operation runs in your browser tab and the text never leaves your device.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'roman-numeral-converter',
+    category: 'convert',
+    emoji: '🏛️',
+    name: 'Roman Numeral Converter',
+    brand: 'Roman',
+    brandHtml: 'Roman<span>Numerals</span>',
+    title: 'Roman Numeral Converter — Numbers to Roman & Back Free',
+    description:
+      'Convert numbers from 1 to 3,999 to Roman numerals and Roman numerals back to numbers. Strict validation rejects forms like IIII or IC — instant and private.',
+    h1: 'Roman numeral converter (1 to 3,999)',
+    intro:
+      'Type a number to see its Roman numeral — 2026 becomes MMXXVI — or type a Roman numeral such as MCMXCIV to get its value. The converter uses standard subtractive notation (IV, IX, XL, XC, CD, CM) and rejects non-standard forms like IIII or VV, so you always get the canonical answer. Both directions update as you type.',
+    steps: [
+      'Type a number between 1 and 3,999 in the left box, or a Roman numeral in the right box.',
+      'Read the converted value — both fields work in both directions.',
+      'Press Copy to grab the result.',
+    ],
+    faq: [
+      {
+        q: 'Why is the range limited to 1–3,999?',
+        a: 'Classic Roman numerals use I, V, X, L, C, D and M, where M is 1,000. The largest standard numeral is MMMCMXCIX (3,999); above that a bar over a letter would be needed, which is not supported here.',
+      },
+      {
+        q: 'Why does it reject IIII or IC?',
+        a: 'Standard Roman numerals use the shortest subtractive forms: 4 is IV, not IIII, and 99 is XCIX, not IC. The converter validates the parsed number by converting it back, so only the canonical spelling is accepted.',
+      },
+      {
+        q: 'Does the converter work offline?',
+        a: 'Yes. The conversion runs entirely in your browser tab and needs no network connection.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'number-to-words',
+    category: 'convert',
+    emoji: '🔢',
+    name: 'Number to Words',
+    brand: 'Number→Words',
+    brandHtml: 'Number<span>→Words</span>',
+    title: 'Number to Words Converter — Write Numbers in English',
+    description:
+      'Convert numbers into English words — from 42 to 1,234,567.89 and beyond, up to 999 trillion. Handles negatives and decimals, with nothing uploaded.',
+    h1: 'Convert numbers to English words',
+    intro:
+      'Turn a number into the way you would write or say it — 1,234 becomes "one thousand two hundred thirty-four" and 3.14 becomes "three point one four". Works for negative numbers, decimals and values up to 999 trillion, using short-scale English (thousand, million, billion, trillion). Useful when writing amounts, invoices, accessibility labels or test assertions.',
+    steps: [
+      'Type a number such as 1234, 1,234,567.89 or -250.',
+      'See the English words update as you type.',
+      'Press Copy to grab the words.',
+    ],
+    faq: [
+      {
+        q: 'How are decimals read?',
+        a: 'Digits after the decimal point are read one by one: 3.14 is "three point one four". This matches how numbers are normally spoken rather than treating the fractional part as a separate number.',
+      },
+      {
+        q: 'Which scale is used for large numbers?',
+        a: 'Short scale used in the US and most English-speaking countries: 1,000,000 is one million and 1,000,000,000 is one billion. Numbers up to 999,999,999,999,999 are supported.',
+      },
+      {
+        q: 'Can I use commas or spaces as thousand separators?',
+        a: 'Yes. Commas, spaces and underscores between digits are ignored, so 1,234,567 and 1234567 give the same result.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'date-calculator',
+    category: 'time',
+    emoji: '📅',
+    name: 'Date Calculator',
+    brand: 'Date Calc',
+    brandHtml: 'Date<span>Calculator</span>',
+    title: 'Date Calculator — Days Between Dates & Add or Subtract',
+    description:
+      'Count the days between two dates, add or subtract days, weeks, months or years, and see weekdays, ISO week and leap-year facts. Instant, no signup.',
+    h1: 'Date calculator: days between dates and date math',
+    intro:
+      'Find out exactly how many days lie between two dates — plus how many weeks, weekdays and weekend days that covers — or add and subtract days, weeks, months and years from any date. Month and year arithmetic clamps correctly to month ends (31 January + 1 month = 28 or 29 February), and a facts panel shows the weekday, day of year, ISO week and leap-year status of your start date.',
+    steps: [
+      'Pick a start date and an end date to see the number of days between them.',
+      'In the second panel choose an amount and unit (days, weeks, months or years) to add or subtract.',
+      'Check the result date and weekday, or read the facts panel for the start date.',
+    ],
+    faq: [
+      {
+        q: 'Are the calculations affected by daylight saving time?',
+        a: 'No. Dates are compared as calendar days using UTC internally, so a DST change never adds or removes a day from the count.',
+      },
+      {
+        q: 'How are weekdays counted?',
+        a: 'Weekdays are Monday to Friday and weekend days are Saturday and Sunday in the half-open range from the start date up to the day before the end date. For example Monday to next Monday counts 5 weekdays and 2 weekend days.',
+      },
+      {
+        q: 'What happens when I add a month to January 31?',
+        a: 'The result is clamped to the last valid day of the target month, so 31 January + 1 month is 28 February (29 in a leap year), the same behaviour as most date libraries.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'timezone-converter',
+    category: 'time',
+    emoji: '🌐',
+    name: 'Time Zone Converter',
+    brand: 'Time Zones',
+    brandHtml: 'Time<span>Zones</span>',
+    title: 'Time Zone Converter — Convert Times Across Time Zones',
+    description:
+      'Convert a date and time between any two time zones, see the UTC offset and time difference, and check a live world clock. Uses your browser timezone data.',
+    h1: 'Time zone converter and world clock',
+    intro:
+      'Pick a date, a time and two time zones to see what that moment looks like on both clocks, including the exact UTC offset in effect on that date — so daylight saving time is handled automatically. A short line tells you how many hours the target zone is ahead or behind, and the live world clock below shows the current time in ten major cities.',
+    steps: [
+      'Choose the date and time and the "From" time zone — your own zone is preselected.',
+      'Pick the "To" time zone, or press ⇄ to swap them.',
+      'Read both clocks, the UTC offsets and the time difference.',
+    ],
+    faq: [
+      {
+        q: 'Is daylight saving time handled?',
+        a: 'Yes. Offsets are computed for the exact date you pick using the browser’s built-in IANA timezone database, so New York shows UTC−5 in winter and UTC−4 in summer automatically.',
+      },
+      {
+        q: 'Which time zones can I choose?',
+        a: 'Around 40 common IANA zones covering the Americas, Europe, Africa, Asia, Australia and the Pacific, plus UTC. Your own browser zone is preselected when it is in the list.',
+      },
+      {
+        q: 'Does the converter send my time to a server?',
+        a: 'No. All conversions use the Intl API built into your browser; no network request is made.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'keyboard-tester',
+    category: 'dev',
+    emoji: '⌨️',
+    name: 'Keyboard Tester',
+    brand: 'Keyboard',
+    brandHtml: 'Keyboard<span>Tester</span>',
+    title: 'Keyboard Tester — Test Every Key & See Key Codes Online',
+    description:
+      'Press any key to test your keyboard and see event.key, event.code and keyCode. Keys light up on the board and stay marked once tested — free and private.',
+    h1: 'Online keyboard tester with key codes',
+    intro:
+      'Click the on-screen keyboard and press keys to check that every key registers. The board highlights each key while it is held and leaves a tint on keys you have already tested, while the panel above shows event.key, event.code, keyCode/which, location and active modifiers — handy for testing a new keyboard, a laptop or remote desktop, and for developers checking which code a key produces.',
+    steps: [
+      'Click anywhere on the on-screen keyboard to give it focus.',
+      'Press the keys you want to test — the key lights up and the details appear above.',
+      'Press Esc to release focus, or Reset to clear the tested marks.',
+    ],
+    faq: [
+      {
+        q: 'Why does pressing Tab or Space not move the page?',
+        a: 'While the board has focus it captures keys so Tab, Space, arrows and function keys can be tested without triggering browser actions. Press Esc (or click outside) to release focus and use the page normally.',
+      },
+      {
+        q: 'What is the difference between event.key and event.code?',
+        a: 'key is the character or action produced (for example "a" or "A", depending on Shift), while code is the physical key position ("KeyA") and does not change with Shift or keyboard layout. keyCode is the legacy numeric code some older sites still check.',
+      },
+      {
+        q: 'Why do some keys on my keyboard not light up?',
+        a: 'The board covers a standard ANSI layout. Numpad keys, media keys or keys remapped by the keyboard firmware may still show their details in the panel but have no matching key on the board.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'xpath-tester',
+    category: 'dev',
+    emoji: '🧭',
+    name: 'XPath Tester',
+    brand: 'XPath',
+    brandHtml: 'XPath<span>Tester</span>',
+    title: 'XPath Tester — Evaluate XPath on XML & HTML Online',
+    description:
+      'Paste XML or HTML, enter an XPath expression and see every matching node with its attributes and text. Supports node sets, counts and boolean results.',
+    h1: 'XPath tester for XML and HTML',
+    intro:
+      'Paste an XML or HTML document, type an XPath expression such as //book[price>35]/title, and see every matching node with its tag, attributes and text. Works with node sets, numbers (count(...)), strings (string(...)) and booleans, reports clear syntax errors and shows malformed XML. Everything runs in your browser with the native XPath engine.',
+    steps: [
+      'Paste XML or HTML in the document box, or press Load sample.',
+      'Enter an XPath expression and choose XML or HTML as the document type.',
+      'Press Evaluate XPath (or Enter) to see the matches.',
+    ],
+    faq: [
+      {
+        q: 'Which XPath version is supported?',
+        a: 'XPath 1.0 as implemented natively by your browser (document.evaluate). It covers paths, predicates, functions like count(), contains(), text(), position() and axes such as descendant or following-sibling.',
+      },
+      {
+        q: 'What is the difference between XML and HTML mode?',
+        a: 'XML mode parses strictly and reports malformed markup as an error, and tag names are case sensitive. HTML mode uses the forgiving HTML parser, lowercases tag names and tolerates omitted closing tags.',
+      },
+      {
+        q: 'Is my document uploaded?',
+        a: 'No. Parsing and evaluation happen inside your browser tab with DOMParser and document.evaluate.',
       },
     ],
     updated: '2026-12-20',

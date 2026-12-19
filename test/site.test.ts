@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tools, toolBySlug } from '../src/data/tools.ts';
+import { CATEGORIES, categoryById, categoryJsonLd } from '../src/config/categories.ts';
+import { nav } from '../src/config/site.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -16,7 +18,7 @@ test('tools registry: slugs are unique and URL-safe', () => {
 });
 
 test('tools registry: each tool has required content fields and sensible SEO lengths', () => {
-  const cats = new Set(['json', 'diagram', 'text', 'network', 'convert', 'image', 'dev']);
+  const cats = new Set<string>(CATEGORIES.map((c) => c.id));
   for (const t of tools) {
     assert.ok(cats.has(t.category), `${t.slug}: bad category ${t.category}`);
     assert.ok(t.title.length >= 50 && t.title.length <= 62, `${t.slug}: title length ${t.title.length}`);
@@ -89,4 +91,49 @@ test('seo: googleSiteVerification field exists and BaseLayout renders the meta t
   assert.match(cfg, /googleSiteVerification:\s*'/, 'site config should have googleSiteVerification');
   const layout = fs.readFileSync(path.join(root, 'src/layouts/BaseLayout.astro'), 'utf8');
   assert.match(layout, /name="google-site-verification"\s+content=\{site\.googleSiteVerification\}/);
+});
+
+test('categories: every tool category has metadata, a page, nav entry and JSON-LD', () => {
+  const ids = CATEGORIES.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate category id');
+  for (const c of CATEGORIES) {
+    assert.equal(categoryById(c.id).href, `/${c.id}/`);
+    assert.ok(c.title.length >= 40 && c.title.length <= 70, `${c.id}: category title length ${c.title.length}`);
+    assert.ok(c.description.length >= 100 && c.description.length <= 175, `${c.id}: category description length ${c.description.length}`);
+  }
+  for (const cat of new Set(tools.map((t) => t.category))) {
+    assert.ok(ids.includes(cat), `category missing metadata: ${cat}`);
+    assert.ok(fs.existsSync(path.join(root, 'src/pages', cat, 'index.astro')), `missing category page: ${cat}`);
+    assert.ok(nav.some((n) => n.href === `/${cat}/`), `category missing from nav: ${cat}`);
+  }
+  const jl = categoryJsonLd(categoryById('time'), tools.filter((t) => t.category === 'time'), 'https://codetiny.org') as any;
+  const types = jl['@graph'].map((g: any) => g['@type']);
+  assert.deepEqual(types, ['CollectionPage', 'BreadcrumbList', 'ItemList']);
+  assert.equal(jl['@graph'][2].numberOfItems, tools.filter((t) => t.category === 'time').length);
+  assert.equal(jl['@graph'][1].itemListElement.length, 2);
+});
+
+test('batch 5 tools: all 11 are registered with their intended categories', () => {
+  const expected: Record<string, string> = {
+    'password-generator': 'dev',
+    'aes-encrypt-decrypt': 'dev',
+    'markdown-editor': 'text',
+    'morse-code-translator': 'text',
+    'remove-duplicate-lines': 'text',
+    'roman-numeral-converter': 'convert',
+    'number-to-words': 'convert',
+    'date-calculator': 'time',
+    'timezone-converter': 'time',
+    'keyboard-tester': 'dev',
+    'xpath-tester': 'dev',
+  };
+  const page = fs.readFileSync(path.join(root, 'src/components/ToolPage.astro'), 'utf8');
+  for (const [slug, cat] of Object.entries(expected)) {
+    const t = toolBySlug(slug);
+    assert.ok(t, `missing tool ${slug}`);
+    assert.equal(t!.category, cat, `${slug}: category`);
+    const m = new RegExp(`'${slug}':\\s*(\\w+)`).exec(page);
+    assert.ok(m, `${slug}: not in ToolPage registry`);
+    assert.ok(fs.existsSync(path.join(root, 'src/components/tools', m![1] + '.astro')), `${slug}: component ${m![1]}.astro missing`);
+  }
 });

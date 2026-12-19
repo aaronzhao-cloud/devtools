@@ -1,0 +1,158 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu morse">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Direction</span>
+      <div class="tu-actions morse-dir" role="tablist">
+        <button class="tu-btn primary" type="button" data-dir="t2m">Text → Morse</button>
+        <button class="tu-btn" type="button" data-dir="m2t">Morse → Text</button>
+      </div>
+    </div>
+    <div class="tu-grid even" style="margin-top:10px">
+      <div>
+        <span class="tu-head morse-in-label">Plain text</span>
+        <textarea class="tu-ta morse-in" rows="7" spellcheck="false" placeholder="Type a message, e.g. SOS HELP…" set:text="Hello from CodeTiny">Hello from CodeTiny</textarea>
+      </div>
+      <div>
+        <span class="tu-head morse-out-label">Morse code</span>
+        <textarea class="tu-ta morse-out" rows="7" spellcheck="false" readonly placeholder="Result appears here…"></textarea>
+      </div>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn morse-play" type="button">▶ Play sound</button>
+      <button class="tu-btn morse-copy" type="button">Copy result</button>
+      <button class="tu-btn morse-swap" type="button">Use result as input</button>
+      <button class="tu-btn morse-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status morse-status" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { textToMorse, morseToText } from '../../lib/text-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.morse')) {
+    const inArea = root.querySelector<HTMLTextAreaElement>('.morse-in')!;
+    const outArea = root.querySelector<HTMLTextAreaElement>('.morse-out')!;
+    const status = root.querySelector<HTMLElement>('.morse-status')!;
+    const dirBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.morse-dir button'));
+    const inLabel = root.querySelector<HTMLElement>('.morse-in-label')!;
+    const outLabel = root.querySelector<HTMLElement>('.morse-out-label')!;
+    const playBtn = root.querySelector<HTMLButtonElement>('.morse-play')!;
+    let dir: 't2m' | 'm2t' = 't2m';
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status morse-status' + (cls ? ' ' + cls : '');
+    };
+
+    const run = () => {
+      const text = inArea.value;
+      if (dir === 't2m') {
+        outArea.value = textToMorse(text);
+        const unknown = (outArea.value.match(/\?/g) || []).length;
+        if (unknown) setStatus(unknown + ' symbol(s) have no Morse code and were marked with ?.', 'bad');
+        else if (text.trim()) setStatus('Letters are separated by spaces and words by " / ".', 'ok');
+        else setStatus('');
+      } else {
+        outArea.value = morseToText(text);
+        const unknown = (outArea.value.match(/\?/g) || []).length;
+        if (text.trim() && unknown) setStatus(unknown + ' Morse code(s) were not recognised and shown as ?.', 'bad');
+        else if (text.trim()) setStatus('Decoded — use " / " (or |) between words.', 'ok');
+        else setStatus('');
+      }
+    };
+
+    const syncDir = () => {
+      for (const b of dirBtns) b.classList.toggle('primary', b.dataset.dir === dir);
+      const t2m = dir === 't2m';
+      inLabel.textContent = t2m ? 'Plain text' : 'Morse code';
+      outLabel.textContent = t2m ? 'Morse code' : 'Plain text';
+      inArea.placeholder = t2m ? 'Type a message, e.g. SOS HELP…' : 'Type Morse code, e.g. ... --- ... / .... . .-.. .--.';
+      outArea.placeholder = t2m ? 'Result appears here…' : 'Decoded text appears here…';
+      run();
+    };
+
+    for (const b of dirBtns) {
+      b.addEventListener('click', () => {
+        dir = b.dataset.dir === 'm2t' ? 'm2t' : 't2m';
+        syncDir();
+      });
+    }
+    inArea.addEventListener('input', run);
+    root.querySelector('.morse-clear')!.addEventListener('click', () => {
+      inArea.value = '';
+      run();
+      inArea.focus();
+    });
+    root.querySelector('.morse-swap')!.addEventListener('click', () => {
+      inArea.value = outArea.value;
+      dir = dir === 't2m' ? 'm2t' : 't2m';
+      syncDir();
+    });
+    root.querySelector('.morse-copy')!.addEventListener('click', async () => {
+      if (!outArea.value) {
+        setStatus('Nothing to copy yet.', 'bad');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(outArea.value);
+        setStatus('Copied result.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the result manually.', 'bad');
+      }
+    });
+    playBtn.addEventListener('click', () => {
+      const code = dir === 't2m' ? outArea.value : inArea.value;
+      if (!code.trim()) {
+        setStatus('Nothing to play yet.', 'bad');
+        return;
+      }
+      try {
+        const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+        if (!Ctx) throw new Error('no audio support');
+        if ((root as any).__ctx) (root as any).__ctx.close();
+        const ctx = new Ctx();
+        (root as any).__ctx = ctx;
+        let t = ctx.currentTime + 0.05;
+        let unit = 0.09;
+        for (const ch of code) {
+          if (ch === '.') {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.frequency.value = 600;
+            o.type = 'sine';
+            o.connect(g);
+            g.connect(ctx.destination);
+            g.gain.setValueAtTime(0.25, t);
+            o.start(t);
+            o.stop(t + unit);
+            t += unit;
+          } else if (ch === '-') {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.frequency.value = 600;
+            o.type = 'sine';
+            o.connect(g);
+            g.connect(ctx.destination);
+            g.gain.setValueAtTime(0.25, t);
+            o.start(t);
+            o.stop(t + unit * 3);
+            t += unit * 3;
+          } else if (ch === ' ') {
+            t += unit;
+          } else if (ch === '/' || ch === '|') {
+            t += unit * 2;
+          }
+        }
+        setStatus('Playing Morse audio…', 'ok');
+      } catch {
+        setStatus('Audio playback is not available in this browser.', 'bad');
+      }
+    });
+    syncDir();
+  }
+</script>

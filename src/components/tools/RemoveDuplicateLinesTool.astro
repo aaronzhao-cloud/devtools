@@ -1,0 +1,141 @@
+---
+import '../../styles/tool-ui.css';
+const sample = `apple
+banana
+apple
+Cherry
+banana
+  apple  
+date
+
+Cherry`;
+---
+
+<div class="tu dedupe">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Options</span>
+      <div class="tu-actions">
+        <button class="tu-btn dedupe-sample" type="button">Load sample</button>
+        <button class="tu-btn dedupe-clear" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="dedupe-opts">
+      <label class="tu-switch"><input class="dedupe-cb" type="checkbox" data-key="ignoreCase" /> Ignore case</label>
+      <label class="tu-switch"><input class="dedupe-cb" type="checkbox" data-key="trim" /> Trim spaces</label>
+      <label class="tu-switch"><input class="dedupe-cb" type="checkbox" data-key="removeEmpty" checked /> Remove empty lines</label>
+      <label class="tu-switch dedupe-sort-wrap">Sort
+        <select class="dedupe-sort">
+          <option value="none">Keep original order</option>
+          <option value="asc">A → Z</option>
+          <option value="desc">Z → A</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="tu-grid even" style="margin-top:16px">
+    <div class="tu-pane">
+      <span class="tu-head">Input — one item per line</span>
+      <textarea class="tu-ta dedupe-in" rows="14" spellcheck="false" placeholder="Paste your list here…" set:text={sample}></textarea>
+    </div>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Deduplicated result</span>
+        <div class="tu-actions"><button class="tu-btn dedupe-copy" type="button">Copy</button></div>
+      </div>
+      <textarea class="tu-ta dedupe-out" rows="14" spellcheck="false" readonly></textarea>
+    </div>
+  </div>
+  <div class="dedupe-stats" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
+  <p class="tu-status dedupe-status" role="status"></p>
+</div>
+
+<script>
+  import { dedupeLines } from '../../lib/text-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.dedupe')) {
+    const inArea = root.querySelector<HTMLTextAreaElement>('.dedupe-in')!;
+    const outArea = root.querySelector<HTMLTextAreaElement>('.dedupe-out')!;
+    const statsEl = root.querySelector<HTMLElement>('.dedupe-stats')!;
+    const status = root.querySelector<HTMLElement>('.dedupe-status')!;
+    const sortSel = root.querySelector<HTMLSelectElement>('.dedupe-sort')!;
+    const initial = inArea.value;
+    const cb = (key: string) => root.querySelector<HTMLInputElement>('.dedupe-cb[data-key="' + key + '"]')!.checked;
+
+    const badge = (text: string, cls = '') => {
+      const s = document.createElement('span');
+      s.className = 'tu-badge' + (cls ? ' ' + cls : '');
+      s.textContent = text;
+      return s;
+    };
+
+    const run = () => {
+      const src = inArea.value;
+      if (!src.trim()) {
+        outArea.value = '';
+        statsEl.innerHTML = '';
+        status.textContent = 'Paste a list to remove duplicates.';
+        status.className = 'tu-status dedupe-status';
+        return;
+      }
+      const r = dedupeLines(src, {
+        ignoreCase: cb('ignoreCase'),
+        trim: cb('trim'),
+        removeEmpty: cb('removeEmpty'),
+        sort: sortSel.value as 'none' | 'asc' | 'desc',
+      });
+      outArea.value = r.text;
+      statsEl.innerHTML = '';
+      statsEl.append(
+        badge(r.before + ' lines in'),
+        badge(r.after + ' lines out', 'ok'),
+        badge(r.removed + ' removed', r.removed ? 'warn' : ''),
+      );
+      status.textContent = r.removed ? 'Removed ' + r.removed + ' duplicate line(s) — first occurrence kept.' : 'No duplicates found.';
+      status.className = 'tu-status dedupe-status ok';
+    };
+
+    inArea.addEventListener('input', run);
+    for (const c of root.querySelectorAll<HTMLInputElement>('.dedupe-cb')) c.addEventListener('change', run);
+    sortSel.addEventListener('change', run);
+    root.querySelector('.dedupe-clear')!.addEventListener('click', () => {
+      inArea.value = '';
+      run();
+      inArea.focus();
+    });
+    root.querySelector('.dedupe-sample')!.addEventListener('click', () => {
+      inArea.value = initial;
+      run();
+    });
+    root.querySelector('.dedupe-copy')!.addEventListener('click', async () => {
+      if (!outArea.value) {
+        status.textContent = 'Nothing to copy yet.';
+        status.className = 'tu-status dedupe-status bad';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(outArea.value);
+        status.textContent = 'Copied result.';
+        status.className = 'tu-status dedupe-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the result manually.';
+        status.className = 'tu-status dedupe-status bad';
+      }
+    });
+    run();
+  }
+</script>
+
+<style>
+  .dedupe-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .dedupe-sort-wrap select {
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--fg);
+    background: var(--code-bg, #f8fafc);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+</style>

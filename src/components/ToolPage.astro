@@ -2,6 +2,7 @@
 import { t } from '../i18n/dict';
 import { tools, type Tool } from '../data/tools';
 import { isSingleSite, toolDomains, toolHref } from '../config/site';
+import { categoryById } from '../config/categories';
 import JsonToTypeScript from './tools/JsonToTypeScript.astro';
 import JsonToJavaRecord from './tools/JsonToJavaRecord.astro';
 import JsonSchemaGenerator from './tools/JsonSchemaGenerator.astro';
@@ -48,6 +49,17 @@ import HtpasswdGeneratorTool from './tools/HtpasswdGeneratorTool.astro';
 import TextDiffTool from './tools/TextDiffTool.astro';
 import CsvToJsonTool from './tools/CsvToJsonTool.astro';
 import JsonYamlTool from './tools/JsonYamlTool.astro';
+import PasswordGeneratorTool from './tools/PasswordGeneratorTool.astro';
+import AesEncryptTool from './tools/AesEncryptTool.astro';
+import MarkdownEditorTool from './tools/MarkdownEditorTool.astro';
+import MorseCodeTool from './tools/MorseCodeTool.astro';
+import RemoveDuplicateLinesTool from './tools/RemoveDuplicateLinesTool.astro';
+import RomanNumeralTool from './tools/RomanNumeralTool.astro';
+import NumberToWordsTool from './tools/NumberToWordsTool.astro';
+import DateCalculatorTool from './tools/DateCalculatorTool.astro';
+import TimezoneConverterTool from './tools/TimezoneConverterTool.astro';
+import KeyboardTesterTool from './tools/KeyboardTesterTool.astro';
+import XPathTesterTool from './tools/XPathTesterTool.astro';
 
 interface Props {
   tool: Tool;
@@ -104,16 +116,43 @@ const registry: Record<string, any> = {
   'text-diff': TextDiffTool,
   'csv-to-json': CsvToJsonTool,
   'json-to-yaml': JsonYamlTool,
+  'password-generator': PasswordGeneratorTool,
+  'aes-encrypt-decrypt': AesEncryptTool,
+  'markdown-editor': MarkdownEditorTool,
+  'morse-code-translator': MorseCodeTool,
+  'remove-duplicate-lines': RemoveDuplicateLinesTool,
+  'roman-numeral-converter': RomanNumeralTool,
+  'number-to-words': NumberToWordsTool,
+  'date-calculator': DateCalculatorTool,
+  'timezone-converter': TimezoneConverterTool,
+  'keyboard-tester': KeyboardTesterTool,
+  'xpath-tester': XPathTesterTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
 const clientOnlyNetwork = new Set(['qr-code-decoder', 'qr-code-generator', 'subnet-calculator']);
 const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
-const others = tools.filter(
-  (x) => x.slug !== tool.slug && (!isSingleSite || Boolean(toolDomains[x.slug]))
-);
-const catLabel = tool.category === 'diagram' ? 'Diagrams' : tool.category === 'json' ? 'JSON' : tool.category === 'text' ? 'Text & Encoding' : tool.category === 'network' ? 'Network & Web' : tool.category === 'convert' ? 'Converters' : tool.category === 'image' ? 'Images' : tool.category === 'dev' ? 'Dev & Test' : 'Tools';
-const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 'text' ? '/text/' : tool.category === 'network' ? '/network/' : tool.category === 'convert' ? '/convert/' : tool.category === 'image' ? '/image/' : tool.category === 'dev' ? '/dev/' : '/json/';
+const catMeta = categoryById(tool.category);
+const sameCat = tools.filter((x) => x.slug !== tool.slug && x.category === tool.category && (!isSingleSite || Boolean(toolDomains[x.slug])));
+// Popular tools from other categories fill the grid so every page links to a useful mix.
+const POPULAR = [
+  'json-formatter', 'base64-encode-decode', 'url-encode-decode', 'hash-generator', 'uuid-generator',
+  'password-generator', 'regex-tester', 'text-diff', 'sql-formatter', 'color-converter', 'date-calculator',
+];
+const related = [...sameCat].slice(0, 8);
+const used = new Set(related.map((x) => x.slug));
+for (const slug of POPULAR) {
+  if (related.length >= 12) break;
+  const t = tools.find((x) => x.slug === slug && x.slug !== tool.slug && !used.has(x.slug));
+  if (t) {
+    related.push(t);
+    used.add(t.slug);
+  }
+}
+const others = related;
+const catLabel = catMeta.label;
+const catHref = catMeta.href;
+const catCount = tools.filter((x) => x.category === tool.category).length;
 ---
 <nav class="crumbs" aria-label="Breadcrumb">
   <a href="/">Tools</a>
@@ -190,10 +229,13 @@ const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 't
             <span class="card-arrow" aria-hidden="true">→</span>
           </div>
           <small>{o.description.slice(0, 100)}…</small>
-          <span class="card-tag">{o.category}</span>
+          <span class="card-tag">{categoryById(o.category).label}</span>
         </a>
       ))}
     </div>
+    <p style="margin-top:14px;font-size:14px">
+      <a href={catHref}>Browse all {catCount} {catLabel} tools →</a>
+    </p>
   </section>
 )}
 

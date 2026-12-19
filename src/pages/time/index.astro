@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Home from '../../components/Home.astro';
+import { site } from '../../config/site';
+import { tools } from '../../data/tools';
+import { categoryById, categoryJsonLd } from '../../config/categories';
+
+const meta = categoryById('time');
+const canonical = `${site.domain}${meta.href}`;
+const jsonLd = categoryJsonLd(meta, tools.filter((t) => t.category === 'time'), site.domain);
+---
+
+<BaseLayout title={meta.title} description={meta.description} canonical={canonical} jsonLd={jsonLd}>
+  <Home category="time" />
+</BaseLayout>

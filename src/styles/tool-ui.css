@@ -1,21 +1,18 @@
 /* Shared look for the simple text / encoding tools */
-.tu { margin: 14px 0 8px; }
+.tu { margin: 0; padding: 16px 16px 14px; font-size: 14px; }
 .tu-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 18px;
   align-items: start;
 }
 .tu-grid.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-@media (max-width: 760px) {
-  .tu-grid, .tu-grid.even { grid-template-columns: 1fr; }
-}
 .tu-pane {
   display: block;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--card, #fff);
-  padding: 12px 14px 14px;
+  padding: 14px 16px 16px;
   min-width: 0;
 }
 .tu-head {
@@ -32,12 +29,17 @@
   border-radius: 9px;
   background: var(--code-bg, #f8fafc);
   color: inherit;
-  font: 13.5px/1.55 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  padding: 10px 12px;
+  font: 14px/1.6 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  padding: 12px 14px;
   outline: none;
   resize: vertical;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
 }
-.tu-ta:focus, .tu-input:focus { border-color: var(--accent, #2563eb); }
+.tu-ta { min-height: 220px; }
+.tu-input { min-height: 44px; font-size: 15px; }
+.tu-ta:focus, .tu-input:focus { border-color: var(--accent, #2563eb); box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.15)); }
+.tu-ta:focus-visible, .tu-input:focus-visible, .tu-btn:focus-visible, .tu-opt select:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
 .tu-opt {
   display: flex;
   align-items: center;
@@ -49,24 +51,31 @@
 .tu-opt select, .tu-opt input[type="text"], .tu-opt input:not([type]) {
   flex: 1;
   min-width: 0;
-  padding: 6px 8px;
+  min-height: 40px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg, #fff);
   color: var(--fg, #0f172a);
   font: inherit;
+  box-sizing: border-box;
 }
 .tu-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .tu-btn {
   font: inherit;
   font-size: 14px;
-  padding: 8px 14px;
+  font-weight: 500;
+  min-height: 38px;
+  padding: 9px 16px;
   border-radius: 9px;
   border: 1px solid var(--line);
   background: transparent;
   color: inherit;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s;
 }
+.tu-btn:active { transform: translateY(1px); }
+.tu-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .tu-btn:hover { border-color: var(--line-strong, #cbd5e1); background: var(--bg-hover, #f1f5f9); }
 .tu-btn.primary { background: var(--accent, #2563eb); border-color: transparent; color: #fff; }
 .tu-btn.primary:hover { background: var(--accent-hover, #1d4ed8); }
@@ -116,13 +125,16 @@ mark.rm { background: rgba(37, 99, 235, 0.22); color: inherit; border-radius: 3p
   background: var(--code-bg, #f8fafc);
   border: 1px solid var(--line);
   border-radius: 9px;
-  padding: 9px 11px;
+  min-height: 44px;
+  padding: 10px 12px;
   outline: none;
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
+  font-size: 15px;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.tu-field input:focus, .tu-field select:focus { border-color: var(--accent, #2563eb); }
+.tu-field input:focus, .tu-field select:focus { border-color: var(--accent, #2563eb); box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.15)); }
 .tu-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .tu-table th, .tu-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; word-break: break-word; }
 .tu-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
@@ -183,3 +195,10 @@ html[data-theme="dark"] { --jv-key: #93c5fd; --jv-string: #86efac; --jv-number: 
 .lj-file-btn { position: relative; overflow: hidden; }
 .lj-file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .lj-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
+/* Mobile: stack panes and trim padding (kept last so it wins the cascade) */
+@media (max-width: 760px) {
+  .tu-grid, .tu-grid.even { grid-template-columns: 1fr; gap: 12px; }
+  .tu { padding: 12px 12px 10px; }
+  .tu-ta { min-height: 180px; }
+}

@@ -2,14 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home from '../../components/Home.astro';
 import { site } from '../../config/site';
+import { tools } from '../../data/tools';
+import { categoryById, categoryJsonLd } from '../../config/categories';
 
-const canonical = `${site.domain}/network/`;
+const meta = categoryById('network');
+const canonical = `${site.domain}${meta.href}`;
+const jsonLd = categoryJsonLd(meta, tools.filter((t) => t.category === 'network'), site.domain);
 ---
 
-<BaseLayout
-  title="Network & Web Tools — DNS, WHOIS, SSL, HTTP Headers, QR | CodeTiny"
-  description="Free web and network tools: DNS lookup, WHOIS lookup, SSL certificate checker, HTTP headers checker, subnet calculator and QR code generator and decoder."
-  canonical={canonical}
->
+<BaseLayout title={meta.title} description={meta.description} canonical={canonical} jsonLd={jsonLd}>
   <Home category="network" />
 </BaseLayout>

@@ -2,14 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home from '../../components/Home.astro';
 import { site } from '../../config/site';
+import { tools } from '../../data/tools';
+import { categoryById, categoryJsonLd } from '../../config/categories';
 
-const canonical = `${site.domain}/dev/`;
+const meta = categoryById('dev');
+const canonical = `${site.domain}${meta.href}`;
+const jsonLd = categoryJsonLd(meta, tools.filter((t) => t.category === 'dev'), site.domain);
 ---
 
-<BaseLayout
-  title="Developer & Testing Tools — Cron, Mock Data, Diff, Chmod | CodeTiny"
-  description="Free developer and QA tools: cron expression generator, mock data generator, Lorem ipsum, chmod calculator, htpasswd generator, text diff, CSV to JSON and JSON to YAML."
-  canonical={canonical}
->
+<BaseLayout title={meta.title} description={meta.description} canonical={canonical} jsonLd={jsonLd}>
   <Home category="dev" />
 </BaseLayout>

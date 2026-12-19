@@ -2,14 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home from '../../components/Home.astro';
 import { site } from '../../config/site';
+import { tools } from '../../data/tools';
+import { categoryById, categoryJsonLd } from '../../config/categories';
 
-const canonical = `${site.domain}/json/`;
+const meta = categoryById('json');
+const canonical = `${site.domain}${meta.href}`;
+const jsonLd = categoryJsonLd(meta, tools.filter((t) => t.category === 'json'), site.domain);
 ---
 
-<BaseLayout
-  title="JSON Tools — Format, Validate, Convert, Compare | CodeTiny"
-  description="Free JSON tools: formatter, viewer, online editor, diff, escape, JSON to TypeScript, Java, C#, Excel, JSON Schema and large file formatter. Runs locally in your browser."
-  canonical={canonical}
->
+<BaseLayout title={meta.title} description={meta.description} canonical={canonical} jsonLd={jsonLd}>
   <Home category="json" />
 </BaseLayout>

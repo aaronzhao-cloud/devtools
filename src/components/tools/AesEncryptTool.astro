@@ -1,0 +1,134 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu aes">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Mode</span>
+      <div class="tu-actions aes-mode" role="tablist">
+        <button class="tu-btn primary" type="button" data-mode="encrypt">Encrypt</button>
+        <button class="tu-btn" type="button" data-mode="decrypt">Decrypt</button>
+      </div>
+    </div>
+    <div class="tu-grid even" style="margin-top:10px">
+      <div>
+        <span class="tu-head aes-in-label">Plain text</span>
+        <textarea class="tu-ta aes-in" rows="7" spellcheck="false" placeholder="Type the text you want to encrypt…">Meet me at the usual place at noon.</textarea>
+      </div>
+      <div>
+        <span class="tu-head">Passphrase</span>
+        <input class="tu-input aes-pass" type="text" spellcheck="false" autocomplete="off" placeholder="Choose a strong passphrase…" />
+        <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">AES-256-GCM with a key derived by PBKDF2-SHA256 (150,000 rounds). The random salt and IV are packed inside the ciphertext, so you only need to remember the passphrase.</p>
+      </div>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary aes-run" type="button">Encrypt</button>
+      <button class="tu-btn aes-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status aes-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head aes-out-label">Ciphertext</span>
+      <div class="tu-actions"><button class="tu-btn aes-copy" type="button">Copy result</button></div>
+    </div>
+    <textarea class="tu-ta aes-out" rows="7" readonly spellcheck="false" placeholder="Result appears here…"></textarea>
+  </div>
+</div>
+
+<script>
+  import { aesEncrypt, aesDecrypt } from '../../lib/security-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.aes')) {
+    const inArea = root.querySelector<HTMLTextAreaElement>('.aes-in')!;
+    const passIn = root.querySelector<HTMLInputElement>('.aes-pass')!;
+    const outArea = root.querySelector<HTMLTextAreaElement>('.aes-out')!;
+    const status = root.querySelector<HTMLElement>('.aes-status')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.aes-run')!;
+    const inLabel = root.querySelector<HTMLElement>('.aes-in-label')!;
+    const outLabel = root.querySelector<HTMLElement>('.aes-out-label')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.aes-mode button'));
+    let mode: 'encrypt' | 'decrypt' = 'encrypt';
+    let busy = false;
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status aes-status' + (cls ? ' ' + cls : '');
+    };
+
+    const syncMode = () => {
+      for (const b of modeBtns) b.classList.toggle('primary', b.dataset.mode === mode);
+      const enc = mode === 'encrypt';
+      inLabel.textContent = enc ? 'Plain text' : 'Ciphertext (starts with CT1:)';
+      outLabel.textContent = enc ? 'Ciphertext' : 'Decrypted text';
+      runBtn.textContent = enc ? 'Encrypt' : 'Decrypt';
+      inArea.placeholder = enc ? 'Type the text you want to encrypt…' : 'Paste the CT1:… ciphertext here…';
+      outArea.placeholder = enc ? 'Result appears here…' : 'Original text appears here…';
+      outArea.value = '';
+      setStatus(enc ? 'Text is encrypted with AES-256-GCM before it leaves this tab — and it never leaves.' : 'Paste a ciphertext created by this tool and enter the same passphrase.');
+    };
+
+    const run = async () => {
+      if (busy) return;
+      const text = inArea.value;
+      if (!text.trim()) {
+        setStatus('Enter some text first.', 'bad');
+        return;
+      }
+      if (!passIn.value) {
+        setStatus('Enter a passphrase first.', 'bad');
+        return;
+      }
+      busy = true;
+      runBtn.disabled = true;
+      setStatus(mode === 'encrypt' ? 'Encrypting…' : 'Decrypting…');
+      try {
+        const res = mode === 'encrypt' ? await aesEncrypt(text, passIn.value) : await aesDecrypt(text, passIn.value);
+        if (!res.ok) {
+          outArea.value = '';
+          setStatus(res.message, 'bad');
+        } else {
+          outArea.value = res.value;
+          setStatus(
+            mode === 'encrypt'
+              ? 'Encrypted with AES-256-GCM. Copy the CT1:… text and share the passphrase separately.'
+              : 'Decrypted successfully — the passphrase matched.',
+            'ok',
+          );
+        }
+      } finally {
+        busy = false;
+        runBtn.disabled = false;
+      }
+    };
+
+    for (const b of modeBtns) {
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode === 'decrypt' ? 'decrypt' : 'encrypt';
+        syncMode();
+      });
+    }
+    runBtn.addEventListener('click', run);
+    root.querySelector('.aes-clear')!.addEventListener('click', () => {
+      inArea.value = '';
+      outArea.value = '';
+      setStatus('');
+      inArea.focus();
+    });
+    root.querySelector('.aes-copy')!.addEventListener('click', async () => {
+      if (!outArea.value) {
+        setStatus('Nothing to copy yet — run it first.', 'bad');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(outArea.value);
+        setStatus('Copied result.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the result manually.', 'bad');
+      }
+    });
+    syncMode();
+  }
+</script>

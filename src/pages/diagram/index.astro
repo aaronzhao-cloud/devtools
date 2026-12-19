@@ -2,14 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home from '../../components/Home.astro';
 import { site } from '../../config/site';
+import { tools } from '../../data/tools';
+import { categoryById, categoryJsonLd } from '../../config/categories';
 
-const canonical = `${site.domain}/diagram/`;
+const meta = categoryById('diagram');
+const canonical = `${site.domain}${meta.href}`;
+const jsonLd = categoryJsonLd(meta, tools.filter((t) => t.category === 'diagram'), site.domain);
 ---
 
-<BaseLayout
-  title="Diagram Tools — PlantUML Editor in Your Browser | CodeTiny"
-  description="Create PlantUML and text-based diagrams in your browser. Render SVG instantly, no server, no login, no upload."
-  canonical={canonical}
->
+<BaseLayout title={meta.title} description={meta.description} canonical={canonical} jsonLd={jsonLd}>
   <Home category="diagram" />
 </BaseLayout>

@@ -2,14 +2,14 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Home from '../../components/Home.astro';
 import { site } from '../../config/site';
+import { tools } from '../../data/tools';
+import { categoryById, categoryJsonLd } from '../../config/categories';
 
-const canonical = `${site.domain}/convert/`;
+const meta = categoryById('convert');
+const canonical = `${site.domain}${meta.href}`;
+const jsonLd = categoryJsonLd(meta, tools.filter((t) => t.category === 'convert'), site.domain);
 ---
 
-<BaseLayout
-  title="Converter Tools — Color, Units, Case, Base & Timestamp | CodeTiny"
-  description="Free online converters: HEX/RGB/HSL color converter, unit converter (length, weight, temperature, data), case converter (camelCase, snake_case), number base and Unix timestamp."
-  canonical={canonical}
->
+<BaseLayout title={meta.title} description={meta.description} canonical={canonical} jsonLd={jsonLd}>
   <Home category="convert" />
 </BaseLayout>
