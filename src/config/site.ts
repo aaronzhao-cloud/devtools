@@ -15,7 +15,7 @@ export const site = {
   brandHtml: hub.brandHtml,
   domain: hub.domain,
   locale: 'en' as const,
-  email: 'zhaoshaolong101@gmail.com',
+  email: 'support@codetiny.org',
   tagline: hub.tagline,
   adsEnabled: false, // AdSense 过审后改 true
   adsenseClientId: '',
