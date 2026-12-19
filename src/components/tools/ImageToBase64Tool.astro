@@ -1,0 +1,183 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ib">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <span class="tu-head">Image → Base64 data URI</span>
+      <label class="tu-drop ib-drop" tabindex="0">
+        <input class="ib-file" type="file" accept="image/*" hidden />
+        <strong>Drop an image here or click to choose</strong>
+        You get a data:image/…;base64,… string ready for HTML or CSS
+      </label>
+      <img class="tu-preview ib-preview" alt="Selected image preview" hidden />
+      <div class="tu-btns">
+        <button class="tu-btn ib-copy" type="button">Copy data URI</button>
+        <button class="tu-btn ib-copy-raw" type="button">Copy raw Base64</button>
+        <button class="tu-btn ib-clear" type="button">Clear</button>
+      </div>
+      <textarea class="tu-ta ib-out" spellcheck="false" rows="5" placeholder="data:image/png;base64,… appears here…" aria-label="Base64 result"></textarea>
+      <p class="tu-status ib-status" role="status"></p>
+    </div>
+
+    <div class="tu-pane">
+      <span class="tu-head">Base64 → image preview &amp; download</span>
+      <textarea class="tu-ta ib-in" spellcheck="false" rows="5" placeholder="Paste a data:image/...;base64,... URI or raw Base64 image data…" aria-label="Base64 image input"></textarea>
+      <div class="tu-btns">
+        <button class="tu-btn primary ib-decode" type="button">Preview</button>
+        <button class="tu-btn ib-download" type="button" disabled>Download image</button>
+      </div>
+      <img class="tu-preview ib-result" alt="Decoded image preview" hidden />
+      <div class="tu-rows ib-rows"></div>
+      <p class="tu-status ib-status2" role="status"></p>
+    </div>
+  </div>
+  <p style="font-size:12px;color:var(--muted);margin:12px 0 0">
+    Encoding and decoding both happen in your browser — the image is never uploaded.
+  </p>
+</div>
+
+<script>
+  import { humanBytes, mimeToExt, parseImageDataUrl } from '../../lib/image-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ib')) {
+    const fileIn = root.querySelector<HTMLInputElement>('.ib-file')!;
+    const drop = root.querySelector<HTMLElement>('.ib-drop')!;
+    const preview = root.querySelector<HTMLImageElement>('.ib-preview')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.ib-out')!;
+    const status = root.querySelector<HTMLElement>('.ib-status')!;
+    const input = root.querySelector<HTMLTextAreaElement>('.ib-in')!;
+    const result = root.querySelector<HTMLImageElement>('.ib-result')!;
+    const rowsEl = root.querySelector<HTMLElement>('.ib-rows')!;
+    const status2 = root.querySelector<HTMLElement>('.ib-status2')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.ib-download')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.ib-copy')!;
+    const copyRawBtn = root.querySelector<HTMLButtonElement>('.ib-copy-raw')!;
+
+    let previewUrl = '';
+    let decoded: { mime: string; base64: string } | null = null;
+
+    const setStatus = (el: HTMLElement, msg: string, k: '' | 'ok' | 'bad' = '') => {
+      el.textContent = msg;
+      el.className = 'tu-status ' + (el === status ? 'ib-status' : 'ib-status2') + (k ? ' ' + k : '');
+    };
+
+    const copy = async (text: string, msg: string) => {
+      if (!text) {
+        setStatus(status, 'Choose an image first.', 'bad');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus(status, msg, 'ok');
+      } catch {
+        setStatus(status, 'Copy blocked — select the text manually.', 'bad');
+      }
+    };
+
+    const onFile = (file: File | null | undefined) => {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        setStatus(status, 'Please choose an image file.', 'bad');
+        return;
+      }
+      if (file.size > 20 * 1024 * 1024) {
+        setStatus(status, 'That file is over 20 MB — Base64 strings get very large.', 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => setStatus(status, 'Could not read that file.', 'bad');
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        out.value = dataUrl;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(file);
+        preview.src = previewUrl;
+        preview.hidden = false;
+        copyRawBtn.dataset.raw = dataUrl.slice(dataUrl.indexOf(',') + 1);
+        setStatus(status, 'Encoded ' + file.name + ' (' + humanBytes(file.size) + ') as ' + file.type + '.', 'ok');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    fileIn.addEventListener('change', () => onFile(fileIn.files && fileIn.files[0]));
+    drop.addEventListener('click', () => fileIn.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') fileIn.click();
+    });
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      drop.classList.add('over');
+    });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('over');
+      onFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+    copyBtn.addEventListener('click', () => copy(out.value, 'Copied data URI.'));
+    copyRawBtn.addEventListener('click', () => copy(copyRawBtn.dataset.raw || '', 'Copied raw Base64.'));
+    root.querySelector('.ib-clear')!.addEventListener('click', () => {
+      fileIn.value = '';
+      out.value = '';
+      copyRawBtn.dataset.raw = '';
+      preview.hidden = true;
+      preview.removeAttribute('src');
+      setStatus(status, '');
+    });
+
+    const decode = () => {
+      const res = parseImageDataUrl(input.value);
+      if (!res.ok) {
+        decoded = null;
+        result.hidden = true;
+        rowsEl.innerHTML = '';
+        dlBtn.disabled = true;
+        setStatus(status2, res.message, 'bad');
+        return;
+      }
+      decoded = { mime: res.mime, base64: res.base64 };
+      result.src = 'data:' + res.mime + ';base64,' + res.base64;
+      result.hidden = false;
+      dlBtn.disabled = false;
+      rowsEl.innerHTML = '';
+      const rows = [
+        { k: 'Type', v: res.mime },
+        { k: 'Decoded size', v: humanBytes(res.bytes) },
+      ];
+      for (const r of rows) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k;
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = r.v;
+        left.append(k, v);
+        row.append(left);
+        rowsEl.append(row);
+      }
+      setStatus(status2, 'Decoded locally — nothing was uploaded.', 'ok');
+    };
+
+    root.querySelector('.ib-decode')!.addEventListener('click', decode);
+    dlBtn.addEventListener('click', () => {
+      if (!decoded) return;
+      const byteStr = atob(decoded.base64);
+      const bytes = new Uint8Array(byteStr.length);
+      for (let i = 0; i < byteStr.length; i++) bytes[i] = byteStr.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: decoded.mime }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'image.' + mimeToExt(decoded.mime);
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(status2, 'Downloaded ' + a.download + '.', 'ok');
+    });
+  }
+</script>

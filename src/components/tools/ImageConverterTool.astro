@@ -1,0 +1,223 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ic">
+  <div class="tu-pane">
+    <span class="tu-head">Image file — PNG, JPEG, WebP, GIF or BMP</span>
+    <label class="tu-drop ic-drop" tabindex="0">
+      <input class="ic-file" type="file" accept="image/*" hidden />
+      <strong>Drop an image here or click to choose</strong>
+      Conversion, resizing and compression all happen in this tab
+    </label>
+    <div class="tu-row2" style="margin-top:12px">
+      <label class="tu-field" style="flex:0 0 170px">
+        <span>Convert to</span>
+        <select class="ic-fmt">
+          <option value="image/png">PNG (lossless)</option>
+          <option value="image/jpeg">JPEG (smaller)</option>
+          <option value="image/webp">WebP (smallest)</option>
+        </select>
+      </label>
+      <label class="tu-field" style="flex:0 0 190px">
+        <span>Quality <span class="ic-qval">85%</span></span>
+        <input class="ic-q" type="range" min="10" max="100" value="85" />
+      </label>
+      <label class="tu-field" style="flex:0 0 150px">
+        <span>Max width px (optional)</span>
+        <input class="ic-w" type="text" inputmode="numeric" placeholder="keep original" />
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary ic-go" type="button">Convert</button>
+      <button class="tu-btn ic-dl" type="button" disabled>Download</button>
+      <button class="tu-btn ic-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status ic-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Preview &amp; size</span>
+    <img class="tu-preview ic-preview" alt="Converted image preview" hidden />
+    <div class="tu-rows ic-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { humanBytes, outputFileName, parseDimension } from '../../lib/image-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ic')) {
+    const fileIn = root.querySelector<HTMLInputElement>('.ic-file')!;
+    const drop = root.querySelector<HTMLElement>('.ic-drop')!;
+    const fmtSel = root.querySelector<HTMLSelectElement>('.ic-fmt')!;
+    const qIn = root.querySelector<HTMLInputElement>('.ic-q')!;
+    const qVal = root.querySelector<HTMLElement>('.ic-qval')!;
+    const wIn = root.querySelector<HTMLInputElement>('.ic-w')!;
+    const goBtn = root.querySelector<HTMLButtonElement>('.ic-go')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.ic-dl')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.ic-clear')!;
+    const preview = root.querySelector<HTMLImageElement>('.ic-preview')!;
+    const rowsEl = root.querySelector<HTMLElement>('.ic-rows')!;
+    const status = root.querySelector<HTMLElement>('.ic-status')!;
+
+    let file: File | null = null;
+    let outBlob: Blob | null = null;
+    let outUrl = '';
+    let outName = '';
+
+    const setStatus = (msg: string, k: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status ic-status ' + k;
+    };
+    const setRows = (rows: Array<{ k: string; v: string }>) => {
+      rowsEl.innerHTML = '';
+      for (const r of rows) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k;
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = r.v;
+        left.append(k, v);
+        row.append(left);
+        rowsEl.append(row);
+      }
+    };
+    const syncQuality = () => {
+      qVal.textContent = qIn.value + '%';
+      qIn.disabled = fmtSel.value === 'image/png';
+    };
+    const resetOut = () => {
+      if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = '';
+      outBlob = null;
+      outName = '';
+      preview.hidden = true;
+      preview.removeAttribute('src');
+      dlBtn.disabled = true;
+    };
+
+    const loadImage = (url: string) =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('The browser could not decode this image.'));
+        img.src = url;
+      });
+
+    const convert = async () => {
+      if (!file) {
+        setStatus('Choose an image file first.', 'bad');
+        return;
+      }
+      if (!file.type.startsWith('image/')) {
+        setStatus('Please choose an image file.', 'bad');
+        return;
+      }
+      const dim = parseDimension(wIn.value);
+      if (!dim.ok) {
+        setStatus(dim.message, 'bad');
+        return;
+      }
+      resetOut();
+      setStatus('Converting…');
+      const srcUrl = URL.createObjectURL(file);
+      try {
+        const img = await loadImage(srcUrl);
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
+        if (!w || !h) throw new Error('The browser could not read this image.');
+        const origW = w;
+        const origH = h;
+        if (dim.value !== null && w > dim.value) {
+          h = Math.max(1, Math.round((h * dim.value) / w));
+          w = dim.value;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas is not available in this browser.');
+        const target = fmtSel.value;
+        if (target === 'image/jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+        const quality = Number(qIn.value) / 100;
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, target, target === 'image/png' ? undefined : quality));
+        if (!blob) throw new Error('Could not encode ' + target + ' in this browser.');
+        outBlob = blob;
+        outUrl = URL.createObjectURL(blob);
+        outName = outputFileName(file.name, blob.type || target);
+        preview.src = outUrl;
+        preview.hidden = false;
+        dlBtn.disabled = false;
+        const saved = file.size > 0 ? Math.round((1 - blob.size / file.size) * 100) : 0;
+        setRows([
+          { k: 'File', v: outName },
+          { k: 'Dimensions', v: origW + ' × ' + origH + ' → ' + w + ' × ' + h },
+          { k: 'Size', v: humanBytes(file.size) + ' → ' + humanBytes(blob.size) + (file.size > 0 ? (saved >= 0 ? ' (−' + saved + '%)' : ' (+' + Math.abs(saved) + '%)') : '') },
+          { k: 'Format', v: blob.type || target },
+        ]);
+        setStatus('Converted locally — nothing was uploaded.', 'ok');
+      } catch (err) {
+        setRows([]);
+        setStatus(err instanceof Error ? err.message : 'Conversion failed.', 'bad');
+      } finally {
+        URL.revokeObjectURL(srcUrl);
+      }
+    };
+
+    const pickFile = (f: File | null | undefined) => {
+      if (!f) return;
+      file = f;
+      resetOut();
+      setRows([{ k: 'Selected', v: f.name + ' · ' + humanBytes(f.size) }]);
+      convert();
+    };
+
+    fileIn.addEventListener('change', () => pickFile(fileIn.files && fileIn.files[0]));
+    drop.addEventListener('click', () => fileIn.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') fileIn.click();
+    });
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      drop.classList.add('over');
+    });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('over');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      pickFile(f);
+    });
+    fmtSel.addEventListener('change', syncQuality);
+    qIn.addEventListener('input', syncQuality);
+    goBtn.addEventListener('click', convert);
+    dlBtn.addEventListener('click', () => {
+      if (!outBlob || !outUrl) return;
+      const a = document.createElement('a');
+      a.href = outUrl;
+      a.download = outName || 'converted-image';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setStatus('Downloaded ' + a.download + '.', 'ok');
+    });
+    clearBtn.addEventListener('click', () => {
+      file = null;
+      fileIn.value = '';
+      wIn.value = '';
+      resetOut();
+      setRows([]);
+      setStatus('');
+    });
+    syncQuality();
+  }
+</script>

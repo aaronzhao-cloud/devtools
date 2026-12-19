@@ -118,6 +118,9 @@ mark.rm { background: rgba(37, 99, 235, 0.22); color: inherit; border-radius: 3p
   border-radius: 9px;
   padding: 9px 11px;
   outline: none;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
 }
 .tu-field input:focus, .tu-field select:focus { border-color: var(--accent, #2563eb); }
 .tu-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -136,10 +139,11 @@ mark.rm { background: rgba(37, 99, 235, 0.22); color: inherit; border-radius: 3p
 .tu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tu-empty { color: var(--muted); font-size: 13.5px; padding: 14px 0; }
 .tu-scroll { overflow-x: auto; }
-.tu-drop { border: 1.5px dashed var(--line-strong, #cbd5e1); border-radius: 14px; padding: 26px 18px; text-align: center; color: var(--muted); cursor: pointer; background: var(--code-bg, #f8fafc); transition: border-color 0.15s; }
+.tu-drop { display: block; border: 1.5px dashed var(--line-strong, #cbd5e1); border-radius: 14px; padding: 26px 18px; text-align: center; color: var(--muted); cursor: pointer; background: var(--code-bg, #f8fafc); transition: border-color 0.15s; }
 .tu-drop:hover, .tu-drop.over { border-color: var(--accent, #2563eb); }
 .tu-drop strong { display: block; color: var(--fg, #0f172a); font-size: 15px; margin-bottom: 4px; }
 .tu-preview { max-width: 220px; max-height: 160px; border-radius: 10px; border: 1px solid var(--line); margin-top: 12px; display: block; }
+.tu-preview[hidden] { display: none; }
 .tu-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
 
 /* JSON tree viewer */

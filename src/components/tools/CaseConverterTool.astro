@@ -1,0 +1,79 @@
+---
+import '../../styles/tool-ui.css';
+const sample = 'user profile settings';
+---
+
+<div class="tu cs">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Identifier or phrase</span>
+      <div class="tu-actions"><button class="tu-btn cs-clear" type="button">Clear</button></div>
+    </div>
+    <input class="tu-input cs-in" type="text" spellcheck="false" value={sample} placeholder="e.g. userID-number, my cool tool title…" aria-label="Text to convert case" />
+    <p class="tu-status cs-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Every case style</span>
+    <div class="tu-rows cs-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { CASE_STYLES, convertCase } from '../../lib/converters';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.cs')) {
+    const input = root.querySelector<HTMLInputElement>('.cs-in')!;
+    const rowsEl = root.querySelector<HTMLElement>('.cs-rows')!;
+    const status = root.querySelector<HTMLElement>('.cs-status')!;
+    let rows: Array<{ k: string; v: string }> = [];
+
+    const render = () => {
+      rowsEl.innerHTML = '';
+      for (const r of rows) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k;
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = r.v || '—';
+        left.append(k, v);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tu-btn';
+        btn.textContent = 'Copy';
+        btn.disabled = !r.v;
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(r.v);
+            status.textContent = 'Copied ' + r.k + '.';
+            status.className = 'tu-status cs-status ok';
+          } catch {
+            status.textContent = 'Copy blocked — select the text manually.';
+            status.className = 'tu-status cs-status bad';
+          }
+        });
+        row.append(left, btn);
+        rowsEl.append(row);
+      }
+    };
+
+    const run = () => {
+      const text = input.value;
+      rows = CASE_STYLES.map((s) => ({ k: s.label, v: convertCase(text, s.id) }));
+      render();
+      status.textContent = text.trim() ? 'Converted — nothing left your browser.' : '';
+      status.className = 'tu-status cs-status ok';
+    };
+
+    input.addEventListener('input', run);
+    root.querySelector('.cs-clear')!.addEventListener('click', () => {
+      input.value = '';
+      run();
+    });
+    run();
+  }
+</script>

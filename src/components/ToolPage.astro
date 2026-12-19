@@ -32,6 +32,14 @@ import UuidGeneratorTool from './tools/UuidGeneratorTool.astro';
 import BaseConverterTool from './tools/BaseConverterTool.astro';
 import SubnetCalculatorTool from './tools/SubnetCalculatorTool.astro';
 import QrCodeGeneratorTool from './tools/QrCodeGeneratorTool.astro';
+import ColorConverterTool from './tools/ColorConverterTool.astro';
+import UnitConverterTool from './tools/UnitConverterTool.astro';
+import CaseConverterTool from './tools/CaseConverterTool.astro';
+import SqlFormatterTool from './tools/SqlFormatterTool.astro';
+import XmlFormatterTool from './tools/XmlFormatterTool.astro';
+import WordCounterTool from './tools/WordCounterTool.astro';
+import ImageConverterTool from './tools/ImageConverterTool.astro';
+import ImageToBase64Tool from './tools/ImageToBase64Tool.astro';
 
 interface Props {
   tool: Tool;
@@ -72,6 +80,14 @@ const registry: Record<string, any> = {
   'number-base-converter': BaseConverterTool,
   'subnet-calculator': SubnetCalculatorTool,
   'qr-code-generator': QrCodeGeneratorTool,
+  'color-converter': ColorConverterTool,
+  'unit-converter': UnitConverterTool,
+  'case-converter': CaseConverterTool,
+  'sql-formatter': SqlFormatterTool,
+  'xml-formatter': XmlFormatterTool,
+  'word-counter': WordCounterTool,
+  'image-converter': ImageConverterTool,
+  'image-to-base64': ImageToBase64Tool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
@@ -80,8 +96,8 @@ const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.sl
 const others = tools.filter(
   (x) => x.slug !== tool.slug && (!isSingleSite || Boolean(toolDomains[x.slug]))
 );
-const catLabel = tool.category === 'diagram' ? 'Diagrams' : tool.category === 'json' ? 'JSON' : tool.category === 'text' ? 'Text & Encoding' : tool.category === 'network' ? 'Network & Web' : 'Tools';
-const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 'text' ? '/text/' : tool.category === 'network' ? '/network/' : '/json/';
+const catLabel = tool.category === 'diagram' ? 'Diagrams' : tool.category === 'json' ? 'JSON' : tool.category === 'text' ? 'Text & Encoding' : tool.category === 'network' ? 'Network & Web' : tool.category === 'convert' ? 'Converters' : tool.category === 'image' ? 'Images' : 'Tools';
+const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 'text' ? '/text/' : tool.category === 'network' ? '/network/' : tool.category === 'convert' ? '/convert/' : tool.category === 'image' ? '/image/' : '/json/';
 ---
 <nav class="crumbs" aria-label="Breadcrumb">
   <a href="/">Tools</a>

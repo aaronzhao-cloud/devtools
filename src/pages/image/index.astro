@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Home from '../../components/Home.astro';
+import { site } from '../../config/site';
+
+const canonical = `${site.domain}/image/`;
+---
+
+<BaseLayout
+  title="Image Tools — Convert PNG, JPEG, WebP & Image to Base64 | CodeTiny"
+  description="Free browser-based image tools: convert PNG, JPEG and WebP, resize and compress images, and turn images into Base64 data URIs or decode Base64 back to an image."
+  canonical={canonical}
+>
+  <Home category="image" />
+</BaseLayout>

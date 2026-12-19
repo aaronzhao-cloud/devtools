@@ -1,0 +1,102 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu cc">
+  <div class="tu-pane">
+    <span class="tu-head">Colour value — HEX, RGB, HSL or a CSS colour name</span>
+    <div class="tu-row2">
+      <input class="tu-input cc-in" style="flex:1;min-width:220px" type="text" spellcheck="false" value="#336699" placeholder="#336699 · rgb(51, 102, 153) · hsl(210, 50%, 40%)" aria-label="Colour value" />
+      <input class="cc-pick" type="color" value="#336699" aria-label="Pick a colour" style="width:48px;height:40px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--code-bg,#f8fafc);cursor:pointer" />
+      <button class="tu-btn cc-clear" type="button">Clear</button>
+    </div>
+    <div class="cc-swatch" style="margin-top:14px;height:64px;border-radius:12px;border:1px solid var(--line);background:#336699"></div>
+    <p class="tu-status cc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Same colour in every format</span>
+    <div class="tu-rows cc-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { parseColor } from '../../lib/converters';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.cc')) {
+    const input = root.querySelector<HTMLInputElement>('.cc-in')!;
+    const picker = root.querySelector<HTMLInputElement>('.cc-pick')!;
+    const swatch = root.querySelector<HTMLElement>('.cc-swatch')!;
+    const rowsEl = root.querySelector<HTMLElement>('.cc-rows')!;
+    const status = root.querySelector<HTMLElement>('.cc-status')!;
+    let rows: Array<{ k: string; v: string }> = [];
+
+    const render = () => {
+      rowsEl.innerHTML = '';
+      for (const r of rows) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k;
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = r.v;
+        left.append(k, v);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tu-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(r.v);
+            status.textContent = 'Copied ' + r.k + '.';
+            status.className = 'tu-status cc-status ok';
+          } catch {
+            status.textContent = 'Copy blocked — select the text manually.';
+            status.className = 'tu-status cc-status bad';
+          }
+        });
+        row.append(left, btn);
+        rowsEl.append(row);
+      }
+    };
+
+    const run = () => {
+      const res = parseColor(input.value);
+      if (!res.ok) {
+        rows = [];
+        render();
+        swatch.style.background = 'transparent';
+        status.textContent = input.value.trim() ? res.message : '';
+        status.className = 'tu-status cc-status bad';
+        return;
+      }
+      const c = res.value;
+      rows = [
+        { k: 'HEX', v: c.hex },
+        { k: 'RGB', v: c.rgbCss },
+        { k: 'HSL', v: c.hslCss },
+        { k: 'HSV', v: 'hsv(' + c.hsv.h + ', ' + c.hsv.s + '%, ' + c.hsv.v + '%)' },
+        { k: 'CMYK', v: c.cmykCss },
+      ];
+      render();
+      swatch.style.background = c.hex;
+      picker.value = c.hex;
+      status.textContent = 'Converted — nothing left your browser.';
+      status.className = 'tu-status cc-status ok';
+    };
+
+    input.addEventListener('input', run);
+    picker.addEventListener('input', () => {
+      input.value = picker.value;
+      run();
+    });
+    root.querySelector('.cc-clear')!.addEventListener('click', () => {
+      input.value = '';
+      run();
+    });
+    run();
+  }
+</script>

@@ -1,6 +1,6 @@
 // 工具注册表 —— 加新工具只在这里加一条，路由 / 首页 / sitemap 自动生成
 // 一个 slug 对应一个长尾词，一个页面只服务这一个词
-export type ToolCategory = 'json' | 'diagram' | 'text' | 'network';
+export type ToolCategory = 'json' | 'diagram' | 'text' | 'network' | 'convert' | 'image';
 
 export type Tool = {
   slug: string;
@@ -439,7 +439,7 @@ export const tools: Tool[] = [
   },
   {
     slug: 'unix-timestamp-converter',
-    category: 'text',
+    category: 'convert',
     emoji: '🕒',
     name: 'Unix Timestamp Converter',
     brand: 'Timestamp',
@@ -1083,7 +1083,7 @@ export const tools: Tool[] = [
   },
   {
     slug: 'number-base-converter',
-    category: 'text',
+    category: 'convert',
     emoji: '🔢',
     name: 'Number Base Converter',
     brand: 'Base Converter',
@@ -1191,6 +1191,283 @@ export const tools: Tool[] = [
       {
         q: 'Does the QR code have a watermark or expire?',
         a: 'No. It is a plain static QR code generated in your browser, free for personal and commercial use, with no tracking and no expiry.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+
+  {
+    slug: 'color-converter',
+    category: 'convert',
+    emoji: '🎨',
+    name: 'Color Converter',
+    brand: 'Color',
+    brandHtml: 'Color<span>Converter</span>',
+    title: 'Color Converter — HEX, RGB, HSL, HSV & CMYK Online',
+    description:
+      'Convert any color between HEX, RGB, HSL, HSV and CMYK instantly. Paste a hex code, rgb() or hsl() value or pick a shade, then copy each format in one click.',
+    h1: 'HEX, RGB, HSL and CMYK color converter',
+    intro:
+      'Type a color as a hex code, rgb()/rgba(), hsl()/hsla() or one of the common CSS color names, and see the same color in HEX, RGB, HSL, HSV and CMYK at once. A live swatch shows the result and every row has its own copy button. Pick a shade with the color picker if you are starting from scratch.',
+    steps: [
+      'Type or paste a color like #336699, rgb(51, 102, 153) or hsl(210, 50%, 40%).',
+      'Check the live swatch and the five converted formats.',
+      'Hit Copy on the format you need.',
+    ],
+    faq: [
+      {
+        q: 'Which color formats does it convert between?',
+        a: 'HEX (#rrggbb), RGB, HSL, HSV and CMYK. It also accepts CSS named colors such as red, navy or teal, plus rgba() and hsla() values — any alpha channel is ignored.',
+      },
+      {
+        q: 'Are the converted values rounded?',
+        a: 'Yes. HSL, HSV and CMYK are rounded to whole numbers for readability, and HEX channels are rounded and clamped to 0–255. That is precise enough for CSS and design work.',
+      },
+      {
+        q: 'Is my input sent to a server?',
+        a: 'No. Parsing, conversion and the color picker all run in this tab, so the page works offline once loaded and nothing is uploaded.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'unit-converter',
+    category: 'convert',
+    emoji: '📏',
+    name: 'Unit Converter',
+    brand: 'Units',
+    brandHtml: 'Unit<span>Converter</span>',
+    title: 'Unit Converter — Length, Weight, Temperature, Data & More',
+    description:
+      'Convert length, weight, temperature, area, volume, speed, time and digital storage units instantly. Pick a value and unit, then copy any result. No signup.',
+    h1: 'Unit converter for length, weight, temperature and more',
+    intro:
+      'Enter a number, choose its unit and see it converted to every other unit in the same category. Covers length, weight, temperature, area, volume, speed, time and digital storage, with both decimal (kB, MB, GB) and binary (KiB, MiB, GiB) data units clearly labelled. Results avoid floating-point noise so 1 inch shows as 2.54 cm, not 2.5400000000000005.',
+    steps: [
+      'Pick a category such as Length, Weight or Temperature.',
+      'Choose the unit you are converting from and enter a value.',
+      'Read the converted values in the list and copy the one you need.',
+    ],
+    faq: [
+      {
+        q: 'Does it handle temperature correctly?',
+        a: 'Yes. Celsius, Fahrenheit and Kelvin use the real offset formulas rather than a simple multiplier, so 0 °C gives 32 °F and 273.15 K, and -40 °C equals -40 °F.',
+      },
+      {
+        q: 'What is the difference between kB and KiB?',
+        a: 'kB, MB, GB use powers of 1000 as storage vendors and SI use, while KiB, MiB, GiB — and often what operating systems show — use powers of 1024. Both are listed so you can tell them apart.',
+      },
+      {
+        q: 'Are gallons and cups US or imperial?',
+        a: 'Volume units are US customary (US gallon, quart, pint, cup, fluid ounce, tablespoon, teaspoon), which is the most common default in recipes and code. Length, weight and speed include both metric and imperial units.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'case-converter',
+    category: 'convert',
+    emoji: '🔤',
+    name: 'Case Converter',
+    brand: 'Case',
+    brandHtml: 'Case<span>Converter</span>',
+    title: 'Case Converter — camelCase, snake_case, kebab-case & More',
+    description:
+      'Turn any text or identifier into camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case and more at once. Copy any style in one click.',
+    h1: 'Convert text and identifiers between naming styles',
+    intro:
+      'Paste a variable name, column header or phrase like "userID-number" and get every common naming style side by side: camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, Sentence case, lowercase, UPPERCASE, dot.case and path/case. It splits camelCase humps, acronyms and separators properly, so you do not have to clean the words by hand.',
+    steps: [
+      'Type or paste a phrase, variable name or CSV-style header.',
+      'Compare all eleven naming styles generated at once.',
+      'Press Copy next to the style your language or linter expects.',
+    ],
+    faq: [
+      {
+        q: 'How does it split words like userIDNumber?',
+        a: 'It detects boundaries between lowercase/digits and uppercase letters, keeps acronym runs together and splits on spaces, dashes, underscores and other punctuation — so userID-number becomes the words user, ID and number.',
+      },
+      {
+        q: 'Which styles are included?',
+        a: 'camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, Sentence case, lowercase, UPPERCASE, dot.case and path/case.',
+      },
+      {
+        q: 'Does it convert my text on a server?',
+        a: 'No. Everything is calculated in your browser as you type, so nothing is uploaded or stored.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'sql-formatter',
+    category: 'text',
+    emoji: '🗄️',
+    name: 'SQL Formatter',
+    brand: 'SQL',
+    brandHtml: 'SQL<span>Formatter</span>',
+    title: 'SQL Formatter & Minifier — Format SQL Queries Online Free',
+    description:
+      'Format messy SQL queries into clean, readable statements with uppercase keywords and aligned clauses, or minify them to one line. Runs in your browser.',
+    h1: 'Format or minify SQL right in your browser',
+    intro:
+      'Paste a long one-line query and get a readable layout: SELECT, FROM, WHERE, JOIN, GROUP BY, ORDER BY, LIMIT and other clauses each start on their own line, lists break one item per line, and AND/OR conditions line up. String literals, quoted identifiers and comments are preserved exactly. Minify goes the other way and squeezes the query onto a single line.',
+    steps: [
+      'Paste your SQL query into the left box.',
+      'Pick 2 spaces, 4 spaces or a tab, and toggle uppercase keywords.',
+      'Press Format SQL or Minify, then Copy the result.',
+    ],
+    faq: [
+      {
+        q: 'Which SQL dialects does the formatter support?',
+        a: 'The layout rules are dialect-agnostic and work well for PostgreSQL, MySQL, MariaDB, SQL Server, SQLite and BigQuery-style queries. It formats common statements (SELECT, INSERT, UPDATE, DELETE, joins, subqueries) rather than validating vendor-specific syntax.',
+      },
+      {
+        q: 'Will formatting change my strings or data?',
+        a: 'No. Single-quoted strings, double-quoted and backtick identifiers, numbers and block comments are kept byte-for-byte; only whitespace and keyword casing change.',
+      },
+      {
+        q: 'Is my query uploaded anywhere?',
+        a: 'No. Formatting and minifying run locally in your browser tab, which matters when the SQL contains real table or column names.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'xml-formatter',
+    category: 'text',
+    emoji: '📄',
+    name: 'XML Formatter',
+    brand: 'XML',
+    brandHtml: 'XML<span>Formatter</span>',
+    title: 'XML Formatter & Minifier — Pretty Print XML Online Free',
+    description:
+      'Pretty-print messy XML with custom indentation or minify it to one line. Catches mismatched and unclosed tags while formatting. Nothing leaves your tab.',
+    h1: 'Pretty print or minify XML in your browser',
+    intro:
+      'Drop in a one-line XML response, sitemap or config file and get it indented so the hierarchy is easy to scan. Attributes, comments, CDATA sections, processing instructions and the XML declaration are kept as they are, and text-only elements stay on one line. Minify removes the whitespace between tags when you need a compact payload. Structural problems like mismatched or unclosed tags are reported with the tag name.',
+    steps: [
+      'Paste XML into the left box.',
+      'Choose an indent size and press Format XML — or Minify for one line.',
+      'Copy the result into your editor, API client or test fixture.',
+    ],
+    faq: [
+      {
+        q: 'Does it validate XML against a schema?',
+        a: 'It checks tag nesting — mismatched closing tags, unclosed tags and stray closing tags — but it is a formatter, not a DTD or XSD validator.',
+      },
+      {
+        q: 'How does it treat CDATA and comments?',
+        a: 'Both are kept verbatim on their own lines. Text content inside a simple element such as <title>Hello</title> stays inline instead of being split over three lines.',
+      },
+      {
+        q: 'Why did it say my tag is unclosed?',
+        a: 'Every opening tag needs a matching closing tag, or must be self-closing like <br/>. The message names the tag that was left open so you can fix it.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'word-counter',
+    category: 'text',
+    emoji: '🔢',
+    name: 'Word Counter',
+    brand: 'Word Count',
+    brandHtml: 'Word<span>Counter</span>',
+    title: 'Word Counter — Count Words, Characters & Reading Time Free',
+    description:
+      'Count words, characters with and without spaces, sentences, paragraphs, lines, UTF-8 bytes and reading time as you type. Private, nothing is uploaded.',
+    h1: 'Count words, characters and reading time live',
+    intro:
+      'Type or paste text and the counts update as you go: words, characters, characters without spaces, sentences, paragraphs, lines, UTF-8 bytes and an estimated reading time at 200 words per minute. Handy for essays, blog posts, meta descriptions, tweets and translation strings that have character limits.',
+    steps: [
+      'Type or paste your text into the box.',
+      'Watch words, characters, sentences, paragraphs and reading time update live.',
+      'Clear the box when you want to check another draft.',
+    ],
+    faq: [
+      {
+        q: 'How are words counted?',
+        a: 'A word is a run of letters or digits, with internal apostrophes and hyphens allowed, so "don\'t" and "well-known" each count as one word. Chinese and Japanese text counts each continuous run of characters as one word.',
+      },
+      {
+        q: 'Why show bytes as well as characters?',
+        a: 'Characters count user-perceived symbols (emoji and CJK count as one), while bytes show the UTF-8 size — what databases, SMS gateways and meta tags often actually limit.',
+      },
+      {
+        q: 'Is my text stored or uploaded?',
+        a: 'No. Counting happens entirely in this browser tab; nothing is sent to a server or saved.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'image-converter',
+    category: 'image',
+    emoji: '🖼️',
+    name: 'Image Converter',
+    brand: 'Image',
+    brandHtml: 'Image<span>Converter</span>',
+    title: 'Image Converter — PNG, JPEG & WebP Convert Online Free',
+    description:
+      'Convert PNG, JPEG, WebP and more right in your browser. Resize by max width, adjust quality and download the result — images never leave your device.',
+    h1: 'Convert images between PNG, JPEG and WebP',
+    intro:
+      'Drop in a PNG, JPEG, WebP, GIF or BMP and convert it to PNG, JPEG or WebP with a quality slider and an optional maximum width. The converted image is previewed with before/after dimensions and file size, then downloaded with the right extension. Conversion uses the browser canvas, so the image never gets uploaded.',
+    steps: [
+      'Drop an image into the box or click to choose a file.',
+      'Pick PNG, JPEG or WebP, adjust quality, and set a max width if you want to resize.',
+      'Press Convert, check the size comparison, then Download.',
+    ],
+    faq: [
+      {
+        q: 'Which formats can I convert from and to?',
+        a: 'Any image your browser can open — typically PNG, JPEG, WebP, GIF and BMP — can be converted to PNG (lossless), JPEG (small photo files) or WebP (smallest at similar quality).',
+      },
+      {
+        q: 'Why does JPEG lose transparency?',
+        a: 'JPEG has no alpha channel, so transparent areas are filled with white before encoding. If you need transparency, choose PNG or WebP.',
+      },
+      {
+        q: 'Does resizing keep the aspect ratio?',
+        a: 'Yes. Setting a max width only shrinks wider images proportionally; smaller images are left at their original size unless you pick a larger output format.',
+      },
+      {
+        q: 'Are my images uploaded?',
+        a: 'No. Decoding, drawing to canvas and encoding all happen in your browser tab; the file never leaves your device.',
+      },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'image-to-base64',
+    category: 'image',
+    emoji: '🔣',
+    name: 'Image to Base64',
+    brand: 'Image ↔ Base64',
+    brandHtml: 'Image<span>→Base64</span>',
+    title: 'Image to Base64 Converter — Data URI & Raw Base64 Online',
+    description:
+      'Turn any image into a Base64 data URI or raw Base64 string for HTML and CSS, and decode Base64 back into an image. Runs locally, no upload needed.',
+    h1: 'Convert images to Base64 and back, offline',
+    intro:
+      'Choose an image and immediately get a data:image/…;base64,… URI for inline HTML, CSS or JSON — or copy just the raw Base64 payload. The other panel works in reverse: paste a data URI or raw Base64, preview the image and download it with the detected file type and extension. Both directions run in your browser, so there is no upload limit and no privacy worry.',
+    steps: [
+      'Drop an image in the left panel to get its data URI and raw Base64.',
+      'Or paste Base64 / a data URI in the right panel and press Preview.',
+      'Copy the string, or download the decoded image file.',
+    ],
+    faq: [
+      {
+        q: 'When is a Base64 data URI a good idea?',
+        a: 'For tiny icons, inline SVG/PNG placeholders, email templates or single-file HTML demos. For normal photos a separate image file is smaller and cacheable — Base64 adds roughly 33% overhead.',
+      },
+      {
+        q: 'Does it detect the image type from raw Base64?',
+        a: 'Yes for PNG, JPEG, GIF, WebP, SVG and BMP — it sniffs the file signature. If the type cannot be detected, paste the full data:image/...;base64,... URI instead.',
+      },
+      {
+        q: 'Is there a size limit?',
+        a: 'The encoder accepts images up to 20 MB in this browser. Very large images make very long strings, and your text editor or server may hit its own field-size limit long before that.',
       },
     ],
     updated: '2026-12-20',

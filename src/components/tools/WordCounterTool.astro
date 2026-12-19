@@ -1,0 +1,68 @@
+---
+import '../../styles/tool-ui.css';
+const sample = 'CodeTiny is a set of free developer tools. Most run right in your browser.\n\nCount words, characters and reading time as you type.';
+---
+
+<div class="tu wc">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Your text</span>
+      <div class="tu-actions"><button class="tu-btn wc-clear" type="button">Clear</button></div>
+    </div>
+    <textarea class="tu-ta wc-in" spellcheck="false" rows="12" placeholder="Start typing or paste text…" set:text={sample}></textarea>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Live counts</span>
+    <div class="tu-kv wc-stats"></div>
+    <p class="tu-status wc-status" role="status">Counts update as you type — nothing is uploaded.</p>
+  </div>
+</div>
+
+<script>
+  import { textStats } from '../../lib/markup';
+
+  const CARDS: Array<{ key: keyof ReturnType<typeof textStats>; label: string; fmt?: (s: ReturnType<typeof textStats>) => string }> = [
+    { key: 'words', label: 'Words' },
+    { key: 'chars', label: 'Characters' },
+    { key: 'charsNoSpaces', label: 'Characters (no spaces)' },
+    { key: 'sentences', label: 'Sentences' },
+    { key: 'paragraphs', label: 'Paragraphs' },
+    { key: 'lines', label: 'Lines' },
+    { key: 'bytes', label: 'Bytes (UTF-8)' },
+    { key: 'readingMinutes', label: 'Reading time', fmt: (s) => (s.readingMinutes ? s.readingMinutes + ' min' : '0 min') },
+  ];
+
+  for (const root of document.querySelectorAll<HTMLElement>('.wc')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.wc-in')!;
+    const statsEl = root.querySelector<HTMLElement>('.wc-stats')!;
+    const items = CARDS.map((c) => {
+      const box = document.createElement('div');
+      box.className = 'tu-kv-item';
+      const k = document.createElement('div');
+      k.className = 'k';
+      k.textContent = c.label;
+      const v = document.createElement('div');
+      v.className = 'v';
+      v.textContent = '0';
+      box.append(k, v);
+      statsEl.append(box);
+      return { c, v };
+    });
+
+    const run = () => {
+      const s = textStats(input.value);
+      for (const it of items) {
+        const raw = s[it.c.key];
+        it.v.textContent = it.c.fmt ? it.c.fmt(s) : String(raw);
+      }
+    };
+
+    input.addEventListener('input', run);
+    root.querySelector('.wc-clear')!.addEventListener('click', () => {
+      input.value = '';
+      run();
+    });
+    run();
+  }
+</script>

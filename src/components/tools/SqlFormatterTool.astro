@@ -1,0 +1,106 @@
+---
+import '../../styles/tool-ui.css';
+const sample = "SELECT u.id, u.name, COUNT(o.id) AS orders\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE u.active = 1 AND u.created_at > '2026-01-01'\nGROUP BY u.id, u.name\nORDER BY orders DESC\nLIMIT 50";
+---
+
+<div class="tu sf">
+  <div class="tu-grid even">
+    <label class="tu-pane">
+      <span class="tu-head">SQL input</span>
+      <textarea class="tu-ta sf-in" spellcheck="false" rows="12" placeholder="Paste a SQL query here…" set:text={sample}></textarea>
+    </label>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Formatted SQL</span>
+        <div class="tu-actions"><button class="tu-btn sf-copy" type="button">Copy</button></div>
+      </div>
+      <textarea class="tu-ta sf-out" spellcheck="false" rows="12" placeholder="Result appears here…"></textarea>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-row2">
+      <label class="tu-opt"><input class="sf-upper" type="checkbox" checked /> <span>Uppercase keywords</span></label>
+      <label class="tu-opt">
+        <span>Indent</span>
+        <select class="sf-indent">
+          <option value="  ">2 spaces</option>
+          <option value="    ">4 spaces</option>
+          <option value="	">Tab</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary sf-fmt" type="button">Format SQL</button>
+      <button class="tu-btn sf-min" type="button">Minify</button>
+      <button class="tu-btn sf-swap" type="button">Use result as input</button>
+      <button class="tu-btn sf-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status sf-status" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { formatSql, minifySql } from '../../lib/markup';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.sf')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.sf-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.sf-out')!;
+    const upper = root.querySelector<HTMLInputElement>('.sf-upper')!;
+    const indent = root.querySelector<HTMLSelectElement>('.sf-indent')!;
+    const status = root.querySelector<HTMLElement>('.sf-status')!;
+
+    const setStatus = (msg: string, k: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status sf-status ' + k;
+    };
+
+    const format = () => {
+      const res = formatSql(input.value, { uppercase: upper.checked, indent: indent.value });
+      if (!res.ok) {
+        out.value = '';
+        setStatus(res.message, 'bad');
+        return;
+      }
+      out.value = res.value;
+      setStatus('Formatted — nothing left your browser.', 'ok');
+    };
+    const minify = () => {
+      const res = minifySql(input.value);
+      if (!res.ok) {
+        out.value = '';
+        setStatus(res.message, 'bad');
+        return;
+      }
+      out.value = res.value;
+      setStatus('Minified — nothing left your browser.', 'ok');
+    };
+
+    root.querySelector('.sf-fmt')!.addEventListener('click', format);
+    root.querySelector('.sf-min')!.addEventListener('click', minify);
+    root.querySelector('.sf-copy')!.addEventListener('click', async () => {
+      if (!out.value) {
+        setStatus('Nothing to copy yet — format or minify first.', 'bad');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(out.value);
+        setStatus('Copied formatted SQL.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    root.querySelector('.sf-swap')!.addEventListener('click', () => {
+      if (!out.value) return;
+      input.value = out.value;
+      out.value = '';
+      setStatus('');
+    });
+    root.querySelector('.sf-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.value = '';
+      setStatus('');
+    });
+    format();
+  }
+</script>

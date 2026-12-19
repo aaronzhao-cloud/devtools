@@ -1,0 +1,146 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu uc">
+  <div class="tu-pane">
+    <span class="tu-head">Unit converter</span>
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:0 0 190px">
+        <span>Category</span>
+        <select class="uc-cat"></select>
+      </label>
+      <label class="tu-field">
+        <span>From</span>
+        <select class="uc-from"></select>
+      </label>
+      <label class="tu-field" style="flex:0 0 160px">
+        <span>Value</span>
+        <input class="uc-val" type="text" inputmode="decimal" value="1" placeholder="Enter a number" />
+      </label>
+    </div>
+    <div class="tu-btns" style="margin-top:12px">
+      <button class="tu-btn uc-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status uc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Converted to every unit in this category</span>
+    <div class="tu-rows uc-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { UNIT_CATEGORIES, convertUnit, formatUnitNumber } from '../../lib/converters';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.uc')) {
+    const catSel = root.querySelector<HTMLSelectElement>('.uc-cat')!;
+    const fromSel = root.querySelector<HTMLSelectElement>('.uc-from')!;
+    const valIn = root.querySelector<HTMLInputElement>('.uc-val')!;
+    const rowsEl = root.querySelector<HTMLElement>('.uc-rows')!;
+    const status = root.querySelector<HTMLElement>('.uc-status')!;
+    let rows: Array<{ k: string; v: string; from: boolean }> = [];
+
+    const render = () => {
+      rowsEl.innerHTML = '';
+      for (const r of rows) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k + (r.from ? ' (from)' : '');
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = r.v;
+        left.append(k, v);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tu-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(r.v);
+            status.textContent = 'Copied ' + r.k + '.';
+            status.className = 'tu-status uc-status ok';
+          } catch {
+            status.textContent = 'Copy blocked — select the text manually.';
+            status.className = 'tu-status uc-status bad';
+          }
+        });
+        row.append(left, btn);
+        rowsEl.append(row);
+      }
+    };
+
+    const fillUnits = (keepFrom: string) => {
+      const cat = UNIT_CATEGORIES.find((c) => c.id === catSel.value)!;
+      fromSel.innerHTML = '';
+      for (const u of cat.units) {
+        const o = document.createElement('option');
+        o.value = u.id;
+        o.textContent = u.label;
+        fromSel.append(o);
+      }
+      if (keepFrom && cat.units.some((u) => u.id === keepFrom)) fromSel.value = keepFrom;
+      else if (cat.id === 'temperature') fromSel.value = 'c';
+    };
+
+    const run = () => {
+      const cat = UNIT_CATEGORIES.find((c) => c.id === catSel.value)!;
+      const raw = valIn.value.trim();
+      status.textContent = '';
+      if (!raw) {
+        rows = [];
+        render();
+        return;
+      }
+      const num = Number(raw);
+      if (!Number.isFinite(num)) {
+        rows = [];
+        render();
+        status.textContent = 'Enter a valid number.';
+        status.className = 'tu-status uc-status bad';
+        return;
+      }
+      const out: Array<{ k: string; v: string; from: boolean }> = [];
+      for (const u of cat.units) {
+        const res = convertUnit(num, cat.id, fromSel.value, u.id);
+        if (!res.ok) {
+          rows = [];
+          render();
+          status.textContent = res.message;
+          status.className = 'tu-status uc-status bad';
+          return;
+        }
+        out.push({ k: u.label, v: formatUnitNumber(res.value), from: u.id === fromSel.value });
+      }
+      rows = out;
+      render();
+      status.textContent = 'Converted — nothing left your browser.';
+      status.className = 'tu-status uc-status ok';
+    };
+
+    catSel.innerHTML = '';
+    for (const c of UNIT_CATEGORIES) {
+      const o = document.createElement('option');
+      o.value = c.id;
+      o.textContent = c.label;
+      catSel.append(o);
+    }
+    catSel.value = 'length';
+    fillUnits('');
+    catSel.addEventListener('change', () => {
+      fillUnits('');
+      run();
+    });
+    fromSel.addEventListener('change', run);
+    valIn.addEventListener('input', run);
+    root.querySelector('.uc-clear')!.addEventListener('click', () => {
+      valIn.value = '';
+      run();
+    });
+    run();
+  }
+</script>

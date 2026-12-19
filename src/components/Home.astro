@@ -14,13 +14,15 @@ const categories: { id: ToolCategory | 'all'; label: string; href: string }[] = 
   { id: 'diagram', label: 'Diagrams', href: '/diagram/' },
   { id: 'text', label: 'Text & Encoding', href: '/text/' },
   { id: 'network', label: 'Network & Web', href: '/network/' },
+  { id: 'convert', label: 'Converters', href: '/convert/' },
+  { id: 'image', label: 'Images', href: '/image/' },
 ];
 
 const counts: Record<string, number> = { all: tools.length };
 for (const t of tools) counts[t.category] = (counts[t.category] || 0) + 1;
 
 const visible = category ? tools.filter((t) => t.category === category) : tools;
-const heading = category === 'json' ? 'JSON tools' : category === 'diagram' ? 'Diagram tools' : category === 'text' ? 'Text & Encoding tools' : category === 'network' ? 'Network & Web tools' : 'All tools';
+const heading = category === 'json' ? 'JSON tools' : category === 'diagram' ? 'Diagram tools' : category === 'text' ? 'Text & Encoding tools' : category === 'network' ? 'Network & Web tools' : category === 'convert' ? 'Converter tools' : category === 'image' ? 'Image tools' : 'All tools';
 const sub =
   category === 'json'
     ? 'Format, validate, compare and convert JSON — all processed locally in your browser.'
@@ -30,7 +32,11 @@ const sub =
         ? 'Encode, escape, test and convert text — all in your browser, nothing uploaded.'
         : category === 'network'
           ? 'DNS, WHOIS, SSL certificates, HTTP headers and QR decoding — checking the web, live.'
-          : 'Fast, private developer tools. Most run entirely in your tab; network lookups run on our own edge helper.';
+          : category === 'convert'
+            ? 'Color, unit, case, number base and timestamp converters — instant, in your browser.'
+            : category === 'image'
+              ? 'Convert images and turn them into Base64 — all processed on your device, nothing uploaded.'
+              : 'Fast, private developer tools. Most run entirely in your tab; network lookups run on our own edge helper.';
 ---
 
 <div class="dir">
@@ -48,7 +54,7 @@ const sub =
     </ul>
     <div class="side-note">
       <strong>Private by default</strong>
-      JSON, text and encoding tools run entirely in this tab. Network lookups (DNS, WHOIS, SSL, headers) use our server-side helper and are never stored. No signup.
+      JSON, text, converter and image tools run entirely in this tab. Network lookups (DNS, WHOIS, SSL, headers) use our server-side helper and are never stored. No signup.
     </div>
   </aside>
 
@@ -82,7 +88,7 @@ const sub =
     <div class="home-foot">
       <p>
         <strong>Why CodeTiny?</strong> Most online tool sites ask you to sign up, limit you per day, or bury basic
-        utilities under upsells. CodeTiny keeps JSON, text and encoding tools running right in your tab, and adds
+        utilities under upsells. CodeTiny keeps JSON, text, converter and image tools running right in your tab, and adds
         server-side helpers for network checks that cannot be done from a browser alone.
       </p>
     </div>

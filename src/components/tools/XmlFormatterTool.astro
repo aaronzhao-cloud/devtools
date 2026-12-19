@@ -1,0 +1,102 @@
+---
+import '../../styles/tool-ui.css';
+const sample = '<?xml version="1.0" encoding="UTF-8"?><catalog><book id="1"><title>XML Basics</title><price>9.99</price></book><book id="2"><title>More XML</title><price>12.50</price></book></catalog>';
+---
+
+<div class="tu xf">
+  <div class="tu-grid even">
+    <label class="tu-pane">
+      <span class="tu-head">XML input</span>
+      <textarea class="tu-ta xf-in" spellcheck="false" rows="12" placeholder="Paste XML here…" set:text={sample}></textarea>
+    </label>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Result</span>
+        <div class="tu-actions"><button class="tu-btn xf-copy" type="button">Copy</button></div>
+      </div>
+      <textarea class="tu-ta xf-out" spellcheck="false" rows="12" placeholder="Result appears here…"></textarea>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <label class="tu-opt">
+      <span>Indent</span>
+      <select class="xf-indent">
+        <option value="  ">2 spaces</option>
+        <option value="    ">4 spaces</option>
+        <option value="	">Tab</option>
+      </select>
+    </label>
+    <div class="tu-btns">
+      <button class="tu-btn primary xf-fmt" type="button">Format XML</button>
+      <button class="tu-btn xf-min" type="button">Minify</button>
+      <button class="tu-btn xf-swap" type="button">Use result as input</button>
+      <button class="tu-btn xf-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status xf-status" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { formatXml, minifyXml } from '../../lib/markup';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.xf')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.xf-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.xf-out')!;
+    const indent = root.querySelector<HTMLSelectElement>('.xf-indent')!;
+    const status = root.querySelector<HTMLElement>('.xf-status')!;
+
+    const setStatus = (msg: string, k: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status xf-status ' + k;
+    };
+
+    const format = () => {
+      const res = formatXml(input.value, indent.value);
+      if (!res.ok) {
+        out.value = '';
+        setStatus(res.message, 'bad');
+        return;
+      }
+      out.value = res.value;
+      setStatus('Formatted — nothing left your browser.', 'ok');
+    };
+    const minify = () => {
+      const res = minifyXml(input.value);
+      if (!res.ok) {
+        out.value = '';
+        setStatus(res.message, 'bad');
+        return;
+      }
+      out.value = res.value;
+      setStatus('Minified — nothing left your browser.', 'ok');
+    };
+
+    root.querySelector('.xf-fmt')!.addEventListener('click', format);
+    root.querySelector('.xf-min')!.addEventListener('click', minify);
+    root.querySelector('.xf-copy')!.addEventListener('click', async () => {
+      if (!out.value) {
+        setStatus('Nothing to copy yet — format or minify first.', 'bad');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(out.value);
+        setStatus('Copied XML.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    root.querySelector('.xf-swap')!.addEventListener('click', () => {
+      if (!out.value) return;
+      input.value = out.value;
+      out.value = '';
+      setStatus('');
+    });
+    root.querySelector('.xf-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.value = '';
+      setStatus('');
+    });
+    format();
+  }
+</script>
