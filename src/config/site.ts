@@ -1,8 +1,8 @@
 // 站点配置 —— 换域名、换品牌只改这里
 const hub = {
-  name: 'Elwyn',
-  brandHtml: 'elwyn<span>.app</span>',
-  domain: process.env.SITE_DOMAIN?.trim().replace(/\/$/, '') || 'https://elwyn.app',
+  name: 'CodeTiny',
+  brandHtml: 'code<span>tiny</span>',
+  domain: process.env.SITE_DOMAIN?.trim().replace(/\/$/, '') || 'https://codetiny.org',
   tagline:
     'Small developer tools that run in the browser. Paste, convert, copy — no signup, no upload, no queue.',
 };

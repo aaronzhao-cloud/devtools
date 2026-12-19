@@ -1,6 +1,6 @@
 ## 项目
 
-Astro 5 静态站，工具全部在浏览器里跑，没有后端。品牌 elwyn.app。
+Astro 5 静态站，工具全部在浏览器里跑，没有后端。品牌 CodeTiny（codetiny.org）。
 
 ## 加工具的顺序
 
