@@ -17,8 +17,8 @@ export const site = {
   locale: 'en' as const,
   email: 'support@codetiny.org',
   tagline: hub.tagline,
-  adsEnabled: false, // AdSense 过审后改 true
-  adsenseClientId: '',
+  adsEnabled: true, // 已放 AdSense 验证脚本，等审核通过后再放广告位
+  adsenseClientId: 'ca-pub-4539828417898921',
   gaId: 'G-FH50YWW2QB', // GA4 衡量 ID，如 "G-XXXXXXX"；也支持环境变量 PUBLIC_GA_ID（优先用环境变量）
 };
 
@@ -32,6 +32,8 @@ export const nav = [
   { label: 'Diagrams', href: '/diagram/' },
   { label: 'Text', href: '/text/' },
   { label: 'Network', href: '/network/' },
+  { label: 'Converters', href: '/convert/' },
+  { label: 'Images', href: '/image/' },
   { label: 'About', href: '/about/' },
 ];
 

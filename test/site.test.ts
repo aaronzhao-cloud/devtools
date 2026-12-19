@@ -16,7 +16,7 @@ test('tools registry: slugs are unique and URL-safe', () => {
 });
 
 test('tools registry: each tool has required content fields and sensible SEO lengths', () => {
-  const cats = new Set(['json', 'diagram', 'text', 'network']);
+  const cats = new Set(['json', 'diagram', 'text', 'network', 'convert', 'image']);
   for (const t of tools) {
     assert.ok(cats.has(t.category), `${t.slug}: bad category ${t.category}`);
     assert.ok(t.title.length >= 50 && t.title.length <= 62, `${t.slug}: title length ${t.title.length}`);
@@ -74,4 +74,12 @@ test('analytics: GA4 measurement ID is configured and wired into BaseLayout', ()
   const m = /gaId:\s*'([^']*)'/.exec(cfg);
   assert.ok(m, 'gaId field should exist in site config');
   assert.match(m![1], /^G-[A-Z0-9]{6,}$/, 'gaId should be a GA4 measurement ID like G-XXXXXXX');
+});
+
+test('adsense: client ID is configured and script is wired when enabled', () => {
+  const cfg = fs.readFileSync(path.join(root, 'src/config/site.ts'), 'utf8');
+  assert.match(cfg, /adsenseClientId:\s*'ca-pub-\d{10,}'/, 'adsenseClientId should be ca-pub-XXXX');
+  assert.match(cfg, /adsEnabled:\s*true/, 'adsEnabled should be true to load the AdSense verification script');
+  const layout = fs.readFileSync(path.join(root, 'src/layouts/BaseLayout.astro'), 'utf8');
+  assert.match(layout, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=/);
 });
