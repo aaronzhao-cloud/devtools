@@ -62,8 +62,12 @@ const others = tools.filter(
     <div class="cards">
       {others.map((o) => (
         <a class="card" href={toolHref(o.slug, locale)}>
-          <b>{o.emoji} {o.name}</b>
+          <div class="card-head">
+            <span class="card-icon" aria-hidden="true">{o.emoji}</span>
+            <b>{o.name}</b>
+          </div>
           <small>{o.description.slice(0, 90)}…</small>
+          <span class="card-arrow" aria-hidden="true">→</span>
         </a>
       ))}
     </div>

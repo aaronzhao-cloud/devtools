@@ -10,49 +10,68 @@ const { locale } = Astro.props;
 const d = t(locale);
 ---
 
-<h1>Small dev tools that just run</h1>
-<p class="lead">{site.tagline}</p>
-<div class="badge">{d.badge}</div>
+<section class="hero">
+  <div class="badge">{d.badge}</div>
+  <h1>Developer tools that <span class="grad">just run</span>.</h1>
+  <p class="lead">{site.tagline}</p>
+  <ul class="hero-meta">
+    <li>No signup</li>
+    <li>No upload</li>
+    <li>Works offline</li>
+    <li>Free forever</li>
+  </ul>
+</section>
 
 <section id="tools">
-  <div class="cards">
+  <div class="section-head">
+    <h2>All tools</h2>
+    <span class="count">{tools.length} tools</span>
+  </div>
+  <div class="tool-search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+    </svg>
+    <input id="tool-filter" type="text" placeholder="Search tools — json, diff, plantuml…" autocomplete="off" aria-label="Search tools" />
+  </div>
+  <div class="cards" id="tool-cards">
     {tools.map((tool) => (
-      <a class="card" href={toolHref(tool.slug, locale)}>
-        <b>{tool.emoji} {tool.name}</b>
+      <a class="card" href={toolHref(tool.slug, locale)} data-search={`${tool.name} ${tool.category} ${tool.description}`.toLowerCase()}>
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true">{tool.emoji}</span>
+          <b>{tool.name}</b>
+        </div>
         <small>{tool.description.slice(0, 100)}…</small>
+        <span class="card-arrow" aria-hidden="true">→</span>
       </a>
     ))}
   </div>
+  <p class="search-empty" id="search-empty" hidden>No tool matches that keyword yet.</p>
 </section>
 
 <section id="how">
-  <h2>Why these are browser-only</h2>
-  <p>
-    Every converter you find for "json to typescript" usually wants something from you: an account, a
-    paid tier, or a request that sends your payload to their server. For a public example that is
-    harmless. For an API response with customer data, tokens or internal field names, it means a copy
-    of your production data sitting in someone else's logs.
-  </p>
-  <p>
-    These tools are plain JavaScript running in the tab you already have open. There is no backend,
-    no queue and no retention policy, because there is nothing to store it in. Open DevTools and
-    watch the network tab while you convert — it stays quiet.
-  </p>
-
-  <h3>What you get</h3>
-  <ul>
-    <li><strong>No upload.</strong> The JSON is parsed locally and the output is generated locally.</li>
-    <li><strong>No signup, no watermark, no per-day limit.</strong> Nothing to upsell, so nothing is gated.</li>
-    <li><strong>Fast on big payloads.</strong> No round trip, no 5 MB cap.</li>
-    <li><strong>Works offline</strong> once the page has loaded.</li>
-  </ul>
-
-  <h3>What it will not do</h3>
-  <p>
-    Honest limits: these tools infer types from a sample, so they cannot know your nullability rules,
-    enum sets or date formats. Treat the output as a solid first draft that you check, not as a
-    contract. Anything that needs a real server-side renderer — a full diagram service, a remote
-    schema fetch — is not here yet.
+  <h2>Why browser-only</h2>
+  <p class="lead">Most online converters want an account, a paid tier, or a copy of your payload on their server. None of that is needed for a small utility.</p>
+  <div class="features">
+    <div class="feature">
+      <span class="ico">🔒</span>
+      <h3>Nothing is uploaded</h3>
+      <p>Your JSON is parsed, converted and diffed in this tab. Open DevTools → Network while you work: it stays quiet.</p>
+    </div>
+    <div class="feature">
+      <span class="ico">⚡</span>
+      <h3>No signup, no limits</h3>
+      <p>No watermark, no daily quota, no paywall. Every feature is free the moment the page loads.</p>
+    </div>
+    <div class="feature">
+      <span class="ico">📴</span>
+      <h3>Fast &amp; offline-ready</h3>
+      <p>No round trip, no 5 MB cap. Once loaded, the page keeps working without a network connection.</p>
+    </div>
+  </div>
+  <p class="note">
+    <strong>Honest limit:</strong> type generators infer from your sample, so they cannot know your
+    nullability rules, enum sets or date formats. Treat the output as a solid first draft to review,
+    not a contract.
   </p>
 </section>
 
@@ -85,4 +104,147 @@ const d = t(locale);
   </details>
 </section>
 
-<p style="color:var(--muted);font-size:13px;margin-top:32px">{d.footerNote}</p>
+<script>
+  const box = document.getElementById('tool-filter') as HTMLInputElement | null;
+  const cardsEl = document.getElementById('tool-cards');
+  const empty = document.getElementById('search-empty');
+  if (box && cardsEl && empty) {
+    const cards = Array.from(cardsEl.querySelectorAll<HTMLElement>('.card'));
+    box.addEventListener('input', () => {
+      const q = box.value.trim().toLowerCase();
+      let shown = 0;
+      for (const c of cards) {
+        const hit = !q || (c.dataset.search || '').includes(q);
+        c.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    padding: 76px 0 46px;
+    text-align: center;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: -62px -40px auto;
+    height: 420px;
+    z-index: -1;
+    background:
+      radial-gradient(600px 260px at 50% 0%, rgba(37, 99, 235, 0.12), transparent 70%),
+      radial-gradient(420px 220px at 78% 18%, rgba(124, 58, 237, 0.10), transparent 70%); 
+    pointer-events: none;
+  }
+  .hero h1 {
+    margin: 16px 0 16px;
+    font-size: clamp(36px, 5.6vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -2px;
+    font-weight: 820;
+  }
+  .grad {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero .lead {
+    max-width: 580px;
+    margin: 0 auto;
+    font-size: 18px;
+  }
+  .hero-meta {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 22px;
+    padding: 0;
+    margin: 24px 0 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-family: var(--mono);
+  }
+  .hero-meta li { display: flex; align-items: center; gap: 8px; }
+  .hero-meta li::before { content: "✓"; color: #16a34a; font-weight: 700; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 22px 0 14px;
+  }
+  .section-head h2 { margin: 0; }
+  .count {
+    font-size: 12.5px;
+    font-family: var(--mono);
+    color: var(--muted);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .tool-search { position: relative; }
+  .tool-search svg {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .tool-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 14px 11px 38px;
+    border-radius: 11px;
+    font-size: 15px;
+    background: var(--bg-soft);
+  }
+  .tool-search input:focus { background: #fff; }
+  .search-empty {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  #how { margin-top: 8px; }
+  .features {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    margin: 22px 0 18px;
+  }
+  .feature {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    background: #fff;
+  }
+  .feature .ico {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    font-size: 18px;
+  }
+  .feature h3 { margin: 12px 0 6px; font-size: 15.5px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .note {
+    margin: 0;
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    color: #475569;
+    font-size: 14px;
+  }
+</style>

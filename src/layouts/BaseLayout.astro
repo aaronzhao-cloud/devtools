@@ -31,7 +31,7 @@ const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
     <meta property="og:image" content={ogImage} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0b6b53" />
+    <meta name="theme-color" content="#2563eb" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     {site.adsEnabled && site.adsenseClientId && (
       <script
@@ -68,10 +68,12 @@ const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
 
     <footer class="site">
       <div class="wrap">
-        <a href={href(locale, '/privacy/')}>Privacy</a>
-        <a href={href(locale, '/terms/')}>Terms</a>
-        {isSingleSite && <a href={`${site.hubDomain}/`}>More tools</a>}
-        <div style="margin-top:10px">{d.footerNote} · {site.email}</div>
+        <div>
+          <a href={href(locale, '/privacy/')}>Privacy</a>
+          <a href={href(locale, '/terms/')}>Terms</a>
+          {isSingleSite && <a href={`${site.hubDomain}/`}>More tools</a>}
+        </div>
+        <div>{d.footerNote} · {site.email}</div>
       </div>
     </footer>
     {gaId && (
