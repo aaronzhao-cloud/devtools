@@ -1,6 +1,6 @@
 // 工具注册表 —— 加新工具只在这里加一条，路由 / 首页 / sitemap 自动生成
 // 一个 slug 对应一个长尾词，一个页面只服务这一个词
-export type ToolCategory = 'json' | 'diagram' | 'text';
+export type ToolCategory = 'json' | 'diagram' | 'text' | 'network';
 
 export type Tool = {
   slug: string;
@@ -509,6 +509,197 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-19',
   },
+  {
+    slug: 'dns-lookup',
+    category: 'network',
+    emoji: '🌐',
+    name: 'DNS Lookup',
+    brand: 'DNS Lookup',
+    brandHtml: 'DNS<span>Lookup</span>',
+    title: 'DNS Lookup — Check A, AAAA, MX, TXT, NS Records Online',
+    description:
+      'Look up DNS records for any domain: A, AAAA, CNAME, MX, TXT, NS, CAA, SOA and SRV. Fresh results from multiple resolvers, free and no signup.',
+    h1: 'DNS lookup: check any domain’s records',
+    intro:
+      'Enter a domain and pick a record type to see what DNS actually returns right now — IP addresses, mail servers, TXT verification records, nameservers and more. Queries run on our server-side helper against public DNS-over-HTTPS resolvers, so you get a real answer even if your local network or browser caches old entries.',
+    steps: [
+      'Type a domain like example.com and choose a record type (A by default).',
+      'Press Lookup — records appear with name, type, TTL and value.',
+      'Change the record type to inspect MX, TXT, NS or CAA without retyping the domain.',
+    ],
+    faq: [
+      {
+        q: 'Which record types can I look up?',
+        a: 'A, AAAA, CNAME, MX, TXT, NS, CAA, SOA and SRV. PTR lookups work for reverse names when you enter the full in-addr.arpa name.',
+      },
+      {
+        q: 'Where do the results come from?',
+        a: 'A server-side DNS-over-HTTPS request to public resolvers, sent fresh for each lookup. Results are not stored and no account is needed.',
+      },
+      {
+        q: 'Why do I see different IPs than on my machine?',
+        a: 'DNS is cached at every level. Your device may hold an older TTL, while this lookup asks the upstream resolver directly — useful when you have just changed a record and are waiting for propagation.',
+      },
+      {
+        q: 'Why does a domain show NXDOMAIN?',
+        a: 'NXDOMAIN means the domain does not exist in DNS. NOERROR with no records means the domain exists but has no record of the type you selected.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'whois-lookup',
+    category: 'network',
+    emoji: '📇',
+    name: 'WHOIS Lookup',
+    brand: 'WHOIS',
+    brandHtml: 'WHO<span>IS</span>',
+    title: 'WHOIS Lookup — Domain Registrar, Status & Expiry Date',
+    description:
+      'Look up WHOIS data for any domain: registrar, creation and expiry dates, domain status, nameservers and DNSSEC. Structured RDAP results, free.',
+    h1: 'WHOIS lookup for any domain name',
+    intro:
+      'Find out who registered a domain, when it was created, when it expires and which nameservers it uses. The lookup queries the authoritative registry through RDAP — the structured, machine-readable successor to classic WHOIS — and shows dates, status flags and DNSSEC state in one card.',
+    steps: [
+      'Enter a domain name such as example.com.',
+      'Press Look up WHOIS.',
+      'Read registrar, dates, status flags and nameservers — all fetched from the registry.',
+    ],
+    faq: [
+      {
+        q: 'Is this classic WHOIS or RDAP?',
+        a: 'It uses RDAP, the standardised protocol that ICANN requires registries and registrars to provide. You get the same registration facts — registrar, dates, status and nameservers — in a clean structured form.',
+      },
+      {
+        q: 'Why is the registrant name often empty?',
+        a: 'Most registries and registrars redact personal registrant details for privacy (GDPR and similar rules). Registrar, dates, status and nameservers remain public.',
+      },
+      {
+        q: 'Which TLDs are supported?',
+        a: 'Any TLD whose registry publishes an RDAP service — that includes .com, .net, .org, .io, .dev, .app, .ai and most country-code TLDs. A few legacy TLDs have no RDAP yet and will return a “not found” message.',
+      },
+      {
+        q: 'Do you store the domains I look up?',
+        a: 'No. Each request is forwarded to the registry and the result is returned to your browser without being saved.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'ssl-certificate-checker',
+    category: 'network',
+    emoji: '🔒',
+    name: 'SSL Certificate Checker',
+    brand: 'SSL Checker',
+    brandHtml: 'SSL<span>Check</span>',
+    title: 'SSL Certificate Checker — Issuer, Expiry & Validity Dates',
+    description:
+      'Check a domain’s SSL/TLS certificates: issuer, valid-from and expiry dates, days remaining and covered hostnames from public Certificate Transparency logs.',
+    h1: 'SSL certificate checker with expiry countdown',
+    intro:
+      'See who issued the latest certificate for a domain, when it became valid, when it expires and how many days are left. Data comes from public Certificate Transparency logs, so you can check a site without connecting to it — handy for watching renewals and spotting whether a wildcard or multi-domain certificate was issued.',
+    steps: [
+      'Type the domain, for example example.com (no https:// needed).',
+      'Press Check certificate.',
+      'Review the latest certificate, its days left, covered hostnames and recent certificates issued for the domain.',
+    ],
+    faq: [
+      {
+        q: 'Is this checking the live certificate on my server?',
+        a: 'It reads the newest certificates from public Certificate Transparency logs rather than opening a TLS connection to your server. If you renewed today, the new certificate may take a few hours to appear in the logs.',
+      },
+      {
+        q: 'Which data source is used?',
+        a: 'CertSpotter’s public API first, with crt.sh as a fallback. Both are Certificate Transparency log aggregators.',
+      },
+      {
+        q: 'What does “days left” mean?',
+        a: 'It is the number of days until the certificate’s not-after date, counted from today in UTC. Certificates are shown in date order, with the newest expiry first.',
+      },
+      {
+        q: 'Why do some results include *.example.com?',
+        a: 'The asterisk means the certificate is a wildcard and covers every subdomain of example.com. The Covers field lists all DNS names present on the certificate.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'http-headers-checker',
+    category: 'network',
+    emoji: '🧾',
+    name: 'HTTP Headers Checker',
+    brand: 'HTTP Headers',
+    brandHtml: 'HTTP<span>Headers</span>',
+    title: 'HTTP Headers Checker — Response Headers & Security Audit',
+    description:
+      'Check HTTP response headers for any URL. See status code, redirect chain, response time, every header, and which security headers like HSTS or CSP are missing.',
+    h1: 'HTTP response headers and security header checker',
+    intro:
+      'Fetch any URL from the server side and inspect what the response really returns: status code, redirect chain, timing, every response header, and a quick audit of six recommended security headers (HSTS, CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy and Permissions-Policy).',
+    steps: [
+      'Enter a URL such as https://example.com.',
+      'Press Check headers — redirects are followed up to 5 hops.',
+      'Review the status, redirect chain, security header audit and the full list of response headers.',
+    ],
+    faq: [
+      {
+        q: 'Which security headers are checked?',
+        a: 'Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy and Permissions-Policy. Missing headers are listed as a reminder, not a guarantee of a vulnerability.',
+      },
+      {
+        q: 'Why is the server-side view different from my browser?',
+        a: 'Our checker sends its own request with a simple User-Agent and no cookies. Servers and CDNs may return different headers, caching behaviour or status codes depending on the requester.',
+      },
+      {
+        q: 'Are redirects followed?',
+        a: 'Yes, up to five redirects. The redirect chain lists each hop and status code, and the headers shown are from the final response.',
+      },
+      {
+        q: 'Can I check any URL, including internal ones?',
+        a: 'Only public http and https URLs are allowed. Localhost and private network addresses are blocked on purpose, so the checker cannot be abused to probe internal services.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'qr-code-decoder',
+    category: 'network',
+    emoji: '🔳',
+    name: 'QR Code Decoder',
+    brand: 'QR Decoder',
+    brandHtml: 'QR<span>Decoder</span>',
+    title: 'QR Code Decoder — Read QR Code from Image Online, Free',
+    description:
+      'Decode a QR code from an image or screenshot. Drop a PNG or JPG, get the text, URL or Wi-Fi data instantly. Runs in your browser, the image is never uploaded.',
+    h1: 'QR code decoder for images and screenshots',
+    intro:
+      'Drop a QR code image (PNG, JPG or WebP), paste a screenshot from your clipboard, and get the decoded text, URL, Wi-Fi or contact payload right away. Decoding runs in this tab with the jsQR library, so the image never leaves your device and works offline after the page has loaded.',
+    steps: [
+      'Drop a QR code image onto the box, click to choose a file, or paste a screenshot.',
+      'The decoded content appears in the right-hand box with a copy button.',
+      'If nothing is found, try a sharper or less-cropped image.',
+    ],
+    faq: [
+      {
+        q: 'Is my image uploaded to decode it?',
+        a: 'No. The image is drawn onto a canvas in your browser and decoded locally by jsQR. There is no upload and no server-side processing.',
+      },
+      {
+        q: 'What contents can it decode?',
+        a: 'Anything a standard QR code can hold: plain text, URLs, Wi-Fi credentials, vCard contacts, payment strings and calendar events. It shows the raw payload that was encoded.',
+      },
+      {
+        q: 'Why does it fail on a photo of a QR code?',
+        a: 'Most failures are low contrast, glare, motion blur or the code taking too small a part of the image. Crop closer, use a screenshot of the code itself, or scan it with your phone and paste the link here.',
+      },
+      {
+        q: 'Does it support barcodes or multiple QR codes?',
+        a: 'It reads one QR code per image and does not decode linear barcodes like EAN-13 or Code 128. For an image with several QR codes, crop out the one you need.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

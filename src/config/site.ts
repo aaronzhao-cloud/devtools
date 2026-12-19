@@ -4,7 +4,7 @@ const hub = {
   brandHtml: 'code<span>tiny</span>',
   domain: process.env.SITE_DOMAIN?.trim().replace(/\/$/, '') || 'https://codetiny.org',
   tagline:
-    'Fast, private, browser-only developer tools. Nothing you paste ever leaves your tab.',
+    'Fast, private developer tools. Most run in your browser tab; network lookups run on our edge helper.',
 };
 
 export const singleTool = null;
@@ -30,6 +30,7 @@ export const nav = [
   { label: 'JSON', href: '/json/' },
   { label: 'Diagrams', href: '/diagram/' },
   { label: 'Text', href: '/text/' },
+  { label: 'Network', href: '/network/' },
   { label: 'About', href: '/about/' },
 ];
 

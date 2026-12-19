@@ -1,0 +1,137 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ssl">
+  <div class="tu-pane">
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:2 1 260px">Domain
+        <input class="ssl-domain" type="text" value="example.com" placeholder="example.com" spellcheck="false" autocomplete="off" />
+      </label>
+      <button class="tu-btn primary ssl-run" type="button">Check certificate</button>
+    </div>
+    <p class="tu-status ssl-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Latest certificate</span>
+      <span class="ssl-meta" style="font-size:12.5px;color:var(--muted)"></span>
+    </div>
+    <div class="ssl-result"><p class="tu-empty">Enter a domain and press Check certificate.</p></div>
+    <p style="font-size:12px;color:var(--muted);margin:12px 0 0">
+      Source: public Certificate Transparency logs (CertSpotter, fallback crt.sh). Shows the newest publicly logged certificate, which may differ from the certificate your server currently presents.
+    </p>
+  </div>
+
+  <div class="tu-pane ssl-more" style="margin-top:16px;display:none">
+    <span class="tu-head">Recent certificates</span>
+    <div class="ssl-table tu-scroll"></div>
+  </div>
+</div>
+
+<script>
+  function el(tag: string, cls = '', text = '') {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  const fmt = (s: string) => {
+    if (!s) return '—';
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ssl')) {
+    const input = root.querySelector<HTMLInputElement>('.ssl-domain')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.ssl-run')!;
+    const status = root.querySelector<HTMLElement>('.ssl-status')!;
+    const meta = root.querySelector<HTMLElement>('.ssl-meta')!;
+    const result = root.querySelector<HTMLElement>('.ssl-result')!;
+    const more = root.querySelector<HTMLElement>('.ssl-more')!;
+    const tableWrap = root.querySelector<HTMLElement>('.ssl-table')!;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status ssl-status ' + kind;
+    };
+
+    const run = async () => {
+      const domain = input.value.trim();
+      if (!domain) { setStatus('Enter a domain first.', 'bad'); return; }
+      setStatus('Checking certificate logs…');
+      meta.textContent = '';
+      runBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/ssl?domain=${encodeURIComponent(domain)}`);
+        const data = await res.json();
+        if (!data.ok) {
+          result.innerHTML = '';
+          result.append(el('p', 'tu-empty', data.error || 'Check failed.'));
+          more.style.display = 'none';
+          setStatus('Check failed.', 'bad');
+          return;
+        }
+        const c = data.latest;
+        meta.textContent = `${data.domain} · ${data.source}`;
+        result.innerHTML = '';
+
+        const head = el('div');
+        head.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px';
+        head.append(el('strong', '', c.issuer || 'Unknown issuer'));
+        const badge = el('span', 'tu-badge ' + (c.expired ? 'bad' : c.daysLeft <= 14 ? 'warn' : 'ok'));
+        badge.textContent = c.expired ? `Expired ${Math.abs(c.daysLeft)} days ago` : `${c.daysLeft} days left`;
+        head.append(badge);
+        if (c.revoked) head.append(el('span', 'tu-badge bad', 'Revoked'));
+        result.append(head);
+
+        const kv = el('div', 'tu-kv');
+        const item = (k: string, v: string) => {
+          const box = el('div', 'tu-kv-item');
+          box.append(el('div', 'k', k), el('div', 'v', v || '—'));
+          kv.append(box);
+        };
+        item('Valid from', fmt(c.notBefore));
+        item('Valid until', fmt(c.notAfter));
+        item('Covers', c.names && c.names.length ? c.names.join(', ') : '—');
+        if (c.issuerDn) item('Issuer DN', c.issuerDn);
+        result.append(kv);
+
+        tableWrap.innerHTML = '';
+        if (data.certificates && data.certificates.length > 1) {
+          const table = el('table', 'tu-table');
+          const thead = document.createElement('thead');
+          const hr = document.createElement('tr');
+          for (const h of ['Issuer', 'Valid from', 'Valid until', 'Days left']) hr.append(el('th', '', h));
+          thead.append(hr);
+          table.append(thead);
+          const tbody = document.createElement('tbody');
+          for (const cert of data.certificates) {
+            const tr = document.createElement('tr');
+            tr.append(el('td', '', cert.issuer || '—'), el('td', 'mono', fmt(cert.notBefore)), el('td', 'mono', fmt(cert.notAfter)), el('td', 'mono', String(cert.daysLeft)));
+            tbody.append(tr);
+          }
+          table.append(tbody);
+          tableWrap.append(table);
+          more.style.display = '';
+        } else {
+          more.style.display = 'none';
+        }
+        const n = data.certificates.length;
+        setStatus('Found ' + n + ' recent certificate' + (n === 1 ? '' : 's') + '.', 'ok');
+      } catch {
+        result.innerHTML = '';
+        result.append(el('p', 'tu-empty', 'Network error — please try again.'));
+        setStatus('Request failed.', 'bad');
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
+    runBtn.addEventListener('click', run);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+    if (input.value.trim()) run();
+  }
+</script>

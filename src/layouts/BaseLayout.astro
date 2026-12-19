@@ -34,6 +34,21 @@ const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
     <meta name="theme-color" content="#2563eb" />
     <script is:inline>
       (function () {
+        window.__ctFetchCount = 0;
+        var of = window.fetch;
+        if (of) {
+          window.fetch = function () {
+            window.__ctFetchCount++;
+            if (window.__ctSyncNet) {
+              try { window.__ctSyncNet(); } catch (e) {}
+            }
+            return of.apply(this, arguments);
+          };
+        }
+      })();
+    </script>
+    <script is:inline>
+      (function () {
         try {
           var t = localStorage.getItem('ct-theme');
           if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -190,32 +205,18 @@ const gaId = (import.meta.env.PUBLIC_GA_ID ?? '').trim();
       // ---- live "network requests" counter (privacy proof for tool pages) ----
       const netBadges = document.querySelectorAll<HTMLElement>('[data-net-count]');
       if (netBadges.length) {
-        let count = 0;
-        const sync = () => netBadges.forEach((b) => (b.textContent = String(count)));
-        const origFetch = window.fetch;
-        if (origFetch) {
-          window.fetch = function (...args) {
-            count++; sync();
-            return origFetch.apply(this, args as any);
-          };
-        }
+        const w = window as any;
+        w.__ctFetchCount = w.__ctFetchCount || 0;
+        const sync = () => netBadges.forEach((b) => (b.textContent = String(w.__ctFetchCount || 0)));
+        w.__ctSyncNet = sync;
+        const sum = (orig: any) => function (this: any, ...args: any[]) {
+          w.__ctFetchCount++;
+          sync();
+          return orig.apply(this, args);
+        };
         const OrigXHR = window.XMLHttpRequest;
-        if (OrigXHR) {
-          const open = OrigXHR.prototype.open;
-          OrigXHR.prototype.open = function (...args: any[]) {
-            count++; sync();
-            // @ts-ignore
-            return open.apply(this, args);
-          };
-        }
-        if (navigator.sendBeacon) {
-          const sb = navigator.sendBeacon.bind(navigator);
-          navigator.sendBeacon = function (...args: any[]) {
-            count++; sync();
-            // @ts-ignore
-            return sb(...args);
-          };
-        }
+        if (OrigXHR) OrigXHR.prototype.open = sum(OrigXHR.prototype.open);
+        if (navigator.sendBeacon) navigator.sendBeacon = sum(navigator.sendBeacon.bind(navigator));
         sync();
       }
     </script>

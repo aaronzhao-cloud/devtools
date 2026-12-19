@@ -36,7 +36,7 @@ export const dict = {
     termsTitle: 'Terms',
     termsBody:
       'The tools are provided as-is, free of charge, without warranty. Keep a copy of your original files — no software is bug-free.',
-    footerNote: 'Runs offline. No signup. No uploads.',
+    footerNote: 'Free. No signup. Nothing stored.',
   },
 } satisfies Record<string, Record<string, string>>;
 

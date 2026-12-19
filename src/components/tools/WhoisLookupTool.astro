@@ -1,0 +1,111 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu whois">
+  <div class="tu-pane">
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:2 1 260px">Domain
+        <input class="whois-domain" type="text" value="example.com" placeholder="example.com" spellcheck="false" autocomplete="off" />
+      </label>
+      <button class="tu-btn primary whois-run" type="button">Look up WHOIS</button>
+    </div>
+    <p class="tu-status whois-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Registration data</span>
+      <span class="whois-meta" style="font-size:12.5px;color:var(--muted)"></span>
+    </div>
+    <div class="whois-result"><p class="tu-empty">Enter a domain and press Look up WHOIS.</p></div>
+  </div>
+</div>
+
+<script>
+  function el(tag: string, cls = '', text = '') {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  const fmtDate = (s: string) => {
+    if (!s) return '—';
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' UTC';
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.whois')) {
+    const input = root.querySelector<HTMLInputElement>('.whois-domain')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.whois-run')!;
+    const status = root.querySelector<HTMLElement>('.whois-status')!;
+    const meta = root.querySelector<HTMLElement>('.whois-meta')!;
+    const result = root.querySelector<HTMLElement>('.whois-result')!;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status whois-status ' + kind;
+    };
+
+    const run = async () => {
+      const domain = input.value.trim();
+      if (!domain) { setStatus('Enter a domain first.', 'bad'); return; }
+      setStatus('Looking up registration data…');
+      meta.textContent = '';
+      runBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/whois?domain=${encodeURIComponent(domain)}`);
+        const data = await res.json();
+        if (!data.ok) {
+          result.innerHTML = '';
+          result.append(el('p', 'tu-empty', data.error || 'Lookup failed.'));
+          setStatus('Lookup failed.', 'bad');
+          return;
+        }
+        meta.textContent = data.domain.toUpperCase();
+        result.innerHTML = '';
+        const kv = el('div', 'tu-kv');
+        const item = (k: string, v: string) => {
+          const box = el('div', 'tu-kv-item');
+          box.append(el('div', 'k', k), el('div', 'v', v || '—'));
+          kv.append(box);
+        };
+        item('Registrar', data.registrar || '—');
+        item('Created', fmtDate(data.created));
+        item('Updated', fmtDate(data.updated));
+        item('Expires', fmtDate(data.expires));
+        item('DNSSEC', data.dnssec || 'unknown');
+        if (data.registrarIanaId) item('IANA ID', String(data.registrarIanaId));
+        result.append(kv);
+
+        if (data.status && data.status.length) {
+          result.append(el('p', 'tu-head', ''), el('span', 'tu-head', 'Status'));
+          const chips = el('div', 'tu-chips');
+          for (const s of data.status) chips.append(el('span', 'tu-badge', s));
+          result.append(chips);
+        }
+        if (data.nameservers && data.nameservers.length) {
+          const h = el('span', 'tu-head', 'Nameservers');
+          h.style.display = 'block'; h.style.marginTop = '14px';
+          result.append(h);
+          const list = el('ul');
+          list.style.cssText = 'margin:0;padding-left:18px;font-size:13.5px';
+          for (const ns of data.nameservers) list.append(el('li', 'mono', ns));
+          result.append(list);
+        }
+        setStatus('Fetched from the registry (RDAP) — no data stored.', 'ok');
+      } catch {
+        result.innerHTML = '';
+        result.append(el('p', 'tu-empty', 'Network error — please try again.'));
+        setStatus('Request failed.', 'bad');
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
+    runBtn.addEventListener('click', run);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+    if (input.value.trim()) run();
+  }
+</script>

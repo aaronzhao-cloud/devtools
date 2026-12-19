@@ -1,0 +1,141 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu hdr">
+  <div class="tu-pane">
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:3 1 320px">URL
+        <input class="hdr-url" type="text" value="https://example.com" placeholder="https://example.com" spellcheck="false" autocomplete="off" />
+      </label>
+      <button class="tu-btn primary hdr-run" type="button">Check headers</button>
+    </div>
+    <p class="tu-status hdr-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Summary</span>
+    <div class="hdr-summary"><p class="tu-empty">Enter a URL and press Check headers.</p></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Security headers</span>
+    <div class="hdr-security"><p class="tu-empty">—</p></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">All response headers</span>
+    <div class="hdr-all"><p class="tu-empty">—</p></div>
+  </div>
+</div>
+
+<script>
+  function el(tag: string, cls = '', text = '') {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hdr')) {
+    const input = root.querySelector<HTMLInputElement>('.hdr-url')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.hdr-run')!;
+    const status = root.querySelector<HTMLElement>('.hdr-status')!;
+    const summary = root.querySelector<HTMLElement>('.hdr-summary')!;
+    const securityEl = root.querySelector<HTMLElement>('.hdr-security')!;
+    const allEl = root.querySelector<HTMLElement>('.hdr-all')!;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status hdr-status ' + kind;
+    };
+
+    const run = async () => {
+      const url = input.value.trim();
+      if (!url) { setStatus('Enter a URL first.', 'bad'); return; }
+      setStatus('Requesting headers…');
+      runBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/headers?url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        if (!data.ok) {
+          summary.innerHTML = '';
+          summary.append(el('p', 'tu-empty', data.error || 'Request failed.'));
+          securityEl.innerHTML = '';
+          securityEl.append(el('p', 'tu-empty', '—'));
+          allEl.innerHTML = '';
+          allEl.append(el('p', 'tu-empty', '—'));
+          setStatus('Check failed.', 'bad');
+          return;
+        }
+        summary.innerHTML = '';
+        const top = el('div');
+        top.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px';
+        const cls = data.status >= 200 && data.status < 300 ? 'ok' : data.status >= 300 && data.status < 400 ? 'warn' : 'bad';
+        top.append(el('span', 'tu-badge ' + cls, `${data.status} ${data.statusText || ''}`.trim()));
+        top.append(el('span', '', `${data.timeMs} ms`));
+        summary.append(top);
+        const kv = el('div', 'tu-kv');
+        const item = (k: string, v: string) => {
+          const box = el('div', 'tu-kv-item');
+          box.append(el('div', 'k', k), el('div', 'v mono', v || '—'));
+          kv.append(box);
+        };
+        item('Final URL', data.url);
+        if (data.redirects && data.redirects.length) {
+          const hops = data.redirects.map((r: any) => `${r.status} → ${r.url}`).join('\n');
+          item(`Redirects (${data.redirects.length})`, hops);
+        }
+        summary.append(kv);
+
+        securityEl.innerHTML = '';
+        const grid = el('div', 'tu-kv');
+        let passed = 0;
+        for (const s of data.security) {
+          if (s.ok) passed++;
+          const box = el('div', 'tu-kv-item');
+          const h = el('div');
+          h.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px';
+          h.append(el('span', 'k', s.label), el('span', 'tu-badge ' + (s.ok ? 'ok' : 'warn'), s.ok ? 'present' : 'missing'));
+          box.append(h);
+          box.append(el('div', 'v mono', s.present ? s.value : s.hint));
+          if (s.present && !s.ok) box.append(el('div', 'k', s.hint));
+          grid.append(box);
+        }
+        securityEl.append(grid);
+        const score = el('p', '', `${passed} of ${data.security.length} recommended security headers passed.`);
+        score.style.cssText = 'font-size:13px;color:var(--muted);margin:10px 0 0';
+        securityEl.append(score);
+
+        allEl.innerHTML = '';
+        const wrap = el('div', 'tu-scroll');
+        const table = el('table', 'tu-table');
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        hr.append(el('th', '', 'Header'), el('th', '', 'Value'));
+        thead.append(hr);
+        table.append(thead);
+        const tbody = document.createElement('tbody');
+        for (const h of data.headers) {
+          const tr = document.createElement('tr');
+          tr.append(el('td', 'mono', h.name), el('td', 'mono', h.value));
+          tbody.append(tr);
+        }
+        table.append(tbody);
+        wrap.append(table);
+        allEl.append(wrap);
+        setStatus('Done — headers fetched by our server-side checker.', 'ok');
+      } catch {
+        summary.innerHTML = '';
+        summary.append(el('p', 'tu-empty', 'Network error — please try again.'));
+        setStatus('Request failed.', 'bad');
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
+    runBtn.addEventListener('click', run);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+    if (input.value.trim()) run();
+  }
+</script>

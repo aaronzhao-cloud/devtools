@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Home from '../../components/Home.astro';
+import { site } from '../../config/site';
+
+const canonical = `${site.domain}/network/`;
+---
+
+<BaseLayout
+  title="Network & Web Tools — DNS, WHOIS, SSL, HTTP Headers, QR | CodeTiny"
+  description="Free web and network tools: DNS lookup, WHOIS lookup, SSL certificate checker, HTTP headers checker and QR code decoder. Fast, free and no signup."
+  canonical={canonical}
+>
+  <Home category="network" />
+</BaseLayout>

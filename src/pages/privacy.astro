@@ -6,20 +6,25 @@ const canonical = `${site.domain}/privacy/`;
 ---
 <BaseLayout
   title={`Privacy — ${site.name}`}
-  description={`How ${site.name} handles data: tools run in your browser and nothing you paste is uploaded; what analytics and ad cookies may be set.`}
+  description={`How ${site.name} handles data: browser tools stay in your tab, network lookups are processed on our edge helper and never stored; analytics and ad cookies.`}
   canonical={canonical}
 >
   <h1>Privacy Policy</h1>
   <p class="lead">
-    The tools on this site run entirely in your browser. Text or files you paste into a tool are not
-    sent to us and are not stored on a server.
+    CodeTiny has two kinds of tools. JSON, text, encoding and QR decoding tools run entirely in your
+    browser — what you paste or drop in is never sent to us. Network lookup tools (DNS, WHOIS, SSL
+    certificates, HTTP headers) send the domain or URL you enter to our server-side helper so it can
+    query public services on your behalf.
   </p>
 
   <h2>What we collect</h2>
   <p>
-    No account is required. We do not store tool inputs or outputs. Like any website, our host
-    (Cloudflare) keeps standard server logs such as IP address, browser type and requested URL for
-    security and abuse prevention.
+    No account is required. We do not store tool inputs or outputs. For network lookups, the domain
+    or URL you submit is forwarded to the relevant public data source — DNS resolvers, RDAP registry
+    services, Certificate Transparency logs (CertSpotter / crt.sh), or the target website for HTTP
+    header checks — and the response is returned to your browser without being saved by us. Like any
+    website, our host (Cloudflare) keeps standard server logs such as IP address, browser type and
+    requested URL for security and abuse prevention.
   </p>
 
   <h2>Analytics</h2>

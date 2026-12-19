@@ -1,0 +1,107 @@
+---
+import '../../styles/tool-ui.css';
+const TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'CAA', 'SOA', 'SRV'];
+---
+
+<div class="tu dns">
+  <div class="tu-pane">
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:2 1 260px">Domain
+        <input class="dns-name" type="text" value="example.com" placeholder="example.com" spellcheck="false" autocomplete="off" />
+      </label>
+      <label class="tu-field" style="flex:0 1 150px">Record type
+        <select class="dns-type">
+          {TYPES.map((t) => <option value={t}>{t}</option>)}
+        </select>
+      </label>
+      <button class="tu-btn primary dns-run" type="button">Lookup</button>
+    </div>
+    <p class="tu-status dns-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Records</span>
+      <span class="dns-meta" style="font-size:12.5px;color:var(--muted)"></span>
+    </div>
+    <div class="dns-result"><p class="tu-empty">Enter a domain and press Lookup.</p></div>
+  </div>
+</div>
+
+<script>
+  function el(tag: string, cls = '', text = '') {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.dns')) {
+    const nameIn = root.querySelector<HTMLInputElement>('.dns-name')!;
+    const typeIn = root.querySelector<HTMLSelectElement>('.dns-type')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.dns-run')!;
+    const status = root.querySelector<HTMLElement>('.dns-status')!;
+    const meta = root.querySelector<HTMLElement>('.dns-meta')!;
+    const result = root.querySelector<HTMLElement>('.dns-result')!;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status dns-status ' + kind;
+    };
+
+    const run = async () => {
+      const name = nameIn.value.trim();
+      const type = typeIn.value;
+      if (!name) { setStatus('Enter a domain first.', 'bad'); return; }
+      setStatus('Looking up…');
+      meta.textContent = '';
+      runBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/dns?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`);
+        const data = await res.json();
+        if (!data.ok) {
+          result.innerHTML = '';
+          result.append(el('p', 'tu-empty', data.error || 'Lookup failed.'));
+          setStatus('Lookup failed.', 'bad');
+          return;
+        }
+        meta.textContent = `${data.name} · ${data.type} · ${data.status}`;
+        result.innerHTML = '';
+        if (!data.records.length) {
+          result.append(el('p', 'tu-empty', `No ${data.type} records found for ${data.name} (${data.status}).`));
+          setStatus('No records returned.', 'ok');
+          return;
+        }
+        const wrap = el('div', 'tu-scroll');
+        const table = el('table', 'tu-table');
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        for (const h of ['Name', 'Type', 'TTL', 'Value']) hr.append(el('th', '', h));
+        thead.append(hr);
+        table.append(thead);
+        const tbody = document.createElement('tbody');
+        for (const r of data.records) {
+          const tr = document.createElement('tr');
+          tr.append(el('td', 'mono', r.name), el('td', '', r.type), el('td', 'mono', String(r.ttl)), el('td', 'mono', r.data));
+          tbody.append(tr);
+        }
+        table.append(tbody);
+        wrap.append(table);
+        result.append(wrap);
+        const n = data.records.length;
+        setStatus('Found ' + n + ' record' + (n === 1 ? '' : 's') + ' — fresh from DNS, nothing cached.', 'ok');
+      } catch {
+        result.innerHTML = '';
+        result.append(el('p', 'tu-empty', 'Network error — please try again.'));
+        setStatus('Request failed.', 'bad');
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
+    runBtn.addEventListener('click', run);
+    nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+    typeIn.addEventListener('change', run);
+    if (nameIn.value.trim()) run();
+  }
+</script>

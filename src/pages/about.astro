@@ -6,14 +6,15 @@ const canonical = `${site.domain}/about/`;
 ---
 
 <BaseLayout
-  title={`About ${site.name} — small browser dev tools`}
-  description={`What ${site.name} is: a handful of developer utilities that run entirely in the browser, who runs the site, and how to report a wrong conversion.`}
+  title={`About ${site.name} — fast, private developer tools`}
+  description={`What ${site.name} is: free JSON, text, encoding and network utilities, how they handle your data, and how to report a problem.`}
   canonical={canonical}
 >
   <h1>About</h1>
   <p class="lead">
-    codetiny.org is a small collection of developer utilities. Each one does a single job, runs in your
-    browser, and has no account system behind it.
+    codetiny.org is a growing collection of developer utilities — JSON and code converters, text and
+    encoding tools, and network checks like DNS, WHOIS, SSL and HTTP headers. Each tool does a single
+    job, has no account system, and keeps your inputs private.
   </p>
 
   <section>
@@ -28,18 +29,19 @@ const canonical = `${site.domain}/about/`;
   <section>
     <h2>How it is built</h2>
     <p>
-      Static pages, plain JavaScript, no backend. Type inference and code generation are pure
-      functions that run in the tab. If the network tab shows no request while you convert, that is
-      the whole architecture.
+      Static pages built with Astro, with JSON, text and encoding tools running as plain JavaScript
+      in your tab — open DevTools and watch the network tab while you convert. Network lookups use
+      small Cloudflare Pages Functions on our edge so they can query DNS, RDAP, certificate logs and
+      target sites server-side, without storing what you look up.
     </p>
   </section>
 
   <section>
     <h2>What is planned</h2>
     <p>
-      More of the same shape: JSON diff, diagram converters, and small text utilities. Only tools
-      that can work fully client-side get added — anything that needs a renderer on a server is out of
-      scope.
+      More JSON converters, text and encoding utilities, diagram tools, and more network checks. We
+      pick tools that solve a real task quickly — client-side where that works best, server-side where
+      a lookup genuinely needs it.
     </p>
   </section>
 

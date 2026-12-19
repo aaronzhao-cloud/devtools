@@ -14,6 +14,11 @@ import Base64Tool from './tools/Base64Tool.astro';
 import HtmlEscapeTool from './tools/HtmlEscapeTool.astro';
 import TimestampTool from './tools/TimestampTool.astro';
 import RegexTesterTool from './tools/RegexTesterTool.astro';
+import DnsLookupTool from './tools/DnsLookupTool.astro';
+import WhoisLookupTool from './tools/WhoisLookupTool.astro';
+import SslCheckerTool from './tools/SslCheckerTool.astro';
+import HttpHeadersTool from './tools/HttpHeadersTool.astro';
+import QrCodeDecoderTool from './tools/QrCodeDecoderTool.astro';
 
 interface Props {
   tool: Tool;
@@ -36,14 +41,19 @@ const registry: Record<string, any> = {
   'html-escape-unescape': HtmlEscapeTool,
   'unix-timestamp-converter': TimestampTool,
   'regex-tester': RegexTesterTool,
+  'dns-lookup': DnsLookupTool,
+  'whois-lookup': WhoisLookupTool,
+  'ssl-certificate-checker': SslCheckerTool,
+  'http-headers-checker': HttpHeadersTool,
+  'qr-code-decoder': QrCodeDecoderTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
 const others = tools.filter(
   (x) => x.slug !== tool.slug && (!isSingleSite || Boolean(toolDomains[x.slug]))
 );
-const catLabel = tool.category === 'diagram' ? 'Diagrams' : tool.category === 'json' ? 'JSON' : tool.category === 'text' ? 'Text & Encoding' : 'Tools';
-const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 'text' ? '/text/' : '/json/';
+const catLabel = tool.category === 'diagram' ? 'Diagrams' : tool.category === 'json' ? 'JSON' : tool.category === 'text' ? 'Text & Encoding' : tool.category === 'network' ? 'Network & Web' : 'Tools';
+const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 'text' ? '/text/' : tool.category === 'network' ? '/network/' : '/json/';
 ---
 <nav class="crumbs" aria-label="Breadcrumb">
   <a href="/">Tools</a>
@@ -68,8 +78,17 @@ const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 't
   </div>
   <ToolUi locale={locale} mode={modeMap[tool.slug]} />
   <div class="ws-status">
-    <span>Runs locally in your browser · nothing uploaded</span>
-    <span>⌘/Ctrl + Enter to run</span>
+    {tool.category === 'network' ? (
+      <>
+        <span>{tool.slug === 'qr-code-decoder' ? 'Decoded in your browser · image never uploaded' : 'Runs on our Cloudflare edge helper · results never stored'}</span>
+        <span>Live lookup</span>
+      </>
+    ) : (
+      <>
+        <span>Runs locally in your browser · nothing uploaded</span>
+        <span>⌘/Ctrl + Enter to run</span>
+      </>
+    )}
   </div>
 </div>
 
@@ -79,8 +98,13 @@ const catHref = tool.category === 'diagram' ? '/diagram/' : tool.category === 't
     {tool.steps.map((s) => <li>{s}</li>)}
   </ol>
   <p style="color:var(--muted);font-size:13.5px">
-    All processing happens in your browser tab with JavaScript. Press ⌘D / Ctrl+D to keep the tool
-    available offline — once loaded it works without a network connection.
+    {tool.category === 'network' ? (
+      tool.slug === 'qr-code-decoder'
+        ? 'Decoding runs entirely in your browser with the jsQR library — the image is never uploaded. Press ⌘D / Ctrl+D to bookmark the tool.'
+        : 'Lookups are fetched on the server side by our Cloudflare edge helper and returned directly to your browser — inputs and results are never stored. Press ⌘D / Ctrl+D to bookmark the tool.'
+    ) : (
+      'All processing happens in your browser tab with JavaScript. Press ⌘D / Ctrl+D to keep the tool available offline — once loaded it works without a network connection.'
+    )}
   </p>
 </section>
 

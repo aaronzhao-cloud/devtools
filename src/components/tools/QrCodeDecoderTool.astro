@@ -1,0 +1,158 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu qr">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <span class="tu-head">QR code image</span>
+      <label class="tu-drop qr-drop" tabindex="0">
+        <input class="qr-file" type="file" accept="image/*" hidden />
+        <strong>Drop an image here, click to choose, or paste</strong>
+        PNG, JPG, WebP, GIF or a screenshot of a QR code
+      </label>
+      <img class="tu-preview qr-preview" alt="Selected QR code image" hidden />
+      <div class="tu-btns">
+        <button class="tu-btn qr-clear" type="button">Clear</button>
+      </div>
+      <p class="tu-status qr-status" role="status"></p>
+    </div>
+
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Decoded content</span>
+        <div class="tu-actions"><button class="tu-btn qr-copy" type="button">Copy</button></div>
+      </div>
+      <pre class="tu-out qr-out"></pre>
+      <p class="tu-status qr-kind" role="status"></p>
+    </div>
+  </div>
+  <p style="font-size:12px;color:var(--muted);margin:12px 0 0">
+    Decoding happens directly in your browser with jsQR — the image is never uploaded.
+  </p>
+</div>
+
+<script>
+  import jsQR from 'jsqr';
+
+  function el(tag: string, cls = '', text = '') {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.qr')) {
+    const fileIn = root.querySelector<HTMLInputElement>('.qr-file')!;
+    const drop = root.querySelector<HTMLElement>('.qr-drop')!;
+    const preview = root.querySelector<HTMLImageElement>('.qr-preview')!;
+    const status = root.querySelector<HTMLElement>('.qr-status')!;
+    const out = root.querySelector<HTMLElement>('.qr-out')!;
+    const kind = root.querySelector<HTMLElement>('.qr-kind')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.qr-copy')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.qr-clear')!;
+    let previewUrl = '';
+
+    const setStatus = (msg: string, k: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status qr-status ' + k;
+    };
+
+    const decodeFile = async (file: File) => {
+      if (!file || !file.type.startsWith('image/')) {
+        setStatus('Please choose an image file.', 'bad');
+        return;
+      }
+      setStatus('Decoding…');
+      kind.textContent = '';
+      out.textContent = '';
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      preview.src = previewUrl;
+      preview.hidden = false;
+      try {
+        const bmp = await createImageBitmap(file);
+        const maxSide = 2000;
+        let w = bmp.width;
+        let h = bmp.height;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+        ctx.drawImage(bmp, 0, 0, w, h);
+        bmp.close?.();
+        const img = ctx.getImageData(0, 0, w, h);
+        let result = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
+        // Retry on a smaller canvas for large photos (helps with noise/blur).
+        if (!result && Math.max(w, h) > 800) {
+          const s2 = 800 / Math.max(w, h);
+          const c2 = document.createElement('canvas');
+          c2.width = Math.round(w * s2);
+          c2.height = Math.round(h * s2);
+          const ctx2 = c2.getContext('2d')!;
+          ctx2.drawImage(canvas, 0, 0, c2.width, c2.height);
+          const img2 = ctx2.getImageData(0, 0, c2.width, c2.height);
+          result = jsQR(img2.data, img2.width, img2.height, { inversionAttempts: 'attemptBoth' });
+        }
+        if (!result) {
+          setStatus('No QR code found. Try a sharper, larger or less cropped image.', 'bad');
+          return;
+        }
+        out.textContent = result.data;
+        const loc = result.location;
+        const pts = loc ? [loc.topLeftCorner, loc.topRightCorner, loc.bottomRightCorner, loc.bottomLeftCorner] : [];
+        kind.textContent = `Format: ${result.version ? 'QR version ' + result.version : 'QR'} · ${pts.length ? 'located' : ''}`;
+        setStatus('Decoded — nothing was uploaded.', 'ok');
+      } catch {
+        setStatus('Could not read that image. Try a PNG or JPG screenshot.', 'bad');
+      }
+    };
+
+    drop.addEventListener('click', () => fileIn.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); }
+    });
+    fileIn.addEventListener('change', () => {
+      const f = fileIn.files && fileIn.files[0];
+      if (f) decodeFile(f);
+    });
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('over');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) decodeFile(f);
+    });
+    document.addEventListener('paste', (e) => {
+      if (!root.isConnected) return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const it of Array.from(items)) {
+        if (it.type.startsWith('image/')) {
+          const f = it.getAsFile();
+          if (f) { decodeFile(f); break; }
+        }
+      }
+    });
+    clearBtn.addEventListener('click', () => {
+      fileIn.value = '';
+      out.textContent = '';
+      kind.textContent = '';
+      preview.hidden = true;
+      if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }
+      setStatus('');
+    });
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.textContent || '');
+        setStatus('Copied.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+  }
+</script>
