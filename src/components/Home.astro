@@ -12,19 +12,22 @@ const categories: { id: ToolCategory | 'all'; label: string; href: string }[] = 
   { id: 'all', label: 'All tools', href: '/' },
   { id: 'json', label: 'JSON', href: '/json/' },
   { id: 'diagram', label: 'Diagrams', href: '/diagram/' },
+  { id: 'text', label: 'Text & Encoding', href: '/text/' },
 ];
 
 const counts: Record<string, number> = { all: tools.length };
 for (const t of tools) counts[t.category] = (counts[t.category] || 0) + 1;
 
 const visible = category ? tools.filter((t) => t.category === category) : tools;
-const heading = category === 'json' ? 'JSON tools' : category === 'diagram' ? 'Diagram tools' : 'All tools';
+const heading = category === 'json' ? 'JSON tools' : category === 'diagram' ? 'Diagram tools' : category === 'text' ? 'Text & Encoding tools' : 'All tools';
 const sub =
   category === 'json'
     ? 'Format, validate, compare and convert JSON — all processed locally in your browser.'
     : category === 'diagram'
       ? 'Turn plain text into diagrams. PlantUML and more, rendered in your browser.'
-      : 'Fast, private, browser-only tools. Nothing you paste ever leaves your tab.';
+      : category === 'text'
+        ? 'Encode, escape, test and convert text — all in your browser, nothing uploaded.'
+        : 'Fast, private, browser-only tools. Nothing you paste ever leaves your tab.';
 ---
 
 <div class="dir">

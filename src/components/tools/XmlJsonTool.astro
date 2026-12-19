@@ -1,0 +1,147 @@
+---
+// XML → JSON and JSON → XML share this component; `mode` picks the direction.
+import '../../styles/tool-ui.css';
+export interface Props {
+  mode: 'xml2json' | 'json2xml';
+}
+const { mode } = Astro.props;
+const xmlSample = `<?xml version="1.0" encoding="UTF-8"?>
+<book id="bk-101">
+  <title>Clean Code</title>
+  <author>Robert C. Martin</author>
+  <price currency="USD">34.99</price>
+  <tags>
+    <tag>programming</tag>
+    <tag>software</tag>
+  </tags>
+</book>`;
+const jsonSample = JSON.stringify(
+  {
+    id: 'bk-101',
+    title: 'Clean Code',
+    author: 'Robert C. Martin',
+    price: 34.99,
+    tags: ['programming', 'software'],
+    meta: { inStock: true, pages: 464 },
+  },
+  null,
+  2
+);
+const sample = mode === 'xml2json' ? xmlSample : jsonSample;
+---
+
+<div class="tu xmljson" data-mode={mode}>
+  <div class="tu-grid">
+    <label class="tu-pane">
+      <span class="tu-head">{mode === 'xml2json' ? 'XML input' : 'JSON input'}</span>
+      <textarea class="tu-ta xj-in" spellcheck="false" rows="14" placeholder={mode === 'xml2json' ? 'Paste XML here…' : 'Paste JSON here…'} set:text={sample}></textarea>
+    </label>
+
+    <div class="tu-pane">
+      <span class="tu-head">Options</span>
+      {mode === 'json2xml' && (
+        <label class="tu-opt">Root element <input class="xj-root" type="text" value="root" /></label>
+      )}
+      <div class="tu-btns">
+        <button class="tu-btn primary xj-run" type="button">{mode === 'xml2json' ? 'Convert to JSON' : 'Convert to XML'}</button>
+        <button class="tu-btn xj-sample" type="button" data-sample={sample}>Load sample</button>
+        <button class="tu-btn xj-clear" type="button">Clear</button>
+      </div>
+      <p class="tu-status xj-status" role="status"></p>
+    </div>
+  </div>
+
+  <div class="tu-pane out" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">{mode === 'xml2json' ? 'JSON output' : 'XML output'}</span>
+      <div class="tu-actions">
+        <button class="tu-btn xj-copy" type="button">Copy</button>
+        <button class="tu-btn xj-dl" type="button">Download</button>
+      </div>
+    </div>
+    <pre class="tu-out xj-out"></pre>
+  </div>
+</div>
+
+<script>
+  import { xmlToJson, jsonToXml } from '../../lib/encoders';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.xmljson')) {
+    const mode = root.dataset.mode as 'xml2json' | 'json2xml';
+    const input = root.querySelector<HTMLTextAreaElement>('.xj-in')!;
+    const rootName = root.querySelector<HTMLInputElement>('.xj-root');
+    const out = root.querySelector<HTMLElement>('.xj-out')!;
+    const status = root.querySelector<HTMLElement>('.xj-status')!;
+
+    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status xj-status ' + kind;
+    };
+
+    const run = () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        out.textContent = '';
+        setStatus('Paste some input first.', 'bad');
+        return;
+      }
+      if (mode === 'xml2json') {
+        const res = xmlToJson(raw);
+        if (!res.ok) {
+          out.textContent = '';
+          setStatus(res.message, 'bad');
+          return;
+        }
+        out.textContent = JSON.stringify(res.value, null, 2);
+        setStatus('Converted — nothing left your browser.', 'ok');
+      } else {
+        let data: unknown;
+        try {
+          data = JSON.parse(raw);
+        } catch (e) {
+          out.textContent = '';
+          setStatus('Not valid JSON: ' + (e as Error).message, 'bad');
+          return;
+        }
+        out.textContent = jsonToXml(data, rootName?.value.trim() || 'root');
+        setStatus('Converted — nothing left your browser.', 'ok');
+      }
+    };
+
+    root.querySelector('.xj-run')!.addEventListener('click', run);
+    root.querySelector('.xj-sample')!.addEventListener('click', (e) => {
+      input.value = (e.currentTarget as HTMLElement).dataset.sample || '';
+      run();
+    });
+    root.querySelector('.xj-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.textContent = '';
+      setStatus('');
+    });
+    root.querySelector('.xj-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.textContent || '');
+        setStatus('Copied.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    root.querySelector('.xj-dl')!.addEventListener('click', () => {
+      const text = out.textContent || '';
+      if (!text) return;
+      const blob = new Blob([text], { type: mode === 'xml2json' ? 'application/json' : 'application/xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = mode === 'xml2json' ? 'converted.json' : 'converted.xml';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    if (input.value.trim()) run();
+  }
+</script>

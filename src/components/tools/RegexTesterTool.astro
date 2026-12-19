@@ -1,0 +1,127 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu rx">
+  <div class="tu-pane">
+    <span class="tu-head">Pattern & flags</span>
+    <div class="rx-pattern-row">
+      <span class="rx-slash">/</span>
+      <input class="tu-input rx-pattern" type="text" spellcheck="false" value="\b\w+@\w+\.\w{2,}\b" aria-label="Regular expression" />
+      <span class="rx-slash">/</span>
+      <input class="tu-input rx-flags" type="text" spellcheck="false" value="gi" aria-label="Flags" />
+    </div>
+  </div>
+
+  <div class="tu-grid even" style="margin-top:16px">
+    <label class="tu-pane">
+      <span class="tu-head">Test string</span>
+      <textarea class="tu-ta rx-text" spellcheck="false" rows="10">Contact ada@example.com or grace@navy.mil for details.
+Not an email: hello@localhost.</textarea>
+    </label>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Matches</span>
+        <div class="tu-actions"><button class="tu-btn primary rx-run" type="button">Test</button></div>
+      </div>
+      <div class="tu-out rx-highlight" aria-live="polite"></div>
+      <p class="tu-status rx-status" role="status"></p>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Match list</span>
+    <pre class="tu-out rx-list"></pre>
+  </div>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.rx')) {
+    const pattern = root.querySelector<HTMLInputElement>('.rx-pattern')!;
+    const flags = root.querySelector<HTMLInputElement>('.rx-flags')!;
+    const text = root.querySelector<HTMLTextAreaElement>('.rx-text')!;
+    const highlight = root.querySelector<HTMLElement>('.rx-highlight')!;
+    const list = root.querySelector<HTMLElement>('.rx-list')!;
+    const status = root.querySelector<HTMLElement>('.rx-status')!;
+
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const run = () => {
+      const src = pattern.value;
+      let fl = flags.value.replace(/[^dgimsuvy]/g, '');
+      // Always need g to find every match in the list; the highlight is built from matches.
+      if (!fl.includes('g')) fl += 'g';
+      let re: RegExp;
+      try {
+        re = new RegExp(src, fl);
+      } catch (e) {
+        highlight.textContent = '';
+        list.textContent = '';
+        status.textContent = 'Invalid regex: ' + (e as Error).message;
+        status.className = 'tu-status rx-status bad';
+        return;
+      }
+      const s = text.value;
+      if (s.length > 200000) {
+        status.textContent = 'Test string is too long for safe highlighting (max 200k characters).';
+        status.className = 'tu-status rx-status bad';
+        return;
+      }
+      const matches: RegExpExecArray[] = [];
+      let m: RegExpExecArray | null;
+      let guard = 0;
+      re.lastIndex = 0;
+      while ((m = re.exec(s)) !== null) {
+        matches.push(m);
+        if (m[0] === '') re.lastIndex++;
+        if (++guard > 5000) break;
+      }
+      // Build highlighted HTML safely (escape everything first).
+      let html = '';
+      let last = 0;
+      for (const mm of matches) {
+        const start = mm.index;
+        const end = start + mm[0].length;
+        if (start < last) continue;
+        html += esc(s.slice(last, start));
+        html += `<mark class="rm">${esc(mm[0])}</mark>`;
+        last = end;
+      }
+      html += esc(s.slice(last));
+      highlight.innerHTML = html || '<span style="color:var(--muted)">(empty)</span>';
+      list.textContent = matches.length
+        ? matches
+            .map((mm, i) => {
+              const groups = mm
+                .slice(1)
+                .map((g, gi) => `  $${gi + 1}${mm.indices ? '' : ''}: ${g === undefined ? '(no match)' : JSON.stringify(g)}`)
+                .join('\n');
+              return `#${i + 1} at index ${mm.index}: ${JSON.stringify(mm[0])}${groups ? '\n' + groups : ''}`;
+            })
+            .join('\n')
+        : '(no matches)';
+      status.textContent = matches.length
+        ? `${matches.length} match${matches.length === 1 ? '' : 'es'} — nothing left your browser.`
+        : 'No matches.';
+      status.className = 'tu-status rx-status ' + (matches.length ? 'ok' : '');
+    };
+
+    root.querySelector('.rx-run')!.addEventListener('click', run);
+    pattern.addEventListener('input', run);
+    flags.addEventListener('input', run);
+    text.addEventListener('input', run);
+    text.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    run();
+  }
+</script>
+
+<style>
+  .rx-pattern-row { display: flex; align-items: center; gap: 8px; }
+  .rx-slash { color: var(--muted); font: 15px/1 ui-monospace, Menlo, monospace; }
+  .rx-pattern { flex: 1; }
+  .rx-flags { width: 70px; flex: none; }
+  .rx-highlight { white-space: pre-wrap; word-break: break-word; }
+  .rx-highlight :global(mark.rm) { background: rgba(37, 99, 235, 0.22); color: inherit; border-radius: 3px; padding: 0 1px; }
+</style>

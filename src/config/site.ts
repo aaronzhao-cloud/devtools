@@ -29,6 +29,7 @@ export const nav = [
   { label: 'All tools', href: '/' },
   { label: 'JSON', href: '/json/' },
   { label: 'Diagrams', href: '/diagram/' },
+  { label: 'Text', href: '/text/' },
   { label: 'About', href: '/about/' },
 ];
 

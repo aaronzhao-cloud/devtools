@@ -206,3 +206,58 @@ export function toJsonSchema(root: Node, title = 'Root'): string {
     ) + '\n'
   );
 }
+
+/* ---------------- C# classes ---------------- */
+
+export function toCSharpClasses(root: Node, rootName = 'Root'): string {
+  const used = new Set<string>();
+  const reserve = (want: string) => {
+    let base = pascal(want) || 'Value';
+    let name = base;
+    let i = 2;
+    while (used.has(name)) name = `${base}${i++}`;
+    used.add(name);
+    return name;
+  };
+  const decls: string[] = [];
+
+  const csType = (n: Node, hint: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'string';
+      case 'number':
+        return n.int ? 'long' : 'double';
+      case 'boolean':
+        return 'bool';
+      case 'null':
+      case 'any':
+        return 'object?';
+      case 'array':
+        return `List<${csType(n.of, singular(hint))}>`;
+      case 'object': {
+        const name = reserve(hint);
+        const props = n.fields
+          .map((f) => {
+            const type = csType(f.node, f.key);
+            return `    public ${type}${f.optional ? '?' : ''} ${pascal(f.key)} { get; set; }`;
+          })
+          .join('\n');
+        decls.push(`public class ${name}\n{\n${props}\n}`);
+        return name;
+      }
+    }
+  };
+
+  if (root.t === 'object') {
+    const name = reserve(rootName);
+    const props = root.fields
+      .map((f) => {
+        const type = csType(f.node, f.key);
+        return `    public ${type}${f.optional ? '?' : ''} ${pascal(f.key)} { get; set; }`;
+      })
+      .join('\n');
+    return [`public class ${name}\n{\n${props}\n}`, ...decls].join('\n\n') + '\n';
+  }
+  const type = csType(root, rootName);
+  return [`public class ${pascal(rootName)}\n{\n    public ${type} Value { get; set; }\n}`, ...decls].join('\n\n') + '\n';
+}

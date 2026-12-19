@@ -1,0 +1,88 @@
+---
+import '../../styles/tool-ui.css';
+const sample = 'CodeTiny — fast, private dev tools. 你好，世界! 🚀';
+---
+
+<div class="tu b64">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <span class="tu-head">Plain text</span>
+      <textarea class="tu-ta b64-plain" spellcheck="false" rows="12" placeholder="Type or paste text here…" set:text={sample}></textarea>
+    </div>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Base64</span>
+        <div class="tu-actions">
+          <button class="tu-btn b64-copy" type="button">Copy</button>
+        </div>
+      </div>
+      <textarea class="tu-ta b64-b64" spellcheck="false" rows="12" placeholder="…or paste Base64 here and press Decode"></textarea>
+    </div>
+  </div>
+  <div class="tu-pane" style="margin-top:16px">
+    <label class="tu-opt check" style="margin-bottom:4px">
+      <input type="checkbox" class="b64-urlsafe" /> URL-safe (use - and _ instead of + and /, drop = padding)
+    </label>
+    <div class="tu-btns">
+      <button class="tu-btn primary b64-enc" type="button">Encode →</button>
+      <button class="tu-btn b64-dec" type="button">← Decode</button>
+      <button class="tu-btn b64-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status b64-status" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { encodeBase64, decodeBase64 } from '../../lib/encoders';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.b64')) {
+    const plain = root.querySelector<HTMLTextAreaElement>('.b64-plain')!;
+    const b64 = root.querySelector<HTMLTextAreaElement>('.b64-b64')!;
+    const urlsafe = root.querySelector<HTMLInputElement>('.b64-urlsafe')!;
+    const status = root.querySelector<HTMLElement>('.b64-status')!;
+
+    const encode = () => {
+      if (!plain.value) {
+        status.textContent = 'Type some plain text first.';
+        status.className = 'tu-status b64-status bad';
+        return;
+      }
+      b64.value = encodeBase64(plain.value, urlsafe.checked);
+      status.textContent = 'Encoded — nothing left your browser.';
+      status.className = 'tu-status b64-status ok';
+    };
+    const decode = () => {
+      const res = decodeBase64(b64.value);
+      if (!res.ok) {
+        status.textContent = 'Invalid Base64: ' + res.message;
+        status.className = 'tu-status b64-status bad';
+        return;
+      }
+      plain.value = res.value;
+      status.textContent = 'Decoded — nothing left your browser.';
+      status.className = 'tu-status b64-status ok';
+    };
+
+    root.querySelector('.b64-enc')!.addEventListener('click', encode);
+    root.querySelector('.b64-dec')!.addEventListener('click', decode);
+    root.querySelector('.b64-clear')!.addEventListener('click', () => {
+      plain.value = '';
+      b64.value = '';
+      status.textContent = '';
+    });
+    root.querySelector('.b64-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b64.value);
+        status.textContent = 'Copied.';
+        status.className = 'tu-status b64-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status b64-status bad';
+      }
+    });
+    plain.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') encode();
+    });
+    if (plain.value) encode();
+  }
+</script>

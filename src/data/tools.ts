@@ -247,6 +247,268 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-19',
   },
+  {
+    slug: 'json-to-csharp',
+    category: 'json',
+    emoji: '💠',
+    name: 'JSON to C#',
+    brand: 'JSON to C#',
+    brandHtml: 'JSON<span>→C#</span>',
+    title: 'JSON to C# Class Generator — Free, Private, Instant',
+    description:
+      'Turn any JSON sample into C# classes with PascalCase properties and List<T> for arrays. Nested objects get their own classes and nothing is uploaded.',
+    h1: 'JSON to C# classes, generated in your browser',
+    intro:
+      'Paste an API response and get C# classes you can drop into a .NET project. Property names are converted to PascalCase, integers become long, decimals become double, arrays become List<T> and nested objects become their own classes. Everything runs in the tab, so tokens and customer data stay on your machine.',
+    steps: [
+      'Paste a JSON object or an array of objects.',
+      'Optionally rename the root class (defaults to Root).',
+      'Press Convert, copy the classes, and add using System.Collections.Generic; if your file does not have it yet.',
+    ],
+    faq: [
+      {
+        q: 'Which JSON library do these classes work with?',
+        a: 'They are plain POCO classes with public get/set properties, so they work with System.Text.Json, Newtonsoft.Json and most source generators. Match the casing with JsonSerializerOptions.PropertyNameCaseInsensitive or JsonPropertyName if your keys are unusual.',
+      },
+      {
+        q: 'How are property names converted?',
+        a: 'Keys are split on underscores, dashes and spaces and joined in PascalCase, so user_name becomes UserName. Invalid identifier characters are stripped.',
+      },
+      {
+        q: 'Are the generated classes nullable-aware?',
+        a: 'Fields marked optional or typed as null/any get a ? suffix. Reference types may show nullable warnings depending on your project settings; remove the ? or set Nullable to disable in the .csproj.',
+      },
+      {
+        q: 'Is my JSON sent to a server?',
+        a: 'No. Parsing and code generation run as JavaScript in this tab. Nothing is uploaded and there is no API call.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'xml-to-json',
+    category: 'json',
+    emoji: '🔄',
+    name: 'XML to JSON',
+    brand: 'XML to JSON',
+    brandHtml: 'XML<span>→JSON</span>',
+    title: 'XML to JSON Converter — Free, In-Browser, No Upload',
+    description:
+      'Convert XML to JSON instantly in your browser. Attributes become @attr keys, repeated child elements become arrays, and invalid XML shows a clear error.',
+    h1: 'XML to JSON converter that never uploads your data',
+    intro:
+      'Paste an XML document — SOAP responses, RSS feeds, sitemaps, config files — and get clean JSON. Attributes are kept as @name keys, repeated siblings are grouped into arrays, and text-only elements become plain strings. Parsing uses your browser’s built-in XML parser, so nothing leaves the tab.',
+    steps: [
+      'Paste XML into the left box (it does not need the <?xml?> declaration).',
+      'Press Convert to JSON, or load the sample first to see how attributes are mapped.',
+      'Copy or download the JSON.',
+    ],
+    faq: [
+      {
+        q: 'How are XML attributes represented in the JSON?',
+        a: 'Every attribute becomes a key prefixed with @, for example <book id="1"> becomes { "@id": "1", ... }. Keys that need escaping are kept as-is.',
+      },
+      {
+        q: 'What happens to repeated elements?',
+        a: 'Sibling elements with the same tag name are collected into an array, in document order. A single element stays a plain object or string, not a one-item array.',
+      },
+      {
+        q: 'Are numbers and booleans converted to JSON types?',
+        a: 'No. XML has no type information, so text stays as strings to avoid corrupting values like ZIP codes or IDs with leading zeros. Convert types yourself after parsing.',
+      },
+      {
+        q: 'Does it support namespaces and CDATA?',
+        a: 'Elements with namespace prefixes keep their full tag name (for example soap:Body), and CDATA text is treated as regular text content. Comments and processing instructions are ignored.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'json-to-xml',
+    category: 'json',
+    emoji: '📄',
+    name: 'JSON to XML',
+    brand: 'JSON to XML',
+    brandHtml: 'JSON<span>→XML</span>',
+    title: 'JSON to XML Converter — Free, In-Browser, No Upload',
+    description:
+      'Convert JSON to well-formed XML in your browser. Pick the root element name, arrays repeat the tag, nested objects nest, and special characters are escaped.',
+    h1: 'JSON to XML with a root name you control',
+    intro:
+      'Paste a JSON object and get clean, indented XML ready for configs, feeds or legacy APIs. Each object key becomes an element, arrays repeat the key as sibling elements, nulls become empty self-closing tags and characters like &, < and > are escaped properly. Nothing is uploaded.',
+    steps: [
+      'Paste a JSON object or array into the box.',
+      'Set the root element name (defaults to root).',
+      'Press Convert to XML, then copy or download.',
+    ],
+    faq: [
+      {
+        q: 'How are arrays represented in XML?',
+        a: 'The array key is used as the tag name and repeated once per item. For example { "tag": ["a", "b"] } becomes <tag>a</tag> followed by <tag>b</tag> inside the parent element.',
+      },
+      {
+        q: 'How are attributes handled?',
+        a: 'This converter focuses on element structure and does not emit XML attributes. If you need attributes, convert from JSON with keys starting with @ via a custom step or keep those values as child elements.',
+      },
+      {
+        q: 'What if my JSON keys are not valid XML names?',
+        a: 'Characters outside letters, digits, underscore, dash and dot are replaced with an underscore, and keys starting with a digit get a leading underscore so the output stays well-formed.',
+      },
+      {
+        q: 'Is my data uploaded anywhere?',
+        a: 'No. The conversion runs locally in your browser tab with no server request.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'base64-encode-decode',
+    category: 'text',
+    emoji: '🔐',
+    name: 'Base64 Encode / Decode',
+    brand: 'Base64',
+    brandHtml: 'Base<span>64</span>',
+    title: 'Base64 Encode & Decode Online — UTF-8, URL-Safe, Private',
+    description:
+      'Encode text to Base64 or decode Base64 back to text in your browser. Full Unicode and emoji support, optional URL-safe alphabet, and nothing is uploaded.',
+    h1: 'Base64 encoder and decoder that handles Unicode',
+    intro:
+      'Convert any text — including Chinese characters, accented letters and emoji — to Base64 and back. Standard and URL-safe alphabets are both supported, decoding also accepts a missing = padding, and everything runs in your tab so tokens, credentials and payloads never touch a server.',
+    steps: [
+      'Type or paste text into the left box and press Encode, or paste Base64 on the right and press Decode.',
+      'Tick URL-safe if the output goes into a URL or JWT-style token.',
+      'Copy the result with the Copy button.',
+    ],
+    faq: [
+      {
+        q: 'Does it encode Unicode correctly?',
+        a: 'Yes. Text is converted to UTF-8 bytes before Base64 encoding, so Chinese characters and emoji survive the round trip instead of being garbled.',
+      },
+      {
+        q: 'What is URL-safe Base64?',
+        a: 'It replaces + with - and / with _, and optionally drops the = padding, so the value can be placed in a query string or filename without percent-encoding.',
+      },
+      {
+        q: 'Is decoding safe for malformed input?',
+        a: 'Invalid Base64 shows an error instead of silently producing garbage. Whitespace and missing padding are tolerated, and both standard and URL-safe input are accepted.',
+      },
+      {
+        q: 'Is Base64 encryption?',
+        a: 'No. Base64 is an encoding, not security — anyone can decode it. Do not use it to protect passwords or secrets.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'html-escape-unescape',
+    category: 'text',
+    emoji: '🏷️',
+    name: 'HTML Escape / Unescape',
+    brand: 'HTML Escape',
+    brandHtml: 'HTML<span>Escape</span>',
+    title: 'HTML Escape & Unescape Online — Free, Private, Instant',
+    description:
+      'Escape HTML special characters to entities or turn entities back into text. Handles named and numeric entities in your browser with no upload.',
+    h1: 'HTML escape and unescape without sending data anywhere',
+    intro:
+      'Safely display code snippets, user input or HTML source by escaping &, <, >, quotes and apostrophes to entities — or do the reverse and decode entities like &amp;, &lt; and &#39; back to plain text. Useful when debugging templating output or building snippets by hand.',
+    steps: [
+      'Paste text or HTML into the input box.',
+      'Press Escape HTML to convert characters to entities, or Unescape entities to decode them.',
+      'Copy the result.',
+    ],
+    faq: [
+      {
+        q: 'Which characters are escaped?',
+        a: 'The five that matter inside HTML content and attributes: & becomes &amp;, < becomes &lt;, > becomes &gt;, double quote becomes &quot; and apostrophe becomes &#39;.',
+      },
+      {
+        q: 'Which entities can it decode?',
+        a: 'Common named entities (amp, lt, gt, quot, apos, nbsp) plus decimal entities like &#39; and hexadecimal ones like &#x27;. Unknown entities are left untouched so nothing is lost.',
+      },
+      {
+        q: 'Does escaping make my page safe from XSS?',
+        a: 'Escaping is the right way to show untrusted text as text, but this tool is for offline conversion. In your own app, always use your framework’s built-in escaping or sanitizer rather than manual replacement.',
+      },
+      {
+        q: 'Is anything uploaded?',
+        a: 'No. Conversion runs entirely in your browser tab.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'unix-timestamp-converter',
+    category: 'text',
+    emoji: '🕒',
+    name: 'Unix Timestamp Converter',
+    brand: 'Timestamp',
+    brandHtml: 'Time<span>stamp</span>',
+    title: 'Unix Timestamp Converter — Seconds, Milliseconds, ISO, UTC',
+    description:
+      'Convert Unix timestamps to dates and dates to timestamps in your browser. See seconds, milliseconds, ISO 8601, local time and UTC at a glance.',
+    h1: 'Unix timestamp to date, and back',
+    intro:
+      'Paste a Unix timestamp in seconds or milliseconds, or a date string like 2026-12-19T12:00:00Z, and get every common representation at once: seconds, milliseconds, ISO 8601, local time, timezone and UTC. Runs entirely in your browser, so log timestamps from production stay private.',
+    steps: [
+      'Paste a timestamp (10 digits for seconds, 13 for milliseconds) or a date string.',
+      'Press Convert — or hit Use current time to fill in now.',
+      'Copy any row with its Copy button.',
+    ],
+    faq: [
+      {
+        q: 'How does it tell seconds from milliseconds?',
+        a: 'Numbers with an absolute value below 100,000,000,000 are treated as seconds and multiplied by 1000; larger numbers are treated as milliseconds. That covers dates from 1973 to the year 5138.',
+      },
+      {
+        q: 'Is the local time in my timezone?',
+        a: 'Yes. Local time uses your browser’s timezone, and the Timezone row shows the detected zone name and UTC offset. ISO 8601 is always output in UTC.',
+      },
+      {
+        q: 'Does it work offline?',
+        a: 'Yes — after the page loads, conversions need no network request.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
+  {
+    slug: 'regex-tester',
+    category: 'text',
+    emoji: '🧪',
+    name: 'Regex Tester',
+    brand: 'Regex',
+    brandHtml: 'Re<span>gex</span>',
+    title: 'Regex Tester Online — Live Highlight & Match Groups, Free',
+    description:
+      'Test regular expressions against sample text with live match highlighting and a list of capturing groups. JavaScript regex flags supported, nothing uploaded.',
+    h1: 'Regex tester with live highlighting and groups',
+    intro:
+      'Type a pattern and flags, paste your sample text, and see every match highlighted as you type. The match list shows each match index and any capturing groups, and syntax errors are reported immediately. Built for JavaScript regular expressions and runs completely in your browser.',
+    steps: [
+      'Enter a pattern and flags such as g, i, m, s or u.',
+      'Paste or type the text you want to test in the test string box.',
+      'Read the highlighted matches and the numbered group list below.',
+    ],
+    faq: [
+      {
+        q: 'Which regex flavour is used?',
+        a: 'JavaScript regular expressions, run natively by your browser engine. That is the same syntax used in Node.js and browser front-ends, including lookbehind, named groups and Unicode property escapes in modern browsers.',
+      },
+      {
+        q: 'Why is my pattern always treated as global?',
+        a: 'To list every match and highlight them all, the tester ensures the g flag is set internally. It does not change the pattern itself — it just finds all occurrences in the sample text.',
+      },
+      {
+        q: 'Is my text sent to a server?',
+        a: 'No. Matching and highlighting happen in this tab. Very large inputs (over 200,000 characters) are limited to keep the page responsive.',
+      },
+      {
+        q: 'How do I avoid catastrophic backtracking?',
+        a: 'Patterns like (a+)+ against long repeated strings can hang the browser. Keep the sample short while iterating, prefer specific character classes, and use the match count to notice when a run stalls.',
+      },
+    ],
+    updated: '2026-12-19',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Home from '../../components/Home.astro';
+import { site } from '../../config/site';
+
+const canonical = `${site.domain}/text/`;
+---
+
+<BaseLayout
+  title="Text & Encoding Tools — Base64, HTML Escape, Regex, Timestamp | CodeTiny"
+  description="Free browser-based text tools: Base64 encode and decode, HTML escape and unescape, regex tester and Unix timestamp converter. Nothing is uploaded."
+  canonical={canonical}
+>
+  <Home category="text" />
+</BaseLayout>

@@ -1,0 +1,63 @@
+---
+import '../../styles/tool-ui.css';
+const sample = `<div class="card" data-id="42">Tom &amp; Jerry's "quotes" <script>alert(1)</script></div>`;
+---
+
+<div class="tu htmlesc">
+  <div class="tu-pane">
+    <span class="tu-head">Input (plain text, HTML or entities)</span>
+    <textarea class="tu-ta he-in" spellcheck="false" rows="10" placeholder="Paste HTML or text here…" set:text={sample}></textarea>
+  </div>
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Result</span>
+      <div class="tu-actions">
+        <button class="tu-btn he-copy" type="button">Copy</button>
+      </div>
+    </div>
+    <pre class="tu-out he-out"></pre>
+    <div class="tu-btns">
+      <button class="tu-btn primary he-esc" type="button">Escape HTML</button>
+      <button class="tu-btn he-unesc" type="button">Unescape entities</button>
+      <button class="tu-btn he-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status he-status" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { escapeHtml, unescapeHtml } from '../../lib/encoders';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.htmlesc')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.he-in')!;
+    const out = root.querySelector<HTMLElement>('.he-out')!;
+    const status = root.querySelector<HTMLElement>('.he-status')!;
+
+    const run = (mode: 'esc' | 'unesc') => {
+      out.textContent = mode === 'esc' ? escapeHtml(input.value) : unescapeHtml(input.value);
+      status.textContent = 'Done — nothing left your browser.';
+      status.className = 'tu-status he-status ok';
+    };
+    root.querySelector('.he-esc')!.addEventListener('click', () => run('esc'));
+    root.querySelector('.he-unesc')!.addEventListener('click', () => run('unesc'));
+    root.querySelector('.he-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.textContent = '';
+      status.textContent = '';
+    });
+    root.querySelector('.he-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(out.textContent || '');
+        status.textContent = 'Copied.';
+        status.className = 'tu-status he-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status he-status bad';
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run('esc');
+    });
+    run('esc');
+  }
+</script>

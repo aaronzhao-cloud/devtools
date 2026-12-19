@@ -1,0 +1,138 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ts">
+  <div class="tu-pane">
+    <span class="tu-head">Unix timestamp or date string</span>
+    <textarea class="tu-ta ts-in" spellcheck="false" rows="3" placeholder="e.g. 1766093600, 1766093600000, or 2026-12-19T12:00:00Z"></textarea>
+    <div class="tu-btns">
+      <button class="tu-btn primary ts-run" type="button">Convert</button>
+      <button class="tu-btn ts-now" type="button">Use current time</button>
+      <button class="tu-btn ts-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status ts-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Result</span>
+      <div class="tu-actions"><button class="tu-btn ts-copy" type="button">Copy all</button></div>
+    </div>
+    <div class="tu-rows ts-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { formatLocalDate, pad2 } from '../../lib/encoders';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ts')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.ts-in')!;
+    const rowsEl = root.querySelector<HTMLElement>('.ts-rows')!;
+    const status = root.querySelector<HTMLElement>('.ts-status')!;
+    let rows: Array<{ k: string; v: string }> = [];
+
+    const render = () => {
+      rowsEl.innerHTML = '';
+      for (const r of rows) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const left = document.createElement('div');
+        const k = document.createElement('div');
+        k.className = 'k';
+        k.textContent = r.k;
+        const v = document.createElement('div');
+        v.className = 'v';
+        v.textContent = r.v;
+        left.append(k, v);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tu-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(r.v);
+            status.textContent = `Copied ${r.k}.`;
+            status.className = 'tu-status ts-status ok';
+          } catch {
+            status.textContent = 'Copy blocked — select the text manually.';
+            status.className = 'tu-status ts-status bad';
+          }
+        });
+        row.append(left, btn);
+        rowsEl.append(row);
+      }
+    };
+
+    const run = () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        rows = [];
+        render();
+        status.textContent = 'Paste a timestamp or a date first.';
+        status.className = 'tu-status ts-status bad';
+        return;
+      }
+      let d: Date;
+      if (/^-?\d+(\.\d+)?$/.test(raw)) {
+        let n = Number(raw);
+        // < 1e11 → seconds; otherwise milliseconds
+        if (Math.abs(n) < 1e11) n *= 1000;
+        d = new Date(n);
+      } else {
+        d = new Date(raw);
+      }
+      if (isNaN(d.getTime())) {
+        rows = [];
+        render();
+        status.textContent = 'Could not recognise that timestamp or date.';
+        status.className = 'tu-status ts-status bad';
+        return;
+      }
+      const seconds = Math.floor(d.getTime() / 1000);
+      const ms = d.getTime();
+      const iso = d.toISOString();
+      const local = formatLocalDate(d);
+      const utc = d.toUTCString();
+      const tzOffsetMin = -d.getTimezoneOffset();
+      const sign = tzOffsetMin >= 0 ? '+' : '-';
+      const tz = `UTC${sign}${pad2(Math.floor(Math.abs(tzOffsetMin) / 60))}:${pad2(Math.abs(tzOffsetMin) % 60)}`;
+      rows = [
+        { k: 'Unix seconds', v: String(seconds) },
+        { k: 'Unix milliseconds', v: String(ms) },
+        { k: 'ISO 8601 (UTC)', v: iso },
+        { k: 'Local time', v: local },
+        { k: 'Timezone', v: `${Intl.DateTimeFormat().resolvedOptions().timeZone} (${tz})` },
+        { k: 'UTC string', v: utc },
+      ];
+      render();
+      status.textContent = 'Converted — nothing left your browser.';
+      status.className = 'tu-status ts-status ok';
+    };
+
+    root.querySelector('.ts-run')!.addEventListener('click', run);
+    root.querySelector('.ts-now')!.addEventListener('click', () => {
+      input.value = String(Math.floor(Date.now() / 1000));
+      run();
+    });
+    root.querySelector('.ts-clear')!.addEventListener('click', () => {
+      input.value = '';
+      rows = [];
+      render();
+      status.textContent = '';
+    });
+    root.querySelector('.ts-copy')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(rows.map((r) => `${r.k}: ${r.v}`).join('\n'));
+        status.textContent = 'Copied all.';
+        status.className = 'tu-status ts-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status ts-status bad';
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+  }
+</script>
