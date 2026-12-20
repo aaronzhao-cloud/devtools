@@ -480,3 +480,212 @@ export function textStats(text: string): TextStats {
   const readingMinutes = words === 0 ? 0 : Math.max(1, Math.ceil(words / 200));
   return { chars, charsNoSpaces, words, sentences, paragraphs, lines, bytes, readingMinutes };
 }
+/* ======================= CSS ======================= */
+
+type CssTok = { type: 'ws' | 'comment' | 'string' | 'punct' | 'word'; value: string };
+
+function tokenizeCss(css: string): { ok: true; tokens: CssTok[] } | { ok: false; message: string } {
+  const tokens: CssTok[] = [];
+  let i = 0;
+  const n = css.length;
+  while (i < n) {
+    const c = css[i];
+    if (c === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      if (end === -1) return { ok: false, message: 'Unclosed comment: missing */.' };
+      tokens.push({ type: 'comment', value: css.slice(i, end + 2) });
+      i = end + 2;
+      continue;
+    }
+    if (/\s/.test(c)) {
+      let j = i;
+      while (j < n && /\s/.test(css[j])) j++;
+      tokens.push({ type: 'ws', value: css.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      let closed = false;
+      while (j < n) {
+        if (css[j] === '\\') { j += 2; continue; }
+        if (css[j] === c) { closed = true; j++; break; }
+        j++;
+      }
+      if (!closed) return { ok: false, message: 'Unclosed string: missing closing ' + c + '.' };
+      tokens.push({ type: 'string', value: css.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if ('{};:,()[]>~+*|^$=!'.includes(c)) {
+      tokens.push({ type: 'punct', value: c });
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < n && !/\s/.test(css[j]) && !'{};:,()[]>~+*|^$=!'.includes(css[j]) && !(css[j] === '/' && css[j + 1] === '*')) j++;
+    tokens.push({ type: 'word', value: css.slice(i, j) });
+    i = j;
+  }
+  return { ok: true, tokens };
+}
+
+function cssTokenizeChecked(css: string): { ok: true; tokens: CssTok[] } | { ok: false; message: string } {
+  if (!css.trim()) return { ok: false, message: 'Paste some CSS first.' };
+  const res = tokenizeCss(css);
+  if (!res.ok) return res;
+  let depth = 0;
+  for (const t of res.tokens) {
+    if (t.type !== 'punct') continue;
+    if (t.value === '{') depth++;
+    else if (t.value === '}') {
+      depth--;
+      if (depth < 0) return { ok: false, message: 'Unexpected closing brace }: nothing is open.' };
+    }
+  }
+  if (depth > 0) return { ok: false, message: 'Unbalanced braces: ' + depth + ' { without a matching }.' };
+  return res;
+}
+
+const CSS_WRAPPER_AT = /^@(media|supports|keyframes|-webkit-keyframes|layer|container|document|scope|starting-style)\b/i;
+
+export function formatCss(css: string, indent = '  '): { ok: true; value: string } | { ok: false; message: string } {
+  const res = cssTokenizeChecked(css);
+  if (!res.ok) return res;
+  const tokens = res.tokens.filter((t) => t.type !== 'ws');
+
+  let out = '';
+  let line = '';
+  let depth = 0;
+  let parens = 0;
+  const stack: Array<'wrapper' | 'decl'> = ['wrapper'];
+  const pad = (d = depth) => indent.repeat(Math.max(d, 0));
+  const flush = () => {
+    out += line.replace(/[ \t]+$/, '') + '\n';
+    line = '';
+  };
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const ctx = stack[stack.length - 1];
+    const prev = i > 0 ? tokens[i - 1] : null;
+
+    if (t.type === 'comment') {
+      if (line.trim()) line += ' ';
+      line += t.value;
+      continue;
+    }
+
+    if (t.type === 'punct') {
+      const p = t.value;
+      if (p === '{') {
+        const prelude = line.trim();
+        const kind: 'wrapper' | 'decl' = prelude.startsWith('@') && CSS_WRAPPER_AT.test(prelude) ? 'wrapper' : 'decl';
+        out += pad() + prelude + ' {\n';
+        line = '';
+        depth++;
+        stack.push(kind);
+        continue;
+      }
+      if (p === '}') {
+        if (line.trim()) {
+          if (ctx === 'decl' && !line.trimEnd().endsWith(';')) line += ';';
+          flush();
+        }
+        depth = Math.max(0, depth - 1);
+        stack.pop();
+        out += pad() + '}\n';
+        if (depth === 0) out += '\n';
+        continue;
+      }
+      if (p === ';') {
+        line = line.replace(/[ \t]+$/, '') + ';';
+        flush();
+        continue;
+      }
+      if (p === '(') {
+        const prevWord = prev && prev.type === 'word' ? prev.value.toLowerCase() : '';
+        const atKeywordAlone = /^@[a-z-]+$/i.test(line.trim());
+        const wantSpace = ctx === 'wrapper' && prevWord && (/^(and|or|not|only)$/.test(prevWord) || atKeywordAlone);
+        if (wantSpace && line && !line.endsWith(' ')) line += ' ';
+        line += '(';
+        parens++;
+        continue;
+      }
+      if (p === ')') {
+        line += ')';
+        parens = Math.max(0, parens - 1);
+        continue;
+      }
+      if (p === ':') {
+        if (ctx === 'decl' && parens === 0) line += ': ';
+        else if (parens > 0) line += ': ';
+        else line += ':';
+        continue;
+      }
+      if (p === ',') {
+        line += ', ';
+        continue;
+      }
+      if (p === '>') {
+        line = line.replace(/ +$/, '') + ' > ';
+        continue;
+      }
+      if (p === '+' || p === '~') {
+        line += parens > 0 ? ' ' + p + ' ' : p + ' ';
+        continue;
+      }
+      // other punctuation ([ ] * | ^ $ = !)
+      line += p;
+      continue;
+    }
+
+    // word or string
+    if (line && !line.endsWith(' ') && !line.endsWith('(') && !line.endsWith('[')) {
+      const prevP = prev && prev.type === 'punct' ? prev.value : '';
+      if (!['(', '[', '>', ',', ':', '+', '~', '*', '|', '^', '$', '='].includes(prevP)) line += ' ';
+    }
+    if (!line.trim()) line = pad() + t.value;
+    else line += t.value;
+  }
+  if (line.trim()) flush();
+  return { ok: true, value: out.replace(/\n{3,}/g, '\n\n').trimEnd() + '\n' };
+}
+
+export function minifyCss(css: string): { ok: true; value: string } | { ok: false; message: string } {
+  const res = cssTokenizeChecked(css);
+  if (!res.ok) return res;
+  let out = '';
+  let prevType = '';
+  let prevVal = '';
+  const tokens = res.tokens.filter((t) => t.type !== 'ws' && (t.type !== 'comment' || /^\/\*!/.test(t.value)));
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type === 'comment') {
+      out += t.value;
+      prevType = 'comment';
+      prevVal = t.value;
+      continue;
+    }
+    if (t.type === 'punct' && t.value === ';') {
+      // drop the semicolon right before a closing brace
+      const next = tokens[i + 1];
+      if (next && next.type === 'punct' && next.value === '}') continue;
+      out += ';';
+      prevType = 'punct';
+      prevVal = ';';
+      continue;
+    }
+    const needSpace =
+      (prevType === 'word' && t.type === 'word') ||
+      (prevType === 'word' && t.type === 'punct' && t.value === '(' && /^(and|or|not|only)$/i.test(prevVal)) ||
+      (prevType === 'punct' && [')', ']'].includes(prevVal) && t.type === 'word') ||
+      (prevType === 'string' && t.type === 'word') ||
+      (prevType === 'word' && t.type === 'string');
+    if (needSpace) out += ' ';
+    out += t.value;
+    prevType = t.type;
+    prevVal = t.value;
+  }
+  return { ok: true, value: out.trim() };
+}

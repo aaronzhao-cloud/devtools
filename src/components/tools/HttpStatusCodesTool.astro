@@ -1,0 +1,100 @@
+---
+import '../../styles/tool-ui.css';
+import { HTTP_STATUS_CLASSES } from '../../lib/web-extra';
+---
+
+<div class="tu httpc">
+  <div class="tu-pane">
+    <span class="tu-head">Search HTTP status codes</span>
+    <input class="tu-input httpc-q" type="search" spellcheck="false" placeholder="Try 404, 429, redirect, timeout, teapot…" aria-label="Search status codes" />
+    <div class="tu-chips httpc-classes" role="tablist" style="margin-top:12px">
+      {HTTP_STATUS_CLASSES.map((c, i) => (
+        <button class={'tu-btn' + (i === 0 ? ' primary' : '')} type="button" data-cls={c.id}>{c.label}</button>
+      ))}
+    </div>
+    <p class="tu-status httpc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Codes</span>
+      <div class="tu-actions"><button class="tu-btn httpc-copy" type="button">Copy code + name</button></div>
+    </div>
+    <div class="tu-scroll" style="max-height:520px;overflow:auto">
+      <table class="tu-table">
+        <thead><tr><th style="width:74px">Code</th><th style="width:200px">Name</th><th>Meaning</th></tr></thead>
+        <tbody class="httpc-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { HTTP_STATUS_CODES, searchHttpStatus } from '../../lib/web-extra';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.httpc')) {
+    const qIn = root.querySelector<HTMLInputElement>('.httpc-q')!;
+    const body = root.querySelector<HTMLTableSectionElement>('.httpc-body')!;
+    const status = root.querySelector<HTMLElement>('.httpc-status')!;
+    const classBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.httpc-classes button'));
+    let cls = 'all';
+    let lastPick = '';
+
+    const render = () => {
+      const list = searchHttpStatus(qIn.value, cls);
+      body.replaceChildren();
+      for (const s of list) {
+        const tr = document.createElement('tr');
+        tr.style.cursor = 'pointer';
+        tr.dataset.pick = `${s.code} ${s.name}`;
+        const td1 = document.createElement('td');
+        const code = document.createElement('strong');
+        code.textContent = String(s.code);
+        td1.appendChild(code);
+        const td2 = document.createElement('td');
+        td2.textContent = s.name;
+        const td3 = document.createElement('td');
+        td3.textContent = s.description;
+        td3.style.color = 'var(--muted)';
+        tr.append(td1, td2, td3);
+        tr.addEventListener('click', () => {
+          lastPick = tr.dataset.pick || '';
+          body.querySelectorAll('tr').forEach((r) => (r.style.background = ''));
+          tr.style.background = 'rgba(37,99,235,.08)';
+          status.textContent = `Selected: ${lastPick} — click "Copy code + name" to copy.`;
+          status.className = 'tu-status httpc-status';
+        });
+        body.appendChild(tr);
+      }
+      status.textContent = list.length === 0
+        ? 'No status code matches that search.'
+        : `Showing ${list.length} of ${HTTP_STATUS_CODES.length} standard HTTP status codes. Click a row to select it.`;
+      status.className = 'tu-status httpc-status' + (list.length === 0 ? ' bad' : '');
+    };
+
+    for (const b of classBtns) {
+      b.addEventListener('click', () => {
+        cls = b.dataset.cls || 'all';
+        for (const x of classBtns) x.classList.toggle('primary', x === b);
+        render();
+      });
+    }
+    qIn.addEventListener('input', render);
+    root.querySelector('.httpc-copy')!.addEventListener('click', async () => {
+      if (!lastPick) {
+        status.textContent = 'Click a row in the table first, then press Copy.';
+        status.className = 'tu-status httpc-status bad';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(lastPick);
+        status.textContent = `Copied "${lastPick}".`;
+        status.className = 'tu-status httpc-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the row text manually.';
+        status.className = 'tu-status httpc-status bad';
+      }
+    });
+    render();
+  }
+</script>

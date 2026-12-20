@@ -1,0 +1,170 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu barcode">
+  <div class="tu-pane">
+    <span class="tu-head">Barcode content (Code 128, ASCII characters only)</span>
+    <input class="tu-input barcode-in" type="text" spellcheck="false" maxlength="80" value="CODETINY-2026" placeholder="Type text or numbers, e.g. ORDER-1042 or 5901234123457…" />
+    <div class="tu-row2" style="margin-top:12px;flex-wrap:wrap;gap:14px">
+      <label class="tu-field" style="flex:0 0 200px">
+        <span>Bar width <span class="barcode-scaleval">2</span> px</span>
+        <input class="barcode-scale" type="range" min="1" max="4" step="1" value="2" />
+      </label>
+      <label class="tu-field" style="flex:0 0 160px">
+        <span>Bar height (px)</span>
+        <input class="barcode-height" type="text" inputmode="numeric" value="80" />
+      </label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer;margin-top:22px">
+        <input class="barcode-text" type="checkbox" checked /> Show text under the bars
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary barcode-run" type="button">Generate barcode</button>
+      <button class="tu-btn barcode-dl" type="button">Download SVG</button>
+      <button class="tu-btn barcode-png" type="button">Download PNG</button>
+      <button class="tu-btn barcode-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status barcode-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Preview</span>
+    <div class="barcode-preview" style="background:#fff;padding:16px;border-radius:10px;overflow-x:auto;text-align:center">
+      <svg class="barcode-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Code 128 barcode"></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { code128Encode } from '../../lib/dev-extra';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.barcode')) {
+    const input = root.querySelector<HTMLInputElement>('.barcode-in')!;
+    const scaleIn = root.querySelector<HTMLInputElement>('.barcode-scale')!;
+    const scaleVal = root.querySelector<HTMLElement>('.barcode-scaleval')!;
+    const heightIn = root.querySelector<HTMLInputElement>('.barcode-height')!;
+    const showText = root.querySelector<HTMLInputElement>('.barcode-text')!;
+    const svg = root.querySelector<SVGSVGElement>('.barcode-svg')!;
+    const status = root.querySelector<HTMLElement>('.barcode-status')!;
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status barcode-status' + (cls ? ' ' + cls : '');
+    };
+
+    // Draws the barcode into the SVG; returns a serialisable string or null on error.
+    const draw = (): string | null => {
+      const res = code128Encode(input.value);
+      svg.replaceChildren();
+      if (!res.ok) {
+        setStatus(res.message, 'bad');
+        return null;
+      }
+      const { widths, modules, text } = res.value;
+      const scale = Math.max(1, Math.min(4, Number(scaleIn.value) || 2));
+      const barHeight = Math.max(30, Math.min(300, Math.round(Number(heightIn.value) || 80)));
+      const quiet = 10;
+      const totalW = (modules + quiet * 2) * scale;
+      const textH = showText.checked ? 24 : 0;
+      const totalH = barHeight + textH + 8;
+      svg.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+      svg.setAttribute('width', String(totalW));
+      svg.setAttribute('height', String(totalH));
+
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bg.setAttribute('width', '100%');
+      bg.setAttribute('height', '100%');
+      bg.setAttribute('fill', '#ffffff');
+      svg.appendChild(bg);
+
+      let x = quiet * scale;
+      widths.forEach((w, i) => {
+        const ww = w * scale;
+        if (i % 2 === 0) {
+          const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          r.setAttribute('x', String(x));
+          r.setAttribute('y', '8');
+          r.setAttribute('width', String(ww));
+          r.setAttribute('height', String(barHeight));
+          r.setAttribute('fill', '#000000');
+          svg.appendChild(r);
+        }
+        x += ww;
+      });
+
+      if (showText.checked) {
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('x', String(totalW / 2));
+        t.setAttribute('y', String(barHeight + 8 + 16));
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-family', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace');
+        t.setAttribute('font-size', '14');
+        t.setAttribute('fill', '#000000');
+        t.textContent = text;
+        svg.appendChild(t);
+      }
+      return new XMLSerializer().serializeToString(svg);
+    };
+
+    const run = () => {
+      const out = draw();
+      if (out) {
+        const res = code128Encode(input.value);
+        if (res.ok) setStatus(`Code 128 barcode ready — ${res.value.symbols.length - 2} encoded characters, ${res.value.modules} modules wide.`, 'ok');
+      }
+    };
+
+    const download = (kind: 'svg' | 'png') => {
+      const out = draw();
+      if (!out) return;
+      const name = (input.value.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 30) || 'barcode');
+      if (kind === 'svg') {
+        const url = URL.createObjectURL(new Blob([out], { type: 'image/svg+xml;charset=utf-8' }));
+        triggerDownload(url, `${name}-code128.svg`);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+      const w = Number(svg.getAttribute('width')) || 300;
+      const h = Number(svg.getAttribute('height')) || 120;
+      const img = new Image();
+      const url = URL.createObjectURL(new Blob([out], { type: 'image/svg+xml;charset=utf-8' }));
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const big = 2; // 2x for crisp PNG output
+        canvas.width = w * big;
+        canvas.height = h * big;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        triggerDownload(canvas.toDataURL('image/png'), `${name}-code128.png`);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); setStatus('Could not render PNG — try the SVG download.', 'bad'); };
+      img.src = url;
+    };
+    const triggerDownload = (href: string, filename: string) => {
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = filename;
+      a.click();
+    };
+
+    root.querySelector('.barcode-run')!.addEventListener('click', run);
+    root.querySelector('.barcode-dl')!.addEventListener('click', () => download('svg'));
+    root.querySelector('.barcode-png')!.addEventListener('click', () => download('png'));
+    root.querySelector('.barcode-clear')!.addEventListener('click', () => {
+      input.value = '';
+      svg.replaceChildren();
+      setStatus('');
+      input.focus();
+    });
+    input.addEventListener('input', run);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+    scaleIn.addEventListener('input', () => { scaleVal.textContent = scaleIn.value; run(); });
+    heightIn.addEventListener('input', run);
+    showText.addEventListener('change', run);
+    run();
+  }
+</script>

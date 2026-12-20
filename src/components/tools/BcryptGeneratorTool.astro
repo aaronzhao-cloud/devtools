@@ -1,0 +1,156 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu bcrypt">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Mode</span>
+      <div class="tu-actions bcrypt-modes" role="tablist">
+        <button class="tu-btn primary" type="button" data-mode="hash">Hash password</button>
+        <button class="tu-btn" type="button" data-mode="verify">Verify hash</button>
+      </div>
+    </div>
+    <div class="tu-grid even" style="margin-top:12px">
+      <div>
+        <span class="tu-head">Password (max 72 bytes)</span>
+        <input class="tu-input bcrypt-pass" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type a password to hash…" />
+      </div>
+      <div>
+        <label class="tu-field bcrypt-verify-wrap" style="display:none">
+          <span>Existing bcrypt hash</span>
+          <textarea class="tu-ta bcrypt-hashin" rows="3" spellcheck="false" placeholder="$2b$10$…"></textarea>
+        </label>
+        <label class="tu-field bcrypt-rounds-wrap">
+          <span>Cost factor (rounds)</span>
+          <select class="tu-input bcrypt-rounds">
+            <option value="8">8 — fast, for tests</option>
+            <option value="10" selected>10 — good default</option>
+            <option value="11">11 — balanced</option>
+            <option value="12">12 — strong (≈0.3 s)</option>
+            <option value="13">13 — strong (≈0.6 s)</option>
+            <option value="14">14 — very strong (≈1.2 s)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary bcrypt-run" type="button">Hash password</button>
+      <button class="tu-btn bcrypt-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status bcrypt-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head bcrypt-outlabel">bcrypt hash</span>
+      <div class="tu-actions"><button class="tu-btn bcrypt-copy" type="button">Copy hash</button></div>
+    </div>
+    <textarea class="tu-ta bcrypt-out" rows="4" readonly spellcheck="false" placeholder="Generated bcrypt hash appears here…"></textarea>
+  </div>
+</div>
+
+<script>
+  import { bcryptHash, bcryptVerify, bcryptLooksValid, BCRYPT_MAX_ROUNDS } from '../../lib/security-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.bcrypt')) {
+    const passIn = root.querySelector<HTMLInputElement>('.bcrypt-pass')!;
+    const hashIn = root.querySelector<HTMLTextAreaElement>('.bcrypt-hashin')!;
+    const roundsSel = root.querySelector<HTMLSelectElement>('.bcrypt-rounds')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.bcrypt-run')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.bcrypt-out')!;
+    const outLabel = root.querySelector<HTMLElement>('.bcrypt-outlabel')!;
+    const status = root.querySelector<HTMLElement>('.bcrypt-status')!;
+    const roundsWrap = root.querySelector<HTMLElement>('.bcrypt-rounds-wrap')!;
+    const verifyWrap = root.querySelector<HTMLElement>('.bcrypt-verify-wrap')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.bcrypt-modes button'));
+    let mode: 'hash' | 'verify' = 'hash';
+    let busy = false;
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status bcrypt-status' + (cls ? ' ' + cls : '');
+    };
+
+    const syncMode = () => {
+      for (const b of modeBtns) b.classList.toggle('primary', b.dataset.mode === mode);
+      const hash = mode === 'hash';
+      runBtn.textContent = hash ? 'Hash password' : 'Verify password';
+      outLabel.textContent = hash ? 'bcrypt hash' : 'Verification result';
+      roundsWrap.style.display = hash ? '' : 'none';
+      verifyWrap.style.display = hash ? 'none' : '';
+      out.value = '';
+      setStatus(hash ? 'Hashes are computed in this tab with bcryptjs — your password is never sent anywhere.' : 'Paste an existing bcrypt hash and enter the password to check whether it matches.');
+    };
+
+    const run = async () => {
+      if (busy) return;
+      const pass = passIn.value;
+      if (mode === 'hash') {
+        if (!pass) { setStatus('Enter a password first.', 'bad'); return; }
+        if (new TextEncoder().encode(pass).length > 72) { setStatus('Password is longer than 72 bytes — bcrypt ignores anything beyond 72 bytes. Shorten it first.', 'bad'); return; }
+        busy = true;
+        runBtn.disabled = true;
+        setStatus(`Hashing with cost ${roundsSel.value}…`);
+        try {
+          const res = await bcryptHash(pass, Number(roundsSel.value));
+          if (!res.ok) { out.value = ''; setStatus(res.message, 'bad'); }
+          else {
+            out.value = res.value;
+            setStatus(`Hash created with cost ${roundsSel.value}. Store the full $2… string — it already contains the salt.`, 'ok');
+          }
+        } finally {
+          busy = false;
+          runBtn.disabled = false;
+        }
+      } else {
+        if (!pass) { setStatus('Enter the password you want to check.', 'bad'); return; }
+        const hash = hashIn.value.trim();
+        if (!bcryptLooksValid(hash)) { out.value = ''; setStatus('That does not look like a bcrypt hash (expected 60 characters starting with $2a$, $2b$ or $2y$).', 'bad'); return; }
+        busy = true;
+        runBtn.disabled = true;
+        setStatus('Verifying…');
+        try {
+          const ok = await bcryptVerify(pass, hash);
+          out.value = ok ? 'MATCH — the password matches this hash.' : 'NO MATCH — the password does not match this hash.';
+          setStatus(ok ? 'Password matches the hash.' : 'Password does NOT match the hash.', ok ? 'ok' : 'bad');
+        } catch {
+          out.value = '';
+          setStatus('Could not verify — the hash is malformed.', 'bad');
+        } finally {
+          busy = false;
+          runBtn.disabled = false;
+        }
+      }
+    };
+
+    for (const b of modeBtns) {
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode === 'verify' ? 'verify' : 'hash';
+        syncMode();
+      });
+    }
+    runBtn.addEventListener('click', run);
+    root.querySelector('.bcrypt-clear')!.addEventListener('click', () => {
+      passIn.value = '';
+      hashIn.value = '';
+      out.value = '';
+      setStatus('');
+      passIn.focus();
+    });
+    root.querySelector('.bcrypt-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus('Nothing to copy yet — run the tool first.', 'bad'); return; }
+      try {
+        await navigator.clipboard.writeText(out.value);
+        setStatus('Copied to clipboard.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    passIn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); run(); }
+    });
+    void BCRYPT_MAX_ROUNDS;
+    syncMode();
+  }
+</script>

@@ -1,0 +1,157 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu sw">
+  <div class="tu-pane" style="text-align:center">
+    <div class="sw-time" aria-live="off" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(44px,10vw,76px);font-weight:700;letter-spacing:1px;line-height:1.1;margin:8px 0 4px">00:00.00</div>
+    <p class="tu-status sw-status" role="status" style="justify-content:center">Ready — press Start or hit Space.</p>
+    <div class="tu-btns" style="justify-content:center">
+      <button class="tu-btn primary sw-toggle" type="button">Start</button>
+      <button class="tu-btn sw-lap" type="button" disabled>Lap</button>
+      <button class="tu-btn sw-reset" type="button">Reset</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:12px 0 0">Accurate to 10 ms using the browser's high-resolution clock. Keyboard: Space = start/pause, L = lap, R = reset (when the clock is focused).</p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Laps</span>
+      <div class="tu-actions"><button class="tu-btn sw-copy" type="button">Copy laps</button></div>
+    </div>
+    <div class="sw-laps" tabindex="0" aria-label="Lap times">
+      <p class="sw-empty" style="color:var(--muted);font-size:13.5px;margin:0">No laps yet. Press Lap while the stopwatch is running to record split times.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.sw')) {
+    const timeEl = root.querySelector<HTMLElement>('.sw-time')!;
+    const status = root.querySelector<HTMLElement>('.sw-status')!;
+    const toggleBtn = root.querySelector<HTMLButtonElement>('.sw-toggle')!;
+    const lapBtn = root.querySelector<HTMLButtonElement>('.sw-lap')!;
+    const resetBtn = root.querySelector<HTMLButtonElement>('.sw-reset')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.sw-copy')!;
+    const lapsEl = root.querySelector<HTMLElement>('.sw-laps')!;
+
+    let running = false;
+    let startedAt = 0; // performance.now() of last start
+    let elapsed = 0; // banked ms
+    let raf = 0;
+    const laps: Array<{ n: number; total: number; split: number }> = [];
+    let lastLapTotal = 0;
+
+    const fmt = (ms: number) => {
+      const total = Math.max(0, Math.floor(ms / 10)) * 10; // quantise to 10 ms
+      const cs = Math.floor(total / 10) % 100;
+      const s = Math.floor(total / 1000) % 60;
+      const m = Math.floor(total / 60000) % 60;
+      const h = Math.floor(total / 3600000);
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      const base = `${p2(m)}:${p2(s)}.${p2(cs)}`;
+      return h > 0 ? `${h}:${p2(m)}:${p2(s)}.${p2(cs)}` : base;
+    };
+    const now = () => elapsed + (running ? performance.now() - startedAt : 0);
+
+    const renderLaps = () => {
+      lapsEl.replaceChildren();
+      if (laps.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'sw-empty';
+        p.style.cssText = 'color:var(--muted);font-size:13.5px;margin:0';
+        p.textContent = 'No laps yet. Press Lap while the stopwatch is running to record split times.';
+        lapsEl.appendChild(p);
+        return;
+      }
+      const table = document.createElement('table');
+      table.className = 'tu-table';
+      const head = document.createElement('thead');
+      head.innerHTML = '<tr><th>Lap</th><th>Split</th><th>Total</th></tr>';
+      const body = document.createElement('tbody');
+      [...laps].reverse().forEach((l) => {
+        const tr = document.createElement('tr');
+        [String(l.n), fmt(l.split), fmt(l.total)].forEach((text, i) => {
+          const td = document.createElement('td');
+          td.textContent = text;
+          if (i > 0) td.style.fontFamily = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      table.append(head, body);
+      lapsEl.appendChild(table);
+    };
+
+    const tick = () => {
+      timeEl.textContent = fmt(now());
+      if (running) raf = requestAnimationFrame(tick);
+    };
+
+    const setStatus = (msg: string) => {
+      status.textContent = msg;
+    };
+
+    const toggle = () => {
+      if (running) {
+        elapsed = now();
+        running = false;
+        cancelAnimationFrame(raf);
+        toggleBtn.textContent = 'Start';
+        setStatus('Paused — press Start to continue.');
+      } else {
+        startedAt = performance.now();
+        running = true;
+        toggleBtn.textContent = 'Pause';
+        setStatus('Running…');
+        raf = requestAnimationFrame(tick);
+      }
+      lapBtn.disabled = !running;
+    };
+
+    const lap = () => {
+      if (!running) return;
+      const total = now();
+      laps.push({ n: laps.length + 1, total, split: total - lastLapTotal });
+      lastLapTotal = total;
+      renderLaps();
+      setStatus(`Lap ${laps.length} recorded — ${fmt(total - (laps.length > 1 ? laps[laps.length - 2].total : 0))} split.`);
+    };
+
+    const reset = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      startedAt = 0;
+      elapsed = 0;
+      lastLapTotal = 0;
+      laps.length = 0;
+      timeEl.textContent = '00:00.00';
+      toggleBtn.textContent = 'Start';
+      lapBtn.disabled = true;
+      renderLaps();
+      setStatus('Reset — press Start to time again.');
+    };
+
+    toggleBtn.addEventListener('click', toggle);
+    lapBtn.addEventListener('click', lap);
+    resetBtn.addEventListener('click', reset);
+    copyBtn.addEventListener('click', async () => {
+      if (laps.length === 0) { setStatus('No laps to copy yet.'); return; }
+      const text = laps.map((l) => `Lap ${l.n}\t${fmt(l.split)}\t${fmt(l.total)}`).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus('Lap times copied to clipboard.');
+      } catch {
+        setStatus('Copy blocked — select the lap table manually.');
+      }
+    });
+    root.addEventListener('keydown', (e) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'BUTTON') return;
+      if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); toggle(); }
+      else if (e.key.toLowerCase() === 'l') { e.preventDefault(); lap(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); reset(); }
+    });
+    reset();
+  }
+</script>

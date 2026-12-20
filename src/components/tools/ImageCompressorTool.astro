@@ -1,0 +1,210 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu imgcmp">
+  <div class="tu-pane">
+    <span class="tu-head">Image file — PNG, JPEG, WebP, GIF or BMP</span>
+    <label class="tu-drop imgcmp-drop" tabindex="0">
+      <input class="imgcmp-file" type="file" accept="image/*" hidden />
+      <strong>Drop an image here or click to choose</strong>
+      Compression runs in this tab — your image never leaves your device
+    </label>
+    <div class="tu-row2" style="margin-top:12px;flex-wrap:wrap;gap:14px">
+      <label class="tu-field" style="flex:0 0 190px">
+        <span>Output format</span>
+        <select class="imgcmp-fmt">
+          <option value="image/jpeg">JPEG (best for photos)</option>
+          <option value="image/webp">WebP (smallest)</option>
+          <option value="image/png">PNG (lossless)</option>
+        </select>
+      </label>
+      <label class="tu-field" style="flex:0 0 190px">
+        <span>Quality <span class="imgcmp-qval">80%</span></span>
+        <input class="imgcmp-q" type="range" min="10" max="100" value="80" />
+      </label>
+      <label class="tu-field" style="flex:0 0 170px">
+        <span>Max width px (optional)</span>
+        <input class="imgcmp-w" type="text" inputmode="numeric" placeholder="keep original" />
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary imgcmp-go" type="button">Compress</button>
+      <button class="tu-btn imgcmp-dl" type="button" disabled>Download</button>
+      <button class="tu-btn imgcmp-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status imgcmp-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Preview &amp; size</span>
+    <img class="tu-preview imgcmp-preview" alt="Compressed image preview" hidden />
+    <div class="tu-rows imgcmp-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { humanBytes, outputFileName, parseDimension, compressionStats } from '../../lib/image-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.imgcmp')) {
+    const fileIn = root.querySelector<HTMLInputElement>('.imgcmp-file')!;
+    const drop = root.querySelector<HTMLElement>('.imgcmp-drop')!;
+    const fmtSel = root.querySelector<HTMLSelectElement>('.imgcmp-fmt')!;
+    const qIn = root.querySelector<HTMLInputElement>('.imgcmp-q')!;
+    const qVal = root.querySelector<HTMLElement>('.imgcmp-qval')!;
+    const wIn = root.querySelector<HTMLInputElement>('.imgcmp-w')!;
+    const goBtn = root.querySelector<HTMLButtonElement>('.imgcmp-go')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.imgcmp-dl')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.imgcmp-clear')!;
+    const preview = root.querySelector<HTMLImageElement>('.imgcmp-preview')!;
+    const rowsEl = root.querySelector<HTMLElement>('.imgcmp-rows')!;
+    const status = root.querySelector<HTMLElement>('.imgcmp-status')!;
+
+    let srcUrl = '';
+    let outUrl = '';
+    let outName = '';
+    let originalBytes = 0;
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status imgcmp-status' + (cls ? ' ' + cls : '');
+    };
+    const addRow = (label: string, value: string) => {
+      const row = document.createElement('div');
+      row.className = 'tu-row';
+      const k = document.createElement('span');
+      k.textContent = label;
+      const v = document.createElement('strong');
+      v.textContent = value;
+      row.append(k, v);
+      rowsEl.appendChild(row);
+    };
+    const revoke = () => { if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = ''; } };
+    const resetOut = () => {
+      revoke();
+      preview.hidden = true;
+      preview.removeAttribute('src');
+      rowsEl.replaceChildren();
+      dlBtn.disabled = true;
+      outName = '';
+      originalBytes = 0;
+    };
+    const loadImage = (url: string) =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Could not read this image file.'));
+        img.src = url;
+      });
+
+    const loadFile = (file: File | undefined | null) => {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        setStatus('That file is not an image — choose a PNG, JPEG, WebP, GIF or BMP.', 'bad');
+        return;
+      }
+      if (srcUrl) URL.revokeObjectURL(srcUrl);
+      srcUrl = URL.createObjectURL(file);
+      resetOut(); // clears previous results, including originalBytes
+      originalBytes = file.size;
+      setStatus(`Loaded ${file.name} — ${humanBytes(file.size)}. Adjust quality or width, then press Compress.`, 'ok');
+    };
+
+    const compress = async () => {
+      if (!srcUrl) {
+        setStatus('Choose an image file first.', 'bad');
+        return;
+      }
+      const target = fmtSel.value;
+      const quality = Math.min(1, Math.max(0.05, Number(qIn.value) / 100));
+      const dim = parseDimension(wIn.value);
+      if (!dim.ok) {
+        setStatus(dim.message, 'bad');
+        return;
+      }
+      const maxW = dim.value;
+      goBtn.disabled = true;
+      setStatus('Compressing…');
+      try {
+        const img = await loadImage(srcUrl);
+        const srcW = img.naturalWidth;
+        const srcH = img.naturalHeight;
+        const scale = maxW !== null && maxW < srcW ? maxW / srcW : 1;
+        const w = Math.max(1, Math.round(srcW * scale));
+        const h = Math.max(1, Math.round(srcH * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d')!;
+        if (target === 'image/jpeg') {
+          // JPEG has no alpha: paint a white background so transparent PNGs don't turn black.
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, target, target === 'image/png' ? undefined : quality));
+        if (!blob) throw new Error('This browser could not encode the selected format — try JPEG.');
+        if (!blob.type.startsWith(target)) throw new Error('This browser does not support that output format — try JPEG instead.');
+
+        revoke();
+        outUrl = URL.createObjectURL(blob);
+        outName = outputFileName('image.png', target).replace(/\.([a-z0-9]+)$/i, '-compressed.$1');
+        preview.src = outUrl;
+        preview.hidden = false;
+        dlBtn.disabled = false;
+
+        rowsEl.replaceChildren();
+        const stats = compressionStats(originalBytes, blob.size);
+        const ratio = originalBytes > 0 ? (originalBytes / blob.size).toFixed(1) : '—';
+        addRow('Original', `${humanBytes(originalBytes)} (${srcW} × ${srcH})`);
+        addRow('Compressed', `${humanBytes(blob.size)} (${w} × ${h})`);
+        addRow('Saved', stats.savedBytes >= 0 ? `${humanBytes(stats.savedBytes)} (${stats.percent}% smaller)` : `${humanBytes(-stats.savedBytes)} larger (${Math.abs(stats.percent)}%)`);
+        addRow('Compression ratio', `${ratio} : 1`);
+        addRow('Output', `${outName} · ${target.replace('image/', '').toUpperCase()}${target === 'image/png' ? '' : ` · quality ${Math.round(quality * 100)}%`}`);
+        if (stats.savedBytes > 0) {
+          setStatus(`Done — ${stats.percent}% smaller. Click Download to save ${outName}.`, 'ok');
+        } else {
+          setStatus(`Compressed, but the result is ${humanBytes(-stats.savedBytes)} larger than the original. Try a lower quality, WebP, or a smaller max width.`, 'bad');
+        }
+      } catch (err) {
+        setStatus(err instanceof Error ? err.message : 'Compression failed — try another image or format.', 'bad');
+      } finally {
+        goBtn.disabled = false;
+      }
+    };
+
+    fileIn.addEventListener('change', () => loadFile(fileIn.files?.[0]));
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragging'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('dragging');
+      loadFile(e.dataTransfer?.files?.[0]);
+    });
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); }
+    });
+    qIn.addEventListener('input', () => { qVal.textContent = `${qIn.value}%`; });
+    fmtSel.addEventListener('change', () => {
+      qIn.disabled = fmtSel.value === 'image/png';
+      setStatus(fmtSel.value === 'image/png' ? 'PNG is lossless — the quality slider does not apply. Resize with max width to shrink PNGs.' : 'Quality and format changed — press Compress again.');
+    });
+    goBtn.addEventListener('click', compress);
+    dlBtn.addEventListener('click', () => {
+      if (!outUrl || !outName) return;
+      const a = document.createElement('a');
+      a.href = outUrl;
+      a.download = outName;
+      a.click();
+    });
+    clearBtn.addEventListener('click', () => {
+      if (srcUrl) { URL.revokeObjectURL(srcUrl); srcUrl = ''; }
+      fileIn.value = '';
+      wIn.value = '';
+      resetOut();
+      setStatus('');
+    });
+  }
+</script>

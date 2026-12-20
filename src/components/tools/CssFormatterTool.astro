@@ -1,0 +1,103 @@
+---
+import '../../styles/tool-ui.css';
+const sample = `body{margin:0;font-family:"Inter",sans-serif}
+.card{display:flex;gap:12px;padding:16px 20px;border-radius:12px;background:#fff}
+@media (max-width:640px){.card{flex-direction:column;padding:12px}}`;
+---
+
+<div class="tu cssf">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">CSS input</span>
+      <div class="tu-actions">
+        <label class="tu-opt" style="font-size:13px;display:flex;gap:6px;align-items:center">Indent
+          <select class="tu-input cssf-indent" style="width:auto;height:34px;padding:0 8px" aria-label="Indent size">
+            <option value="2">2 spaces</option>
+            <option value="4">4 spaces</option>
+            <option value="tab">Tab</option>
+          </select>
+        </label>
+        <button class="tu-btn cssf-copy" type="button">Copy result</button>
+      </div>
+    </div>
+    <textarea class="tu-ta cssf-in" rows="12" spellcheck="false" placeholder="Paste CSS here…" set:text={sample}></textarea>
+    <div class="tu-btns">
+      <button class="tu-btn primary cssf-fmt" type="button">Format CSS</button>
+      <button class="tu-btn cssf-min" type="button">Minify CSS</button>
+      <button class="tu-btn cssf-use" type="button">Use result as input</button>
+      <button class="tu-btn cssf-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status cssf-status" role="status"></p>
+  </div>
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Output</span>
+    <textarea class="tu-ta cssf-out" rows="12" readonly spellcheck="false" placeholder="Formatted or minified CSS appears here…"></textarea>
+  </div>
+</div>
+
+<script>
+  import { formatCss, minifyCss } from '../../lib/markup';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.cssf')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.cssf-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.cssf-out')!;
+    const status = root.querySelector<HTMLElement>('.cssf-status')!;
+    const indentSel = root.querySelector<HTMLSelectElement>('.cssf-indent')!;
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status cssf-status' + (cls ? ' ' + cls : '');
+    };
+    const indent = () => (indentSel.value === 'tab' ? '\t' : ' '.repeat(Number(indentSel.value) || 2));
+
+    const run = (mode: 'fmt' | 'min') => {
+      const src = input.value;
+      if (!src.trim()) {
+        out.value = '';
+        setStatus('Paste some CSS first.', 'bad');
+        return;
+      }
+      const res = mode === 'fmt' ? formatCss(src, indent()) : minifyCss(src);
+      if (!res.ok) {
+        out.value = '';
+        setStatus(res.message, 'bad');
+        return;
+      }
+      out.value = res.value;
+      if (mode === 'fmt') {
+        setStatus(`Formatted — ${res.value.split('\n').length} lines.`, 'ok');
+      } else {
+        const before = new TextEncoder().encode(src).length;
+        const after = new TextEncoder().encode(res.value).length;
+        const pct = before > 0 ? Math.round((1 - after / before) * 100) : 0;
+        setStatus(`Minified — ${before} → ${after} bytes (${pct}% smaller).`, 'ok');
+      }
+    };
+    root.querySelector('.cssf-fmt')!.addEventListener('click', () => run('fmt'));
+    root.querySelector('.cssf-min')!.addEventListener('click', () => run('min'));
+    root.querySelector('.cssf-use')!.addEventListener('click', () => {
+      if (!out.value) return;
+      input.value = out.value;
+      input.focus();
+      setStatus('Output moved to the input box.', 'ok');
+    });
+    root.querySelector('.cssf-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.value = '';
+      setStatus('');
+      input.focus();
+    });
+    root.querySelector('.cssf-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus('Nothing to copy yet — run Format or Minify first.', 'bad'); return; }
+      try {
+        await navigator.clipboard.writeText(out.value);
+        setStatus('Copied to clipboard.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run('fmt');
+    });
+    run('fmt');
+  }
+</script>

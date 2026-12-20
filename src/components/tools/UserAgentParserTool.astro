@@ -1,0 +1,95 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu uap">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">User-Agent string</span>
+      <div class="tu-actions uap-samples">
+        <button class="tu-btn" type="button" data-ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36">Chrome / macOS</button>
+        <button class="tu-btn" type="button" data-ua="Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1">iPhone</button>
+        <button class="tu-btn" type="button" data-ua="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)">Googlebot</button>
+      </div>
+    </div>
+    <textarea class="tu-ta uap-in" rows="4" spellcheck="false" placeholder="Paste a User-Agent header value here…"></textarea>
+    <div class="tu-btns">
+      <button class="tu-btn primary uap-run" type="button">Parse User-Agent</button>
+      <button class="tu-btn uap-copy" type="button">Copy UA</button>
+      <button class="tu-btn uap-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status uap-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Parsed result</span>
+    <div class="tu-rows uap-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { parseUserAgent } from '../../lib/web-extra';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.uap')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.uap-in')!;
+    const rowsEl = root.querySelector<HTMLElement>('.uap-rows')!;
+    const status = root.querySelector<HTMLElement>('.uap-status')!;
+
+    const addRow = (label: string, value: string) => {
+      const row = document.createElement('div');
+      row.className = 'tu-row';
+      const k = document.createElement('span');
+      k.textContent = label;
+      const v = document.createElement('strong');
+      v.textContent = value;
+      row.append(k, v);
+      rowsEl.appendChild(row);
+    };
+
+    const run = () => {
+      const ua = input.value.trim();
+      rowsEl.replaceChildren();
+      if (!ua) {
+        status.textContent = 'Paste a User-Agent string or choose a sample above.';
+        status.className = 'tu-status uap-status bad';
+        return;
+      }
+      const info = parseUserAgent(ua);
+      addRow('Browser', info.browser);
+      addRow('Browser version', info.browserVersion || '—');
+      addRow('Engine', info.engine);
+      addRow('Operating system', info.os);
+      addRow('OS version', info.osVersion || '—');
+      addRow('Device type', info.deviceType);
+      addRow('Bot / crawler', info.isBot ? 'Yes' : 'No');
+      status.textContent = 'Parsed locally in your browser — the UA string is never sent anywhere.';
+      status.className = 'tu-status uap-status ok';
+    };
+
+    root.querySelector('.uap-run')!.addEventListener('click', run);
+    root.querySelectorAll<HTMLButtonElement>('.uap-samples button').forEach((b) => {
+      b.addEventListener('click', () => {
+        input.value = b.dataset.ua || '';
+        run();
+      });
+    });
+    root.querySelector('.uap-clear')!.addEventListener('click', () => {
+      input.value = '';
+      rowsEl.replaceChildren();
+      status.textContent = '';
+      input.focus();
+    });
+    root.querySelector('.uap-copy')!.addEventListener('click', async () => {
+      if (!input.value.trim()) { status.textContent = 'Nothing to copy yet.'; status.className = 'tu-status uap-status bad'; return; }
+      try {
+        await navigator.clipboard.writeText(input.value.trim());
+        status.textContent = 'User-Agent copied.';
+        status.className = 'tu-status uap-status ok';
+      } catch {
+        status.textContent = 'Copy blocked — select the text manually.';
+        status.className = 'tu-status uap-status bad';
+      }
+    });
+    run();
+  }
+</script>

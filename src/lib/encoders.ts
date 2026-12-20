@@ -157,3 +157,123 @@ export function formatLocalDate(d: Date): string {
     d.getMinutes()
   )}:${pad2(d.getSeconds())}`;
 }
+/* ======================= Hex ⇄ Text ======================= */
+
+export function textToHex(text: string, opts: { upper?: boolean; separator?: string } = {}): string {
+  const bytes = new TextEncoder().encode(text);
+  const sep = opts.separator ?? ' ';
+  const parts = Array.from(bytes, (b) => b.toString(16).padStart(2, '0'));
+  return (opts.upper ? parts.map((p) => p.toUpperCase()) : parts).join(sep);
+}
+
+export function hexToText(
+  input: string,
+  opts: { latin1?: boolean } = {},
+): { ok: true; value: string } | { ok: false; message: string } {
+  const cleaned = input.replace(/0x/gi, ' ').replace(/\\x/gi, ' ').replace(/[\s,;:|-]+/g, '');
+  if (!cleaned) return { ok: false, message: 'Paste some hex first — for example 48 65 6c 6c 6f.' };
+  const bad = /[^0-9a-fA-F]/.exec(cleaned);
+  if (bad) return { ok: false, message: `Not valid hex: unexpected character "${bad[0]}". Use digits 0-9 and letters A-F.` };
+  if (cleaned.length % 2) return { ok: false, message: 'Hex needs an even number of digits — each byte is two hex digits.' };
+  const bytes = new Uint8Array(cleaned.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(cleaned.slice(i * 2, i * 2 + 2), 16);
+  if (opts.latin1) return { ok: true, value: Array.from(bytes, (b) => String.fromCharCode(b)).join('') };
+  try {
+    return { ok: true, value: new TextDecoder('utf-8', { fatal: true }).decode(bytes) };
+  } catch {
+    return { ok: false, message: 'Those bytes are not valid UTF-8 — tick "Latin-1" to decode them as single bytes.' };
+  }
+}
+
+/* ======================= Unicode escapes ======================= */
+
+export type UnicodeFormat = 'js' | 'es6' | 'html' | 'uplus';
+
+const hex4 = (cp: number) => cp.toString(16).toUpperCase().padStart(4, '0');
+
+export function escapeUnicode(text: string, opts: { format?: UnicodeFormat; asciiOnly?: boolean } = {}): string {
+  const format = opts.format ?? 'js';
+  const asciiOnly = opts.asciiOnly ?? true;
+  const cps = Array.from(text);
+  if (format === 'uplus') {
+    return cps
+      .filter((ch) => (asciiOnly ? ch.codePointAt(0)! > 0x7f : true))
+      .map((ch) => 'U+' + ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0'))
+      .join(' ');
+  }
+  let out = '';
+  for (const ch of cps) {
+    const cp = ch.codePointAt(0)!;
+    if (asciiOnly && cp <= 0x7f) {
+      out += ch;
+      continue;
+    }
+    if (format === 'html') out += '&#x' + cp.toString(16).toUpperCase() + ';';
+    else if (format === 'es6') out += cp > 0xffff ? '\\u{' + cp.toString(16).toUpperCase() + '}' : '\\u' + hex4(cp);
+    else if (cp > 0xffff) {
+      // JS strings are UTF-16: encode as a surrogate pair
+      const v = cp - 0x10000;
+      out += '\\u' + hex4(0xd800 + (v >> 10)) + '\\u' + hex4(0xdc00 + (v & 0x3ff));
+    } else out += '\\u' + hex4(cp);
+  }
+  return out;
+}
+
+export function unescapeUnicode(input: string): { ok: true; value: string } | { ok: false; message: string } {
+  let bad = '';
+  let out = '';
+  let i = 0;
+  const n = input.length;
+  const fromCp = (cp: number, token: string): string | null => {
+    if (!Number.isFinite(cp) || cp < 0 || cp > 0x10ffff) {
+      bad = token;
+      return null;
+    }
+    return String.fromCodePoint(cp);
+  };
+  // A pure "U+XXXX U+YYYY" list (e.g. pasted from a charmap): whitespace separates code points.
+  if (/^\s*U\+[0-9A-Fa-f]{1,6}(?:[\s,;]+U\+[0-9A-Fa-f]{1,6})*\s*$/.test(input)) {
+    const parts = input.trim().split(/[\s,;]+/);
+    for (const part of parts) {
+      const ch = fromCp(parseInt(part.slice(2), 16), part);
+      if (ch === null) return { ok: false, message: `Invalid code point ${part} — must be between U+0000 and U+10FFFF.` };
+      out += ch;
+    }
+    return { ok: true, value: out };
+  }
+  while (i < n) {
+    const rest = input.slice(i);
+    let m: RegExpExecArray | null;
+    if ((m = /^\\u{([0-9a-fA-F]{1,6})\}/.exec(rest))) {
+      const ch = fromCp(parseInt(m[1], 16), m[0]);
+      if (ch === null) break;
+      out += ch; i += m[0].length; continue;
+    }
+    if ((m = /^\\u([0-9a-fA-F]{4})/.exec(rest))) {
+      out += String.fromCharCode(parseInt(m[1], 16)); i += 6; continue;
+    }
+    if ((m = /^\\x([0-9a-fA-F]{2})/.exec(rest))) {
+      out += String.fromCharCode(parseInt(m[1], 16)); i += 4; continue;
+    }
+    if ((m = /^U\+([0-9a-fA-F]{4,6})\b/.exec(rest))) {
+      const ch = fromCp(parseInt(m[1], 16), m[0]);
+      if (ch === null) break;
+      out += ch; i += m[0].length; continue;
+    }
+    if ((m = /^&#x([0-9a-fA-F]+);/.exec(rest))) {
+      const ch = fromCp(parseInt(m[1], 16), m[0]);
+      if (ch === null) break;
+      out += ch; i += m[0].length; continue;
+    }
+    if ((m = /^&#(\d+);/.exec(rest))) {
+      const ch = fromCp(parseInt(m[1], 10), m[0]);
+      if (ch === null) break;
+      out += ch; i += m[0].length; continue;
+    }
+    // Lone backslash pairs like \\ stay as-is.
+    out += input[i];
+    i++;
+  }
+  if (bad) return { ok: false, message: `Invalid code point ${bad} — must be between U+0000 and U+10FFFF.` };
+  return { ok: true, value: out };
+}

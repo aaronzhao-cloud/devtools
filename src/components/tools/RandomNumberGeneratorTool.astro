@@ -1,0 +1,110 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu rng">
+  <div class="tu-pane">
+    <div class="tu-row2" style="flex-wrap:wrap;gap:14px">
+      <label class="tu-field" style="flex:0 0 130px">
+        <span>Minimum</span>
+        <input class="tu-input rng-min" type="text" inputmode="numeric" value="1" />
+      </label>
+      <label class="tu-field" style="flex:0 0 130px">
+        <span>Maximum</span>
+        <input class="tu-input rng-max" type="text" inputmode="numeric" value="100" />
+      </label>
+      <label class="tu-field" style="flex:0 0 130px">
+        <span>How many</span>
+        <input class="tu-input rng-count" type="text" inputmode="numeric" value="6" />
+      </label>
+      <label class="tu-field" style="flex:0 0 170px">
+        <span>Sort results</span>
+        <select class="tu-input rng-sort">
+          <option value="none">Keep draw order</option>
+          <option value="asc">Ascending</option>
+          <option value="desc">Descending</option>
+        </select>
+      </label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer;margin-top:22px">
+        <input class="rng-unique" type="checkbox" /> All numbers unique (no repeats)
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary rng-run" type="button">Generate random numbers</button>
+      <button class="tu-btn rng-copy" type="button">Copy</button>
+      <button class="tu-btn rng-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status rng-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Your numbers</span>
+      <div class="tu-actions">
+        <button class="tu-btn rng-csv" type="button">Copy as CSV</button>
+      </div>
+    </div>
+    <textarea class="tu-ta rng-out" rows="6" readonly spellcheck="false" placeholder="Click Generate to draw numbers…"></textarea>
+  </div>
+</div>
+
+<script>
+  import { randomNumbers } from '../../lib/dev-extra';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.rng')) {
+    const minIn = root.querySelector<HTMLInputElement>('.rng-min')!;
+    const maxIn = root.querySelector<HTMLInputElement>('.rng-max')!;
+    const countIn = root.querySelector<HTMLInputElement>('.rng-count')!;
+    const sortSel = root.querySelector<HTMLSelectElement>('.rng-sort')!;
+    const uniqueIn = root.querySelector<HTMLInputElement>('.rng-unique')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.rng-out')!;
+    const status = root.querySelector<HTMLElement>('.rng-status')!;
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status rng-status' + (cls ? ' ' + cls : '');
+    };
+    const toInt = (v: string) => (v.trim() === '' ? NaN : Number(v));
+
+    const run = () => {
+      const res = randomNumbers({
+        min: toInt(minIn.value),
+        max: toInt(maxIn.value),
+        count: toInt(countIn.value),
+        unique: uniqueIn.checked,
+        sort: (sortSel.value as 'none' | 'asc' | 'desc') || 'none',
+      });
+      if (!res.ok) {
+        out.value = '';
+        setStatus(res.message, 'bad');
+        return;
+      }
+      out.value = res.value.join(', ');
+      setStatus(`Generated ${res.value.length} random number${res.value.length === 1 ? '' : 's'} between ${minIn.value.trim()} and ${maxIn.value.trim()} using the browser's cryptographic random source.`, 'ok');
+    };
+
+    root.querySelector('.rng-run')!.addEventListener('click', run);
+    root.querySelector('.rng-clear')!.addEventListener('click', () => {
+      out.value = '';
+      setStatus('');
+      minIn.focus();
+    });
+    const copyOut = async (text: string) => {
+      if (!out.value) { setStatus('Generate some numbers first.', 'bad'); return; }
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus('Copied to clipboard.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    };
+    root.querySelector('.rng-copy')!.addEventListener('click', () => copyOut(out.value));
+    root.querySelector('.rng-csv')!.addEventListener('click', () => copyOut(out.value.split(/,\s*/).join('\n')));
+    [minIn, maxIn, countIn].forEach((el) =>
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); run(); }
+      }),
+    );
+    run();
+  }
+</script>

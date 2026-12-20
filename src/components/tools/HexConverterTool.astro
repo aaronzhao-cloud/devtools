@@ -1,0 +1,147 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu hexc">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head hexc-label">Text (UTF-8)</span>
+      <div class="tu-actions hexc-modes" role="tablist">
+        <button class="tu-btn primary" type="button" data-mode="encode">Text → Hex</button>
+        <button class="tu-btn" type="button" data-mode="decode">Hex → Text</button>
+      </div>
+    </div>
+    <textarea class="tu-ta hexc-in" rows="8" spellcheck="false" placeholder="Type text to convert to hexadecimal bytes…"></textarea>
+    <div class="tu-row2" style="margin-top:12px;flex-wrap:wrap;gap:14px">
+      <label class="hexc-upper-wrap" style="display:flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer">
+        <input class="hexc-upper" type="checkbox" checked /> Uppercase hex (A-F)
+      </label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13.5px">
+        Separator
+        <select class="tu-input hexc-sep" style="width:auto;height:34px;padding:0 8px" aria-label="Byte separator">
+          <option value="space">Space</option>
+          <option value="">None</option>
+          <option value="colon">Colon (:)</option>
+          <option value="comma">Comma (,)</option>
+          <option value="none">0x prefix</option>
+          <option value="slash">\x prefix</option>
+        </select>
+      </label>
+      <label class="hexc-latin-wrap" style="display:none;gap:6px;align-items:center;font-size:13.5px;cursor:pointer">
+        <input class="hexc-latin" type="checkbox" /> Decode as Latin-1 (bytes 80-FF)
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary hexc-run" type="button">Convert</button>
+      <button class="tu-btn hexc-swap" type="button">Swap sides</button>
+      <button class="tu-btn hexc-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status hexc-status" role="status"></p>
+  </div>
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head hexc-outlabel">Hexadecimal</span>
+      <div class="tu-actions"><button class="tu-btn hexc-copy" type="button">Copy result</button></div>
+    </div>
+    <textarea class="tu-ta hexc-out" rows="8" readonly spellcheck="false" placeholder="Hexadecimal output appears here…"></textarea>
+  </div>
+</div>
+
+<script>
+  import { textToHex, hexToText } from '../../lib/encoders';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hexc')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.hexc-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.hexc-out')!;
+    const status = root.querySelector<HTMLElement>('.hexc-status')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.hexc-run')!;
+    const inLabel = root.querySelector<HTMLElement>('.hexc-label')!;
+    const outLabel = root.querySelector<HTMLElement>('.hexc-outlabel')!;
+    const upper = root.querySelector<HTMLInputElement>('.hexc-upper')!;
+    const upperWrap = root.querySelector<HTMLElement>('.hexc-upper-wrap')!;
+    const sepSel = root.querySelector<HTMLSelectElement>('.hexc-sep')!;
+    const latin = root.querySelector<HTMLInputElement>('.hexc-latin')!;
+    const latinWrap = root.querySelector<HTMLElement>('.hexc-latin-wrap')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.hexc-modes button'));
+    let mode: 'encode' | 'decode' = 'encode';
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status hexc-status' + (cls ? ' ' + cls : '');
+    };
+
+    const syncMode = () => {
+      for (const b of modeBtns) b.classList.toggle('primary', b.dataset.mode === mode);
+      const enc = mode === 'encode';
+      inLabel.textContent = enc ? 'Text (UTF-8)' : 'Hexadecimal bytes';
+      outLabel.textContent = enc ? 'Hexadecimal' : 'Decoded text';
+      runBtn.textContent = enc ? 'Text → Hex' : 'Hex → Text';
+      input.placeholder = enc ? 'Type text to convert to hexadecimal bytes…' : 'Paste hex bytes, e.g. 48 65 6C 6C 6F or 0x48 0x65…';
+      out.placeholder = enc ? 'Hexadecimal output appears here…' : 'Decoded text appears here…';
+      (enc ? upperWrap : latinWrap).style.display = 'flex';
+      (enc ? latinWrap : upperWrap).style.display = 'none';
+      out.value = '';
+      setStatus(enc ? 'Converts UTF-8 text into hex bytes. Nothing is uploaded.' : 'Accepts spaces, colons, commas, 0x / \\x prefixes or plain hex.');
+    };
+
+    const run = () => {
+      const src = input.value;
+      if (!src) {
+        out.value = '';
+        setStatus('Type or paste something first.', 'bad');
+        return;
+      }
+      if (mode === 'encode') {
+        const sepMap: Record<string, string> = { space: ' ', '': '', colon: ':', comma: ',', none: ' ', slash: ' ' };
+        let sep = sepMap[sepSel.value] ?? ' ';
+        let res = textToHex(src, { upper: upper.checked, separator: sep });
+        if (sepSel.value === 'none') res = res.split(' ').map((b) => '0x' + b).join(' ');
+        if (sepSel.value === 'slash') res = res.split(' ').map((b) => '\\x' + b).join('');
+        out.value = res;
+        setStatus(`Converted ${new TextEncoder().encode(src).length} bytes to hex.`, 'ok');
+      } else {
+        const res = hexToText(src, { latin1: latin.checked });
+        if (!res.ok) {
+          out.value = '';
+          setStatus(res.message, 'bad');
+          return;
+        }
+        out.value = res.value;
+        setStatus(`Decoded ${res.value.length} characters.`, 'ok');
+      }
+    };
+
+    for (const b of modeBtns) {
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode === 'decode' ? 'decode' : 'encode';
+        syncMode();
+      });
+    }
+    runBtn.addEventListener('click', run);
+    root.querySelector('.hexc-swap')!.addEventListener('click', () => {
+      mode = mode === 'encode' ? 'decode' : 'encode';
+      const carry = out.value;
+      syncMode();
+      if (carry) { input.value = carry; run(); }
+    });
+    root.querySelector('.hexc-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.value = '';
+      setStatus('');
+      input.focus();
+    });
+    root.querySelector('.hexc-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus('Nothing to copy yet — click Convert first.', 'bad'); return; }
+      try {
+        await navigator.clipboard.writeText(out.value);
+        setStatus('Copied to clipboard.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    syncMode();
+  }
+</script>

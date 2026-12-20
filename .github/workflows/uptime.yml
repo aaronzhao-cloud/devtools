@@ -1,0 +1,22 @@
+name: Live uptime check
+
+on:
+  schedule:
+    # Every 2 hours (GitHub may delay scheduled runs by a few minutes)
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check every sitemap URL on codetiny.org
+        run: node scripts/live-check.mjs https://codetiny.org

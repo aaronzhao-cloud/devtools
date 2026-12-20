@@ -78,3 +78,8 @@ export function parseImageDataUrl(raw: string): ParsedDataUrl {
   }
   return { ok: true, mime, base64: padded, bytes };
 }
+export function compressionStats(originalBytes: number, resultBytes: number): { savedBytes: number; percent: number } {
+  if (!(originalBytes > 0)) return { savedBytes: 0, percent: 0 };
+  const savedBytes = originalBytes - resultBytes;
+  return { savedBytes, percent: Math.round((savedBytes / originalBytes) * 100) };
+}

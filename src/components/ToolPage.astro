@@ -60,6 +60,18 @@ import DateCalculatorTool from './tools/DateCalculatorTool.astro';
 import TimezoneConverterTool from './tools/TimezoneConverterTool.astro';
 import KeyboardTesterTool from './tools/KeyboardTesterTool.astro';
 import XPathTesterTool from './tools/XPathTesterTool.astro';
+import CssFormatterTool from './tools/CssFormatterTool.astro';
+import HexConverterTool from './tools/HexConverterTool.astro';
+import UnicodeConverterTool from './tools/UnicodeConverterTool.astro';
+import RobotsTxtGeneratorTool from './tools/RobotsTxtGeneratorTool.astro';
+import HttpStatusCodesTool from './tools/HttpStatusCodesTool.astro';
+import UserAgentParserTool from './tools/UserAgentParserTool.astro';
+import BcryptGeneratorTool from './tools/BcryptGeneratorTool.astro';
+import RandomNumberGeneratorTool from './tools/RandomNumberGeneratorTool.astro';
+import BarcodeGeneratorTool from './tools/BarcodeGeneratorTool.astro';
+import StopwatchTool from './tools/StopwatchTool.astro';
+import AgeCalculatorTool from './tools/AgeCalculatorTool.astro';
+import ImageCompressorTool from './tools/ImageCompressorTool.astro';
 
 interface Props {
   tool: Tool;
@@ -127,10 +139,25 @@ const registry: Record<string, any> = {
   'timezone-converter': TimezoneConverterTool,
   'keyboard-tester': KeyboardTesterTool,
   'xpath-tester': XPathTesterTool,
+  'css-formatter': CssFormatterTool,
+  'hex-converter': HexConverterTool,
+  'unicode-converter': UnicodeConverterTool,
+  'robots-txt-generator': RobotsTxtGeneratorTool,
+  'http-status-codes': HttpStatusCodesTool,
+  'user-agent-parser': UserAgentParserTool,
+  'bcrypt-generator': BcryptGeneratorTool,
+  'random-number-generator': RandomNumberGeneratorTool,
+  'barcode-generator': BarcodeGeneratorTool,
+  'stopwatch': StopwatchTool,
+  'age-calculator': AgeCalculatorTool,
+  'image-compressor': ImageCompressorTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
-const clientOnlyNetwork = new Set(['qr-code-decoder', 'qr-code-generator', 'subnet-calculator']);
+const clientOnlyNetwork = new Set([
+  'qr-code-decoder', 'qr-code-generator', 'subnet-calculator',
+  'robots-txt-generator', 'http-status-codes', 'user-agent-parser',
+]);
 const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
 const catMeta = categoryById(tool.category);
 const sameCat = tools.filter((x) => x.slug !== tool.slug && x.category === tool.category && (!isSingleSite || Boolean(toolDomains[x.slug])));

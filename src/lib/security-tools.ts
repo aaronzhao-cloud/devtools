@@ -211,3 +211,44 @@ export async function aesDecrypt(payload: string, password: string): Promise<{ o
     return { ok: false, message: 'Decryption failed — wrong passphrase or corrupted ciphertext.' };
   }
 }
+/* ======================= bcrypt ======================= */
+
+import * as bcrypt from 'bcryptjs';
+
+export const BCRYPT_MIN_ROUNDS = 4;
+export const BCRYPT_MAX_ROUNDS = 15;
+
+export async function bcryptHash(
+  password: string,
+  rounds = 10,
+  salt?: string,
+): Promise<{ ok: true; value: string } | { ok: false; message: string }> {
+  if (!password) return { ok: false, message: 'Enter a password to hash.' };
+  if (new TextEncoder().encode(password).length > 72) {
+    return { ok: false, message: 'bcrypt only reads the first 72 bytes of a password — shorten it or pre-hash it.' };
+  }
+  if (!Number.isInteger(rounds) || rounds < BCRYPT_MIN_ROUNDS || rounds > BCRYPT_MAX_ROUNDS) {
+    return { ok: false, message: `Cost factor must be a whole number from ${BCRYPT_MIN_ROUNDS} to ${BCRYPT_MAX_ROUNDS}.` };
+  }
+  try {
+    const s = salt ?? (await bcrypt.genSalt(rounds));
+    const hash = await bcrypt.hash(password, s);
+    return { ok: true, value: hash };
+  } catch (e: any) {
+    return { ok: false, message: 'bcrypt failed: ' + (e && e.message ? e.message : 'unknown error') };
+  }
+}
+
+export function bcryptLooksValid(hash: string): boolean {
+  return /^\$2[aby]\$(\d{2})\$[./A-Za-z0-9]{53}$/.test(hash.trim());
+}
+
+export async function bcryptVerify(password: string, hash: string): Promise<boolean> {
+  const h = hash.trim();
+  if (!bcryptLooksValid(h) || !password) return false;
+  try {
+    return await bcrypt.compare(password, h);
+  } catch {
+    return false;
+  }
+}

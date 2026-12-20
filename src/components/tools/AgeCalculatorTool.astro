@@ -1,0 +1,101 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu agec">
+  <div class="tu-pane">
+    <div class="tu-row2" style="flex-wrap:wrap;gap:14px">
+      <label class="tu-field" style="flex:0 0 210px">
+        <span>Date of birth</span>
+        <input class="tu-input agec-birth" type="date" value="1990-05-15" />
+      </label>
+      <label class="tu-field" style="flex:0 0 210px">
+        <span>Age at date (defaults to today)</span>
+        <input class="tu-input agec-on" type="date" />
+      </label>
+      <button class="tu-btn agec-today" type="button" style="margin-top:22px;align-self:flex-start">Use today</button>
+    </div>
+    <p class="tu-status agec-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Your age</span>
+    <div class="agec-hero" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px"></div>
+    <div class="tu-rows agec-rows"></div>
+  </div>
+</div>
+
+<script>
+  import { computeAge, todayISO } from '../../lib/time-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.agec')) {
+    const birthIn = root.querySelector<HTMLInputElement>('.agec-birth')!;
+    const onIn = root.querySelector<HTMLInputElement>('.agec-on')!;
+    const hero = root.querySelector<HTMLElement>('.agec-hero')!;
+    const rowsEl = root.querySelector<HTMLElement>('.agec-rows')!;
+    const status = root.querySelector<HTMLElement>('.agec-status')!;
+
+    const nf = new Intl.NumberFormat('en-US');
+
+    const addRow = (label: string, value: string) => {
+      const row = document.createElement('div');
+      row.className = 'tu-row';
+      const k = document.createElement('span');
+      k.textContent = label;
+      const v = document.createElement('strong');
+      v.textContent = value;
+      row.append(k, v);
+      rowsEl.appendChild(row);
+    };
+    const addHero = (num: string, label: string) => {
+      const box = document.createElement('div');
+      box.style.cssText = 'flex:1 1 96px;min-width:96px;border:1px solid var(--line, #e5e7eb);border-radius:12px;padding:12px 10px;text-align:center';
+      const b = document.createElement('div');
+      b.style.cssText = 'font-size:30px;font-weight:700;line-height:1.1';
+      b.textContent = num;
+      const s = document.createElement('div');
+      s.style.cssText = 'font-size:12.5px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.04em';
+      s.textContent = label;
+      box.append(b, s);
+      hero.appendChild(box);
+    };
+
+    const run = () => {
+      hero.replaceChildren();
+      rowsEl.replaceChildren();
+      const res = computeAge(birthIn.value, onIn.value);
+      if (!res.ok) {
+        status.textContent = res.message;
+        status.className = 'tu-status agec-status bad';
+        return;
+      }
+      const a = res.value;
+      const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+      addHero(String(a.years), a.years === 1 ? 'year' : 'years');
+      addHero(String(a.months), a.months === 1 ? 'month' : 'months');
+      addHero(String(a.days), a.days === 1 ? 'day' : 'days');
+      addRow('Age in total days', nf.format(a.totalDays));
+      addRow('Age in total weeks', `${nf.format(a.totalWeeks)} weeks, ${a.totalDays % 7} days`);
+      addRow('Age in total hours', nf.format(a.totalHours));
+      addRow('Born on a', a.bornWeekday);
+      addRow(
+        'Next birthday',
+        a.nextBirthday.daysUntil === 0
+          ? `Today! Turning ${a.nextBirthday.turning}`
+          : `${a.nextBirthday.date} (${a.nextBirthday.weekday}) — in ${plural(a.nextBirthday.daysUntil, 'day')}, turning ${a.nextBirthday.turning}`,
+      );
+      status.textContent = `As of ${onIn.value || todayISO()}: ${a.years} years, ${a.months} months and ${a.days} days old.`;
+      status.className = 'tu-status agec-status ok';
+    };
+
+    birthIn.addEventListener('input', run);
+    birthIn.addEventListener('change', run);
+    onIn.addEventListener('input', run);
+    onIn.addEventListener('change', run);
+    root.querySelector('.agec-today')!.addEventListener('click', () => {
+      onIn.value = todayISO();
+      run();
+    });
+    run();
+  }
+</script>

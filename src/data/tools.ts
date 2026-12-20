@@ -2127,6 +2127,307 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-20',
   },
+  {
+    slug: 'css-formatter',
+    category: 'text',
+    emoji: '🎨',
+    name: 'CSS Formatter',
+    brand: 'CSS',
+    brandHtml: 'CSS<span>Formatter</span>',
+    title: 'CSS Formatter & Minifier — Beautify or Compress CSS Online',
+    description:
+      'Format messy CSS into clean, indented rules or minify it to shrink file size. Handles @media, @import, calc() and strings — free, private and instant.',
+    h1: 'CSS formatter and minifier',
+    intro:
+      'Paste any stylesheet to beautify it with consistent indentation, or minify it to cut comments and whitespace before shipping. Nested @media and @supports blocks are indented properly, calc() keeps its required spaces, strings with braces are left alone, and brace or string mistakes are reported with a clear message. Formatting runs entirely in your browser.',
+    steps: [
+      'Paste your CSS into the input box, or edit the sample that is loaded.',
+      'Choose an indent size, then press Format CSS or Minify CSS.',
+      'Press Copy result, or Use result as input to make another pass.',
+    ],
+    faq: [
+      { q: 'What does the CSS minifier remove?', a: 'It strips comments (except /*! license comments), collapses whitespace around selectors and declarations, removes semicolons before closing braces, and tightens media queries. Spaces inside calc() and around keywords like "and" are preserved so the output stays valid.' },
+      { q: 'Which CSS features are supported?', a: 'Standard rules, selectors, comments, quoted strings, @media, @supports, @keyframes-style blocks, @import statements and custom properties. It is a formatter rather than a validator — it reports unbalanced braces, unclosed strings and unclosed comments.' },
+      { q: 'Is my CSS uploaded to a server?', a: 'No. All parsing and formatting happens in your browser tab, so stylesheets never leave your device.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'hex-converter',
+    category: 'text',
+    emoji: '🔢',
+    name: 'Hex Converter',
+    brand: 'Hex',
+    brandHtml: 'Hex<span>Converter</span>',
+    title: 'Hex Converter — Convert Text to Hex & Hex to Text Online',
+    description:
+      'Convert text to hexadecimal bytes and hex back to readable text. Supports UTF-8 and Latin-1, 0x or \\x prefixes, custom separators — runs in your browser.',
+    h1: 'Text to hex and hex to text converter',
+    intro:
+      'Turn any text into hexadecimal bytes and back again. Encoding uses UTF-8 so accents, CJK characters and emoji convert exactly, with options for uppercase letters and space, colon, comma, 0x or \\x formatting. Decoding accepts hex pasted in almost any common style, and reports unexpected characters, odd digit counts and invalid UTF-8 clearly.',
+    steps: [
+      'Choose Text → Hex or Hex → Text at the top.',
+      'Type or paste your content into the input box.',
+      'Press Convert, then Copy result or Swap sides to convert back.',
+    ],
+    faq: [
+      { q: 'How is text converted to hex?', a: 'Each character is encoded to its UTF-8 bytes and every byte is written as two hex digits, so "Hi" becomes 48 69 and é becomes C3 A9.' },
+      { q: 'Why does hex to text say my input is not valid UTF-8?', a: 'Some byte sequences are not valid UTF-8, for example the single byte FF. Tick "Decode as Latin-1" to map each byte directly to the matching character instead.' },
+      { q: 'Does anything get sent to a server?', a: 'No — the conversion runs entirely in your browser with JavaScript.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'unicode-converter',
+    category: 'text',
+    emoji: '🔣',
+    name: 'Unicode Converter',
+    brand: 'Unicode',
+    brandHtml: 'Unicode<span>Converter</span>',
+    title: 'Unicode Converter — Escape & Unescape \\u, U+ and HTML Entities',
+    description:
+      'Escape text into \\uXXXX, \\u{…}, U+XXXX or HTML numeric entities, and decode any of them back to readable text. Emoji surrogate pairs handled — free and private.',
+    h1: 'Unicode escape and unescape converter',
+    intro:
+      'See the hidden code points behind any text, and turn escaped text back into something readable. Escape to JavaScript \\uXXXX sequences (including UTF-16 surrogate pairs), ES6 \\u{…} code points, HTML entities like &#x4E16; or U+XXXX notation, and unescape any mix of those formats back to plain text. Handy for debugging JSON, i18n strings, regexes and "weird characters" in logs.',
+    steps: [
+      'Pick Text → Escaped or Escaped → Text.',
+      'Choose the output notation, then type or paste your text.',
+      'Press the convert button and copy the result, or Swap sides to reverse it.',
+    ],
+    faq: [
+      { q: 'What is the difference between \\uXXXX and \\u{…}?', a: '\\uXXXX is the classic JavaScript escape and only holds four hex digits, so characters above U+FFFF such as emoji are written as a surrogate pair. ES6 \\u{…} takes the full code point in one escape and requires the u flag in regexes.' },
+      { q: 'Which escaped formats can it decode?', a: 'It understands \\uXXXX, \\u{1F600}, \\xXX, U+XXXX lists, HTML hexadecimal entities like &#x4E16; and decimal entities like &#19990;.' },
+      { q: 'Is the conversion done locally?', a: 'Yes. Nothing you paste leaves your browser.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'robots-txt-generator',
+    category: 'network',
+    emoji: '🤖',
+    name: 'Robots.txt Generator',
+    brand: 'Robots.txt',
+    brandHtml: 'Robots.txt<span>Generator</span>',
+    title: 'Robots.txt Generator — Build a Valid robots.txt File Online',
+    description:
+      'Create a clean robots.txt for any website in seconds. Allow all, block all or set custom allow and disallow paths, crawl-delay and sitemap URLs. Free and instant.',
+    h1: 'robots.txt generator for any website',
+    intro:
+      'Build a valid robots.txt file without memorising the syntax. Choose to allow every crawler, block everything, or write custom Allow and Disallow paths for a specific bot such as Googlebot or GPTBot, optionally add a crawl-delay and one or more sitemap URLs, then copy or download the file. It validates sitemap URLs and warns about characters that would break the format.',
+    steps: [
+      'Enter the user-agent (use * for all crawlers) and pick an access policy.',
+      'For custom rules, list the paths to allow and disallow, one per line.',
+      'Add optional crawl-delay and sitemap URLs, then copy or download robots.txt.',
+    ],
+    faq: [
+      { q: 'Where do I put the robots.txt file?', a: 'Upload it to the root of your domain so it is reachable at https://yourdomain.com/robots.txt. Crawlers only read it from the root.' },
+      { q: 'Does robots.txt stop pages from appearing in Google?', a: 'Not directly. robots.txt tells crawlers not to fetch a URL, but those URLs can still be indexed if linked elsewhere. To keep a page out of search results, use a noindex meta tag or header as well.' },
+      { q: 'Why must sitemap entries be full URLs?', a: 'The robots.txt specification requires the Sitemap line to contain an absolute http:// or https:// URL. The generator rejects relative paths or other schemes with a clear message.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'http-status-codes',
+    category: 'network',
+    emoji: '📡',
+    name: 'HTTP Status Codes',
+    brand: 'HTTP',
+    brandHtml: 'HTTP<span>Status Codes</span>',
+    title: 'HTTP Status Codes — Complete List & Search (200, 404, 500…)',
+    description:
+      'Searchable list of every standard HTTP status code with plain-English meanings. Filter by 1xx–5xx class, search by number or name, and copy any code — free.',
+    h1: 'HTTP status codes list and lookup',
+    intro:
+      'A complete, searchable reference of standard HTTP response status codes, from 100 Continue to 511 Network Authentication Required. Filter by class (1xx informational, 2xx success, 3xx redirect, 4xx client errors, 5xx server errors), search by number, name or description, and click any row to copy the code with its name. Useful when debugging APIs, reading server logs or writing docs.',
+    steps: [
+      'Type a number or word such as 429, redirect or timeout in the search box.',
+      'Optionally narrow the list with the class buttons (1xx to 5xx).',
+      'Click a row to select it, then press Copy code + name.',
+    ],
+    faq: [
+      { q: 'How many HTTP status codes are listed?', a: 'The table covers all commonly used codes registered with IANA, including 1xx informational, 2xx success, 3xx redirection, 4xx client error and 5xx server error responses.' },
+      { q: 'What is the difference between 401 and 403?', a: '401 Unauthorized means the request lacks valid authentication credentials, while 403 Forbidden means the server understood the request but refuses to authorize it even with credentials.' },
+      { q: 'Does it need a network connection?', a: 'No. The entire table is built into the page and runs in your browser, so lookups work offline once loaded.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'user-agent-parser',
+    category: 'network',
+    emoji: '🧭',
+    name: 'User-Agent Parser',
+    brand: 'User-Agent',
+    brandHtml: 'User-Agent<span>Parser</span>',
+    title: 'User-Agent Parser — Detect Browser, OS & Device from UA String',
+    description:
+      'Paste a User-Agent string to see the browser, browser version, rendering engine, operating system, device type and whether it is a bot. Free, instant, private.',
+    h1: 'User-Agent string parser',
+    intro:
+      'Decode a User-Agent header into something readable. Paste the string from a log, analytics report or HTTP request and instantly see the browser and version, rendering engine, operating system and version, device type (desktop, mobile, tablet or bot) and whether it is a crawler. Covers Chrome, Safari, Firefox, Edge, Opera, Samsung Internet, curl, Postman, Googlebot and more.',
+    steps: [
+      'Paste a User-Agent string, or click a sample such as Chrome / macOS.',
+      'Press Parse User-Agent to see the decoded fields.',
+      'Use Copy UA to copy the cleaned string for bug reports or tickets.',
+    ],
+    faq: [
+      { q: 'What information does a User-Agent contain?', a: 'A UA string normally lists the browser name and version, the rendering engine, the operating system and sometimes the device model. It is self-reported by the client and can be spoofed or frozen, so treat it as a hint rather than proof.' },
+      { q: 'How are bots detected?', a: 'Common crawler names such as Googlebot, Bingbot, YandexBot, Applebot, Slackbot and Twitterbot are matched first, then any string containing bot, crawler, spider or slurp is flagged as a bot.' },
+      { q: 'Is the UA string sent anywhere?', a: 'No. Parsing happens entirely in your browser.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'bcrypt-generator',
+    category: 'dev',
+    emoji: '🔐',
+    name: 'Bcrypt Generator',
+    brand: 'Bcrypt',
+    brandHtml: 'Bcrypt<span>Generator</span>',
+    title: 'Bcrypt Hash Generator & Verifier — Hash Passwords Online Free',
+    description:
+      'Generate secure bcrypt password hashes with a chosen cost factor or verify an existing bcrypt hash online. Runs in your browser with bcryptjs — nothing is uploaded.',
+    h1: 'Bcrypt hash generator and verifier',
+    intro:
+      'Create bcrypt password hashes for testing or development, and check whether a password matches an existing $2a$, $2b$ or $2y$ hash. Choose the cost factor from 8 to 14, see the full 60-character hash with its built-in random salt, and verify hashes copied from a database or seed script. Everything runs locally with bcryptjs, so passwords never leave the page.',
+    steps: [
+      'Choose Hash password, type a password (up to 72 bytes) and pick a cost factor.',
+      'Press Hash password and copy the resulting $2… hash.',
+      'To check a hash, switch to Verify hash, paste the hash and the password, then press Verify password.',
+    ],
+    faq: [
+      { q: 'What is a bcrypt cost factor?', a: 'The cost factor (rounds) is the base-2 logarithm of the key setup iterations. Each step doubles the work: cost 10 takes about a tenth of a second on a laptop, cost 12 about four times longer. Use 10–12 for web logins and higher for long-lived secrets.' },
+      { q: 'Why is my long password rejected?', a: 'bcrypt only uses the first 72 bytes of a password. To avoid silent truncation the tool rejects anything longer — use a passphrase under 72 bytes, which is plenty of entropy.' },
+      { q: 'Is it safe to type a real password here?', a: 'Hashing runs entirely in your browser with no network requests, so the password is not uploaded. For production secrets, still prefer hashing on your own server.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'random-number-generator',
+    category: 'dev',
+    emoji: '🎲',
+    name: 'Random Number Generator',
+    brand: 'Random',
+    brandHtml: 'Random<span>Number Generator</span>',
+    title: 'Random Number Generator — Pick Numbers, Unique or Sorted',
+    description:
+      'Generate random integers in any range using the browser\'s cryptographic random source. Pick up to 1000 numbers, unique or repeated, sorted or not — free and private.',
+    h1: 'Random number generator',
+    intro:
+      'Draw one number or a whole list between any minimum and maximum, inclusive. Choose how many numbers you need, optionally require every number to be unique (like a lottery draw), sort ascending or descending, and copy the result as a list or CSV. Uses the browser\'s cryptographically secure random generator rather than Math.random.',
+    steps: [
+      'Set the minimum and maximum values (both inclusive).',
+      'Choose how many numbers to draw, then tick "All numbers unique" if needed.',
+      'Press Generate, then copy the list or Copy as CSV.',
+    ],
+    faq: [
+      { q: 'Are the numbers truly random?', a: 'They come from the Web Crypto API (crypto.getRandomValues) with rejection sampling to avoid modulo bias, so each value in the range is equally likely. That is far better than Math.random for draws, giveaways or test data.' },
+      { q: 'Can I pick unique numbers, like for a raffle?', a: 'Yes. Tick "All numbers unique" and the tool will never repeat a value. If you ask for more unique numbers than the range holds, it tells you instead of looping forever.' },
+      { q: 'What is the largest list I can generate?', a: 'Up to 1000 numbers at a time, with minimum and maximum values anywhere within JavaScript\'s safe integer range.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'barcode-generator',
+    category: 'dev',
+    emoji: '🏷️',
+    name: 'Barcode Generator',
+    brand: 'Barcode',
+    brandHtml: 'Barcode<span>Generator</span>',
+    title: 'Code 128 Barcode Generator — Free Online Barcode Maker (SVG)',
+    description:
+      'Create Code 128 barcodes from any ASCII text or numbers. Adjust bar width and height, preview instantly, and download crisp SVG or PNG — free, private, no sign-up.',
+    h1: 'Code 128 barcode generator',
+    intro:
+      'Turn any ASCII text, order number or SKU into a scannable Code 128 barcode. The generator builds the symbol set, checksum and start/stop patterns according to the Code 128B specification, renders a crisp vector preview, and lets you tune bar width, height and caption before downloading an SVG or high-resolution PNG. Everything is created in your browser.',
+    steps: [
+      'Type the text or number to encode (printable ASCII, up to 80 characters).',
+      'Adjust bar width, bar height and whether the text caption is shown.',
+      'Download the barcode as an SVG for print or a PNG for documents and labels.',
+    ],
+    faq: [
+      { q: 'Which barcode symbology does this use?', a: 'Code 128, subset B. It encodes all printable ASCII characters with a built-in modulo-103 checksum and is widely supported by scanners, warehouse systems and label printers.' },
+      { q: 'Why can\'t I enter accented letters or emoji?', a: 'Code 128B only covers standard ASCII characters 32–126. For non-ASCII text, use a QR code instead.' },
+      { q: 'Can I print the downloaded barcode at any size?', a: 'Yes — the SVG is a vector file that scales cleanly. Keep the quiet zone around the bars, print in black on white, and make sure the bars stay at least 2–3 pixels wide.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'stopwatch',
+    category: 'time',
+    emoji: '⏱️',
+    name: 'Stopwatch',
+    brand: 'Stopwatch',
+    brandHtml: 'Stop<span>watch</span>',
+    title: 'Online Stopwatch with Laps — Accurate Digital Stopwatch',
+    description:
+      'A free online stopwatch with lap times, readable to 10 milliseconds. Start, pause, record splits and copy results. Works offline in your browser with no sign-up.',
+    h1: 'Online stopwatch with lap times',
+    intro:
+      'Time anything with a clean digital stopwatch that stays accurate to 10 milliseconds using the browser\'s high-resolution performance clock. Start and pause with a click or the Space bar, record as many laps as you need to see each split and cumulative time, copy the lap table to your clipboard, and reset when you are done. Works offline and keeps running while you use other tabs.',
+    steps: [
+      'Press Start (or the Space bar) to begin timing.',
+      'Press Lap (or L) while running to record split and total times.',
+      'Pause when finished, copy the lap table, or press Reset to start over.',
+    ],
+    faq: [
+      { q: 'How accurate is the stopwatch?', a: 'It displays centiseconds and measures with performance.now(), a monotonic high-resolution clock, so it is not affected by system clock changes. Timing accurately depends on the browser timer, typically within a few milliseconds.' },
+      { q: 'Will it keep timing if I switch tabs?', a: 'Yes. The elapsed time is computed from real timestamps rather than counting frames, so switching tabs or locking the screen does not lose time — the display simply catches up when you return.' },
+      { q: 'Does it work without the internet?', a: 'Yes. The stopwatch runs entirely in your browser and keeps working offline once the page has loaded.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'age-calculator',
+    category: 'time',
+    emoji: '🎂',
+    name: 'Age Calculator',
+    brand: 'Age',
+    brandHtml: 'Age<span>Calculator</span>',
+    title: 'Age Calculator — Calculate Exact Age in Years, Months & Days',
+    description:
+      'Enter a date of birth to see the exact age in years, months and days, plus total weeks, days and hours, the day you were born and your next birthday countdown.',
+    h1: 'Exact age calculator',
+    intro:
+      'Work out an exact age from a date of birth, either as of today or any other date. See the age in years, months and days, totals in weeks, days and hours, the weekday you were born and how many days remain until the next birthday — with leap-day birthdays handled correctly (29 February becomes 28 February in non-leap years). Runs locally and updates as you type.',
+    steps: [
+      'Pick a date of birth; the age as of today appears immediately.',
+      'Optionally set an "Age at date" to calculate the age on another day, or press Use today.',
+      'Read the years, months and days plus total days, weekday and next birthday countdown.',
+    ],
+    faq: [
+      { q: 'How is the age in years, months and days calculated?', a: 'It counts full months from the birth date to the chosen date, clamping to the end of shorter months (31 January plus one month lands on 28 or 29 February), then counts the remaining days. This matches the usual calendar-age convention.' },
+      { q: 'When is the next birthday for someone born on 29 February?', a: 'In non-leap years the tool treats 28 February as the birthday, while in leap years it counts down to 29 February.' },
+      { q: 'Is my date of birth stored anywhere?', a: 'No. All calculations happen in your browser and nothing is sent to a server.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'image-compressor',
+    category: 'image',
+    emoji: '🗜️',
+    name: 'Image Compressor',
+    brand: 'Image',
+    brandHtml: 'Image<span>Compressor</span>',
+    title: 'Image Compressor — Compress JPG, PNG & WebP Online for Free',
+    description:
+      'Compress JPG, PNG and WebP images in your browser. Adjust quality and max width, see exactly how many bytes you saved, and download the smaller file — nothing uploaded.',
+    h1: 'Online image compressor',
+    intro:
+      'Shrink photos and screenshots before uploading them to a website, email or form. Drop an image, choose JPEG, WebP or PNG output, tune the quality slider and optionally cap the maximum width, then see the before and after size, the percentage saved and the compression ratio. A preview updates live, and the smaller file downloads straight from your browser — images are never uploaded.',
+    steps: [
+      'Drop an image onto the box or click to choose a file.',
+      'Pick the output format, adjust quality, and set a max width if you want to resize.',
+      'Press Compress, check the saved size, then click Download.',
+    ],
+    faq: [
+      { q: 'Which format should I choose to get the smallest file?', a: 'WebP is usually smallest for both photos and graphics, with JPEG close behind for photos. PNG is lossless, so it only shrinks when you lower the max width or the source is a large uncompressed PNG.' },
+      { q: 'Does compressing reduce image quality?', a: 'JPEG and WebP are lossy, so lower quality settings discard some detail in exchange for a smaller file. Quality around 75–85% is usually visually indistinguishable for photos. PNG and the max-width resize are sharp but lossless formats ignore the quality slider.' },
+      { q: 'Are my images uploaded to a server?', a: 'No. Decoding, resizing and re-encoding happen entirely in your browser with canvas, so private photos never leave your device.' },
+    ],
+    updated: '2026-12-20',
+  },
+
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

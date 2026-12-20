@@ -1,0 +1,151 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu robots">
+  <div class="tu-pane">
+    <div class="tu-grid even">
+      <div>
+        <span class="tu-head">User-agent</span>
+        <input class="tu-input robots-ua" type="text" spellcheck="false" placeholder="* (all crawlers)" value="*" />
+        <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Use <code>*</code> for every crawler, or a specific bot name such as <code>Googlebot</code> or <code>GPTBot</code>.</p>
+      </div>
+      <div>
+        <span class="tu-head">Access policy</span>
+        <div class="tu-actions robots-mode" role="tablist" style="margin-top:6px">
+          <button class="tu-btn primary" type="button" data-mode="allow">Allow all</button>
+          <button class="tu-btn" type="button" data-mode="custom">Custom rules</button>
+          <button class="tu-btn" type="button" data-mode="deny">Block all</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="robots-custom" style="margin-top:16px">
+      <div class="tu-grid even">
+        <label class="tu-field">
+          <span>Allow paths (one per line)</span>
+          <textarea class="tu-ta robots-allow" rows="4" spellcheck="false" placeholder="/&#10;/blog/"></textarea>
+        </label>
+        <label class="tu-field">
+          <span>Disallow paths (one per line)</span>
+          <textarea class="tu-ta robots-disallow" rows="4" spellcheck="false" placeholder="/admin/&#10;/private/&#10;/*.pdf$"></textarea>
+        </label>
+      </div>
+    </div>
+
+    <div class="tu-row2" style="margin-top:14px;flex-wrap:wrap;gap:14px">
+      <label class="tu-field" style="flex:0 0 170px">
+        <span>Crawl-delay seconds (optional)</span>
+        <input class="tu-input robots-delay" type="text" inputmode="numeric" placeholder="e.g. 5" />
+      </label>
+      <label class="tu-field" style="flex:1 1 320px">
+        <span>Sitemap URLs (one per line, optional)</span>
+        <textarea class="tu-ta robots-sitemaps" rows="2" spellcheck="false" placeholder="https://example.com/sitemap.xml"></textarea>
+      </label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="tu-btn primary robots-gen" type="button">Generate robots.txt</button>
+      <button class="tu-btn robots-copy" type="button">Copy</button>
+      <button class="tu-btn robots-dl" type="button">Download robots.txt</button>
+      <button class="tu-btn robots-reset" type="button">Reset</button>
+    </div>
+    <p class="tu-status robots-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">robots.txt preview</span>
+    <textarea class="tu-ta robots-out" rows="9" readonly spellcheck="false" placeholder="Generated robots.txt appears here…"></textarea>
+  </div>
+</div>
+
+<script>
+  import { buildRobotsTxt } from '../../lib/web-extra';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.robots')) {
+    const uaIn = root.querySelector<HTMLInputElement>('.robots-ua')!;
+    const allowIn = root.querySelector<HTMLTextAreaElement>('.robots-allow')!;
+    const disallowIn = root.querySelector<HTMLTextAreaElement>('.robots-disallow')!;
+    const delayIn = root.querySelector<HTMLInputElement>('.robots-delay')!;
+    const sitemapsIn = root.querySelector<HTMLTextAreaElement>('.robots-sitemaps')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.robots-out')!;
+    const status = root.querySelector<HTMLElement>('.robots-status')!;
+    const customBox = root.querySelector<HTMLElement>('.robots-custom')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.robots-mode button'));
+    let mode: 'allow' | 'custom' | 'deny' = 'allow';
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status robots-status' + (cls ? ' ' + cls : '');
+    };
+    const lines = (v: string) => v.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+    const syncMode = () => {
+      for (const b of modeBtns) b.classList.toggle('primary', b.dataset.mode === mode);
+      customBox.style.display = mode === 'custom' ? '' : 'none';
+    };
+
+    const run = () => {
+      const delayRaw = delayIn.value.trim();
+      const res = buildRobotsTxt({
+        userAgent: uaIn.value.trim() || '*',
+        allowAll: mode === 'allow',
+        disallowAll: mode === 'deny',
+        allow: mode === 'custom' ? lines(allowIn.value) : [],
+        disallow: mode === 'custom' ? lines(disallowIn.value) : [],
+        crawlDelay: delayRaw ? Number(delayRaw) : undefined,
+        sitemaps: lines(sitemapsIn.value),
+      });
+      if (!res.ok) {
+        out.value = '';
+        setStatus(res.message, 'bad');
+        return res;
+      }
+      out.value = res.value;
+      setStatus(`Ready — ${res.value.split('\n').length} lines. Save it as robots.txt in your site root.`, 'ok');
+      return res;
+    };
+
+    for (const b of modeBtns) {
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode === 'deny' ? 'deny' : b.dataset.mode === 'custom' ? 'custom' : 'allow';
+        syncMode();
+        run();
+      });
+    }
+    root.querySelector('.robots-gen')!.addEventListener('click', run);
+    root.querySelector('.robots-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus('Generate a robots.txt first.', 'bad'); return; }
+      try {
+        await navigator.clipboard.writeText(out.value);
+        setStatus('Copied to clipboard.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    root.querySelector('.robots-dl')!.addEventListener('click', () => {
+      const res = run();
+      if (!res.ok) return;
+      const url = URL.createObjectURL(new Blob([res.value], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'robots.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded robots.txt — upload it to your site root.', 'ok');
+    });
+    root.querySelector('.robots-reset')!.addEventListener('click', () => {
+      mode = 'allow';
+      uaIn.value = '*';
+      allowIn.value = '';
+      disallowIn.value = '';
+      delayIn.value = '';
+      sitemapsIn.value = '';
+      syncMode();
+      run();
+    });
+    for (const el of [allowIn, disallowIn]) el.addEventListener('input', () => { if (mode === 'custom') run(); });
+    syncMode();
+    run();
+  }
+</script>

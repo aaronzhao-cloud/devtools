@@ -35,6 +35,7 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
     <meta name="theme-color" content="#2563eb" />
     <script is:inline>
       (function () {
+        // Counts real network calls (privacy badge) and reports failed /api/ calls to analytics.
         window.__ctFetchCount = 0;
         var of = window.fetch;
         if (of) {
@@ -43,7 +44,23 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
             if (window.__ctSyncNet) {
               try { window.__ctSyncNet(); } catch (e) {}
             }
-            return of.apply(this, arguments);
+            var p = of.apply(this, arguments);
+            try {
+              var raw = arguments[0];
+              var url = typeof raw === 'string' ? raw : (raw && raw.url) ? raw.url : '';
+              if (url.indexOf('/api/') !== -1 && p && typeof p.then === 'function') {
+                p.then(function (r) {
+                  if (r && !r.ok && typeof window.__ctTrack === 'function') {
+                    window.__ctTrack('api_error', { endpoint: url.split('?')[0].slice(0, 120), status: r.status });
+                  }
+                }, function () {
+                  if (typeof window.__ctTrack === 'function') {
+                    window.__ctTrack('api_error', { endpoint: url.split('?')[0].slice(0, 120), status: 0 });
+                  }
+                });
+              }
+            } catch (e) {}
+            return p;
           };
         }
       })();
@@ -141,15 +158,78 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
 
     {gaId && (
       <script is:inline>
-        document.addEventListener('click', function (e) {
-          var el = e.target && e.target.closest ? e.target.closest('[data-tool] button') : null;
-          if (!el || typeof window.gtag !== 'function') return;
-          var root = el.closest('[data-tool]');
-          window.gtag('event', 'tool_click', {
-            tool: root ? root.getAttribute('data-tool') : '',
-            button: (el.textContent || '').trim().slice(0, 40),
+        (function () {
+          // Product analytics: what gets used, and early warning when something breaks.
+          var MAX_ERRORS = 5;
+          var errorCount = 0;
+          var page = location.pathname;
+          var root = document.querySelector('[data-tool]');
+          var tool = root ? root.getAttribute('data-tool') : '';
+          function track(name, params) {
+            if (typeof window.gtag !== 'function') return;
+            try { window.gtag('event', name, params); } catch (e) {}
+          }
+          window.__ctTrack = track;
+
+          // Clicks inside a tool: tool_click for every button, tool_copy when it looks like a copy action.
+          document.addEventListener('click', function (e) {
+            var el = e.target && e.target.closest ? e.target.closest('[data-tool] button') : null;
+            if (!el) return;
+            var r = el.closest('[data-tool]');
+            var label = (el.textContent || '').trim().slice(0, 40);
+            track('tool_click', { tool: r ? r.getAttribute('data-tool') : '', button: label });
+            if (/copy|复制/i.test(label) || /copy/i.test(el.className || '')) {
+              track('tool_copy', { tool: r ? r.getAttribute('data-tool') : '', button: label });
+            }
           });
-        });
+
+          function reportError(kind, message, source, line) {
+            if (errorCount >= MAX_ERRORS) return;
+            errorCount++;
+            track('js_error', {
+              kind: kind,
+              tool: tool,
+              page: page,
+              message: String(message || 'Unknown error').slice(0, 150),
+              source: String(source || '').split('/').pop().slice(0, 80),
+              line: Number(line) || 0,
+            });
+          }
+
+          // Script errors and unhandled promise rejections inside tool code.
+          window.addEventListener('error', function (e) {
+            var t = e.target;
+            if (t && t !== window && t.tagName) {
+              // Resource load failures: only same-origin ones (ignore blocked ads / GA noise).
+              var tag = t.tagName;
+              if (tag !== 'IMG' && tag !== 'SCRIPT' && tag !== 'LINK') return;
+              var src = t.src || t.href || '';
+              if (!src || src.indexOf(location.origin) !== 0) return;
+              if (errorCount >= MAX_ERRORS) return;
+              errorCount++;
+              track('asset_error', { tool: tool, page: page, tag: tag, url: src.replace(location.origin, '').slice(0, 120) });
+              return;
+            }
+            reportError('error', e.message || 'Script error', e.filename, e.lineno);
+          }, true);
+
+          window.addEventListener('unhandledrejection', function (e) {
+            var r = e.reason;
+            var msg = r && r.message ? r.message : r;
+            reportError('promise', msg, '', 0);
+          });
+
+          // Slow page loads (4G / cold cache): helps spot heavy pages before users bounce.
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              try {
+                var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+                var ms = nav ? Math.round(nav.duration) : 0;
+                if (ms > 4000) track('page_slow', { tool: tool, page: page, ms: ms });
+              } catch (e) {}
+            }, 600);
+          });
+        })();
       </script>
     )}
 

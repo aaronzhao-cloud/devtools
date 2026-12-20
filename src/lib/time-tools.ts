@@ -241,3 +241,82 @@ export function convertZone(dateStr: string, timeStr: string, fromTz: string, to
     value: { instantIso: utc.value.toISOString(), from: formatInZone(utc.value, fromTz), to: formatInZone(utc.value, toTz) },
   };
 }
+/* ======================= Age calculator ======================= */
+
+export type AgeResult = {
+  years: number;
+  months: number;
+  days: number;
+  totalDays: number;
+  totalWeeks: number;
+  totalHours: number;
+  bornWeekday: string;
+  nextBirthday: { date: string; daysUntil: number; weekday: string; turning: number };
+};
+
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_MS = 86400000;
+
+export function todayISO(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+}
+
+export function computeAge(
+  birthInput: string,
+  onInput?: string,
+): { ok: true; value: AgeResult } | { ok: false; message: string } {
+  const b = parseISODate(birthInput);
+  if (!b.ok) return { ok: false, message: 'Birth date: ' + b.message };
+  const on = parseISODate(onInput && onInput.trim() ? onInput : todayISO());
+  if (!on.ok) return { ok: false, message: '"As of" date: ' + on.message };
+  if (b.ms > on.ms) return { ok: false, message: 'The birth date is after the "as of" date — pick an earlier date.' };
+
+  // Add k months to a date, clamping to the end of the target month (Jan 31 + 1 month = Feb 28/29).
+  const addMonthsClamped = (k: number): number => {
+    const total = b.y * 12 + (b.m - 1) + k;
+    const ny = Math.floor(total / 12);
+    const nm = ((total % 12) + 12) % 12;
+    const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+    return Date.UTC(ny, nm, Math.min(b.d, last));
+  };
+
+  let years = on.y - b.y;
+  if (addMonthsClamped(years * 12) > on.ms) years--;
+  let months = 0;
+  while (months < 11 && addMonthsClamped(years * 12 + months + 1) <= on.ms) months++;
+  const anchor = addMonthsClamped(years * 12 + months);
+  const days = Math.round((on.ms - anchor) / DAY_MS);
+  const totalDays = Math.round((on.ms - b.ms) / DAY_MS);
+
+  // Next birthday: clamp Feb 29 → Feb 28 in non-leap years.
+  const birthdayIn = (year: number): number => {
+    let day = b.d;
+    if (b.m === 2 && b.d === 29 && new Date(Date.UTC(year, 1, 29)).getUTCMonth() !== 1) day = 28;
+    return Date.UTC(year, b.m - 1, day);
+  };
+  let by = on.y;
+  let cand = birthdayIn(by);
+  if (cand < on.ms) {
+    by++;
+    cand = birthdayIn(by);
+  }
+  const cd = new Date(cand);
+  return {
+    ok: true,
+    value: {
+      years,
+      months,
+      days,
+      totalDays,
+      totalWeeks: Math.floor(totalDays / 7),
+      totalHours: totalDays * 24,
+      bornWeekday: WEEKDAY_NAMES[new Date(b.ms).getUTCDay()],
+      nextBirthday: {
+        date: `${cd.getUTCFullYear()}-${pad2(cd.getUTCMonth() + 1)}-${pad2(cd.getUTCDate())}`,
+        daysUntil: Math.round((cand - on.ms) / DAY_MS),
+        weekday: WEEKDAY_NAMES[cd.getUTCDay()],
+        turning: by - b.y,
+      },
+    },
+  };
+}

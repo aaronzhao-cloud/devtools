@@ -1,0 +1,133 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu unicodec">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Escape format</span>
+      <div class="tu-actions unicodec-modes" role="tablist">
+        <button class="tu-btn primary" type="button" data-mode="escape">Text → Escaped</button>
+        <button class="tu-btn" type="button" data-mode="unescape">Escaped → Text</button>
+      </div>
+    </div>
+    <div class="tu-row2" style="margin-top:10px;flex-wrap:wrap;gap:14px">
+      <label class="tu-field unicodec-fmt-wrap" style="flex:0 0 240px">
+        <span>Output notation</span>
+        <select class="tu-input unicodec-fmt">
+          <option value="js">JavaScript \uXXXX (with surrogate pairs)</option>
+          <option value="es6">ES6 \u{'{}'} code point escapes</option>
+          <option value="html">HTML numeric entities &#x…;</option>
+          <option value="uplus">Unicode code points U+XXXX</option>
+        </select>
+      </label>
+      <label class="unicodec-ascii-wrap" style="display:flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer;margin-top:22px">
+        <input class="unicodec-ascii" type="checkbox" checked /> Escape non-ASCII characters only
+      </label>
+    </div>
+    <span class="tu-head unicodec-inlabel" style="display:block;margin-top:12px">Input</span>
+    <textarea class="tu-ta unicodec-in" rows="8" spellcheck="false" placeholder="Type text to escape, e.g. Café — 世界 😀"></textarea>
+    <div class="tu-btns">
+      <button class="tu-btn primary unicodec-run" type="button">Escape Unicode</button>
+      <button class="tu-btn unicodec-swap" type="button">Swap sides</button>
+      <button class="tu-btn unicodec-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status unicodec-status" role="status"></p>
+  </div>
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Output</span>
+      <div class="tu-actions"><button class="tu-btn unicodec-copy" type="button">Copy result</button></div>
+    </div>
+    <textarea class="tu-ta unicodec-out" rows="8" readonly spellcheck="false" placeholder="Converted text appears here…"></textarea>
+  </div>
+</div>
+
+<script>
+  import { escapeUnicode, unescapeUnicode, type UnicodeFormat } from '../../lib/encoders';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.unicodec')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.unicodec-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.unicodec-out')!;
+    const status = root.querySelector<HTMLElement>('.unicodec-status')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.unicodec-run')!;
+    const fmtSel = root.querySelector<HTMLSelectElement>('.unicodec-fmt')!;
+    const fmtWrap = root.querySelector<HTMLElement>('.unicodec-fmt-wrap')!;
+    const ascii = root.querySelector<HTMLInputElement>('.unicodec-ascii')!;
+    const asciiWrap = root.querySelector<HTMLElement>('.unicodec-ascii-wrap')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.unicodec-modes button'));
+    let mode: 'escape' | 'unescape' = 'escape';
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status unicodec-status' + (cls ? ' ' + cls : '');
+    };
+
+    const syncMode = () => {
+      for (const b of modeBtns) b.classList.toggle('primary', b.dataset.mode === mode);
+      const esc = mode === 'escape';
+      runBtn.textContent = esc ? 'Escape Unicode' : 'Unescape to text';
+      input.placeholder = esc ? 'Type text to escape, e.g. Café — 世界 😀' : 'Paste escaped text: \\u4E16, \\u{1F600}, U+4E16, &#x4E16; or &#19990;';
+      out.placeholder = esc ? 'Escaped output appears here…' : 'Decoded text appears here…';
+      fmtWrap.style.display = esc ? '' : 'none';
+      asciiWrap.style.display = esc ? 'flex' : 'none';
+      out.value = '';
+      setStatus(esc ? 'Shows the hidden code points behind any text — accents, CJK, emoji.' : 'Understands \\uXXXX, \\u{…}, \\xXX, U+XXXX and HTML entities &#x…; / &#…;');
+    };
+
+    const run = () => {
+      const src = input.value;
+      if (!src) {
+        out.value = '';
+        setStatus('Type or paste something first.', 'bad');
+        return;
+      }
+      if (mode === 'escape') {
+        out.value = escapeUnicode(src, { format: fmtSel.value as UnicodeFormat, asciiOnly: ascii.checked });
+        setStatus('Escaped. Nothing left your browser.', 'ok');
+      } else {
+        const res = unescapeUnicode(src);
+        if (!res.ok) {
+          out.value = '';
+          setStatus(res.message, 'bad');
+          return;
+        }
+        out.value = res.value;
+        setStatus('Decoded to plain text.', 'ok');
+      }
+    };
+
+    for (const b of modeBtns) {
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode === 'unescape' ? 'unescape' : 'escape';
+        syncMode();
+      });
+    }
+    runBtn.addEventListener('click', run);
+    root.querySelector('.unicodec-swap')!.addEventListener('click', () => {
+      mode = mode === 'escape' ? 'unescape' : 'escape';
+      const carry = out.value;
+      syncMode();
+      if (carry) { input.value = carry; run(); }
+    });
+    root.querySelector('.unicodec-clear')!.addEventListener('click', () => {
+      input.value = '';
+      out.value = '';
+      setStatus('');
+      input.focus();
+    });
+    root.querySelector('.unicodec-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus('Nothing to copy yet — click the convert button first.', 'bad'); return; }
+      try {
+        await navigator.clipboard.writeText(out.value);
+        setStatus('Copied to clipboard.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the text manually.', 'bad');
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    });
+    syncMode();
+  }
+</script>
