@@ -1,6 +1,7 @@
 ---
 import { tools, type ToolCategory } from '../data/tools';
-import { toolHref } from '../config/site';
+import { toolHref, site } from '../config/site';
+import AdSlot from './AdSlot.astro';
 import { CATEGORIES, categoryById } from '../config/categories';
 
 interface Props {
@@ -56,7 +57,7 @@ const sub = meta
       </div>
     </div>
 
-    <div class="cards" data-home-cards>
+    <div class="cards" data-home-cards data-track-section={category ? 'category_list' : 'tool_list'}>
       {visible.map((tool) => (
         <a class="card with-tag" href={toolHref(tool.slug)} data-search={`${tool.name} ${tool.category} ${tool.description}`.toLowerCase()}>
           <div class="card-head">
@@ -72,7 +73,7 @@ const sub = meta
     <p data-home-empty hidden style="color:var(--muted);font-size:14px;margin-top:18px">No tool matches that keyword yet.</p>
 
     {!category && (
-      <section class="home-cats" aria-labelledby="browse-by-category">
+      <section class="home-cats" aria-labelledby="browse-by-category" data-track-section="categories">
         <h2 id="browse-by-category">Browse developer tools by category</h2>
         <div class="home-cat-grid">
           {CATEGORIES.map((c) => (
@@ -95,6 +96,7 @@ const sub = meta
       </p>
     </section>
   </section>
+  <AdSlot slot={site.adsenseSlots.homeBottom} name="home_bottom" />
 </div>
 
 <script>

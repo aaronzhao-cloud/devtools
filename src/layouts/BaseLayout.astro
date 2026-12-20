@@ -3,7 +3,7 @@ import { site, nav, toolHref } from '../config/site';
 import { t, href } from '../i18n/dict';
 import { tools } from '../data/tools';
 import '../styles/global.css';
-import { categoryById } from '../config/categories';
+import { CATEGORIES, categoryById } from '../config/categories';
 
 interface Props {
   title: string;
@@ -16,6 +16,15 @@ const { title, description, locale = 'en', canonical, jsonLd = null } = Astro.pr
 const d = t(locale);
 const ogImage = `${site.domain}/og.png`;
 const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId || '').trim();
+// GA4 content_group: every page is one of home | category | tool | page.
+const catHrefs = CATEGORIES.map((c) => c.href);
+const rawPath = (canonical.replace(site.domain, '') || '/').split('#')[0].split('?')[0];
+const pagePath = rawPath.endsWith('/') ? rawPath : rawPath + '/';
+let pageType = 'page';
+let pageName = pagePath;
+if (pagePath === '/') { pageType = 'home'; pageName = 'home'; }
+else if (catHrefs.includes(pagePath)) { pageType = 'category'; pageName = pagePath.replace(/\//g, ''); }
+else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageType = 'tool'; pageName = tl.slug; } }
 ---
 <!doctype html>
 <html lang={locale} data-theme="light">
@@ -77,6 +86,9 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
     {site.googleSiteVerification && (
       <meta name="google-site-verification" content={site.googleSiteVerification} />
     )}
+    {site.adsEnabled && site.adsenseClientId && (
+      <meta name="google-adsense-account" content={site.adsenseClientId} />
+    )}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     {site.adsEnabled && site.adsenseClientId && (
       <script
@@ -88,11 +100,12 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
     {gaId && (
       <>
         <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
-        <script is:inline define:vars={{ gaId }}>
+        <script is:inline define:vars={{ gaId, pageType, pageName }}>
           window.dataLayer = window.dataLayer || [];
           window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+          window.__ctPage = { type: pageType, name: pageName };
           window.gtag('js', new Date());
-          window.gtag('config', gaId);
+          window.gtag('config', gaId, { content_group: pageType });
         </script>
       </>
     )}
@@ -157,31 +170,168 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
     </dialog>
 
     {gaId && (
-      <script is:inline>
+      <script is:inline define:vars={{ catHrefs, pageType, pageName }}>
         (function () {
-          // Product analytics: what gets used, and early warning when something breaks.
+          // Funnel analytics: page_view (content_group=pageType) → tool_view → tool_start → tool_click
+          // → tool_copy / tool_download / file_upload → link_click. Errors and slow pages are reported too.
           var MAX_ERRORS = 5;
           var errorCount = 0;
           var page = location.pathname;
           var root = document.querySelector('[data-tool]');
           var tool = root ? root.getAttribute('data-tool') : '';
+          var category = root ? root.getAttribute('data-tool-category') || '' : '';
+          var mode = root ? root.getAttribute('data-tool-mode') || '' : '';
+          var started = false;
+
           function track(name, params) {
             if (typeof window.gtag !== 'function') return;
-            try { window.gtag('event', name, params); } catch (e) {}
+            try { window.gtag('event', name, params || {}); } catch (e) {}
           }
           window.__ctTrack = track;
 
-          // Clicks inside a tool: tool_click for every button, tool_copy when it looks like a copy action.
+          // Funnel step 1 — landed on a tool page.
+          if (tool) track('tool_view', { tool: tool, category: category, mode: mode });
+
+          // Funnel step 2 — first interaction inside the tool workspace (once per page view).
+          function markStart(action) {
+            if (!root || started) return;
+            started = true;
+            track('tool_start', { tool: tool, category: category, action: action });
+          }
+          document.addEventListener('pointerdown', function (e) {
+            if (root && e.target && e.target.closest && e.target.closest('[data-tool]')) markStart('click');
+          }, true);
+          document.addEventListener('keydown', function (e) {
+            if (!root) return;
+            var k = e.key;
+            if (k === 'Tab' || k === 'Meta' || k === 'Control' || k === 'Shift' || k === 'Alt') return;
+            if (e.target && e.target.closest && e.target.closest('[data-tool]')) markStart('key');
+          }, true);
+          document.addEventListener('input', function (e) {
+            if (root && e.target && e.target.closest && e.target.closest('[data-tool]')) markStart('input');
+          }, true);
+          document.addEventListener('change', function (e) {
+            var el = e.target;
+            if (!root || !el || !el.closest || !el.closest('[data-tool]')) return;
+            if (el.tagName === 'INPUT' && el.type === 'file') {
+              markStart('file');
+              var fs = el.files || [];
+              var bytes = 0;
+              for (var i = 0; i < fs.length; i++) bytes += fs[i].size || 0;
+              track('file_upload', { tool: tool, category: category, files: fs.length, bytes: bytes, file_type: fs[0] ? (fs[0].type || 'unknown') : '' });
+            } else {
+              markStart('change');
+            }
+          }, true);
+
+          // Funnel step 3 — every button click inside a tool.
           document.addEventListener('click', function (e) {
             var el = e.target && e.target.closest ? e.target.closest('[data-tool] button') : null;
             if (!el) return;
             var r = el.closest('[data-tool]');
-            var label = (el.textContent || '').trim().slice(0, 40);
-            track('tool_click', { tool: r ? r.getAttribute('data-tool') : '', button: label });
+            var label = (el.textContent || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+            var id = el.id || (typeof el.className === 'string' ? el.className.split(/\s+/).slice(0, 2).join('.') : '');
+            track('tool_click', { tool: r ? r.getAttribute('data-tool') : '', button: label, button_id: id.slice(0, 40) });
             if (/copy|复制/i.test(label) || /copy/i.test(el.className || '')) {
               track('tool_copy', { tool: r ? r.getAttribute('data-tool') : '', button: label });
             }
           });
+
+          // Funnel step 4 — downloads: real clicks on <a download> plus programmatic a.click().
+          function trackDownload(filename, how) {
+            var name = String(filename || '').slice(0, 80);
+            var ext = name.indexOf('.') !== -1 ? name.split('.').pop().toLowerCase().slice(0, 8) : '';
+            track('tool_download', { tool: tool, category: category, filename: name, file_type: ext, how: how });
+          }
+          document.addEventListener('click', function (e) {
+            var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
+            // Programmatic a.click() downloads are reported once by the wrapper below.
+            if (a && !a.__ctDl) trackDownload(a.getAttribute('download') || a.download || '', 'click');
+          }, true);
+          try {
+            var proto = window.HTMLAnchorElement && HTMLAnchorElement.prototype;
+            if (proto && proto.click) {
+              var origClick = proto.click;
+              proto.click = function () {
+                var isDl = false;
+                try { isDl = this.hasAttribute && this.hasAttribute('download'); } catch (err) {}
+                if (isDl) {
+                  try { this.__ctDl = true; trackDownload(this.getAttribute('download') || this.download || '', 'js'); } catch (err) {}
+                }
+                try { return origClick.apply(this, arguments); }
+                finally { if (isDl) { try { this.__ctDl = false; } catch (err) {} } }
+              };
+            }
+          } catch (err) {}
+
+          // Navigation — which link was clicked, from which part of the page, to where.
+          function sectionOf(a) {
+            var sec = a.closest('[data-track-section]');
+            if (sec) return sec.getAttribute('data-track-section');
+            if (a.closest('[data-palette]')) return 'search';
+            if (a.closest('header.site')) return 'header';
+            if (a.closest('footer.site')) return 'footer';
+            if (a.closest('.crumbs')) return 'breadcrumb';
+            if (a.closest('.home-cat')) return 'category_card';
+            if (a.closest('aside.side')) return 'sidebar';
+            if (a.closest('[data-tool]')) return 'tool';
+            return 'content';
+          }
+          document.addEventListener('click', function (e) {
+            var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!a) return;
+            var href = a.getAttribute('href') || '';
+            if (!href || href.charAt(0) === '#') return;
+            if (a.hasAttribute('download')) return;
+            var url;
+            try { url = new URL(a.href, location.href); } catch (err) { return; }
+            var type;
+            // Ignore non-navigation links: blob/data/javascript URLs and downloads.
+            if (url.protocol === 'blob:' || url.protocol === 'data:' || url.protocol === 'javascript:') return;
+            if (url.protocol === 'mailto:') type = 'email';
+            else if (url.protocol === 'tel:') type = 'phone';
+            else if (url.origin !== location.origin) type = 'outbound';
+            else if (catHrefs.indexOf(url.pathname) !== -1) type = 'category';
+            else if (/^\/[a-z0-9-]+\/$/.test(url.pathname)) type = 'tool';
+            else type = 'page';
+            var to = type === 'outbound' ? url.host + url.pathname : url.pathname + url.search;
+            var text = (a.textContent || a.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+            track('link_click', { link_type: type, to: to.slice(0, 120), text: text, section: sectionOf(a), from: page, tool: tool });
+          });
+
+          // Search boxes — what people look for, and whether anything matched.
+          function countVisible(sel) {
+            var n = 0;
+            var list = document.querySelectorAll(sel);
+            for (var i = 0; i < list.length; i++) {
+              var el = list[i];
+              if (el.style.display !== 'none' && !el.hidden) n++;
+            }
+            return n;
+          }
+          function watchSearch(input, source, resultSel) {
+            if (!input) return;
+            var timer;
+            input.addEventListener('input', function () {
+              clearTimeout(timer);
+              var q = input.value.trim();
+              if (!q) return;
+              timer = setTimeout(function () {
+                track('search', { query: q.slice(0, 60), results: countVisible(resultSel), source: source, page: page });
+              }, 700);
+            });
+          }
+          watchSearch(document.querySelector('[data-palette-input]'), 'palette', '[data-palette-list] li');
+          watchSearch(document.querySelector('[data-home-search]'), 'home', '[data-home-cards] a.card');
+
+          // FAQ open — which questions people actually read.
+          document.addEventListener('toggle', function (e) {
+            var t = e.target;
+            if (t && t.tagName === 'DETAILS' && t.open) {
+              var sm = t.querySelector('summary');
+              track('faq_open', { tool: tool, page: page, question: (sm ? sm.textContent : '').trim().slice(0, 90) });
+            }
+          }, true);
 
           function reportError(kind, message, source, line) {
             if (errorCount >= MAX_ERRORS) return;
@@ -200,7 +350,6 @@ const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId 
           window.addEventListener('error', function (e) {
             var t = e.target;
             if (t && t !== window && t.tagName) {
-              // Resource load failures: only same-origin ones (ignore blocked ads / GA noise).
               var tag = t.tagName;
               if (tag !== 'IMG' && tag !== 'SCRIPT' && tag !== 'LINK') return;
               var src = t.src || t.href || '';

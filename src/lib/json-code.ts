@@ -343,10 +343,17 @@ const KOTLIN_KEYWORDS = new Set([
   'sealed', 'suspend', 'tailrec', 'vararg',
 ]);
 
-/** Kotlin data classes (kotlinx.serialization @SerializedName for keys that are not valid identifiers). */
-export function toKotlinDataClasses(root: Node, rootName = 'Root'): string {
+export type KotlinOpts = { serializer?: 'gson' | 'kotlinx' };
+
+/**
+ * Kotlin data classes. Default output is Gson-ready (`@SerializedName`); pass
+ * `{ serializer: 'kotlinx' }` for kotlinx.serialization (`@Serializable` + `@SerialName` + imports).
+ */
+export function toKotlinDataClasses(root: Node, rootName = 'Root', opts: KotlinOpts = {}): string {
+  const kotlinx = opts.serializer === 'kotlinx';
   const decls: string[] = [];
   const used = new Set<string>();
+  let usedSerialName = false;
   const reserve = (want: string) => {
     const base = pascal(want) || 'Value';
     let name = base;
@@ -360,6 +367,27 @@ export function toKotlinDataClasses(root: Node, rootName = 'Root'): string {
     if (KOTLIN_KEYWORDS.has(id)) id = '`' + id + '`';
     return id;
   };
+  const annFor = (prop: string, key: string) => {
+    // A backticked keyword (e.g. `when`) is still the same property name, so it needs no annotation.
+    if (prop.replace(/`/g, '') === key) return '';
+    usedSerialName = true;
+    const esc = key.replace(/"/g, '\\"');
+    return kotlinx ? `@SerialName("${esc}") ` : `@SerializedName("${esc}") `;
+  };
+  const declHead = (name: string, props: string): string => {
+    const prefix = kotlinx ? '@Serializable\n' : '';
+    return props ? `${prefix}data class ${name}(\n${props}\n)` : `${prefix}class ${name}`;
+  };
+  const propsFor = (fields: Field[]): string =>
+    fields
+      .map((f) => {
+        const prop = ktName(f.key);
+        const rawType = ktType(f.node, f.key);
+        const type = f.optional && !rawType.endsWith('?') ? rawType + '?' : rawType;
+        const def = f.optional ? ' = null' : '';
+        return `    ${annFor(prop, f.key)}val ${prop}: ${type}${def}`;
+      })
+      .join(',\n');
   const ktType = (n: Node, hint: string): string => {
     switch (n.t) {
       case 'string':
@@ -375,38 +403,28 @@ export function toKotlinDataClasses(root: Node, rootName = 'Root'): string {
         return 'List<' + ktType(n.of, singular(hint)) + '>';
       case 'object': {
         const name = reserve(hint);
-        const props = n.fields.map((f) => {
-          const prop = ktName(f.key);
-          const rawType = ktType(f.node, f.key);
-          const type = f.optional && !rawType.endsWith('?') ? rawType + '?' : rawType;
-          const def = f.optional ? ' = null' : '';
-          const ann = prop === f.key ? '' : `@SerializedName("${f.key.replace(/"/g, '\\"')}") `;
-          return `    ${ann}val ${prop}: ${type}${def}`;
-        });
-        decls.push(props.length === 0 ? `class ${name}` : `data class ${name}(\n${props.join(',\n')}\n)`);
+        decls.push(declHead(name, propsFor(n.fields)));
         return name;
       }
     }
   };
+  let body: string;
   if (root.t === 'object') {
-    const name = reserve(rootName);
-    const props = root.fields.map((f) => {
-      const prop = ktName(f.key);
-      const rawType = ktType(f.node, f.key);
-      const type = f.optional && !rawType.endsWith('?') ? rawType + '?' : rawType;
-      const def = f.optional ? ' = null' : '';
-      const ann = prop === f.key ? '' : `@SerializedName("${f.key.replace(/"/g, '\\"')}") `;
-      return `    ${ann}val ${prop}: ${type}${def}`;
-    });
-    const body = props.length === 0 ? `class ${name}` : `data class ${name}(\n${props.join(',\n')}\n)`;
-    return [body, ...decls.reverse()].join('\n\n') + '\n';
+    body = declHead(reserve(rootName), propsFor(root.fields));
+  } else {
+    const wrapper = reserve(rootName);
+    const t = ktType(root, rootName);
+    body = `typealias ${wrapper} = ${t}`;
   }
-  const wrapper = reserve(rootName);
-  const t = ktType(root, rootName);
-  return `typealias ${wrapper} = ${t}\n` + (decls.length ? '\n' + decls.reverse().join('\n\n') + '\n' : '');
+  const rest = decls.length ? '\n' + decls.reverse().join('\n\n') + '\n' : '\n';
+  // Header depends on whether any @SerialName was emitted, so compute it after the body.
+  const hdr = kotlinx
+    ? (usedSerialName ? 'import kotlinx.serialization.SerialName\n' : '') + 'import kotlinx.serialization.Serializable\n\n'
+    : '';
+  return hdr + body + rest;
 }
 
-/* ---------------- Python dataclasses ---------------- */
+/* ---------------- Python dataclasses / Pydantic ---------------- */
 
 const PY_KEYWORDS = new Set([
   'False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue',
@@ -427,8 +445,14 @@ function pyFieldName(key: string): string {
   return s;
 }
 
-/** Python 3.9+ dataclasses with type hints (PEP 604-style list[...], Optional[...]). */
-export function toPythonDataclasses(root: Node, rootName = 'Root'): string {
+export type PythonOpts = { model?: 'dataclass' | 'pydantic' };
+
+/**
+ * Python models from JSON. Default: standard-library `@dataclass` with type hints.
+ * Pass `{ model: 'pydantic' }` for Pydantic v2 `BaseModel` classes (aliases via `Field(alias=...)`).
+ */
+export function toPythonDataclasses(root: Node, rootName = 'Root', opts: PythonOpts = {}): string {
+  const pydantic = opts.model === 'pydantic';
   const decls: string[] = [];
   const used = new Set<string>();
   const reserve = (want: string) => {
@@ -460,6 +484,23 @@ export function toPythonDataclasses(root: Node, rootName = 'Root'): string {
     }
   };
   const buildClass = (name: string, fields: Field[]): string => {
+    if (pydantic) {
+      if (fields.length === 0) return `class ${name}(BaseModel):\n    pass`;
+      const local = new Set<string>();
+      const lines = fields.map((f) => {
+        let prop = pyFieldName(f.key);
+        while (local.has(prop)) prop += '_';
+        local.add(prop);
+        const base = pyType(f.node, f.key);
+        const type = f.optional ? `Optional[${base}]` : base;
+        const esc = f.key.replace(/"/g, '\\"');
+        const rhs = prop !== f.key
+          ? (f.optional ? ` = Field(default=None, alias="${esc}")` : ` = Field(alias="${esc}")`)
+          : (f.optional ? ' = None' : '');
+        return `    ${prop}: ${type}${rhs}`;
+      });
+      return `class ${name}(BaseModel):\n${lines.join('\n')}`;
+    }
     // Fields with defaults must come after fields without defaults in a dataclass.
     const ordered = [...fields.filter((f) => !f.optional), ...fields.filter((f) => f.optional)];
     if (ordered.length === 0) return `@dataclass\nclass ${name}:\n    pass`;
@@ -476,7 +517,9 @@ export function toPythonDataclasses(root: Node, rootName = 'Root'): string {
     });
     return `@dataclass\nclass ${name}:\n${lines.join('\n')}`;
   };
-  const header = 'from __future__ import annotations\nfrom dataclasses import dataclass\nfrom typing import Any, Optional\n\n';
+  const header = pydantic
+    ? 'from __future__ import annotations\nfrom typing import Any, Optional\nfrom pydantic import BaseModel, Field\n\n'
+    : 'from __future__ import annotations\nfrom dataclasses import dataclass\nfrom typing import Any, Optional\n\n';
   if (root.t === 'object') {
     const name = reserve(rootName);
     const body = buildClass(name, root.fields);

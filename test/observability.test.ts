@@ -30,9 +30,15 @@ test('health endpoint: works without env bindings', async () => {
 
 test('analytics hooks: BaseLayout reports errors, copy actions, failed API calls and slow pages', () => {
   const src = read('src/layouts/BaseLayout.astro');
-  for (const ev of ['tool_click', 'tool_copy', 'js_error', 'asset_error', 'api_error', 'page_slow']) {
+  for (const ev of [
+    'tool_view', 'tool_start', 'tool_click', 'tool_copy', 'tool_download', 'file_upload', 'link_click', 'search', 'faq_open',
+    'js_error', 'asset_error', 'api_error', 'page_slow',
+  ]) {
     assert.ok(src.includes(`'${ev}'`), `missing analytics event ${ev}`);
   }
+  assert.ok(src.includes("content_group: pageType"), 'page_view should carry content_group');
+  assert.ok(src.includes("pageType = 'home'") && src.includes("pageType = 'category'") && src.includes("pageType = 'tool'") && src.includes("let pageType = 'page'"), 'every page should be classified home/category/tool/page');
+  assert.ok(src.includes('HTMLAnchorElement'), 'programmatic a.click() downloads should be tracked');
   assert.ok(src.includes('unhandledrejection'), 'should capture unhandled promise rejections');
   assert.ok(src.includes('window.__ctTrack'), 'should expose __ctTrack for the fetch wrapper');
   assert.ok(src.includes("url.indexOf('/api/') !== -1"), 'fetch wrapper should watch /api/ calls');

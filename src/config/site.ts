@@ -22,6 +22,13 @@ export const site = {
   adsenseClientId: 'ca-pub-4539828417898921',
   gaId: 'G-FH50YWW2QB',
   googleSiteVerification: '', // GSC「HTML 标记」验证的 content 值，拿到填这里 // GA4 衡量 ID，如 "G-XXXXXXX"；也支持环境变量 PUBLIC_GA_ID（优先用环境变量）
+  // AdSense 手动广告位：AdSense 后台「广告 → 按广告单元 → 展示广告」创建单元后，把 data-ad-slot 数字填到这里。
+  // 留空 = 不输出该广告位（页面不会出现空框）；只靠 Auto ads 的话不用填。
+  adsenseSlots: {
+    toolBottom: '', // 工具操作区正下方（第一屏内，最容易看到）
+    toolContent: '', // FAQ 之后、相关工具之前
+    homeBottom: '', // 首页工具列表/分类区之后
+  },
 };
 
 export const toolDomains: Record<string, string> = {};

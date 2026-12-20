@@ -2,7 +2,8 @@
 import { t } from '../i18n/dict';
 import { tools, type Tool } from '../data/tools';
 import { pairedWith } from '../data/tool-pairs';
-import { isSingleSite, toolDomains, toolHref } from '../config/site';
+import { isSingleSite, toolDomains, toolHref, site } from '../config/site';
+import AdSlot from './AdSlot.astro';
 import { categoryById } from '../config/categories';
 import JsonToTypeScript from './tools/JsonToTypeScript.astro';
 import JsonToJavaRecord from './tools/JsonToJavaRecord.astro';
@@ -221,7 +222,7 @@ const catCount = tools.filter((x) => x.category === tool.category).length;
   <p class="lead">{tool.intro}</p>
 </div>
 
-<div class="workspace" data-tool={tool.slug}>
+<div class="workspace" data-tool={tool.slug} data-tool-category={tool.category} data-tool-mode={usesServer ? 'server' : 'client'}>
   <div class="ws-bar">
     <div class="ws-bar-left">
       <span class="ws-dots" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -245,7 +246,9 @@ const catCount = tools.filter((x) => x.category === tool.category).length;
   </div>
 </div>
 
-<section id="how">
+<AdSlot slot={site.adsenseSlots.toolBottom} name="tool_bottom" />
+
+<section id="how" data-track-section="how">
   <h2>{d.howTitle}</h2>
   <ol class="steps">
     {tool.steps.map((s) => <li>{s}</li>)}
@@ -261,7 +264,7 @@ const catCount = tools.filter((x) => x.category === tool.category).length;
   </p>
 </section>
 
-<section>
+<section data-track-section="faq">
   <h2>{d.faqTitle}</h2>
   {tool.faq.map((f) => (
     <details>
@@ -271,8 +274,10 @@ const catCount = tools.filter((x) => x.category === tool.category).length;
   ))}
 </section>
 
+<AdSlot slot={site.adsenseSlots.toolContent} name="tool_content" />
+
 {others.length > 0 && (
-  <section>
+  <section data-track-section="related">
     <h2>{d.otherTools}</h2>
     <div class="cards">
       {others.map((o) => (

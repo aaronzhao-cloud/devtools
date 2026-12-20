@@ -41,6 +41,22 @@ const sample = JSON.stringify(
       <label class="opt check">
         <input type="checkbox" class="jt-optional" /> Mark nullable fields optional
       </label>
+      {format === 'kotlin' && (
+        <label class="opt">Serialization
+          <select class="jt-lib">
+            <option value="gson">Gson (@SerializedName)</option>
+            <option value="kotlinx">kotlinx.serialization (@Serializable)</option>
+          </select>
+        </label>
+      )}
+      {format === 'python' && (
+        <label class="opt">Model style
+          <select class="jt-model">
+            <option value="dataclass">dataclasses (standard library)</option>
+            <option value="pydantic">Pydantic v2 (BaseModel)</option>
+          </select>
+        </label>
+      )}
       <div class="btns">
         <button class="jt-run" type="button">Convert</button>
         <button class="jt-sample" type="button" data-sample={sample}>Load sample</button>
@@ -51,7 +67,7 @@ const sample = JSON.stringify(
 
   <div class="pane out">
     <div class="out-head">
-      <span class="pane-head">{format === 'java' ? 'Java records' : format === 'schema' ? 'JSON Schema' : format === 'csharp' ? 'C# classes' : format === 'go' ? 'Go structs' : format === 'kotlin' ? 'Kotlin data classes' : format === 'python' ? 'Python dataclasses' : 'TypeScript'}</span>
+      <span class="pane-head">{format === 'java' ? 'Java records' : format === 'schema' ? 'JSON Schema' : format === 'csharp' ? 'C# classes' : format === 'go' ? 'Go structs' : format === 'kotlin' ? 'Kotlin data classes' : format === 'python' ? 'Python models' : 'TypeScript'}</span>
       <button class="jt-copy" type="button">Copy</button>
     </div>
     <pre class="jt-out" aria-live="polite"><code></code></pre>
@@ -66,6 +82,8 @@ const sample = JSON.stringify(
     const input = root.querySelector<HTMLTextAreaElement>('.jt-in')!;
     const title = root.querySelector<HTMLInputElement>('.jt-title')!;
     const opt = root.querySelector<HTMLInputElement>('.jt-optional')!;
+    const libSel = root.querySelector<HTMLSelectElement>('.jt-lib');
+    const modelSel = root.querySelector<HTMLSelectElement>('.jt-model');
     const out = root.querySelector<HTMLElement>('.jt-out code')!;
     const status = root.querySelector<HTMLElement>('.jt-status')!;
 
@@ -80,6 +98,7 @@ const sample = JSON.stringify(
       try {
         data = JSON.parse(raw);
       } catch (e) {
+        out.textContent = '';
         status.textContent = 'Not valid JSON: ' + (e as Error).message;
         return;
       }
@@ -96,11 +115,12 @@ const sample = JSON.stringify(
               : format === 'go'
                 ? toGoStruct(tree, name.charAt(0).toUpperCase() + name.slice(1))
                 : format === 'kotlin'
-                  ? toKotlinDataClasses(tree, name.charAt(0).toUpperCase() + name.slice(1))
+                  ? toKotlinDataClasses(tree, name.charAt(0).toUpperCase() + name.slice(1), { serializer: libSel?.value === 'kotlinx' ? 'kotlinx' : 'gson' })
                   : format === 'python'
-                    ? toPythonDataclasses(tree, name.charAt(0).toUpperCase() + name.slice(1))
+                    ? toPythonDataclasses(tree, name.charAt(0).toUpperCase() + name.slice(1), { model: modelSel?.value === 'pydantic' ? 'pydantic' : 'dataclass' })
                     : toJsonSchema(tree, name);
-      status.textContent = 'Done — nothing left your browser.';
+      const libNote = format === 'kotlin' ? (libSel?.value === 'kotlinx' ? ' (kotlinx.serialization)' : ' (Gson)') : format === 'python' ? (modelSel?.value === 'pydantic' ? ' (Pydantic v2)' : ' (dataclasses)') : '';
+      status.textContent = 'Done — nothing left your browser.' + libNote;
     };
 
     // null 出现在联合类型里时，按“可选”处理
@@ -116,6 +136,8 @@ const sample = JSON.stringify(
       }
     }
 
+    libSel?.addEventListener('change', run);
+    modelSel?.addEventListener('change', run);
     root.querySelector('.jt-run')!.addEventListener('click', run);
     root.querySelector('.jt-sample')!.addEventListener('click', (e) => {
       input.value = (e.currentTarget as HTMLElement).dataset.sample || '';
@@ -178,7 +200,8 @@ const sample = JSON.stringify(
     font-size: 14px;
     margin-bottom: 10px;
   }
-  .opt input:not([type="checkbox"]) {
+  .opt input:not([type="checkbox"]),
+  .opt select {
     flex: 1;
     min-width: 0;
     border: 1px solid var(--line);
@@ -186,6 +209,7 @@ const sample = JSON.stringify(
     padding: 7px 9px;
     font: inherit;
     background: transparent;
+    color: inherit;
   }
   .check { gap: 6px; }
   .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
