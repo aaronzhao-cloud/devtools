@@ -19,10 +19,10 @@ for (const t of tools) counts[t.category] = (counts[t.category] || 0) + 1;
 
 const visible = category ? tools.filter((t) => t.category === category) : tools;
 const meta = category ? categoryById(category) : null;
-const heading = meta ? meta.heading : 'All tools';
+const heading = meta ? meta.heading : 'Free online developer tools';
 const sub = meta
   ? meta.blurb
-  : 'Fast, private developer tools. Most run entirely in your tab; network lookups run on our own edge helper.';
+  : `${tools.length} fast, private developer and testing tools — JSON, encoding, network, images, time and more. Most run entirely in your browser tab; no signup, nothing stored.`;
 ---
 
 <div class="dir">
@@ -71,13 +71,29 @@ const sub = meta
     </div>
     <p data-home-empty hidden style="color:var(--muted);font-size:14px;margin-top:18px">No tool matches that keyword yet.</p>
 
-    <div class="home-foot">
+    {!category && (
+      <section class="home-cats" aria-labelledby="browse-by-category">
+        <h2 id="browse-by-category">Browse developer tools by category</h2>
+        <div class="home-cat-grid">
+          {CATEGORIES.map((c) => (
+            <a class="home-cat" href={c.href}>
+              <h3>{c.heading}</h3>
+              <span>{c.blurb}</span>
+              <em>{counts[c.id] ?? 0} tools →</em>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="home-foot">
+      <h2>Why use CodeTiny?</h2>
       <p>
-        <strong>Why CodeTiny?</strong> Most online tool sites ask you to sign up, limit you per day, or bury basic
+        Most online tool sites ask you to sign up, limit you per day, or bury basic
         utilities under upsells. CodeTiny keeps JSON, text, converter and image tools running right in your tab, and adds
         server-side helpers for network checks that cannot be done from a browser alone.
       </p>
-    </div>
+    </section>
   </section>
 </div>
 
@@ -110,5 +126,18 @@ const sub = meta
     max-width: 720px;
   }
   .home-foot p { margin: 0; }
-  .home-foot strong { color: var(--fg-soft); }
+  .home-foot h2 { color: var(--fg); font-size: 18px; margin: 0 0 8px; }
+  .home-cats { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .home-cats h2 { font-size: 20px; margin: 0 0 14px; }
+  .home-cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .home-cat {
+    display: flex; flex-direction: column; gap: 6px;
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    background: var(--card, #fff); text-decoration: none; color: inherit;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .home-cat:hover { border-color: var(--accent, #2563eb); }
+  .home-cat h3 { margin: 0; font-size: 15px; }
+  .home-cat span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .home-cat em { font-style: normal; font-size: 12.5px; color: var(--accent, #2563eb); font-weight: 600; }
 </style>

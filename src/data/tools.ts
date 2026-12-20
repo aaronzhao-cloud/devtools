@@ -168,6 +168,8 @@ export const tools: Tool[] = [
         q: 'Does it work offline?',
         a: 'After the page has loaded, formatting and minifying make no network requests at all, so it keeps working if you go offline.',
       },
+      { q: 'Why do I get a syntax error on JSON that looks valid?', a: 'JSON is stricter than JavaScript: trailing commas, single quotes, comments and unquoted key names are all invalid, and the error message shows the line and column where parsing stopped. Replace single quotes with double quotes, remove the trailing comma before a closing brace or bracket, and delete comments — the formatter does not silently auto-fix these.' },
+      { q: 'Can it handle very large JSON files?', a: 'For big payloads use the Large JSON Formatter, which is built to stay responsive on multi-megabyte documents. For everyday snippets this formatter gives you 2-space, 4-space or tab indentation, key sorting and one-click minifying.' },
     ],
     updated: '2026-12-19',
   },
@@ -2424,6 +2426,7 @@ export const tools: Tool[] = [
       { q: 'Which format should I choose to get the smallest file?', a: 'WebP is usually smallest for both photos and graphics, with JPEG close behind for photos. PNG is lossless, so it only shrinks when you lower the max width or the source is a large uncompressed PNG.' },
       { q: 'Does compressing reduce image quality?', a: 'JPEG and WebP are lossy, so lower quality settings discard some detail in exchange for a smaller file. Quality around 75–85% is usually visually indistinguishable for photos. PNG and the max-width resize are sharp but lossless formats ignore the quality slider.' },
       { q: 'Are my images uploaded to a server?', a: 'No. Decoding, resizing and re-encoding happen entirely in your browser with canvas, so private photos never leave your device.' },
+      { q: 'Why did my compressed image get larger instead of smaller?', a: 'Re-encoding an already small or already compressed image can add bytes instead of removing them. The tool warns you when that happens — switch to WebP or JPEG, lower the quality, or lower the max width, then compare the saved size again.' },
     ],
     updated: '2026-12-20',
   },
@@ -2521,6 +2524,8 @@ export const tools: Tool[] = [
     faq: [
       { q: 'Which algorithms are supported?', a: 'The HMAC family: HS256, HS384 and HS512. Asymmetric algorithms such as RS256 or ES256 and the insecure alg none are not supported, and tokens using them are clearly reported as unsupported.' },
       { q: 'Is it safe to paste my real secret here?', a: 'Hashing and signing run entirely in your browser using the Web Crypto API, and nothing is sent to a server. Even so, treat production secrets with care — use test keys while experimenting and never share live tokens.' },
+      { q: 'How do I set an expiry time on the token?', a: 'Type a number of minutes into “Expires in (min)” and press Sign token. The tool adds an exp claim set to now plus that many minutes, plus an iat claim with the current time, so you can watch a short-lived token expire in the verifier.' },
+      { q: 'Why does verification say my token is invalid or expired?', a: 'Invalid means the HMAC signature did not match — usually a different secret, a different algorithm than the one in the header, or an edited header or payload. Expired means the signature is fine but the exp claim is in the past. Tokens using alg none or asymmetric algorithms are reported as unsupported on purpose.' },
     ],
     updated: '2026-12-20',
   },
@@ -2545,6 +2550,7 @@ export const tools: Tool[] = [
     faq: [
       { q: 'What makes ULIDs different from UUIDs?', a: 'A ULID is 128 bits stored as 26 Crockford base32 characters and starts with a timestamp, so sorting by string sorts by creation time. Random UUIDs carry no time information and are longer when written with hyphens.' },
       { q: 'Are the generated ULIDs unique and safe to use as IDs?', a: 'Yes, for practical use. Each ID mixes the timestamp with 80 random bits from your browser’s cryptographic random generator, and IDs in the same batch increment the random part so they never collide or sort out of order.' },
+      { q: 'Can I decode the timestamp from a ULID?', a: 'Yes. The first 10 characters are the 48-bit millisecond timestamp in Crockford base32 and the remaining 16 characters are random. Each row this tool generates shows the decoded time next to the ID.' },
     ],
     updated: '2026-12-20',
   },
@@ -2569,6 +2575,8 @@ export const tools: Tool[] = [
     faq: [
       { q: 'Which JSON library do the annotations target?', a: 'Keys that need renaming get @SerializedName from Gson. If you use kotlinx.serialization or Moshi, replace the annotation with @SerialName or @Json respectively — the property names themselves are already valid Kotlin.' },
       { q: 'How are arrays with mixed values typed?', a: 'All elements are merged into one type. Whole numbers mixed with decimals widen to Double, and an array seen empty in the sample becomes List<Any> until you provide an example item.' },
+      { q: 'How are nullable fields decided?', a: 'A key whose value is null, or that is missing from some objects in an array, becomes optional; tick “Mark nullable fields optional” to add a trailing question mark and a default value of null. Properties that are always present with a non-null value stay non-nullable.' },
+      { q: 'What if my JSON is a top-level array?', a: 'The generator models objects, so a top-level array becomes a typealias to List with the item data class generated separately. Pasting an object sample gives the cleanest single root data class.' },
     ],
     updated: '2026-12-20',
   },
@@ -2593,6 +2601,7 @@ export const tools: Tool[] = [
     faq: [
       { q: 'Why do optional fields move to the bottom?', a: 'Python dataclasses require fields with defaults to come after fields without defaults. Optional fields get “= None” so they are reordered to the end automatically, keeping the generated class syntactically valid.' },
       { q: 'Does it generate Pydantic models or plain dataclasses?', a: 'It generates standard library dataclasses from the dataclasses module with typing imports. You can paste the field definitions into a Pydantic BaseModel if you prefer, changing dataclass to BaseModel.' },
+      { q: 'What if my JSON is a top-level array?', a: 'Python dataclasses model objects, so when the root is an array the generator still emits the dataclass for the item object (for example Item) and notes the root type as list[Item] in a comment. Use that item class inside list[Item] in your own code.' },
     ],
     updated: '2026-12-20',
   },
@@ -2617,6 +2626,8 @@ export const tools: Tool[] = [
     faq: [
       { q: 'Which files do I need to upload to my website?', a: 'Upload favicon.ico and the PNG files to your site root and paste the four link tags shown by the Copy HTML tags button into your page head. Browsers pick favicon.ico or the PNG they prefer, and iOS uses apple-touch-icon.png for home screen shortcuts.' },
       { q: 'Does it work with transparent PNG logos?', a: 'Yes. Transparency is preserved by default. If your logo is dark or thin and disappears on dark browser tabs, tick “Add background color” to fill the icon with a solid color before generating.' },
+      { q: 'Which icon sizes does it generate?', a: 'favicon-16x16.png, favicon-32x32.png, favicon-48x48.png, a 180x180 apple-touch-icon.png, and favicon.ico containing the 16, 32 and 48 pixel versions. Non-square images are center-cropped to a square before resizing.' },
+      { q: 'Why is my new favicon not showing in the browser?', a: 'Browsers cache favicons aggressively. After uploading the files to your site root and updating your head tags, do a hard refresh (Ctrl or Cmd + Shift + R), open the site in a private window, or clear the browser\'s cached favicons.' },
     ],
     updated: '2026-12-20',
   },

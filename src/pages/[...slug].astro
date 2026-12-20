@@ -39,8 +39,10 @@ const { kind, locale, toolSlug } = Astro.props;
 const tool = toolSlug ? toolBySlug(toolSlug)! : null;
 const path = Astro.url.pathname;
 
-const title = tool ? tool.title : `${site.name} — free dev tools that run in your browser`;
-const description = tool ? tool.description : site.tagline;
+const HOME_TITLE = 'Free Online Developer Tools — JSON, Encoding, Network & More';
+const HOME_DESCRIPTION = 'Free online developer tools for developers and testers: JSON formatter, Base64, JWT, DNS, subnet calculator, cron, images and more. No signup; most run in your browser.';
+const title = tool ? tool.title : HOME_TITLE;
+const description = tool ? tool.description : HOME_DESCRIPTION;
 const canonical = `${site.domain}${path}`;
 
 const organization = {
@@ -88,7 +90,7 @@ const jsonLd = tool
   : {
       '@context': 'https://schema.org',
       '@graph': [
-        { '@type': 'WebSite', name: site.name, url: site.domain, description: site.tagline },
+        { '@type': 'WebSite', name: site.name, url: site.domain, description: HOME_DESCRIPTION, inLanguage: 'en' },
         organization,
       ],
     };

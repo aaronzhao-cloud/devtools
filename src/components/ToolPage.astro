@@ -1,6 +1,7 @@
 ---
 import { t } from '../i18n/dict';
 import { tools, type Tool } from '../data/tools';
+import { pairedWith } from '../data/tool-pairs';
 import { isSingleSite, toolDomains, toolHref } from '../config/site';
 import { categoryById } from '../config/categories';
 import JsonToTypeScript from './tools/JsonToTypeScript.astro';
@@ -182,15 +183,25 @@ const POPULAR = [
   'json-formatter', 'base64-encode-decode', 'url-encode-decode', 'hash-generator', 'uuid-generator',
   'password-generator', 'regex-tester', 'text-diff', 'sql-formatter', 'color-converter', 'date-calculator',
 ];
-const related = [...sameCat].slice(0, 8);
-const used = new Set(related.map((x) => x.slug));
+// 1) curated pairs first (most contextual), 2) same-category tools, 3) popular fillers
+const related: Tool[] = [];
+const used = new Set<string>();
+const pushRelated = (t: Tool | undefined) => {
+  if (!t || t.slug === tool.slug || used.has(t.slug)) return;
+  related.push(t);
+  used.add(t.slug);
+};
+for (const slug of pairedWith(tool.slug)) {
+  if (related.length >= 6) break;
+  pushRelated(tools.find((x) => x.slug === slug && (!isSingleSite || Boolean(toolDomains[x.slug]))));
+}
+for (const t of sameCat) {
+  if (related.length >= 8) break;
+  pushRelated(t);
+}
 for (const slug of POPULAR) {
   if (related.length >= 12) break;
-  const t = tools.find((x) => x.slug === slug && x.slug !== tool.slug && !used.has(x.slug));
-  if (t) {
-    related.push(t);
-    used.add(t.slug);
-  }
+  pushRelated(tools.find((x) => x.slug === slug && x.slug !== tool.slug));
 }
 const others = related;
 const catLabel = catMeta.label;
