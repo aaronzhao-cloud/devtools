@@ -1,0 +1,97 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu slugt">
+  <div class="tu-pane">
+    <span class="tu-head">Title or text — one slug per line</span>
+    <textarea class="tu-ta slugt-in" rows="5" spellcheck="false" placeholder="e.g. 10 Best Free JSON Formatters (2026 Edition)&#10;How to Fix CORS Errors in Express.js"></textarea>
+    <div class="tu-row2" style="margin-top:12px">
+      <label class="tu-field" style="flex:0 0 150px">
+        <span>Separator</span>
+        <select class="slugt-sep">
+          <option value="-">Hyphen  -</option>
+          <option value="_">Underscore  _</option>
+        </select>
+      </label>
+      <label class="tu-field" style="flex:0 0 150px">
+        <span>Max length (optional)</span>
+        <input class="slugt-max" type="text" inputmode="numeric" placeholder="no limit" />
+      </label>
+      <label class="slugt-check"><input class="slugt-lower" type="checkbox" checked /> Lowercase</label>
+      <label class="slugt-check"><input class="slugt-uni" type="checkbox" /> Keep non-English characters</label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary slugt-run" type="button">Generate slugs</button>
+      <button class="tu-btn slugt-sample" type="button">Load sample</button>
+      <button class="tu-btn slugt-copy" type="button">Copy slugs</button>
+      <button class="tu-btn slugt-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status slugt-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">URL slugs</span>
+      <span class="slugt-count" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <pre class="tu-out slugt-out" aria-live="polite" style="min-height:130px"></pre>
+  </div>
+</div>
+
+<script>
+  import { slugify } from '../../lib/text-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.slugt')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.slugt-in')!;
+    const sep = root.querySelector<HTMLSelectElement>('.slugt-sep')!;
+    const maxIn = root.querySelector<HTMLInputElement>('.slugt-max')!;
+    const lower = root.querySelector<HTMLInputElement>('.slugt-lower')!;
+    const uni = root.querySelector<HTMLInputElement>('.slugt-uni')!;
+    const out = root.querySelector<HTMLElement>('.slugt-out')!;
+    const count = root.querySelector<HTMLElement>('.slugt-count')!;
+    const status = root.querySelector<HTMLElement>('.slugt-status')!;
+    const setStatus = (m: string, cls = '') => { status.textContent = m; status.className = 'tu-status slugt-status' + (cls ? ' ' + cls : ''); };
+
+    const run = () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        out.textContent = '';
+        count.textContent = '';
+        setStatus('Type a title or paste a list of titles to get URL-friendly slugs.', '');
+        return;
+      }
+      const maxRaw = maxIn.value.trim();
+      const max = maxRaw === '' ? 0 : Number(maxRaw);
+      if (!/^\d*$/.test(maxRaw) || (maxRaw !== '' && (max < 1 || max > 300))) {
+        setStatus('Max length must be a whole number between 1 and 300, or leave it empty.', 'bad');
+        return;
+      }
+      const lines = input.value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const slugs = lines.map((l) => slugify(l, { separator: sep.value === '_' ? '_' : '-', lowercase: lower.checked, maxLength: max || undefined, keepUnicode: uni.checked }));
+      out.textContent = slugs.join('\n');
+      const empty = slugs.filter((s) => !s).length;
+      count.textContent = `${slugs.length} slug${slugs.length === 1 ? '' : 's'}`;
+      setStatus(empty ? `${empty} line${empty === 1 ? '' : 's'} had no characters usable in a slug (tick “Keep non-English characters” for those).` : `Generated ${slugs.length} slug${slugs.length === 1 ? '' : 's'}.`, empty ? 'bad' : 'ok');
+    };
+
+    const sample = '10 Best Free JSON Formatters (2026 Edition)\nHow to Fix CORS Errors in Express.js\nCafé Crème — Über Straße\n  50% Off: Summer_Sale!!  ';
+    root.querySelector('.slugt-sample')!.addEventListener('click', () => { input.value = sample; run(); });
+    root.querySelector('.slugt-run')!.addEventListener('click', run);
+    root.querySelector('.slugt-clear')!.addEventListener('click', () => { input.value = ''; maxIn.value = ''; run(); input.focus(); });
+    root.querySelector('.slugt-copy')!.addEventListener('click', async () => {
+      if (!out.textContent) { setStatus('Nothing to copy yet — generate a slug first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.textContent); setStatus('Slugs copied.', 'ok'); }
+      catch { setStatus('Copy blocked — select the text manually.', 'bad'); }
+    });
+    input.addEventListener('input', run);
+    [sep, lower, uni].forEach((el) => el.addEventListener('change', run));
+    maxIn.addEventListener('input', run);
+  }
+</script>
+
+<style>
+  .slugt .tu-row2 { align-items: flex-end; }
+  .slugt-check { display: flex; align-items: center; gap: 7px; font-size: 14px; min-height: 44px; color: var(--muted); cursor: pointer; }
+  .slugt-out { min-height: 130px; }
+</style>

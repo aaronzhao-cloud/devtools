@@ -1,0 +1,112 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ulidt">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Generate ULIDs (sortable, 128-bit unique IDs)</span>
+      <div class="tu-actions">
+        <button class="tu-btn ulidt-now" type="button">Use current time</button>
+      </div>
+    </div>
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:0 0 150px">
+        <span>How many (1–100)</span>
+        <input class="ulidt-count" type="text" inputmode="numeric" value="5" />
+      </label>
+      <label class="tu-field" style="flex:1 1 240px">
+        <span>Timestamp in ms (optional — leave empty for now)</span>
+        <input class="ulidt-time" type="text" inputmode="numeric" placeholder="e.g. 1797745381000" />
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary ulidt-run" type="button">Generate ULIDs</button>
+      <button class="tu-btn ulidt-copy" type="button">Copy all</button>
+      <button class="tu-btn ulidt-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status ulidt-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Results — click a row to copy one ULID</span>
+      <span class="ulidt-countlabel" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <div class="tu-rows ulidt-rows"></div>
+    <pre class="tu-out ulidt-out" hidden style="margin-top:10px"></pre>
+  </div>
+</div>
+
+<script>
+  import { generateUlids, ulidTime, isUlid } from '../../lib/dev-extra';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ulidt')) {
+    const countIn = root.querySelector<HTMLInputElement>('.ulidt-count')!;
+    const timeIn = root.querySelector<HTMLInputElement>('.ulidt-time')!;
+    const rows = root.querySelector<HTMLElement>('.ulidt-rows')!;
+    const outPre = root.querySelector<HTMLElement>('.ulidt-out')!;
+    const status = root.querySelector<HTMLElement>('.ulidt-status')!;
+    const countLabel = root.querySelector<HTMLElement>('.ulidt-countlabel')!;
+    let last: string[] = [];
+
+    const setStatus = (m: string, cls = '') => { status.textContent = m; status.className = 'tu-status ulidt-status' + (cls ? ' ' + cls : ''); };
+
+    const run = () => {
+      const cRaw = countIn.value.trim();
+      if (!/^\d+$/.test(cRaw) || Number(cRaw) < 1 || Number(cRaw) > 100) { setStatus('Count must be a whole number between 1 and 100.', 'bad'); return; }
+      const tRaw = timeIn.value.trim();
+      let now = Date.now();
+      if (tRaw !== '') {
+        if (!/^\d+$/.test(tRaw)) { setStatus('Timestamp must be a whole number of milliseconds, or leave it empty for the current time.', 'bad'); return; }
+        now = Number(tRaw);
+        if (now > 281474976710655) { setStatus('Timestamp is beyond the ULID range (max 281474976710655 ms).', 'bad'); return; }
+      }
+      const ids = generateUlids(Number(cRaw), now);
+      last = ids;
+      rows.replaceChildren();
+      for (const id of ids) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        row.style.cursor = 'pointer';
+        row.title = 'Click to copy';
+        const k = document.createElement('span');
+        k.className = 'k mono';
+        k.textContent = id;
+        const v = document.createElement('span');
+        v.className = 'v';
+        const ms = ulidTime(id);
+        v.textContent = ms === null ? '' : new Date(ms).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
+        row.append(k, v);
+        row.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(id); setStatus(`Copied ${id}`, 'ok'); }
+          catch { setStatus('Copy blocked — select the text manually.', 'bad'); }
+        });
+        rows.append(row);
+      }
+      outPre.hidden = false;
+      outPre.textContent = ids.join('\n');
+      countLabel.textContent = `${ids.length} ULID${ids.length === 1 ? '' : 's'} · all valid: ${ids.every(isUlid) ? 'yes' : 'no'}`;
+      setStatus(`Generated ${ids.length} ULID${ids.length === 1 ? '' : 's'} for ${new Date(now).toISOString()}. Sorted in creation order.`, 'ok');
+    };
+
+    root.querySelector('.ulidt-run')!.addEventListener('click', run);
+    root.querySelector('.ulidt-now')!.addEventListener('click', () => { timeIn.value = String(Date.now()); setStatus('Timestamp filled with the current time in milliseconds.', ''); });
+    root.querySelector('.ulidt-copy')!.addEventListener('click', async () => {
+      if (!last.length) { setStatus('Generate some ULIDs first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(last.join('\n')); setStatus(`${last.length} ULID${last.length === 1 ? '' : 's'} copied.`, 'ok'); }
+      catch { setStatus('Copy blocked — select the text manually.', 'bad'); }
+    });
+    root.querySelector('.ulidt-clear')!.addEventListener('click', () => {
+      last = []; rows.replaceChildren(); outPre.hidden = true; outPre.textContent = ''; countLabel.textContent = ''; timeIn.value = ''; setStatus('');
+    });
+    countIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+    timeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+    run();
+  }
+</script>
+
+<style>
+  .ulidt .tu-row { flex-wrap: wrap; }
+  .ulidt .tu-row .k { font-size: 14.5px; letter-spacing: 0.04em; color: inherit; text-transform: none; word-break: break-all; }
+</style>

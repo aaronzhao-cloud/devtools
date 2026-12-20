@@ -1,0 +1,167 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu jwtg">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Sign a new token (HMAC HS256 / HS384 / HS512)</span>
+      <div class="tu-actions">
+        <button class="tu-btn jwtg-sample" type="button">Load sample</button>
+      </div>
+    </div>
+    <span class="jwtg-label">Payload (JSON object)</span>
+    <textarea class="tu-ta jwtg-payload" rows="6" spellcheck="false" placeholder='{"sub": "1234567890", "name": "John Doe", "admin": true}'></textarea>
+    <div class="tu-row2" style="margin-top:12px">
+      <label class="tu-field" style="flex:0 0 140px">
+        <span>Algorithm</span>
+        <select class="jwtg-alg">
+          <option value="HS256">HS256</option>
+          <option value="HS384">HS384</option>
+          <option value="HS512">HS512</option>
+        </select>
+      </label>
+      <label class="tu-field" style="flex:0 0 130px">
+        <span>Expires in (min)</span>
+        <input class="jwtg-exp" type="text" inputmode="numeric" placeholder="no exp" />
+      </label>
+      <label class="tu-field" style="flex:1 1 220px">
+        <span>Secret key</span>
+        <input class="jwtg-secret-sign" type="text" spellcheck="false" autocomplete="off" placeholder="enter your secret" />
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary jwtg-sign" type="button">Sign token</button>
+      <button class="tu-btn jwtg-copy" type="button">Copy token</button>
+      <button class="tu-btn jwtg-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status jwtg-status" role="status"></p>
+    <div class="tu-outhead" style="margin-top:12px"><span class="tu-head">Signed token</span></div>
+    <pre class="tu-out jwtg-out" aria-live="polite" style="min-height:90px;word-break:break-all"></pre>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Verify an existing token</span>
+    <textarea class="tu-ta jwtg-token" rows="4" spellcheck="false" style="min-height:110px;word-break:break-all" placeholder="Paste a JWT (header.payload.signature) here…"></textarea>
+    <div class="tu-row2" style="margin-top:12px">
+      <label class="tu-field" style="flex:1 1 220px">
+        <span>Secret key</span>
+        <input class="jwtg-secret-verify" type="text" spellcheck="false" autocomplete="off" placeholder="secret used to sign the token" />
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary jwtg-verify" type="button">Verify token</button>
+      <button class="tu-btn jwtg-verify-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status jwtg-status-verify" role="status"></p>
+    <div class="tu-rows jwtg-rows" style="margin-top:10px"></div>
+    <pre class="tu-out jwtg-decoded" aria-live="polite" hidden style="min-height:70px"></pre>
+  </div>
+</div>
+
+<script>
+  import { signJwt, verifyJwt } from '../../lib/security-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jwtg')) {
+    const payloadIn = root.querySelector<HTMLTextAreaElement>('.jwtg-payload')!;
+    const algSel = root.querySelector<HTMLSelectElement>('.jwtg-alg')!;
+    const expIn = root.querySelector<HTMLInputElement>('.jwtg-exp')!;
+    const secretSign = root.querySelector<HTMLInputElement>('.jwtg-secret-sign')!;
+    const out = root.querySelector<HTMLElement>('.jwtg-out')!;
+    const status = root.querySelector<HTMLElement>('.jwtg-status')!;
+    const tokenIn = root.querySelector<HTMLTextAreaElement>('.jwtg-token')!;
+    const secretVerify = root.querySelector<HTMLInputElement>('.jwtg-secret-verify')!;
+    const vStatus = root.querySelector<HTMLElement>('.jwtg-status-verify')!;
+    const rows = root.querySelector<HTMLElement>('.jwtg-rows')!;
+    const decoded = root.querySelector<HTMLElement>('.jwtg-decoded')!;
+
+    const setStatus = (el: HTMLElement, msg: string, cls = '') => { el.textContent = msg; el.className = `tu-status ${el === status ? 'jwtg-status' : 'jwtg-status-verify'}${cls ? ' ' + cls : ''}`; };
+
+    const sign = async () => {
+      const raw = payloadIn.value.trim();
+      if (!raw) { setStatus(status, 'Paste a JSON payload first.', 'bad'); return; }
+      let payload: unknown;
+      try { payload = JSON.parse(raw); } catch (e) { setStatus(status, 'Payload is not valid JSON: ' + (e as Error).message, 'bad'); return; }
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) { setStatus(status, 'The JWT payload must be a JSON object, e.g. {"sub": "123"}.', 'bad'); return; }
+      if (!secretSign.value) { setStatus(status, 'Enter a secret key first.', 'bad'); return; }
+      const expRaw = expIn.value.trim();
+      let minutes = 0;
+      if (expRaw !== '') {
+        if (!/^\d+$/.test(expRaw) || Number(expRaw) < 1 || Number(expRaw) > 525600) { setStatus(status, 'Expires in must be a whole number of minutes (1–525600), or leave it empty.', 'bad'); return; }
+        minutes = Number(expRaw);
+      }
+      const claims: Record<string, unknown> = {};
+      if (minutes > 0) claims.exp = Math.floor(Date.now() / 1000) + minutes * 60;
+      const r = await signJwt(payload as Record<string, unknown>, { alg: algSel.value as any, secret: secretSign.value, claims, addIssuedAt: true });
+      if (!r.ok) { setStatus(status, r.message, 'bad'); return; }
+      out.textContent = r.value;
+      tokenIn.value = r.value;
+      secretVerify.value = secretSign.value;
+      setStatus(status, `Signed with ${algSel.value}${minutes ? `, expires in ${minutes} minute${minutes === 1 ? '' : 's'}` : ', no exp claim'}. Token filled into the verifier below.`, 'ok');
+    };
+
+    const verify = async () => {
+      rows.replaceChildren();
+      decoded.hidden = true;
+      decoded.textContent = '';
+      const token = tokenIn.value.trim().replace(/^Bearer\s+/i, '');
+      if (!token) { setStatus(vStatus, 'Paste a token to verify.', 'bad'); return; }
+      if (!secretVerify.value) { setStatus(vStatus, 'Enter the secret key that signed the token.', 'bad'); return; }
+      const r = await verifyJwt(token, secretVerify.value);
+      if (!r.ok) { setStatus(vStatus, r.message, 'bad'); return; }
+      const badge = document.createElement('span');
+      badge.className = 'tu-badge ' + (r.valid ? 'ok' : 'bad');
+      badge.textContent = r.valid ? 'Valid' : (r.signatureValid ? 'Expired / not active' : 'Invalid');
+      const row = (label: string, value: HTMLElement | string) => {
+        const div = document.createElement('div');
+        div.className = 'tu-row';
+        const k = document.createElement('span');
+        k.className = 'k';
+        k.textContent = label;
+        const v = document.createElement('strong');
+        v.className = 'v';
+        if (typeof value === 'string') v.textContent = value; else v.append(value);
+        div.append(k, v);
+        rows.append(div);
+      };
+      row('Result', badge);
+      if (r.header) row('Algorithm', String(r.header.alg ?? '—'));
+      if (r.payload && typeof r.payload.exp === 'number') row('Expires', new Date(r.payload.exp * 1000).toISOString());
+      if (r.payload && typeof r.payload.iat === 'number') row('Issued at', new Date(r.payload.iat * 1000).toISOString());
+      setStatus(vStatus, r.message, r.valid ? 'ok' : 'bad');
+      if (r.payload) {
+        decoded.hidden = false;
+        decoded.textContent = JSON.stringify(r.payload, null, 2);
+      }
+    };
+
+    const samplePayload = '{\n  "sub": "1234567890",\n  "name": "John Doe",\n  "admin": true\n}';
+    root.querySelector('.jwtg-sample')!.addEventListener('click', () => {
+      payloadIn.value = samplePayload;
+      secretSign.value = 'your-256-bit-secret';
+      expIn.value = '60';
+      algSel.value = 'HS256';
+      sign();
+    });
+    root.querySelector('.jwtg-sign')!.addEventListener('click', sign);
+    root.querySelector('.jwtg-copy')!.addEventListener('click', async () => {
+      if (!out.textContent) { setStatus(status, 'Sign a token first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.textContent); setStatus(status, 'Token copied.', 'ok'); }
+      catch { setStatus(status, 'Copy blocked — select the text manually.', 'bad'); }
+    });
+    root.querySelector('.jwtg-clear')!.addEventListener('click', () => {
+      payloadIn.value = ''; expIn.value = ''; secretSign.value = ''; out.textContent = '';
+      setStatus(status, ''); payloadIn.focus();
+    });
+    root.querySelector('.jwtg-verify')!.addEventListener('click', verify);
+    root.querySelector('.jwtg-verify-clear')!.addEventListener('click', () => {
+      tokenIn.value = ''; secretVerify.value = ''; rows.replaceChildren(); decoded.hidden = true; decoded.textContent = '';
+      setStatus(vStatus, ''); tokenIn.focus();
+    });
+  }
+</script>
+
+<style>
+  .jwtg .jwtg-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .jwtg .jwtg-payload { min-height: 130px; }
+</style>

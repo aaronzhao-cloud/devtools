@@ -329,3 +329,160 @@ export function toGoStruct(root: Node, rootName = 'Root'): string {
   const rootType = goType(root, rootName);
   return [`type ${wrapper} ${rootType}`, ...decls.reverse()].join('\n\n') + '\n';
 }
+
+/* ---------------- Kotlin data classes ---------------- */
+
+const KOTLIN_KEYWORDS = new Set([
+  'as', 'break', 'class', 'continue', 'do', 'else', 'false', 'for', 'fun', 'if', 'in', 'interface',
+  'is', 'null', 'object', 'package', 'return', 'super', 'this', 'throw', 'true', 'try', 'typealias',
+  'typeof', 'val', 'var', 'when', 'while', 'by', 'catch', 'constructor', 'delegate', 'dynamic',
+  'field', 'file', 'finally', 'get', 'import', 'init', 'param', 'property', 'receiver', 'set',
+  'setparam', 'where', 'actual', 'abstract', 'annotation', 'companion', 'const', 'crossinline',
+  'data', 'enum', 'expect', 'external', 'final', 'infix', 'inline', 'inner', 'internal', 'lateinit',
+  'noinline', 'open', 'operator', 'out', 'override', 'private', 'protected', 'public', 'reified',
+  'sealed', 'suspend', 'tailrec', 'vararg',
+]);
+
+/** Kotlin data classes (kotlinx.serialization @SerializedName for keys that are not valid identifiers). */
+export function toKotlinDataClasses(root: Node, rootName = 'Root'): string {
+  const decls: string[] = [];
+  const used = new Set<string>();
+  const reserve = (want: string) => {
+    const base = pascal(want) || 'Value';
+    let name = base;
+    let i = 2;
+    while (used.has(name)) name = `${base}${i++}`;
+    used.add(name);
+    return name;
+  };
+  const ktName = (key: string) => {
+    let id = key.replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1') || 'field';
+    if (KOTLIN_KEYWORDS.has(id)) id = '`' + id + '`';
+    return id;
+  };
+  const ktType = (n: Node, hint: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'String';
+      case 'number':
+        return n.int ? 'Long' : 'Double';
+      case 'boolean':
+        return 'Boolean';
+      case 'null':
+      case 'any':
+        return 'Any?';
+      case 'array':
+        return 'List<' + ktType(n.of, singular(hint)) + '>';
+      case 'object': {
+        const name = reserve(hint);
+        const props = n.fields.map((f) => {
+          const prop = ktName(f.key);
+          const rawType = ktType(f.node, f.key);
+          const type = f.optional && !rawType.endsWith('?') ? rawType + '?' : rawType;
+          const def = f.optional ? ' = null' : '';
+          const ann = prop === f.key ? '' : `@SerializedName("${f.key.replace(/"/g, '\\"')}") `;
+          return `    ${ann}val ${prop}: ${type}${def}`;
+        });
+        decls.push(props.length === 0 ? `class ${name}` : `data class ${name}(\n${props.join(',\n')}\n)`);
+        return name;
+      }
+    }
+  };
+  if (root.t === 'object') {
+    const name = reserve(rootName);
+    const props = root.fields.map((f) => {
+      const prop = ktName(f.key);
+      const rawType = ktType(f.node, f.key);
+      const type = f.optional && !rawType.endsWith('?') ? rawType + '?' : rawType;
+      const def = f.optional ? ' = null' : '';
+      const ann = prop === f.key ? '' : `@SerializedName("${f.key.replace(/"/g, '\\"')}") `;
+      return `    ${ann}val ${prop}: ${type}${def}`;
+    });
+    const body = props.length === 0 ? `class ${name}` : `data class ${name}(\n${props.join(',\n')}\n)`;
+    return [body, ...decls.reverse()].join('\n\n') + '\n';
+  }
+  const wrapper = reserve(rootName);
+  const t = ktType(root, rootName);
+  return `typealias ${wrapper} = ${t}\n` + (decls.length ? '\n' + decls.reverse().join('\n\n') + '\n' : '');
+}
+
+/* ---------------- Python dataclasses ---------------- */
+
+const PY_KEYWORDS = new Set([
+  'False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue',
+  'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in',
+  'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return', 'try', 'while', 'with', 'yield',
+]);
+
+function pyFieldName(key: string): string {
+  let s = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/[^A-Za-z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .replace(/_+/g, '_')
+    .toLowerCase();
+  if (!s) s = 'field';
+  if (/^\d/.test(s)) s = '_' + s;
+  if (PY_KEYWORDS.has(s)) s += '_';
+  return s;
+}
+
+/** Python 3.9+ dataclasses with type hints (PEP 604-style list[...], Optional[...]). */
+export function toPythonDataclasses(root: Node, rootName = 'Root'): string {
+  const decls: string[] = [];
+  const used = new Set<string>();
+  const reserve = (want: string) => {
+    const base = pascal(want) || 'Value';
+    let name = base;
+    let i = 2;
+    while (used.has(name)) name = `${base}${i++}`;
+    used.add(name);
+    return name;
+  };
+  const pyType = (n: Node, hint: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'str';
+      case 'number':
+        return n.int ? 'int' : 'float';
+      case 'boolean':
+        return 'bool';
+      case 'null':
+      case 'any':
+        return 'Any';
+      case 'array':
+        return `list[${pyType(n.of, singular(hint))}]`;
+      case 'object': {
+        const name = reserve(hint);
+        decls.push(buildClass(name, n.fields));
+        return name;
+      }
+    }
+  };
+  const buildClass = (name: string, fields: Field[]): string => {
+    // Fields with defaults must come after fields without defaults in a dataclass.
+    const ordered = [...fields.filter((f) => !f.optional), ...fields.filter((f) => f.optional)];
+    if (ordered.length === 0) return `@dataclass\nclass ${name}:\n    pass`;
+    const local = new Set<string>();
+    const lines = ordered.map((f) => {
+      let prop = pyFieldName(f.key);
+      while (local.has(prop)) prop += '_';
+      local.add(prop);
+      const base = pyType(f.node, f.key);
+      const type = f.optional ? `Optional[${base}]` : base;
+      const def = f.optional ? ' = None' : '';
+      const note = prop !== f.key ? `  # JSON key: "${f.key.replace(/"/g, '\\"')}"` : '';
+      return `    ${prop}: ${type}${def}${note}`;
+    });
+    return `@dataclass\nclass ${name}:\n${lines.join('\n')}`;
+  };
+  const header = 'from __future__ import annotations\nfrom dataclasses import dataclass\nfrom typing import Any, Optional\n\n';
+  if (root.t === 'object') {
+    const name = reserve(rootName);
+    const body = buildClass(name, root.fields);
+    return header + [body, ...decls.reverse()].join('\n\n\n') + '\n';
+  }
+  const wrapper = reserve(rootName);
+  const t = pyType(root, rootName);
+  return header + `# Root value is ${t}\n` + (decls.length ? '\n' + decls.reverse().join('\n\n\n') + '\n' : '');
+}

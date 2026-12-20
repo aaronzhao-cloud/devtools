@@ -83,3 +83,46 @@ export function compressionStats(originalBytes: number, resultBytes: number): { 
   const savedBytes = originalBytes - resultBytes;
   return { savedBytes, percent: Math.round((savedBytes / originalBytes) * 100) };
 }
+
+/* ======================= Favicon (.ico) container ======================= */
+
+export type IcoEntry = { size: number; png: Uint8Array };
+
+/**
+ * Wrap PNG images in a Windows .ico container (PNG-compressed icons, supported by all modern
+ * browsers and Windows Vista+). Sizes must be 1–256 px.
+ */
+export function buildIco(entries: IcoEntry[]): { ok: true; value: Uint8Array } | { ok: false; message: string } {
+  if (!entries || entries.length === 0) return { ok: false, message: 'Add at least one image to build an ICO file.' };
+  if (entries.length > 64) return { ok: false, message: 'An ICO file can hold at most 64 images.' };
+  for (const e of entries) {
+    if (!Number.isInteger(e.size) || e.size < 1 || e.size > 256) return { ok: false, message: `Icon size ${e.size} is out of range — each icon must be 1 to 256 px.` };
+    if (!e.png || e.png.length < 8 || !(e.png[0] === 0x89 && e.png[1] === 0x50 && e.png[2] === 0x4e && e.png[3] === 0x47)) {
+      return { ok: false, message: `The ${e.size}px icon is not a PNG image.` };
+    }
+    if (e.png.length > 0xffffffff) return { ok: false, message: `The ${e.size}px icon is too large to embed.` };
+  }
+  const headerSize = 6 + entries.length * 16;
+  const total = headerSize + entries.reduce((a, e) => a + e.png.length, 0);
+  const out = new Uint8Array(total);
+  const view = new DataView(out.buffer);
+  // ICONDIR
+  view.setUint16(0, 0, true); // reserved
+  view.setUint16(2, 1, true); // type 1 = icon
+  view.setUint16(4, entries.length, true);
+  let offset = headerSize;
+  entries.forEach((e, i) => {
+    const base = 6 + i * 16;
+    out[base] = e.size === 256 ? 0 : e.size; // 0 means 256
+    out[base + 1] = e.size === 256 ? 0 : e.size;
+    out[base + 2] = 0; // palette colors
+    out[base + 3] = 0; // reserved
+    view.setUint16(base + 4, 1, true); // color planes
+    view.setUint16(base + 6, 32, true); // bits per pixel
+    view.setUint32(base + 8, e.png.length, true);
+    view.setUint32(base + 12, offset, true);
+    out.set(e.png, offset);
+    offset += e.png.length;
+  });
+  return { ok: true, value: out };
+}

@@ -91,3 +91,36 @@ export function sanitizeHtml(html: string): string {
   out = out.replace(/\s(href|src|action|xlink:href|formaction|srcset)\s*=\s*("|')\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^"']*\2/gi, ' $1="#"');
   return out;
 }
+/* ======================= URL slug generation ======================= */
+
+export type SlugOptions = {
+  separator?: '-' | '_';
+  lowercase?: boolean;
+  maxLength?: number;
+  keepUnicode?: boolean;
+};
+
+/** Turn a title into a URL-safe slug. Accents are folded to ASCII unless keepUnicode is set. */
+export function slugify(input: string, opts: SlugOptions = {}): string {
+  const sep = opts.separator === '_' ? '_' : '-';
+  const lower = opts.lowercase !== false;
+  let s = String(input ?? '');
+  if (!opts.keepUnicode) {
+    s = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    s = s.replace(/[ß]/g, 'ss').replace(/[øØ]/g, 'o').replace(/[æÆ]/g, 'ae').replace(/[œŒ]/g, 'oe').replace(/[łŁ]/g, 'l').replace(/[đĐ]/g, 'd').replace(/[þÞ]/g, 'th');
+  }
+  if (lower) s = s.toLowerCase();
+  // Letters/numbers (any script when keepUnicode, ASCII otherwise) become runs; everything else becomes the separator.
+  const word = opts.keepUnicode ? /[\p{L}\p{N}]+/gu : /[A-Za-z0-9]+/g;
+  const parts = s.match(word) || [];
+  let out = parts.join(sep);
+  const max = opts.maxLength && opts.maxLength > 0 ? Math.floor(opts.maxLength) : 0;
+  if (max && out.length > max) {
+    out = out.slice(0, max);
+    // Do not leave a dangling separator or half a word when we can avoid it.
+    const cut = out.lastIndexOf(sep);
+    if (cut > Math.floor(max * 0.6)) out = out.slice(0, cut);
+    out = out.replace(new RegExp('[' + sep + ']+$'), '');
+  }
+  return out;
+}

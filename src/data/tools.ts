@@ -2428,6 +2428,198 @@ export const tools: Tool[] = [
     updated: '2026-12-20',
   },
 
+  {
+    slug: 'slug-generator',
+    category: 'text',
+    emoji: '🔗',
+    name: 'URL Slug Generator',
+    brand: 'URL Slug',
+    brandHtml: 'URL<span>Slug</span>',
+    title: 'URL Slug Generator — Turn Titles into Clean Slugs, Free',
+    description:
+      'Turn any title or list of titles into clean, lowercase URL slugs. Choose hyphen or underscore, strip accents, cap the length and copy them in one click.',
+    h1: 'URL slug generator — titles to clean slugs',
+    intro:
+      'Paste a page title, product name or a whole list of headlines and get URL-friendly slugs instantly. Accents are folded to plain ASCII (Café becomes cafe, Straße becomes strasse), punctuation is dropped, spaces become hyphens or underscores, and you can cap the maximum length or keep non-English characters. Every line is converted separately, and everything runs in your browser.',
+    steps: [
+      'Paste one or more titles into the box — one title per line.',
+      'Pick the separator, optionally set a max length, and toggle lowercase or non-English characters.',
+      'Read the slugs below and press Copy slugs to use them in your URLs.',
+    ],
+    faq: [
+      { q: 'How are accented and non-English letters handled?', a: 'Accented Latin letters are folded to their plain ASCII form (é becomes e, ü becomes u) and special letters like ß, ø and æ expand to ss, o and ae. Other scripts are removed unless you tick “Keep non-English characters”.' },
+      { q: 'What does the max length option do?', a: 'It cuts the slug to at most that many characters and trims any trailing separator so the result never ends with a hyphen or underscore. Leave it empty for no limit.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'csp-generator',
+    category: 'network',
+    emoji: '🛡️',
+    name: 'CSP Generator',
+    brand: 'CSP',
+    brandHtml: 'CSP<span>Generator</span>',
+    title: 'Content-Security-Policy Generator — Build CSP Header Free',
+    description:
+      'Build a Content-Security-Policy header with presets and per-directive inputs, then check any existing policy for common mistakes like unsafe-inline or duplicates.',
+    h1: 'Content-Security-Policy generator and checker',
+    intro:
+      'Create a Content-Security-Policy response header without remembering the directive syntax. Fill in default-src, script-src, style-src, img-src, connect-src and the other common directives, or start from a strict or basic preset, toggle upgrade-insecure-requests and add a report-uri. Each source is validated as you go. You can also paste an existing policy to spot common problems such as uppercase directive names, duplicated directives, unsafe-inline in script-src or a missing default-src. Everything runs in your browser.',
+    steps: [
+      'Fill in the directives you need or click a preset (Strict or Basic) to start.',
+      'Press Generate policy, then copy the value into your Content-Security-Policy header.',
+      'Optionally paste an existing policy in the checker to review common mistakes.',
+    ],
+    faq: [
+      { q: 'What does the checker look for?', a: 'It flags empty policies, uppercase directive names, duplicated directives, script-src using unsafe-inline or unsafe-eval, default-src combining none with other sources, and policies without default-src or script-src that barely restrict scripts.' },
+      { q: 'Will the generated policy break my site?', a: 'A strict policy blocks anything not explicitly allowed, so test it in report-only mode first (Content-Security-Policy-Report-Only) and add the CDN, API and font domains your site really uses.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'mime-type-lookup',
+    category: 'dev',
+    emoji: '🗂️',
+    name: 'MIME Type Lookup',
+    brand: 'MIME',
+    brandHtml: 'MIME<span>Lookup</span>',
+    title: 'MIME Type Lookup — Extension to MIME & MIME to Extension',
+    description:
+      'Look up the MIME type for any file extension, file name or URL, or find extensions for a MIME type. Search 100+ common types, filter by kind and copy in one click.',
+    h1: 'MIME type lookup — extension and content-type finder',
+    intro:
+      'Type an extension such as png, a file name like report.pdf, a full URL or a MIME type like image/jpeg. The tool finds the matching Content-Type and shows the kind of file (image, video, text, archive and so on). You can filter the whole table by kind, search by words like image or json, and click any row to copy the MIME type to your clipboard. The table covers more than a hundred of the most common web and developer file types.',
+    steps: [
+      'Type an extension, file name, URL or MIME type into the search box.',
+      'Optionally filter by file kind, or click a sample chip to try a common type.',
+      'Click any row in the results table to copy its MIME type.',
+    ],
+    faq: [
+      { q: 'Can I look up which extensions belong to a MIME type?', a: 'Yes. Type a full MIME type such as image/jpeg and a summary row lists every extension mapped to it, such as jpg, jpeg and jfif, while the table lists the matching entries.' },
+      { q: 'Is a MIME type the same as a Content-Type header?', a: 'The Content-Type header uses the MIME type as its value, sometimes with an extra parameter such as charset=utf-8. This tool returns the bare type, which is what you need for servers, uploads and validation rules.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'jwt-encoder',
+    category: 'dev',
+    emoji: '🔐',
+    name: 'JWT Encoder & Verifier',
+    brand: 'JWT',
+    brandHtml: 'JWT<span>Encoder</span>',
+    title: 'JWT Encoder & Verifier — Sign HS256, HS384, HS512 Tokens',
+    description:
+      'Create signed JSON Web Tokens with HS256, HS384 or HS512 and verify existing tokens. Checks the HMAC signature, exp and nbf locally in your browser.',
+    h1: 'JWT encoder and verifier — sign and check HMAC tokens',
+    intro:
+      'Sign a JSON payload into a compact JWT using HMAC-SHA256, HS384 or HS512, optionally adding an exp claim from a number of minutes. Then paste any token into the verifier to check its HMAC signature with your secret and see whether it is active, expired or not valid yet. Verification uses a constant-time comparison, rejects alg none and other unsupported algorithms, and shows the decoded header, payload and key timestamps. Signing and verifying happen locally with Web Crypto — tokens and secrets never leave your browser.',
+    steps: [
+      'Paste a JSON object as the payload, pick an algorithm, enter a secret and optionally set minutes until expiry.',
+      'Press Sign token, then copy the result — it is filled into the verifier for a quick round-trip.',
+      'To check a token from elsewhere, paste it in the verifier with the secret and press Verify token.',
+    ],
+    faq: [
+      { q: 'Which algorithms are supported?', a: 'The HMAC family: HS256, HS384 and HS512. Asymmetric algorithms such as RS256 or ES256 and the insecure alg none are not supported, and tokens using them are clearly reported as unsupported.' },
+      { q: 'Is it safe to paste my real secret here?', a: 'Hashing and signing run entirely in your browser using the Web Crypto API, and nothing is sent to a server. Even so, treat production secrets with care — use test keys while experimenting and never share live tokens.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'ulid-generator',
+    category: 'dev',
+    emoji: '🆔',
+    name: 'ULID Generator',
+    brand: 'ULID',
+    brandHtml: 'ULID<span>Generator</span>',
+    title: 'ULID Generator — Create Sortable Unique IDs Online, Free',
+    description:
+      'Generate up to 100 sortable ULIDs at once, with an optional timestamp. Monotonic within a batch, Crockford base32, 26 characters — made locally in your browser.',
+    h1: 'ULID generator — sortable unique IDs',
+    intro:
+      'ULIDs are 26-character identifiers that start with a 48-bit millisecond timestamp and end with 80 bits of randomness, so they sort by creation time and stay unique without coordination. Generate 1 to 100 at once using your browser’s secure random source, optionally pin the timestamp to test a specific date, and see each ID with its decoded time. IDs generated in one batch are monotonic, so the order never goes backwards. Click a row to copy one ULID or copy them all at once.',
+    steps: [
+      'Choose how many ULIDs you need (1–100), and optionally enter a timestamp in milliseconds.',
+      'Press Generate ULIDs — IDs appear with their decoded time.',
+      'Click any row to copy a single ULID, or use Copy all for the full list.',
+    ],
+    faq: [
+      { q: 'What makes ULIDs different from UUIDs?', a: 'A ULID is 128 bits stored as 26 Crockford base32 characters and starts with a timestamp, so sorting by string sorts by creation time. Random UUIDs carry no time information and are longer when written with hyphens.' },
+      { q: 'Are the generated ULIDs unique and safe to use as IDs?', a: 'Yes, for practical use. Each ID mixes the timestamp with 80 random bits from your browser’s cryptographic random generator, and IDs in the same batch increment the random part so they never collide or sort out of order.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'json-to-kotlin',
+    category: 'json',
+    emoji: '🧩',
+    name: 'JSON to Kotlin',
+    brand: 'JSON to Kotlin',
+    brandHtml: 'JSON<span>→Kotlin</span>',
+    title: 'JSON to Kotlin Data Classes — Generate Kotlin Types Free',
+    description:
+      'Convert any JSON sample into Kotlin data classes with nested classes, nullable fields and @SerializedName annotations for odd keys. Runs in your browser, free.',
+    h1: 'JSON to Kotlin data class generator',
+    intro:
+      'Paste a JSON sample and get ready-to-use Kotlin data classes. Whole numbers become Long, decimals become Double, arrays become List<T>, and nested objects are emitted as their own data classes. Fields missing from some array elements, or null values when you tick the optional option, become nullable with a default of null. Keys that are not valid Kotlin identifiers get a @SerializedName annotation and keywords are wrapped in backticks. Nothing is uploaded.',
+    steps: [
+      'Paste a JSON object or array into the left box.',
+      'Optionally change the data class name and tick “Mark nullable fields optional”.',
+      'Press Convert, then use Copy to paste the Kotlin classes into your project.',
+    ],
+    faq: [
+      { q: 'Which JSON library do the annotations target?', a: 'Keys that need renaming get @SerializedName from Gson. If you use kotlinx.serialization or Moshi, replace the annotation with @SerialName or @Json respectively — the property names themselves are already valid Kotlin.' },
+      { q: 'How are arrays with mixed values typed?', a: 'All elements are merged into one type. Whole numbers mixed with decimals widen to Double, and an array seen empty in the sample becomes List<Any> until you provide an example item.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'json-to-python',
+    category: 'json',
+    emoji: '🐍',
+    name: 'JSON to Python',
+    brand: 'JSON to Python',
+    brandHtml: 'JSON<span>→Python</span>',
+    title: 'JSON to Python Dataclasses — Generate Python Models Free',
+    description:
+      'Convert JSON into Python dataclasses with type hints, nested classes, snake_case field names and Optional fields ordered safely. Runs entirely in your browser.',
+    h1: 'JSON to Python dataclass generator',
+    intro:
+      'Turn a JSON sample into Python dataclasses with full type hints. Keys are converted to snake_case, Python keywords get a trailing underscore, duplicate names are disambiguated, and the original JSON key is noted in a comment when it differs. Nested objects become their own dataclasses, arrays become list[T], and optional fields are wrapped in Optional with a default of None and placed last so the class is always valid Python. The generated file starts with the imports you need.',
+    steps: [
+      'Paste a JSON object or array into the left box.',
+      'Optionally change the class name and tick “Mark nullable fields optional”.',
+      'Press Convert, then use Copy to paste the Python code into your project.',
+    ],
+    faq: [
+      { q: 'Why do optional fields move to the bottom?', a: 'Python dataclasses require fields with defaults to come after fields without defaults. Optional fields get “= None” so they are reordered to the end automatically, keeping the generated class syntactically valid.' },
+      { q: 'Does it generate Pydantic models or plain dataclasses?', a: 'It generates standard library dataclasses from the dataclasses module with typing imports. You can paste the field definitions into a Pydantic BaseModel if you prefer, changing dataclass to BaseModel.' },
+    ],
+    updated: '2026-12-20',
+  },
+  {
+    slug: 'favicon-generator',
+    category: 'image',
+    emoji: '⭐',
+    name: 'Favicon Generator',
+    brand: 'Favicon',
+    brandHtml: 'Favicon<span>Generator</span>',
+    title: 'Favicon Generator — Create favicon.ico & PNG Icons Online',
+    description:
+      'Turn any image into a favicon.ico plus 16×16, 32×32, 48×48 and 180×180 PNG icons. Center-crops to square, previews every file and gives ready-to-paste HTML tags.',
+    h1: 'Favicon generator — favicon.ico and PNG icons',
+    intro:
+      'Drop a logo or image and get a complete favicon set: a multi-size favicon.ico containing 16, 32 and 48 pixel icons, separate favicon-16x16.png, favicon-32x32.png and favicon-48x48.png files, and a 180x180 apple-touch-icon.png. Non-square images are center-cropped to a square, and you can add a background color for transparent logos. Previews and file sizes are shown for each icon, and a copyable HTML snippet adds the right link tags to your site. Images are processed locally with canvas and never uploaded.',
+    steps: [
+      'Drop an image onto the box or click to choose a file.',
+      'Optionally tick the background option to fill transparent logos with a solid color.',
+      'Press Generate favicons, then download favicon.ico and the PNG files and copy the HTML tags.',
+    ],
+    faq: [
+      { q: 'Which files do I need to upload to my website?', a: 'Upload favicon.ico and the PNG files to your site root and paste the four link tags shown by the Copy HTML tags button into your page head. Browsers pick favicon.ico or the PNG they prefer, and iOS uses apple-touch-icon.png for home screen shortcuts.' },
+      { q: 'Does it work with transparent PNG logos?', a: 'Yes. Transparency is preserved by default. If your logo is dark or thin and disappears on dark browser tabs, tick “Add background color” to fill the icon with a solid color before generating.' },
+    ],
+    updated: '2026-12-20',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

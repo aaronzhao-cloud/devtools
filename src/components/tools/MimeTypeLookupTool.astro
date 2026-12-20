@@ -1,0 +1,136 @@
+---
+import { MIME_KINDS, MIME_TYPES } from '../../lib/web-extra';
+---
+
+<div class="tu mimet">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">File extension, file name, URL or MIME type</span>
+      <div class="tu-actions">
+        <button class="tu-btn mimet-chip" type="button" data-q="png">png</button>
+        <button class="tu-btn mimet-chip" type="button" data-q="pdf">pdf</button>
+        <button class="tu-btn mimet-chip" type="button" data-q="json">json</button>
+        <button class="tu-btn mimet-chip" type="button" data-q="image/jpeg">image/jpeg</button>
+      </div>
+    </div>
+    <input class="tu-input mimet-in" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. png, report.pdf, https://site.com/a.webp, application/json" />
+    <div class="tu-row2" style="margin-top:12px;align-items:center">
+      <label class="tu-field" style="flex:0 0 190px">
+        <span>Filter by kind</span>
+        <select class="mimet-kind">
+          {MIME_KINDS.map((k) => <option value={k.id}>{k.label}</option>)}
+        </select>
+      </label>
+      <span class="mimet-count" style="font-size:13px;color:var(--muted)"></span>
+    </div>
+    <div class="mimet-detail" style="margin-top:12px"></div>
+    <p class="tu-status mimet-status" role="status">Type to search {MIME_TYPES.length} common MIME types — everything runs in your browser.</p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Matching results — click a row to copy the MIME type</span>
+    <div class="mimet-tablewrap" style="overflow:auto">
+      <table class="tu-table">
+        <thead><tr><th>Extension</th><th>MIME type</th><th>Kind</th></tr></thead>
+        <tbody class="mimet-body"></tbody>
+      </table>
+      <p class="mimet-empty" hidden style="color:var(--muted);font-size:13.5px;margin:12px 0 0">No matching MIME type found. Try the extension without the dot (e.g. <b>webp</b>) or a broader word like <b>image</b>.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { lookupMime, searchMime, MIME_TYPES } from '../../lib/web-extra';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.mimet')) {
+    const input = root.querySelector<HTMLInputElement>('.mimet-in')!;
+    const kindSel = root.querySelector<HTMLSelectElement>('.mimet-kind')!;
+    const body = root.querySelector<HTMLElement>('.mimet-body')!;
+    const empty = root.querySelector<HTMLElement>('.mimet-empty')!;
+    const count = root.querySelector<HTMLElement>('.mimet-count')!;
+    const detail = root.querySelector<HTMLElement>('.mimet-detail')!;
+    const status = root.querySelector<HTMLElement>('.mimet-status')!;
+
+    const copy = async (text: string, what: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = `Copied ${what}: ${text}`;
+        status.className = 'tu-status mimet-status ok';
+      } catch {
+        status.textContent = 'Copy blocked by the browser — select the text and copy it manually.';
+        status.className = 'tu-status mimet-status bad';
+      }
+    };
+
+    const renderDetail = (q: string) => {
+      detail.replaceChildren();
+      if (!q) return;
+      const r = lookupMime(q);
+      if (!r.ok) return;
+      if (r.kind === 'mime') {
+        const bad = document.createElement('div');
+        bad.className = 'tu-rows';
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const k = document.createElement('span');
+        k.className = 'k';
+        k.textContent = 'Extensions for ' + r.mime;
+        const v = document.createElement('strong');
+        v.className = 'v';
+        v.textContent = r.extensions.join(', ');
+        row.append(k, v);
+        bad.append(row);
+        detail.append(bad);
+      }
+    };
+
+    const render = () => {
+      const q = input.value.trim();
+      const kind = kindSel.value as any;
+      renderDetail(q);
+      // If the user typed a full URL or file path, search by the detected extension so results remain relevant.
+      let term = q;
+      const lk = q ? lookupMime(q) : null;
+      if (q && lk && lk.ok && lk.kind === 'extension' && /[./]/.test(q)) {
+        term = lk.ext;
+      }
+      const rows = searchMime(term, kind);
+      body.replaceChildren();
+      for (const e of rows) {
+        const tr = document.createElement('tr');
+        tr.style.cursor = 'pointer';
+        tr.title = 'Click to copy';
+        const td1 = document.createElement('td');
+        td1.className = 'mono';
+        td1.textContent = '.' + e.ext;
+        const td2 = document.createElement('td');
+        td2.className = 'mono';
+        td2.textContent = e.mime;
+        const td3 = document.createElement('td');
+        const b = document.createElement('span');
+        b.className = 'tu-badge';
+        b.textContent = e.kind;
+        td3.append(b);
+        tr.append(td1, td2, td3);
+        tr.addEventListener('click', () => copy(e.mime, `MIME type for .${e.ext}`));
+        body.append(tr);
+      }
+      empty.hidden = rows.length > 0;
+      count.textContent = q ? `${rows.length} of ${MIME_TYPES.length} types` : `${MIME_TYPES.length} types — showing ${rows.length}`;
+    };
+
+    input.addEventListener('input', render);
+    kindSel.addEventListener('change', render);
+    root.querySelectorAll<HTMLButtonElement>('.mimet-chip').forEach((b) => {
+      b.addEventListener('click', () => { input.value = b.dataset.q || ''; kindSel.value = 'all'; render(); });
+    });
+    render();
+  }
+</script>
+
+<style>
+  .mimet .mimet-in { font-size: 16px; }
+  .mimet td:first-child { white-space: nowrap; width: 110px; }
+  .mimet tbody tr:hover { background: var(--bg-hover, #f1f5f9); }
+  .mimet .tu-row { flex-wrap: wrap; }
+</style>

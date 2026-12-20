@@ -3,7 +3,7 @@
 import { tools } from '../../data/tools';
 
 export interface Props {
-  format: 'ts' | 'java' | 'schema' | 'csharp' | 'go';
+  format: 'ts' | 'java' | 'schema' | 'csharp' | 'go' | 'kotlin' | 'python';
 }
 
 const { format } = Astro.props;
@@ -36,7 +36,7 @@ const sample = JSON.stringify(
       {format === 'schema' ? (
         <label class="opt">Schema title <input class="jt-title" value="Root" /></label>
       ) : (
-        <label class="opt">{format === 'java' ? 'Record name' : format === 'csharp' ? 'Class name' : format === 'go' ? 'Struct name' : 'Interface name'} <input class="jt-title" value="Root" /></label>
+        <label class="opt">{format === 'java' ? 'Record name' : format === 'csharp' ? 'Class name' : format === 'go' ? 'Struct name' : format === 'kotlin' ? 'Data class name' : format === 'python' ? 'Dataclass name' : 'Interface name'} <input class="jt-title" value="Root" /></label>
       )}
       <label class="opt check">
         <input type="checkbox" class="jt-optional" /> Mark nullable fields optional
@@ -51,7 +51,7 @@ const sample = JSON.stringify(
 
   <div class="pane out">
     <div class="out-head">
-      <span class="pane-head">{format === 'java' ? 'Java records' : format === 'schema' ? 'JSON Schema' : format === 'csharp' ? 'C# classes' : format === 'go' ? 'Go structs' : 'TypeScript'}</span>
+      <span class="pane-head">{format === 'java' ? 'Java records' : format === 'schema' ? 'JSON Schema' : format === 'csharp' ? 'C# classes' : format === 'go' ? 'Go structs' : format === 'kotlin' ? 'Kotlin data classes' : format === 'python' ? 'Python dataclasses' : 'TypeScript'}</span>
       <button class="jt-copy" type="button">Copy</button>
     </div>
     <pre class="jt-out" aria-live="polite"><code></code></pre>
@@ -59,10 +59,10 @@ const sample = JSON.stringify(
 </div>
 
 <script>
-  import { infer, toTypeScript, toJavaRecords, toJsonSchema, toCSharpClasses, toGoStruct } from '../../lib/json-code';
+  import { infer, toTypeScript, toJavaRecords, toJsonSchema, toCSharpClasses, toGoStruct, toKotlinDataClasses, toPythonDataclasses } from '../../lib/json-code';
 
   for (const root of document.querySelectorAll<HTMLElement>('.jt')) {
-    const format = root.dataset.format as 'ts' | 'java' | 'schema' | 'csharp' | 'go';
+    const format = root.dataset.format as 'ts' | 'java' | 'schema' | 'csharp' | 'go' | 'kotlin' | 'python';
     const input = root.querySelector<HTMLTextAreaElement>('.jt-in')!;
     const title = root.querySelector<HTMLInputElement>('.jt-title')!;
     const opt = root.querySelector<HTMLInputElement>('.jt-optional')!;
@@ -95,7 +95,11 @@ const sample = JSON.stringify(
               ? toCSharpClasses(tree, name)
               : format === 'go'
                 ? toGoStruct(tree, name.charAt(0).toUpperCase() + name.slice(1))
-                : toJsonSchema(tree, name);
+                : format === 'kotlin'
+                  ? toKotlinDataClasses(tree, name.charAt(0).toUpperCase() + name.slice(1))
+                  : format === 'python'
+                    ? toPythonDataclasses(tree, name.charAt(0).toUpperCase() + name.slice(1))
+                    : toJsonSchema(tree, name);
       status.textContent = 'Done — nothing left your browser.';
     };
 

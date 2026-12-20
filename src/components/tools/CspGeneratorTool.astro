@@ -1,0 +1,157 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu cspt">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Build a Content-Security-Policy header</span>
+      <div class="tu-actions">
+        <button class="tu-btn cspt-preset" type="button" data-preset="strict">Strict preset</button>
+        <button class="tu-btn cspt-preset" type="button" data-preset="basic">Basic preset</button>
+        <button class="tu-btn cspt-preset" type="button" data-preset="clear">Clear</button>
+      </div>
+    </div>
+    <div class="cspt-grid">
+      <label class="tu-field"><span>default-src</span><input class="cspt-f" data-k="defaultSrc" type="text" spellcheck="false" placeholder="'self'" /></label>
+      <label class="tu-field"><span>script-src</span><input class="cspt-f" data-k="scriptSrc" type="text" spellcheck="false" placeholder="'self' https://cdn.example.com" /></label>
+      <label class="tu-field"><span>style-src</span><input class="cspt-f" data-k="styleSrc" type="text" spellcheck="false" placeholder="'self' 'unsafe-inline'" /></label>
+      <label class="tu-field"><span>img-src</span><input class="cspt-f" data-k="imgSrc" type="text" spellcheck="false" placeholder="'self' data: https:" /></label>
+      <label class="tu-field"><span>font-src</span><input class="cspt-f" data-k="fontSrc" type="text" spellcheck="false" placeholder="'self' https://fonts.gstatic.com" /></label>
+      <label class="tu-field"><span>connect-src</span><input class="cspt-f" data-k="connectSrc" type="text" spellcheck="false" placeholder="'self' https://api.example.com" /></label>
+      <label class="tu-field"><span>media-src</span><input class="cspt-f" data-k="mediaSrc" type="text" spellcheck="false" placeholder="'self'" /></label>
+      <label class="tu-field"><span>frame-src</span><input class="cspt-f" data-k="frameSrc" type="text" spellcheck="false" placeholder="'none'" /></label>
+      <label class="tu-field"><span>object-src</span><input class="cspt-f" data-k="objectSrc" type="text" spellcheck="false" placeholder="'none'" /></label>
+      <label class="tu-field"><span>frame-ancestors</span><input class="cspt-f" data-k="frameAncestors" type="text" spellcheck="false" placeholder="'self'" /></label>
+      <label class="tu-field"><span>base-uri</span><input class="cspt-f" data-k="baseUri" type="text" spellcheck="false" placeholder="'self'" /></label>
+      <label class="tu-field"><span>form-action</span><input class="cspt-f" data-k="formAction" type="text" spellcheck="false" placeholder="'self'" /></label>
+    </div>
+    <div class="tu-row2" style="margin-top:12px;align-items:center">
+      <label class="cspt-check"><input class="cspt-upgrade" type="checkbox" /> upgrade-insecure-requests</label>
+      <label class="cspt-check"><input class="cspt-mixed" type="checkbox" /> block-all-mixed-content</label>
+      <label class="tu-field" style="flex:1 1 220px"><span>report-uri (optional)</span><input class="cspt-report" type="text" spellcheck="false" placeholder="https://example.com/csp-report" /></label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary cspt-run" type="button">Generate policy</button>
+      <button class="tu-btn cspt-copy" type="button">Copy header</button>
+    </div>
+    <p class="tu-status cspt-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Policy value (for the Content-Security-Policy header)</span>
+      <button class="tu-btn cspt-copy2" type="button">Copy</button>
+    </div>
+    <pre class="tu-out cspt-out" aria-live="polite"></pre>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Check an existing policy</span>
+    <textarea class="tu-ta cspt-in" rows="3" spellcheck="false" placeholder="Paste a Content-Security-Policy value here to spot common mistakes…"></textarea>
+    <div class="tu-btns">
+      <button class="tu-btn cspt-check-run" type="button">Check policy</button>
+      <button class="tu-btn cspt-check-clear" type="button">Clear</button>
+    </div>
+    <div class="cspt-issues" style="margin-top:10px"></div>
+    <p class="tu-status cspt-check-status" role="status"></p>
+  </div>
+</div>
+
+<script>
+  import { buildCsp, checkCsp } from '../../lib/web-extra';
+
+  const PRESETS: Record<string, Record<string, string>> = {
+    strict: {
+      defaultSrc: "'self'", scriptSrc: "'self'", styleSrc: "'self'", imgSrc: "'self'", fontSrc: "'self'",
+      connectSrc: "'self'", objectSrc: "'none'", frameAncestors: "'none'", baseUri: "'self'", formAction: "'self'",
+    },
+    basic: {
+      defaultSrc: "'self'", scriptSrc: "'self'", styleSrc: "'self' 'unsafe-inline'", imgSrc: "'self' data: https:",
+      connectSrc: "'self'", objectSrc: "'none'", frameAncestors: "'self'",
+    },
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.cspt')) {
+    const fields = Array.from(root.querySelectorAll<HTMLInputElement>('.cspt-f'));
+    const upgrade = root.querySelector<HTMLInputElement>('.cspt-upgrade')!;
+    const mixed = root.querySelector<HTMLInputElement>('.cspt-mixed')!;
+    const report = root.querySelector<HTMLInputElement>('.cspt-report')!;
+    const out = root.querySelector<HTMLElement>('.cspt-out')!;
+    const status = root.querySelector<HTMLElement>('.cspt-status')!;
+    const checkIn = root.querySelector<HTMLTextAreaElement>('.cspt-in')!;
+    const issuesEl = root.querySelector<HTMLElement>('.cspt-issues')!;
+    const checkStatus = root.querySelector<HTMLElement>('.cspt-check-status')!;
+
+    const setStatus = (m: string, cls = '') => { status.textContent = m; status.className = 'tu-status cspt-status' + (cls ? ' ' + cls : ''); };
+
+    const run = () => {
+      const opts: any = { upgradeInsecure: upgrade.checked, blockMixedContent: mixed.checked, reportUri: report.value.trim() };
+      for (const f of fields) opts[f.dataset.k!] = f.value.trim();
+      const r = buildCsp(opts);
+      if (!r.ok) {
+        out.textContent = '';
+        setStatus(r.message, 'bad');
+        return;
+      }
+      out.textContent = r.value;
+      setStatus(`Policy ready — ${r.value.split(';').length} directives. Paste it as the value of the Content-Security-Policy response header.`, 'ok');
+    };
+
+    const copyPolicy = async () => {
+      if (!out.textContent) { setStatus('Generate a policy first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.textContent); setStatus('Content-Security-Policy value copied.', 'ok'); }
+      catch { setStatus('Copy blocked — select the text manually.', 'bad'); }
+    };
+
+    const runCheck = () => {
+      issuesEl.replaceChildren();
+      const r = checkCsp(checkIn.value);
+      if (r.ok) {
+        checkStatus.textContent = 'No common mistakes found.';
+        checkStatus.className = 'tu-status cspt-check-status ok';
+        return;
+      }
+      const ul = document.createElement('ul');
+      ul.style.margin = '0';
+      ul.style.paddingLeft = '20px';
+      ul.style.fontSize = '14px';
+      for (const i of r.issues) {
+        const li = document.createElement('li');
+        li.textContent = i;
+        ul.append(li);
+      }
+      issuesEl.append(ul);
+      checkStatus.textContent = `${r.issues.length} thing${r.issues.length === 1 ? '' : 's'} to review.`;
+      checkStatus.className = 'tu-status cspt-check-status bad';
+    };
+
+    root.querySelector('.cspt-run')!.addEventListener('click', run);
+    root.querySelector('.cspt-copy')!.addEventListener('click', copyPolicy);
+    root.querySelector('.cspt-copy2')!.addEventListener('click', copyPolicy);
+    root.querySelector('.cspt-check-run')!.addEventListener('click', runCheck);
+    root.querySelector('.cspt-check-clear')!.addEventListener('click', () => {
+      checkIn.value = ''; issuesEl.replaceChildren(); checkStatus.textContent = ''; checkIn.focus();
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('.cspt-preset').forEach((b) => {
+      b.addEventListener('click', () => {
+        const name = b.dataset.preset || '';
+        const preset = PRESETS[name] || {};
+        for (const f of fields) f.value = preset[f.dataset.k!] ?? '';
+        upgrade.checked = false;
+        mixed.checked = false;
+        report.value = '';
+        run();
+        if (name === 'clear') { out.textContent = ''; setStatus('Cleared — fill in the directives you need or pick a preset.', ''); }
+      });
+    });
+  }
+</script>
+
+<style>
+  .cspt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  @media (max-width: 720px) { .cspt-grid { grid-template-columns: 1fr; } }
+  .cspt-check { display: flex; align-items: center; gap: 7px; font-size: 14px; min-height: 44px; color: var(--muted); cursor: pointer; }
+  .cspt-out { min-height: 70px; }
+</style>

@@ -1,0 +1,250 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu favg">
+  <div class="tu-pane">
+    <span class="tu-head">Square logo or image — PNG, JPG, WebP, SVG or GIF</span>
+    <label class="tu-drop favg-drop" tabindex="0">
+      <input class="favg-file" type="file" accept="image/*" hidden />
+      <strong>Drop an image here or click to choose</strong>
+      Builds favicon.ico + PNG icons in this tab — your image never leaves your device
+    </label>
+    <div class="favg-opts" style="margin-top:12px">
+      <label class="favg-check"><input class="favg-bg-on" type="checkbox" /> Add background color (for transparent logos)</label>
+      <input class="favg-bg" type="color" value="#ffffff" aria-label="Background color" disabled />
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary favg-go" type="button" disabled>Generate favicons</button>
+      <button class="tu-btn favg-ico" type="button" disabled>Download favicon.ico</button>
+      <button class="tu-btn favg-snippet" type="button" disabled>Copy HTML tags</button>
+      <button class="tu-btn favg-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status favg-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Generated files</span>
+    <div class="favg-grid favg-preview"></div>
+    <div class="tu-rows favg-rows" style="margin-top:12px"></div>
+    <pre class="tu-out favg-code" hidden style="min-height:60px"></pre>
+  </div>
+</div>
+
+<script>
+  import { buildIco } from '../../lib/image-tools';
+
+  const SIZES = [16, 32, 48, 180] as const;
+  const htmlSnippet = [
+    '<link rel="icon" href="/favicon.ico" sizes="any">',
+    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
+    '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">',
+  ].join('\n');
+
+  for (const root of document.querySelectorAll<HTMLElement>('.favg')) {
+    const fileIn = root.querySelector<HTMLInputElement>('.favg-file')!;
+    const drop = root.querySelector<HTMLElement>('.favg-drop')!;
+    const bgOn = root.querySelector<HTMLInputElement>('.favg-bg-on')!;
+    const bgColor = root.querySelector<HTMLInputElement>('.favg-bg')!;
+    const goBtn = root.querySelector<HTMLButtonElement>('.favg-go')!;
+    const icoBtn = root.querySelector<HTMLButtonElement>('.favg-ico')!;
+    const snippetBtn = root.querySelector<HTMLButtonElement>('.favg-snippet')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.favg-clear')!;
+    const preview = root.querySelector<HTMLElement>('.favg-preview')!;
+    const rowsEl = root.querySelector<HTMLElement>('.favg-rows')!;
+    const codeEl = root.querySelector<HTMLElement>('.favg-code')!;
+    const statusOf = root.querySelector<HTMLElement>('.favg-status')!;
+    const setStatus = (m: string, cls = '') => { statusOf.textContent = m; statusOf.className = 'tu-status favg-status' + (cls ? ' ' + cls : ''); };
+
+    let srcUrl = '';
+    let files: Array<{ name: string; blob: Blob; url: string }> = [];
+    let icoBlob: Blob | null = null;
+
+    const revokeAll = () => {
+      for (const f of files) URL.revokeObjectURL(f.url);
+      files = [];
+      icoBlob = null;
+      preview.replaceChildren();
+      rowsEl.replaceChildren();
+      codeEl.hidden = true;
+      codeEl.textContent = '';
+      icoBtn.disabled = true;
+      snippetBtn.disabled = true;
+    };
+
+    const pickFile = (file: File | undefined | null) => {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { setStatus('That file is not an image — choose a PNG, JPG, WebP, SVG or GIF.', 'bad'); return; }
+      if (srcUrl) URL.revokeObjectURL(srcUrl);
+      srcUrl = URL.createObjectURL(file);
+      revokeAll();
+      goBtn.disabled = false;
+      setStatus(`Loaded ${file.name}. Press Generate favicons to build the icon set.`, 'ok');
+    };
+
+    const loadImage = (url: string) =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Could not read this image — try a PNG or JPG file.'));
+        img.src = url;
+      });
+
+    const fmtBytes = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
+
+    const render = () => {
+      preview.replaceChildren();
+      rowsEl.replaceChildren();
+      for (const f of files) {
+        const img = document.createElement('img');
+        img.src = f.url;
+        img.alt = f.name;
+        img.className = 'favg-thumb';
+        const cap = document.createElement('span');
+        cap.textContent = f.name;
+        const cell = document.createElement('div');
+        cell.className = 'favg-cell';
+        cell.append(img, cap);
+        preview.append(cell);
+      }
+      for (const f of files) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const k = document.createElement('span');
+        k.className = 'k';
+        k.textContent = f.name;
+        const v = document.createElement('strong');
+        v.className = 'v';
+        v.textContent = fmtBytes(f.blob.size);
+        const dl = document.createElement('button');
+        dl.type = 'button';
+        dl.className = 'tu-btn';
+        dl.textContent = 'Download';
+        dl.addEventListener('click', () => {
+          const a = document.createElement('a');
+          a.href = f.url;
+          a.download = f.name;
+          a.click();
+        });
+        row.append(k, v, dl);
+        rowsEl.append(row);
+      }
+      if (icoBlob) {
+        const row = document.createElement('div');
+        row.className = 'tu-row';
+        const k = document.createElement('span');
+        k.className = 'k';
+        k.textContent = 'favicon.ico (16 + 32 + 48 px)';
+        const v = document.createElement('strong');
+        v.className = 'v';
+        v.textContent = fmtBytes(icoBlob.size);
+        const dl = document.createElement('button');
+        dl.type = 'button';
+        dl.className = 'tu-btn';
+        dl.textContent = 'Download';
+        dl.addEventListener('click', () => {
+          const url = URL.createObjectURL(icoBlob!);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'favicon.ico';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+        row.append(k, v, dl);
+        rowsEl.append(row);
+      }
+    };
+
+    const generate = async () => {
+      if (!srcUrl) { setStatus('Choose an image first.', 'bad'); return; }
+      goBtn.disabled = true;
+      setStatus('Generating…');
+      try {
+        const img = await loadImage(srcUrl);
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) throw new Error('Could not determine the image size.');
+        const side = Math.min(w, h);
+        const sx = (w - side) / 2;
+        const sy = (h - side) / 2;
+        revokeAll();
+        const pngMap = new Map<number, Uint8Array>();
+        for (const size of SIZES) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d')!;
+          if (bgOn.checked) {
+            ctx.fillStyle = bgColor.value;
+            ctx.fillRect(0, 0, size, size);
+          }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+          if (!blob) throw new Error('This browser could not encode PNG files.');
+          const name = size === 180 ? 'apple-touch-icon.png' : `favicon-${size}x${size}.png`;
+          files.push({ name, blob, url: URL.createObjectURL(blob) });
+          if (size !== 180) pngMap.set(size, new Uint8Array(await blob.arrayBuffer()));
+        }
+        const ico = buildIco([16, 32, 48].map((size) => ({ size, png: pngMap.get(size)! })));
+        if (!ico.ok) throw new Error(ico.message);
+        const icoBytes = new Uint8Array(ico.value.length);
+        icoBytes.set(ico.value);
+        icoBlob = new Blob([icoBytes], { type: 'image/x-icon' });
+        render();
+        icoBtn.disabled = false;
+        snippetBtn.disabled = false;
+        const note = w !== h ? ' Non-square image: the centre square was used for the icons.' : '';
+        setStatus(`Done — ${files.length} PNG icons plus favicon.ico (${fmtBytes(icoBlob.size)}).${note}`, 'ok');
+      } catch (err) {
+        setStatus(err instanceof Error ? err.message : 'Could not create the icons — try another image.', 'bad');
+      } finally {
+        goBtn.disabled = false;
+      }
+    };
+
+    fileIn.addEventListener('change', () => pickFile(fileIn.files?.[0]));
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragging'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('dragging'); pickFile(e.dataTransfer?.files?.[0]); });
+    drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } });
+    bgOn.addEventListener('change', () => { bgColor.disabled = !bgOn.checked; });
+    goBtn.addEventListener('click', generate);
+    icoBtn.addEventListener('click', () => {
+      if (!icoBlob) return;
+      const url = URL.createObjectURL(icoBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'favicon.ico';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    snippetBtn.addEventListener('click', async () => {
+      codeEl.hidden = false;
+      codeEl.textContent = htmlSnippet;
+      try { await navigator.clipboard.writeText(htmlSnippet); setStatus('HTML <link> tags copied — paste them into your <head>.', 'ok'); }
+      catch { setStatus('Copy blocked — the HTML tags are shown below so you can select them manually.', 'bad'); }
+    });
+    clearBtn.addEventListener('click', () => {
+      if (srcUrl) { URL.revokeObjectURL(srcUrl); srcUrl = ''; }
+      fileIn.value = '';
+      revokeAll();
+      goBtn.disabled = true;
+      setStatus('');
+    });
+  }
+</script>
+
+<style>
+  .favg-check { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .favg-opts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  .favg-bg { width: 44px; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: transparent; cursor: pointer; }
+  .favg-bg:disabled { opacity: 0.45; cursor: not-allowed; }
+  .favg-preview { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .favg-preview:empty { display: none; }
+  .favg-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .favg-thumb { image-rendering: auto; border: 1px solid var(--line); border-radius: 8px; background: repeating-conic-gradient(#e5e7eb 0% 25%, transparent 0% 50%) 50% / 12px 12px; max-width: 180px; max-height: 180px; }
+  .favg-drop { box-sizing: border-box; }
+</style>

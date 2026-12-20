@@ -252,3 +252,100 @@ export async function bcryptVerify(password: string, hash: string): Promise<bool
     return false;
   }
 }
+
+/* ======================= JWT (HS256 / HS384 / HS512) ======================= */
+
+export type JwtAlg = 'HS256' | 'HS384' | 'HS512';
+export type JwtSignOptions = {
+  alg?: JwtAlg;
+  secret: string;
+  /** Extra claims merged into the payload (e.g. exp, iss). */
+  claims?: Record<string, unknown>;
+  /** Add iat (seconds since epoch) if not already present. */
+  addIssuedAt?: boolean;
+};
+export type JwtVerifyResult =
+  | { ok: true; valid: true; header: Record<string, unknown>; payload: Record<string, unknown>; signatureValid: boolean; message: string }
+  | { ok: true; valid: false; header: Record<string, unknown> | null; payload: Record<string, unknown> | null; signatureValid: boolean; message: string }
+  | { ok: false; message: string };
+
+const JWT_HASH: Record<JwtAlg, string> = { HS256: 'SHA-256', HS384: 'SHA-384', HS512: 'SHA-512' };
+
+function b64urlEncode(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlDecode(s: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9_-]*$/.test(s)) return null;
+  const pad = (4 - (s.length % 4)) % 4;
+  try {
+    const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(pad));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+async function hmacSign(alg: JwtAlg, secret: string, data: string): Promise<string> {
+  const key = await subtle().importKey('raw', te.encode(secret), { name: 'HMAC', hash: JWT_HASH[alg] }, false, ['sign']);
+  const sig = await subtle().sign('HMAC', key, te.encode(data));
+  return b64urlEncode(new Uint8Array(sig));
+}
+
+/** Sign a JWT with HMAC-SHA256/384/512. Payload must be a JSON object; `exp`/`nbf` in claims are kept as-is. */
+export async function signJwt(payload: Record<string, unknown>, opts: JwtSignOptions): Promise<{ ok: true; value: string } | { ok: false; message: string }> {
+  const alg: JwtAlg = opts.alg ?? 'HS256';
+  if (!JWT_HASH[alg]) return { ok: false, message: `Unsupported algorithm "${String(alg)}". Use HS256, HS384 or HS512.` };
+  if (!opts.secret) return { ok: false, message: 'Enter a secret key first.' };
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return { ok: false, message: 'The payload must be a JSON object, e.g. {"sub": "123", "name": "Ada"}.' };
+  const claims: Record<string, unknown> = { ...payload, ...(opts.claims ?? {}) };
+  if (opts.addIssuedAt && claims.iat === undefined) claims.iat = Math.floor(Date.now() / 1000);
+  const header = { alg, typ: 'JWT' };
+  const h = b64urlEncode(te.encode(JSON.stringify(header)));
+  const p = b64urlEncode(te.encode(JSON.stringify(claims)));
+  const sig = await hmacSign(alg, opts.secret, `${h}.${p}`);
+  return { ok: true, value: `${h}.${p}.${sig}` };
+}
+
+/** Verify a JWT's HMAC signature (constant-time compare) and check exp / nbf against now. */
+export async function verifyJwt(token: string, secret: string, nowMs: number = Date.now()): Promise<JwtVerifyResult> {
+  const parts = String(token || '').trim().split('.');
+  if (parts.length !== 3) return { ok: false, message: 'A JWT has three dot-separated parts: header.payload.signature.' };
+  const [h64, p64, s64] = parts;
+  let header: Record<string, unknown>;
+  let payload: Record<string, unknown>;
+  try {
+    const hb = b64urlDecode(h64);
+    const pb = b64urlDecode(p64);
+    if (!hb || !pb) return { ok: false, message: 'Header or payload is not valid base64url.' };
+    header = JSON.parse(td.decode(hb));
+    payload = JSON.parse(td.decode(pb));
+  } catch {
+    return { ok: false, message: 'Header or payload is not valid JSON.' };
+  }
+  if (!header || typeof header !== 'object' || !payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { ok: false, message: 'Header and payload must both be JSON objects.' };
+  }
+  const alg = String(header.alg || '');
+  if (!JWT_HASH[alg as JwtAlg]) {
+    return { ok: true, valid: false, header, payload, signatureValid: false, message: `Unsupported alg "${alg || '(missing)'}" — only HS256, HS384 and HS512 can be verified here.` };
+  }
+  if (!secret) return { ok: false, message: 'Enter the secret key to verify the signature.' };
+  const expected = await hmacSign(alg as JwtAlg, secret, `${h64}.${p64}`);
+  let diff = expected.length ^ s64.length;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ (s64.charCodeAt(i) || 0);
+  const signatureValid = diff === 0;
+  if (!signatureValid) return { ok: true, valid: false, header, payload, signatureValid: false, message: 'Signature does not match — wrong secret or the token was modified.' };
+  const nowSec = Math.floor(nowMs / 1000);
+  if (typeof payload.exp === 'number' && nowSec >= payload.exp) {
+    return { ok: true, valid: false, header, payload, signatureValid: true, message: 'Signature is valid, but the token expired (exp is in the past).' };
+  }
+  if (typeof payload.nbf === 'number' && nowSec < payload.nbf) {
+    return { ok: true, valid: false, header, payload, signatureValid: true, message: 'Signature is valid, but the token is not valid yet (nbf is in the future).' };
+  }
+  return { ok: true, valid: true, header, payload, signatureValid: true, message: 'Signature is valid and the token is active.' };
+}

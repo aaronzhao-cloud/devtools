@@ -72,6 +72,14 @@ import BarcodeGeneratorTool from './tools/BarcodeGeneratorTool.astro';
 import StopwatchTool from './tools/StopwatchTool.astro';
 import AgeCalculatorTool from './tools/AgeCalculatorTool.astro';
 import ImageCompressorTool from './tools/ImageCompressorTool.astro';
+import JsonToKotlin from './tools/JsonToKotlin.astro';
+import JsonToPython from './tools/JsonToPython.astro';
+import SlugGeneratorTool from './tools/SlugGeneratorTool.astro';
+import CspGeneratorTool from './tools/CspGeneratorTool.astro';
+import MimeTypeLookupTool from './tools/MimeTypeLookupTool.astro';
+import JwtEncoderTool from './tools/JwtEncoderTool.astro';
+import UlidGeneratorTool from './tools/UlidGeneratorTool.astro';
+import FaviconGeneratorTool from './tools/FaviconGeneratorTool.astro';
 
 interface Props {
   tool: Tool;
@@ -151,12 +159,20 @@ const registry: Record<string, any> = {
   'stopwatch': StopwatchTool,
   'age-calculator': AgeCalculatorTool,
   'image-compressor': ImageCompressorTool,
+  'json-to-kotlin': JsonToKotlin,
+  'json-to-python': JsonToPython,
+  'slug-generator': SlugGeneratorTool,
+  'csp-generator': CspGeneratorTool,
+  'mime-type-lookup': MimeTypeLookupTool,
+  'jwt-encoder': JwtEncoderTool,
+  'ulid-generator': UlidGeneratorTool,
+  'favicon-generator': FaviconGeneratorTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
 const clientOnlyNetwork = new Set([
   'qr-code-decoder', 'qr-code-generator', 'subnet-calculator',
-  'robots-txt-generator', 'http-status-codes', 'user-agent-parser',
+  'robots-txt-generator', 'http-status-codes', 'user-agent-parser', 'csp-generator',
 ]);
 const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
 const catMeta = categoryById(tool.category);

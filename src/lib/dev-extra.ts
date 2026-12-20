@@ -93,3 +93,76 @@ export function code128Encode(text: string): Code128Result {
   const modules = widths.reduce((a, b) => a + b, 0);
   return { ok: true, value: { text, symbols, widths, modules } };
 }
+
+/* ======================= ULID ======================= */
+
+const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const ULID_MAX_TIME = 0xffffffffffff; // 2^48 - 1 (year 10889)
+
+/** Encode a ULID from a millisecond timestamp and 10 random bytes (80 bits). Deterministic, no crypto calls. */
+export function encodeUlid(timeMs: number, random: Uint8Array): { ok: true; value: string } | { ok: false; message: string } {
+  if (!Number.isInteger(timeMs) || timeMs < 0 || timeMs > ULID_MAX_TIME) {
+    return { ok: false, message: 'Timestamp must be a whole number of milliseconds between 0 and 281474976710655 (the ULID 48-bit range).' };
+  }
+  if (!random || random.length !== 10) return { ok: false, message: 'ULID randomness must be exactly 10 bytes (80 bits).' };
+  let out = '';
+  // 48-bit time → 10 chars (2 leftover bits zero-padded at the front).
+  for (let i = 9; i >= 0; i--) {
+    out = CROCKFORD[timeMs % 32] + out;
+    timeMs = Math.floor(timeMs / 32);
+  }
+  // 80-bit random → 16 chars.
+  let acc = 0;
+  let bits = 0;
+  for (let i = 0; i < 10; i++) {
+    acc = (acc << 8) | (random[i] & 0xff);
+    bits += 8;
+    while (bits >= 5) {
+      bits -= 5;
+      out += CROCKFORD[(acc >>> bits) & 31];
+    }
+  }
+  return { ok: true, value: out };
+}
+
+/** True if s is a syntactically valid ULID (26 Crockford base32 chars, first char 0-7). */
+export function isUlid(s: string): boolean {
+  return /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(String(s || ''));
+}
+
+/** Decode the timestamp (ms) from a ULID; null when malformed. */
+export function ulidTime(s: string): number | null {
+  if (!isUlid(s)) return null;
+  let n = 0;
+  for (let i = 0; i < 10; i++) n = n * 32 + CROCKFORD.indexOf(s[i]);
+  return n;
+}
+
+/** Generate one or more ULIDs using Web Crypto randomness. Same millisecond calls get increasing random tails. */
+export function generateUlids(count = 1, nowMs: number = Date.now(), randomBytes?: Uint8Array): string[] {
+  const n = Math.min(100, Math.max(1, Math.floor(count)));
+  const out: string[] = [];
+  const c = (globalThis as any).crypto;
+  let prev: Uint8Array | null = null;
+  for (let i = 0; i < n; i++) {
+    let bytes: Uint8Array;
+    if (randomBytes && randomBytes.length === 10) bytes = randomBytes;
+    else {
+      bytes = new Uint8Array(10);
+      if (c && c.getRandomValues) c.getRandomValues(bytes);
+      else for (let j = 0; j < 10; j++) bytes[j] = Math.floor(Math.random() * 256);
+    }
+    if (prev) {
+      // Monotonic within the same call: increment previous random bytes by 1 (wrapping at 0).
+      bytes = prev.slice();
+      for (let j = 9; j >= 0; j--) {
+        if (bytes[j] < 255) { bytes[j]++; break; }
+        bytes[j] = 0;
+      }
+    }
+    prev = bytes;
+    const r = encodeUlid(nowMs, bytes);
+    if (r.ok) out.push(r.value);
+  }
+  return out;
+}
