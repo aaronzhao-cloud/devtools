@@ -1,0 +1,123 @@
+---
+import '../../styles/tool-ui.css';
+
+const cleanSample = `curl 'https://api.example.com/v1/users?_limit=5' \\
+  -H 'accept: application/json' \\
+  -H 'content-type: application/json' \\
+  -H 'authorization: Bearer YOUR_TOKEN' \\
+  --data-raw '{"name":"Ada","role":"admin"}' \\
+  --compressed`;
+---
+
+<div class="tu curl">
+  <div class="tu-pane">
+    <span class="tu-head">cURL command</span>
+    <textarea
+      class="tu-ta cc-in"
+      rows="8"
+      spellcheck="false"
+      placeholder="Paste a curl command, e.g. copy as cURL from your browser DevTools…"
+      set:text={cleanSample}
+    ></textarea>
+    <div class="tu-row2" style="margin-top:12px">
+      <label class="tu-field" style="flex:0 0 220px">
+        <span>Output language</span>
+        <select class="cc-lang">
+          <option value="fetch">JavaScript — fetch</option>
+          <option value="axios">JavaScript — axios</option>
+          <option value="python">Python — requests</option>
+          <option value="go">Go — net/http</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary cc-run" type="button">Convert</button>
+      <button class="tu-btn cc-sample" type="button">Load sample</button>
+      <button class="tu-btn cc-copy" type="button">Copy code</button>
+      <button class="tu-btn cc-clear" type="button">Clear</button>
+    </div>
+    <p class="tu-status cc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head cc-outhead">Generated code — JavaScript fetch</span>
+    </div>
+    <pre class="tu-out cc-out" aria-live="polite" style="min-height:180px"></pre>
+  </div>
+</div>
+
+<script>
+  import { convertCurl, type CurlTarget } from '../../lib/curl-code';
+
+  const SAMPLE = `curl 'https://api.example.com/v1/users?_limit=5' \\
+  -H 'accept: application/json' \\
+  -H 'content-type: application/json' \\
+  -H 'authorization: Bearer YOUR_TOKEN' \\
+  --data-raw '{"name":"Ada","role":"admin"}' \\
+  --compressed`;
+  const LABELS: Record<CurlTarget, string> = {
+    fetch: 'JavaScript fetch',
+    axios: 'JavaScript axios',
+    python: 'Python requests',
+    go: 'Go net/http',
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.curl')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.cc-in')!;
+    const langSel = root.querySelector<HTMLSelectElement>('.cc-lang')!;
+    const out = root.querySelector<HTMLElement>('.cc-out')!;
+    const outHead = root.querySelector<HTMLElement>('.cc-outhead')!;
+    const status = root.querySelector<HTMLElement>('.cc-status')!;
+    const setStatus = (m: string, cls = '') => {
+      status.textContent = m;
+      status.className = 'tu-status cc-status' + (cls ? ' ' + cls : '');
+    };
+
+    const run = () => {
+      const raw = input.value.trim();
+      const target = (langSel.value as CurlTarget) || 'fetch';
+      outHead.textContent = `Generated code — ${LABELS[target]}`;
+      if (!raw) {
+        out.textContent = '';
+        setStatus('Paste a curl command first — try "Load sample".', '');
+        return;
+      }
+      try {
+        const { code, warnings } = convertCurl(raw, target);
+        out.textContent = code;
+        const note = warnings.length ? ` Note: ${warnings.join(' ')}` : '';
+        setStatus(`Converted to ${LABELS[target]} — nothing left your browser.${note}`, warnings.length ? 'bad' : 'ok');
+      } catch (err) {
+        out.textContent = '';
+        setStatus(err instanceof Error ? err.message : 'Could not parse that curl command.', 'bad');
+      }
+    };
+
+    root.querySelector('.cc-sample')!.addEventListener('click', () => {
+      input.value = SAMPLE;
+      run();
+    });
+    root.querySelector('.cc-run')!.addEventListener('click', run);
+    root.querySelector('.cc-clear')!.addEventListener('click', () => {
+      input.value = '';
+      run();
+      input.focus();
+    });
+    root.querySelector('.cc-copy')!.addEventListener('click', async () => {
+      if (!out.textContent) {
+        setStatus('Nothing to copy yet — convert a curl command first.', 'bad');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(out.textContent);
+        setStatus('Code copied.', 'ok');
+      } catch {
+        setStatus('Copy blocked — select the code manually.', 'bad');
+      }
+    });
+    langSel.addEventListener('change', run);
+    input.addEventListener('input', run);
+    run();
+  }
+</script>

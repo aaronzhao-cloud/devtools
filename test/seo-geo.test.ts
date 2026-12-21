@@ -80,7 +80,7 @@ test('markdown pages: tool, category and home markdown contain the key content',
   const home = homePageMarkdown(site, tools, CATEGORIES);
   assert.match(home, /^# CodeTiny — free online developer tools/);
   assert.ok(home.includes('## Developer & Testing tools'));
-  assert.ok(home.includes('78 free online developer'));
+  assert.ok(home.includes(`${tools.length} free online developer`));
 });
 
 /* ---------------- functions/_middleware.js (Markdown for Agents) ---------------- */

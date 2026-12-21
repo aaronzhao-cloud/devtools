@@ -76,6 +76,10 @@ import AgeCalculatorTool from './tools/AgeCalculatorTool.astro';
 import ImageCompressorTool from './tools/ImageCompressorTool.astro';
 import JsonToKotlin from './tools/JsonToKotlin.astro';
 import JsonToPython from './tools/JsonToPython.astro';
+import JsonToDart from './tools/JsonToDart.astro';
+import JsonToSwift from './tools/JsonToSwift.astro';
+import JsonToZod from './tools/JsonToZod.astro';
+import CurlToCodeTool from './tools/CurlToCodeTool.astro';
 import SlugGeneratorTool from './tools/SlugGeneratorTool.astro';
 import CspGeneratorTool from './tools/CspGeneratorTool.astro';
 import MimeTypeLookupTool from './tools/MimeTypeLookupTool.astro';
@@ -169,6 +173,11 @@ const registry: Record<string, any> = {
   'jwt-encoder': JwtEncoderTool,
   'ulid-generator': UlidGeneratorTool,
   'favicon-generator': FaviconGeneratorTool,
+  'json-to-dart': JsonToDart,
+  'json-to-swift': JsonToSwift,
+  'json-to-zod': JsonToZod,
+  'yaml-to-json': JsonYamlTool,
+  'curl-to-code': CurlToCodeTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];

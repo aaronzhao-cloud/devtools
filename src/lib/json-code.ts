@@ -529,3 +529,334 @@ export function toPythonDataclasses(root: Node, rootName = 'Root', opts: PythonO
   const t = pyType(root, rootName);
   return header + `# Root value is ${t}\n` + (decls.length ? '\n' + decls.reverse().join('\n\n\n') + '\n' : '');
 }
+
+/* ---------------- Dart classes ---------------- */
+
+const DART_KEYWORDS = new Set([
+  'abstract', 'as', 'assert', 'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue',
+  'covariant', 'default', 'deferred', 'do', 'dynamic', 'else', 'enum', 'export', 'extends', 'extension',
+  'external', 'factory', 'false', 'final', 'finally', 'for', 'Function', 'get', 'hide', 'if', 'implements',
+  'import', 'in', 'interface', 'is', 'late', 'library', 'mixin', 'new', 'null', 'on', 'operator', 'part',
+  'required', 'rethrow', 'return', 'set', 'show', 'static', 'super', 'switch', 'sync', 'this', 'throw',
+  'true', 'try', 'typedef', 'var', 'void', 'when', 'while', 'with', 'yield',
+]);
+
+function dartName(key: string): string {
+  let s = camel(key).replace(/[^A-Za-z0-9_]/g, '') || 'field';
+  if (/^\d/.test(s)) s = 'f' + s;
+  if (DART_KEYWORDS.has(s)) s += '_';
+  return s;
+}
+
+/**
+ * Dart null-safe model classes with fromJson / toJson. Numbers that were
+ * decimals use `(json['x'] as num).toDouble()` so an integer sample never
+ * throws at runtime.
+ */
+export function toDartClasses(root: Node, rootName = 'Root'): string {
+  const decls: string[] = [];
+  const used = new Set<string>();
+  const objNames = new Map<Node, string>();
+  const reserve = (want: string) => {
+    const base = pascal(want) || 'Value';
+    let name = base;
+    let i = 2;
+    while (used.has(name)) name = `${base}${i++}`;
+    used.add(name);
+    return name;
+  };
+  const dartLit = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$')}'`;
+
+  const dartType = (n: Node, hint: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'String';
+      case 'number':
+        return n.int ? 'int' : 'double';
+      case 'boolean':
+        return 'bool';
+      case 'null':
+      case 'any':
+        return 'dynamic';
+      case 'array':
+        return `List<${dartType(n.of, singular(hint))}>`;
+      case 'object': {
+        const cached = objNames.get(n);
+        if (cached) return cached;
+        const name = reserve(hint);
+        objNames.set(n, name);
+        decls.push(build(name, n.fields));
+        return name;
+      }
+    }
+  };
+
+  // Expression that converts `src` into a Dart value of the field's type.
+  // `nullable` means `src` may be null and the result may be null too.
+  const fromExpr = (n: Node, src: string, hint: string, nullable: boolean): string => {
+    switch (n.t) {
+      case 'string':
+        return `${src} as String${nullable ? '?' : ''}`;
+      case 'boolean':
+        return `${src} as bool${nullable ? '?' : ''}`;
+      case 'number':
+        if (n.int) return `${src} as int${nullable ? '?' : ''}`;
+        return nullable ? `(${src} as num?)?.toDouble()` : `(${src} as num).toDouble()`;
+      case 'null':
+      case 'any':
+        return src;
+      case 'array': {
+        const inner = `(e) => ${fromExpr(n.of, 'e', singular(hint), false)}`;
+        return nullable
+          ? `(${src} as List<dynamic>?)?.map(${inner}).toList()`
+          : `(${src} as List<dynamic>).map(${inner}).toList()`;
+      }
+      case 'object': {
+        const name = dartType(n, hint);
+        return nullable
+          ? `(${src} == null ? null : ${name}.fromJson(${src} as Map<String, dynamic>))`
+          : `${name}.fromJson(${src} as Map<String, dynamic>)`;
+      }
+    }
+  };
+
+  // Expression that turns a Dart value back into JSON-ready data for toJson().
+  const hasObject = (n: Node): boolean => (n.t === 'object' ? true : n.t === 'array' ? hasObject(n.of) : false);
+  const toExpr = (n: Node, expr: string, hint: string, nullable: boolean): string => {
+    if (n.t === 'object') return nullable ? `${expr}?.toJson()` : `${expr}.toJson()`;
+    if (n.t === 'array' && hasObject(n.of)) {
+      const inner = `(e) => ${toExpr(n.of, 'e', singular(hint), false)}`;
+      return nullable ? `${expr}?.map(${inner}).toList()` : `${expr}.map(${inner}).toList()`;
+    }
+    return expr;
+  };
+
+  function build(name: string, fields: Field[]): string {
+    const local = new Set<string>();
+    const props = fields.map((f) => {
+      let prop = dartName(f.key);
+      while (local.has(prop)) prop += '_';
+      local.add(prop);
+      const baseType = dartType(f.node, f.key);
+      const nullable = f.optional || f.node.t === 'null';
+      const type = nullable && baseType !== 'dynamic' ? baseType + '?' : baseType;
+      return { f, prop, type, nullable, jsonKey: `json[${dartLit(f.key)}]` };
+    });
+
+    if (props.length === 0) {
+      return [
+        `class ${name} {`,
+        `  ${name}();`,
+        ``,
+        `  factory ${name}.fromJson(Map<String, dynamic> json) => ${name}();`,
+        ``,
+        `  Map<String, dynamic> toJson() => {};`,
+        `}`,
+      ].join('\n');
+    }
+
+    const ctorArgs = props.map((p) => (p.nullable ? `    this.${p.prop},` : `    required this.${p.prop},`)).join('\n');
+    const fromArgs = props.map((p) => `        ${p.prop}: ${fromExpr(p.f.node, p.jsonKey, p.f.key, p.nullable)},`).join('\n');
+    const declsOut = props.map((p) => `  final ${p.type} ${p.prop};`).join('\n');
+    const toEntries = props.map((p) => `        ${dartLit(p.f.key)}: ${toExpr(p.f.node, p.prop, p.f.key, p.nullable)},`).join('\n');
+    return [
+      `class ${name} {`,
+      `  ${name}({`,
+      ctorArgs,
+      `  });`,
+      ``,
+      `  factory ${name}.fromJson(Map<String, dynamic> json) => ${name}(`,
+      fromArgs,
+      `      );`,
+      ``,
+      declsOut,
+      ``,
+      `  Map<String, dynamic> toJson() => {`,
+      toEntries,
+      `      };`,
+      `}`,
+    ].join('\n');
+  }
+
+  let head: string;
+  if (root.t === 'object') {
+    const name = reserve(rootName);
+    objNames.set(root, name);
+    head = build(name, root.fields);
+  } else {
+    const inner = dartType(root, `${rootName}Item`);
+    head = `typedef ${reserve(rootName)} = ${inner};`;
+  }
+  if (decls.length === 0) return head + '\n';
+  return [head, ...decls.reverse()].join('\n\n') + '\n';
+}
+
+/* ---------------- Swift Codable structs ---------------- */
+
+const SWIFT_KEYWORDS = new Set([
+  'associatedtype', 'class', 'deinit', 'enum', 'extension', 'fileprivate', 'func', 'import', 'init',
+  'inout', 'internal', 'let', 'open', 'operator', 'private', 'precedencegroup', 'protocol', 'public',
+  'rethrows', 'static', 'struct', 'subscript', 'typealias', 'var', 'break', 'case', 'catch', 'continue',
+  'default', 'defer', 'do', 'else', 'fallthrough', 'for', 'guard', 'if', 'in', 'repeat', 'return', 'throw',
+  'switch', 'where', 'while', 'Any', 'as', 'await', 'false', 'is', 'nil', 'self', 'Self', 'super', 'throws',
+  'true', 'try', 'async', 'some', 'any', 'Type', 'Protocol', 'weak', 'unowned', 'lazy', 'final', 'override',
+  'required', 'convenience', 'dynamic', 'mutating', 'nonmutating', 'optional', 'indirect', 'get', 'set',
+  'willSet', 'didSet',
+]);
+
+function swiftBaseName(key: string): string {
+  let s = camel(key).replace(/[^A-Za-z0-9_]/g, '') || 'field';
+  if (/^\d/.test(s)) s = '_' + s;
+  return s;
+}
+
+/**
+ * Swift Codable structs with optional properties, CodingKeys for keys that
+ * differ from the Swift property name, and a JSONValue fallback for unknown.
+ */
+export function toSwiftStructs(root: Node, rootName = 'Root'): string {
+  const decls: string[] = [];
+  const used = new Set<string>();
+  let needsJSONValue = false;
+  const reserve = (want: string) => {
+    const base = pascal(want) || 'Value';
+    let name = base;
+    let i = 2;
+    while (used.has(name)) name = `${base}${i++}`;
+    used.add(name);
+    return name;
+  };
+  const swiftType = (n: Node, hint: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'String';
+      case 'number':
+        return n.int ? 'Int' : 'Double';
+      case 'boolean':
+        return 'Bool';
+      case 'null':
+      case 'any':
+        needsJSONValue = true;
+        return 'JSONValue';
+      case 'array':
+        return `[${swiftType(n.of, singular(hint))}]`;
+      case 'object': {
+        const name = reserve(hint);
+        decls.push(build(name, n.fields));
+        return name;
+      }
+    }
+  };
+  const build = (name: string, fields: Field[]): string => {
+    const local = new Set<string>();
+    let needsKeys = false;
+    const rows = fields.map((f) => {
+      const raw = swiftBaseName(f.key);
+      let ident = raw;
+      let i = 2;
+      while (local.has(ident)) ident = `${raw}${i++}`;
+      local.add(ident);
+      const prop = SWIFT_KEYWORDS.has(ident) ? '`' + ident + '`' : ident;
+      const base = swiftType(f.node, f.key);
+      const nullable = f.optional || f.node.t === 'null';
+      const type = nullable ? base + '?' : base;
+      if (ident !== f.key) needsKeys = true;
+      return { key: f.key, prop, type };
+    });
+    const lines = rows.map((r) => `    let ${r.prop}: ${r.type}`);
+    if (needsKeys) {
+      lines.push('');
+      lines.push('    enum CodingKeys: String, CodingKey {');
+      for (const r of rows) {
+        lines.push(r.prop.replace(/`/g, '') === r.key ? `        case ${r.prop}` : `        case ${r.prop} = ${JSON.stringify(r.key)}`);
+      }
+      lines.push('    }');
+    }
+    if (rows.length === 0) return `struct ${name}: Codable {}`;
+    return `struct ${name}: Codable {\n${lines.join('\n')}\n}`;
+  };
+  let head: string;
+  if (root.t === 'object') {
+    head = build(reserve(rootName), root.fields);
+  } else {
+    const inner = swiftType(root, `${rootName}Item`);
+    head = `typealias ${reserve(rootName)} = ${inner}`;
+  }
+  const parts = [head, ...decls.reverse()];
+  if (needsJSONValue) {
+    parts.push(
+      [
+        'enum JSONValue: Codable {',
+        '    case string(String), number(Double), bool(Bool), array([JSONValue]), object([String: JSONValue]), null',
+        '',
+        '    init(from decoder: Decoder) throws {',
+        '        let c = try decoder.singleValueContainer()',
+        '        if c.decodeNil() { self = .null }',
+        '        else if let v = try? c.decode(Bool.self) { self = .bool(v) }',
+        '        else if let v = try? c.decode(Double.self) { self = .number(v) }',
+        '        else if let v = try? c.decode(String.self) { self = .string(v) }',
+        '        else if let v = try? c.decode([JSONValue].self) { self = .array(v) }',
+        '        else if let v = try? c.decode([String: JSONValue].self) { self = .object(v) }',
+        '        else { throw DecodingError.dataCorruptedError(in: c, debugDescription: "Unsupported JSON value") }',
+        '    }',
+        '',
+        '    func encode(to encoder: Encoder) throws {',
+        '        var c = encoder.singleValueContainer()',
+        '        switch self {',
+        '        case .string(let v): try c.encode(v)',
+        '        case .number(let v): try c.encode(v)',
+        '        case .bool(let v): try c.encode(v)',
+        '        case .array(let v): try c.encode(v)',
+        '        case .object(let v): try c.encode(v)',
+        '        case .null: try c.encodeNil()',
+        '        }',
+        '    }',
+        '}',
+      ].join('\n'),
+    );
+  }
+  return 'import Foundation\n\n' + parts.join('\n\n') + '\n';
+}
+
+/* ---------------- Zod schema ---------------- */
+
+const ZOD_IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+/**
+ * Zod schema from a JSON sample: ints become z.number().int(), nested objects
+ * are nested z.object() calls, keys missing from some array rows become
+ * .optional(), and the inferred TypeScript type is exported alongside.
+ */
+export function toZodSchema(root: Node, rootName = 'Root'): string {
+  const cleanRoot = ZOD_IDENT.test(rootName) ? rootName : 'Root';
+  const schemaName = cleanRoot.endsWith('Schema') ? cleanRoot : `${cleanRoot}Schema`;
+  const keyOut = (k: string) => (ZOD_IDENT.test(k) ? k : JSON.stringify(k));
+  const expr = (n: Node, indent: string): string => {
+    switch (n.t) {
+      case 'string':
+        return 'z.string()';
+      case 'number':
+        return n.int ? 'z.number().int()' : 'z.number()';
+      case 'boolean':
+        return 'z.boolean()';
+      case 'null':
+        return 'z.null()';
+      case 'any':
+        return 'z.unknown()';
+      case 'array':
+        return `z.array(${expr(n.of, indent)})`;
+      case 'object': {
+        if (n.fields.length === 0) return 'z.object({})';
+        const inner = indent + '  ';
+        const lines = n.fields.map((f) => {
+          let base = expr(f.node, inner);
+          if (f.optional) base += '.optional()';
+          return `${inner}${keyOut(f.key)}: ${base},`;
+        });
+        return `z.object({\n${lines.join('\n')}\n${indent}})`;
+      }
+    }
+  };
+  const body = expr(root, '');
+  return `import { z } from 'zod';\n\nexport const ${schemaName} = ${body};\n\nexport type ${cleanRoot} = z.infer<typeof ${schemaName}>;\n`;
+}

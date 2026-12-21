@@ -2646,6 +2646,141 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-20',
   },
+  {
+    slug: 'json-to-dart',
+    category: 'json',
+    emoji: '🎯',
+    name: 'JSON to Dart',
+    brand: 'JSON to Dart',
+    brandHtml: 'JSON<span>→Dart</span>',
+    title: 'JSON to Dart Classes — Null-Safe fromJson & toJson',
+    description:
+      'Generate null-safe Dart classes from JSON with fromJson and toJson methods, nested models, List types and keyword-safe names. Runs in your browser.',
+    h1: 'JSON to Dart class generator — null-safe models with fromJson and toJson',
+    intro:
+      'Paste a JSON sample and get null-safe Dart classes ready for Flutter or any Dart project. Whole numbers become int, decimals become double (parsed with num.toDouble so an integer value never throws), arrays become List<T>, and nested objects become their own classes emitted alongside the root model. Every class gets a constructor, a fromJson factory and a toJson method, classes whose JSON key differs from the Dart field name keep the original key, and Dart keywords such as class are safely renamed with a trailing underscore. Keys missing from some array elements become nullable, and the optional checkbox marks null values optional too. Nothing is uploaded.',
+    steps: [
+      'Paste a JSON object or array into the left box.',
+      'Optionally change the class name and tick “Mark nullable fields optional”.',
+      'Press Convert, then use Copy to paste the Dart classes into your project.',
+    ],
+    faq: [
+      { q: 'How do I generate Dart classes from JSON?', a: 'Paste your JSON into the left box, optionally change the class name from Root, and press Convert. You get one class per object with a constructor, a fromJson factory and a toJson method, plus List and Map imports are not needed because the output only relies on dart:core.' },
+      { q: 'Is the generated Dart code null-safe?', a: 'Yes. Fields that were null in the sample, or that are missing from some objects in an array, are typed with a trailing question mark and become optional constructor parameters. Tick “Mark nullable fields optional” to make the same treatment apply to every null value in the sample.' },
+      { q: 'How are nested objects and arrays of objects handled?', a: 'Each nested object becomes its own class (for example Item) emitted after the root class, and arrays of objects become List<Item>. The fromJson factory maps each element with Item.fromJson and toJson calls toJson on every nested object so jsonEncode works out of the box.' },
+      { q: 'Why is a number typed as double when my JSON has an integer?', a: 'A field is typed double only when a decimal value appears for that key anywhere in the sample. The parser reads it as (json["x"] as num).toDouble(), so 3 and 3.5 both work without a cast error at runtime.' },
+      { q: 'Can I use the output with json_serializable or freezed?', a: 'The generated classes are plain Dart with hand-written fromJson and toJson, so they work without build_runner or any package. If you prefer json_serializable, you can keep the class and field names and replace the factory with a part directive yourself.' },
+    ],
+    updated: '2026-12-21',
+  },
+  {
+    slug: 'json-to-swift',
+    category: 'json',
+    emoji: '🦅',
+    name: 'JSON to Swift',
+    brand: 'JSON to Swift',
+    brandHtml: 'JSON<span>→Swift</span>',
+    title: 'JSON to Swift Codable Structs — CodingKeys & Optionals',
+    description:
+      'Convert JSON into Swift Codable structs with nested types, optional fields, CodingKeys for snake_case keys and a JSONValue fallback. 100% private.',
+    h1: 'JSON to Swift struct generator — Codable models with CodingKeys and optionals',
+    intro:
+      'Turn a JSON sample into Swift structs that conform to Codable and work directly with JSONDecoder. Keys are converted to camelCase properties, and whenever a property name differs from the JSON key a CodingKeys enum is generated so decoding still reads the original snake_case or hyphenated key. Null values and keys missing from some array elements become optional, integer values become Int and decimals become Double, arrays become [T], and nested objects become separate structs. Values that cannot be typed from the sample fall back to a small Codable JSONValue enum included in the output. The result starts with import Foundation and nothing leaves your browser.',
+    steps: [
+      'Paste a JSON object or array into the left box.',
+      'Optionally change the struct name and tick “Mark nullable fields optional”.',
+      'Press Convert, then use Copy to paste the Swift structs into your project.',
+    ],
+    faq: [
+      { q: 'How do I generate Swift structs from JSON?', a: 'Paste the JSON, optionally set the root struct name, and press Convert. You get Codable structs using let properties, ready to decode with JSONDecoder().decode(Root.self, from: data).' },
+      { q: 'How are snake_case or hyphenated keys handled?', a: 'Properties are renamed to camelCase for Swift style, and a nested CodingKeys enum maps each property back to the exact JSON key, for example case userName = "user_name". Keys that already match stay as plain case entries.' },
+      { q: 'How are null and missing fields handled?', a: 'A key whose sample value is null becomes an optional property, and a key missing from some objects in an array becomes optional as well. Optional properties decode missing keys as nil automatically with Codable.' },
+      { q: 'What is the JSONValue enum in the output?', a: 'It is a tiny Codable enum included only when a field could not be typed from the sample, such as a null or mixed-type value. It handles strings, numbers, booleans, arrays, objects and null.' },
+      { q: 'What if my JSON is a top-level array?', a: 'Swift structs model objects, so a top-level array becomes a typealias to an array of the item struct, for example typealias Root = [Item], with the Item struct generated separately.' },
+    ],
+    updated: '2026-12-21',
+  },
+  {
+    slug: 'json-to-zod',
+    category: 'json',
+    emoji: '🛡️',
+    name: 'JSON to Zod',
+    brand: 'JSON to Zod',
+    brandHtml: 'JSON<span>→Zod</span>',
+    title: 'JSON to Zod Schema Generator — TypeScript Validation',
+    description:
+      'Turn a JSON sample into a Zod validation schema with nested objects, arrays, integer checks and optional keys, plus the inferred TypeScript type. Free.',
+    h1: 'JSON to Zod schema generator — create a validation schema from JSON',
+    intro:
+      'Paste a JSON sample and get a Zod schema that validates the same shape at runtime, together with the TypeScript type inferred from it. Whole numbers become z.number().int(), decimals become z.number(), booleans become z.boolean(), null values become z.null(), arrays become z.array(...), and nested objects become nested z.object({...}) blocks with readable indentation. Keys that are missing from some objects in an array get .optional(), unusual key names such as user-name are quoted correctly, and unknown values use z.unknown(). The output starts with the zod import and ends with export type Root = z.infer<typeof RootSchema>. Nothing is uploaded.',
+    steps: [
+      'Paste a JSON object or array into the left box.',
+      'Optionally change the schema name and tick “Mark nullable fields optional”.',
+      'Press Convert, then use Copy to paste the schema into your TypeScript project.',
+    ],
+    faq: [
+      { q: 'How do I generate a Zod schema from JSON?', a: 'Paste a JSON sample and press Convert. The tool infers types from the values and emits a z.object(...) or z.array(...) schema with the matching TypeScript type from z.infer. Install zod with npm i zod and export the schema from a shared file.' },
+      { q: 'How are optional or missing fields handled?', a: 'A key that is missing from some objects in an array is marked .optional(). Tick “Mark nullable fields optional” to also mark keys whose sample value is null as optional, which is handy when an API sometimes omits fields instead of sending null.' },
+      { q: 'Does it validate numbers as integers?', a: 'Yes. When every sample value for a key is a whole number, the schema uses z.number().int(), so 1.5 is rejected. A key that sees a decimal anywhere in the sample becomes z.number().' },
+      { q: 'Can I infer the TypeScript type from the Zod schema?', a: 'The generated file already exports export type Root = z.infer<typeof RootSchema>, so your code can use the type for props and API responses while the schema validates data at runtime.' },
+      { q: 'Are string formats like email or date detected?', a: 'Values are inferred as z.string() rather than email or datetime formats, so the validation stays true to any string the sample contains. You can add .email() or .datetime() to specific fields in your editor.' },
+    ],
+    updated: '2026-12-21',
+  },
+  {
+    slug: 'yaml-to-json',
+    category: 'convert',
+    emoji: '📄',
+    name: 'YAML to JSON',
+    brand: 'YAML to JSON',
+    brandHtml: 'YAML<span>→JSON</span>',
+    title: 'YAML to JSON Converter — Free, Private, Instant Online',
+    description:
+      'Convert YAML to JSON online with clear error messages for invalid indentation. Nested maps, lists and anchors are handled in your browser — nothing uploaded.',
+    h1: 'YAML to JSON converter — turn YAML config into formatted JSON',
+    intro:
+      'Paste YAML configuration, Kubernetes manifests, GitHub Actions workflows or Docker Compose snippets and get formatted JSON instantly. Nested mappings, lists, anchors and aliases, quoted strings, booleans, numbers and null values are handled by a full YAML parser, and you can choose a JSON indent of 2 or 4 spaces. Invalid YAML shows a clear error message instead of a broken result. The converter runs entirely in your browser, so secrets from config files never leave your machine. You can also switch direction to convert JSON back to YAML on the same page.',
+    steps: [
+      'Paste YAML into the input box (the page opens in YAML → JSON mode).',
+      'Choose the JSON indent — 2 or 4 spaces.',
+      'Press Convert, then use Copy result to grab the JSON.',
+    ],
+    faq: [
+      { q: 'How do I convert YAML to JSON online?', a: 'Paste your YAML into the input box above and press Convert. You get pretty-printed JSON immediately; the page defaults to YAML → JSON direction, and you can switch to JSON → YAML with the Direction dropdown at any time.' },
+      { q: 'Is my YAML uploaded to a server?', a: 'No. Parsing and formatting run in JavaScript inside your browser tab, so Kubernetes secrets, API keys and private config values never leave your machine.' },
+      { q: 'Which YAML features are supported?', a: 'The parser handles nested mappings and sequences, comments, anchors and aliases, multi-line strings, quoted scalars and typed values such as numbers, booleans and null. Multi-document streams with --- separators are not supported and show a parse error.' },
+      { q: 'Why does YAML to JSON fail with an indentation error?', a: 'YAML relies on consistent spaces for nesting. Tabs are not allowed for indentation and sibling keys must line up exactly; the error message names the line where the parser stopped so you can fix the spacing.' },
+    ],
+    updated: '2026-12-21',
+  },
+  {
+    slug: 'curl-to-code',
+    category: 'dev',
+    emoji: '🌀',
+    name: 'cURL to Code',
+    brand: 'cURL to Code',
+    brandHtml: 'cURL<span>→Code</span>',
+    title: 'cURL to Fetch, Axios, Python & Go — Free Code Converter',
+    description:
+      'Convert curl commands into JavaScript fetch, Axios, Python requests or Go net/http code. Headers, JSON bodies, forms and auth stay intact — runs locally.',
+    h1: 'cURL to code converter — JavaScript fetch, Axios, Python requests and Go',
+    intro:
+      'Paste a curl command from API docs or Chrome DevTools “Copy as cURL” and get ready-to-run code in JavaScript fetch, Axios, Python requests or Go net/http. The parser understands shell quoting, line continuations and ANSI-C quoted strings, then carries over the method (-X), URL, headers (-H), JSON or text bodies (-d, --data-raw, --data-binary, --json), form fields and file uploads (-F), basic auth (-u), user agent (-A), cookies (-b), redirects (-L), insecure TLS (-k) and --compressed. JSON bodies are pretty-printed as objects in fetch and Axios and as json= payloads in Python; GET without extra flags stays a one-liner. Tokens in Authorization headers never leave your browser.',
+    steps: [
+      'Copy a request as cURL from your browser Network tab or API docs and paste it into the box.',
+      'Pick the output language: JavaScript fetch, Axios, Python requests or Go net/http.',
+      'Press Convert, then use Copy code to paste it into your project.',
+    ],
+    faq: [
+      { q: 'How do I convert a curl command to JavaScript fetch or Python requests?', a: 'Paste the curl command, choose JavaScript fetch or Python requests in the Output language dropdown, and press Convert. The code updates as you type, and Copy code puts it on your clipboard.' },
+      { q: 'Which curl options are supported?', a: 'Method (-X), headers (-H), URL as an argument or --url, JSON and text bodies (-d, --data, --data-raw, --data-binary, --json), --data-urlencode, multipart forms (-F), basic auth (-u), user agent (-A), referer (-e), cookies (-b), --get, --head, redirects (-L), --compressed and insecure TLS (-k). Unknown options such as --proxy or -o are ignored with a note.' },
+      { q: 'Are my API tokens or headers sent anywhere?', a: 'No. Parsing and code generation run entirely in your browser tab, so Authorization headers, cookies and request bodies stay on your machine.' },
+      { q: 'How are file uploads with -F handled?', a: 'fetch and Axios output builds a FormData object and notes where to pass the chosen file, Python requests uses files={"field": open("path", "rb")} for file fields and data for text fields, and Go output creates a multipart writer with the file part shown as ready-to-uncomment code.' },
+      { q: 'Why is my GET request turned into a POST?', a: 'curl sends POST automatically when you pass a body with -d or -F, so the converter follows that rule. Add -X GET or use -G to force a GET and move the data into the query string.' },
+      { q: 'What happens to the Cookie header in browser fetch code?', a: 'Browsers do not allow scripts to set the Cookie header. The fetch output keeps it with a comment explaining that it works in Node.js 18+, and suggests credentials: "include" when the cookie is already in the browser.' },
+    ],
+    updated: '2026-12-21',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

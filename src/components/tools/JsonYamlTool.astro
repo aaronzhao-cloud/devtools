@@ -60,6 +60,14 @@ const yamlSample = 'name: codetiny\nversion: 1.0.0\nprivate: true\nkeywords:\n  
       status.className = 'tu-status jy-status' + (cls ? ' ' + cls : '');
     };
 
+    // 同一个组件服务两个工具页：yaml-to-json 页面默认走 YAML → JSON
+    const slug = root.closest('[data-tool]')?.getAttribute('data-tool');
+    if (slug === 'yaml-to-json') {
+      dirSel.value = 'yaml2json';
+      inLabel.textContent = 'Input — YAML';
+      inArea.value = YAML_SAMPLE;
+    }
+
     const run = () => {
       const text = inArea.value;
       if (!text.trim()) {
