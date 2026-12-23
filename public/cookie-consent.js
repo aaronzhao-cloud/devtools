@@ -347,8 +347,17 @@
     }
   }
 
+  function reattach() {
+    // Astro View Transitions 会替换 body：把同意条/弹窗重新挂回去（显示状态不变）
+    try {
+      if (banner && banner.parentNode !== doc.body) doc.body.appendChild(banner);
+      if (overlay && overlay.parentNode !== doc.body) doc.body.appendChild(overlay);
+    } catch (e) {}
+  }
+
   function init() {
     var s = readState();
+    doc.addEventListener("astro:page-load", reattach);
     // 老访客每次加载都重发 consent update（Consent Mode 自己不存状态）
     applyConsent(s);
     bindFooterEntry();
