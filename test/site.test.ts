@@ -71,7 +71,13 @@ test('build output (if present): every tool page exists in dist', (t) => {
 test('analytics: GA4 measurement ID is configured and wired into BaseLayout', () => {
   const src = fs.readFileSync(path.join(root, 'src/layouts/BaseLayout.astro'), 'utf8');
   assert.match(src, /PUBLIC_GA_ID[^\n]*site\.gaId/, 'BaseLayout should read PUBLIC_GA_ID with site.gaId fallback');
-  assert.match(src, /googletagmanager\.com\/gtag\/js\?id=/);
+  // v54: 不再直出 gtag.js；默认 denied，同意后由 /cookie-consent.js 动态加载
+  assert.doesNotMatch(src, /<script[^>]+googletagmanager\.com\/gtag\/js/);
+  assert.match(src, /gtag\('consent',\s*'default'/);
+  assert.match(src, /window\.__AV_GA4__\s*=\s*gaId/);
+  assert.match(src, /\/cookie-consent\.js\?v=\d+/);
+  const consent = fs.readFileSync(path.join(root, 'public/cookie-consent.js'), 'utf8');
+  assert.match(consent, /googletagmanager\.com\/gtag\/js\?id=/);
   const cfg = fs.readFileSync(path.join(root, 'src/config/site.ts'), 'utf8');
   const m = /gaId:\s*'([^']*)'/.exec(cfg);
   assert.ok(m, 'gaId field should exist in site config');
@@ -83,7 +89,10 @@ test('adsense: client ID is configured and script is wired when enabled', () => 
   assert.match(cfg, /adsenseClientId:\s*'ca-pub-\d{10,}'/, 'adsenseClientId should be ca-pub-XXXX');
   assert.match(cfg, /adsEnabled:\s*true/, 'adsEnabled should be true to load the AdSense verification script');
   const layout = fs.readFileSync(path.join(root, 'src/layouts/BaseLayout.astro'), 'utf8');
-  assert.match(layout, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=/);
+  assert.doesNotMatch(layout, /<script[^>]+pagead2\.googlesyndication\.com/);
+  assert.match(layout, /window\.__AV_ADS_CLIENT__\s*=\s*adsClient/);
+  const consent = fs.readFileSync(path.join(root, 'public/cookie-consent.js'), 'utf8');
+  assert.match(consent, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=/);
 });
 
 test('seo: googleSiteVerification field exists and BaseLayout renders the meta tag', () => {

@@ -16,6 +16,8 @@ const { title, description, locale = 'en', canonical, jsonLd = null } = Astro.pr
 const d = t(locale);
 const ogImage = `${site.domain}/og.png`;
 const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId || '').trim();
+// 广告（AdSense）只在营销类同意后才加载；脚本由 /cookie-consent.js 统一注入
+const adsClient = site.adsEnabled && site.adsenseClientId ? site.adsenseClientId : '';
 // GA4 content_group: every page is one of home | category | tool | page.
 const catHrefs = CATEGORIES.map((c) => c.href);
 const rawPath = (canonical.replace(site.domain, '') || '/').split('#')[0].split('?')[0];
@@ -33,6 +35,8 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
@@ -90,25 +94,21 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
       <meta name="google-adsense-account" content={site.adsenseClientId} />
     )}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-    {site.adsEnabled && site.adsenseClientId && (
-      <script
-        async
-        src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsenseClientId}`}
-        crossorigin="anonymous"
-      ></script>
-    )}
-    {gaId && (
-      <>
-        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
-        <script is:inline define:vars={{ gaId, pageType, pageName }}>
-          window.dataLayer = window.dataLayer || [];
-          window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
-          window.__ctPage = { type: pageType, name: pageName };
-          window.gtag('js', new Date());
-          window.gtag('config', gaId, { content_group: pageType });
-        </script>
-      </>
-    )}
+    <script is:inline>
+      // Cookie 同意（v54 百站中台统一组件）：默认全部拒绝，用户同意后 /cookie-consent.js 才注入 gtag.js / AdSense
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+      window.gtag('consent', 'default', {
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied',
+      });
+    </script>
+    <script is:inline define:vars={{ gaId, pageType, pageName, adsClient }}>
+      if (gaId) window.__AV_GA4__ = gaId;
+      window.__AV_GA_GROUP__ = pageType;
+      if (adsClient) window.__AV_ADS_CLIENT__ = adsClient;
+      window.__ctPage = { type: pageType, name: pageName };
+    </script>
+    <script is:inline src="/cookie-consent.js?v=4" defer></script>
   </head>
   <body>
     <header class="site">
@@ -141,6 +141,7 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
           <a href={href(locale, '/privacy/')}>Privacy</a>
           <a href={href(locale, '/terms/')}>Terms</a>
           <a href={href(locale, '/about/')}>About</a>
+          <a href="/cookies" data-cookie-settings>Cookie settings</a>
         </div>
         <div>{d.footerNote} · {site.email}</div>
       </div>

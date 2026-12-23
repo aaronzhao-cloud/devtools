@@ -36,7 +36,9 @@ test('analytics hooks: BaseLayout reports errors, copy actions, failed API calls
   ]) {
     assert.ok(src.includes(`'${ev}'`), `missing analytics event ${ev}`);
   }
-  assert.ok(src.includes("content_group: pageType"), 'page_view should carry content_group');
+  // v54: content_group 经 __AV_GA_GROUP__ 交给 /cookie-consent.js，在 analytics 同意后 config 时带上
+  assert.ok(src.includes("window.__AV_GA_GROUP__ = pageType"), 'page_view should carry content_group');
+  assert.ok(read('public/cookie-consent.js').includes('content_group: group'), 'consent script should pass content_group to gtag config');
   assert.ok(src.includes("pageType = 'home'") && src.includes("pageType = 'category'") && src.includes("pageType = 'tool'") && src.includes("let pageType = 'page'"), 'every page should be classified home/category/tool/page');
   assert.ok(src.includes('HTMLAnchorElement'), 'programmatic a.click() downloads should be tracked');
   assert.ok(src.includes('unhandledrejection'), 'should capture unhandled promise rejections');

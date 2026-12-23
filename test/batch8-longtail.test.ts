@@ -83,7 +83,10 @@ test('ads: ads.txt, adsense account meta, loader on every page, AdSlot stays hid
   assert.equal(read('dist/ads.txt').trim(), 'google.com, pub-4539828417898921, DIRECT, f08c47fec0942fa0');
   const home = read('dist/index.html');
   assert.match(home, /<meta name="google-adsense-account" content="ca-pub-4539828417898921">/);
-  assert.ok(home.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4539828417898921'));
+  // v54: AdSense 脚本不直出，营销同意后由 /cookie-consent.js 动态注入
+  assert.ok(home.includes('window.__AV_ADS_CLIENT__ = adsClient') && home.includes('const adsClient = "ca-pub-4539828417898921"'));
+  assert.ok(home.includes('/cookie-consent.js?v='));
+  assert.ok(!home.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'));
   assert.ok(!home.includes('class="ad-slot"'), 'no empty ad boxes while slot ids are empty');
   assert.ok(!read('dist/json-formatter/index.html').includes('class="ad-slot"'));
 });
@@ -103,7 +106,9 @@ test('build output: every page loads GA4, tracks content_group and has the funne
   ];
   for (const [file, type] of pages) {
     const html = read(file);
-    assert.ok(html.includes('googletagmanager.com/gtag/js?id=G-FH50YWW2QB'), `${file} missing GA4`);
+    assert.ok(html.includes('const gaId = "G-FH50YWW2QB"') && html.includes('window.__AV_GA4__ = gaId'), `${file} missing GA4 id`);
+    assert.ok(html.includes('/cookie-consent.js?v='), `${file} missing consent script`);
+    assert.ok(!/<script[^>]+googletagmanager\.com\/gtag\/js/.test(html), `${file} loads gtag.js before consent`);
     assert.ok(html.includes('content_group'), `${file} missing content_group`);
     assert.ok(html.includes(`const pageType = "${type}";`), `${file} should be content_group=${type}`);
     for (const ev of ['tool_view', 'tool_start', 'tool_click', 'tool_download', 'link_click', 'faq_open']) {
