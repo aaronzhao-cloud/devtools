@@ -271,10 +271,11 @@
     overlay.className = "avcc-overlay";
     overlay.hidden = true;
     overlay.innerHTML = modalHtml();
-    // 接了广告（window.__AV_ADS_CLIENT__）的站，营销说明按事实写：同意后才加载 Google AdSense
-    if (typeof win.__AV_ADS_CLIENT__ === "string" && win.__AV_ADS_CLIENT__) {
+    // 接了广告（AdSense client 或 Adsterra）的站，营销说明按事实写：同意后才加载广告脚本
+    var hasAds = (typeof win.__AV_ADS_CLIENT__ === "string" && !!win.__AV_ADS_CLIENT__) || !!(win.__AV_ADSTERRA__ && win.__AV_ADSTERRA__.banners && win.__AV_ADSTERRA__.banners.length);
+    if (hasAds) {
       var mkt = overlay.querySelector('[data-avcc="mktdesc"]');
-      if (mkt) mkt.textContent = "Loads Google AdSense to show and measure ads. No ad scripts or ad cookies are loaded until you allow it.";
+      if (mkt) mkt.textContent = "Loads our advertising partners (such as Google AdSense or Adsterra) to show and measure ads. No ad scripts or ad cookies are loaded until you allow it.";
     }
     doc.body.appendChild(overlay);
 

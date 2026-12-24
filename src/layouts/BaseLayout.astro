@@ -20,6 +20,15 @@ const ogImage = `${site.domain}/og.png`;
 const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId || '').trim();
 // 广告（AdSense）只在营销类同意后才加载；脚本由 /cookie-consent.js 统一注入
 const adsClient = site.adsEnabled && site.adsenseClientId ? site.adsenseClientId : '';
+// v116：Adsterra 白名单（codetiny.org 专属，4 个广告位；由 /av-ads.js 在用户同意 Marketing 后加载）
+const adsterra = {
+  native: [{ key: '7acb2f0a5bec0638935e02f55a9c2959', src: 'https://bauval.org/21/7acb2f0a5bec0638935e02f55a9c2959', containerId: 'container-7acb2f0a5bec0638935e02f55a9c2959' }],
+  banners: [
+    { key: '8c67903df10f968c1aea5b6dfe92962b', src: 'https://bauval.org/22/8c67903df10f968c1aea5b6dfe92962b', width: 320, height: 50 },
+    { key: '604d44838d84be197b64f61ef99f7f79', src: 'https://bauval.org/22/604d44838d84be197b64f61ef99f7f79', width: 728, height: 90 },
+    { key: '0a699ca6d66dd4768703d7c8e7bd68a6', src: 'https://bauval.org/22/0a699ca6d66dd4768703d7c8e7bd68a6', width: 300, height: 250 },
+  ],
+};
 // GA4 content_group: every page is one of home | category | tool | page.
 const catHrefs = CATEGORIES.map((c) => c.href);
 const rawPath = (canonical.replace(site.domain, '') || '/').split('#')[0].split('?')[0];
@@ -105,13 +114,15 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
         ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied',
       });
     </script>
-    <script is:inline define:vars={{ gaId, pageType, pageName, adsClient }}>
+    <script is:inline define:vars={{ gaId, pageType, pageName, adsClient, adsterra }}>
       if (gaId) window.__AV_GA4__ = gaId;
       window.__AV_GA_GROUP__ = pageType;
       if (adsClient) window.__AV_ADS_CLIENT__ = adsClient;
+      if (adsterra) window.__AV_ADSTERRA__ = adsterra;
       window.__ctPage = { type: pageType, name: pageName };
     </script>
     <script is:inline src="/cookie-consent.js?v=5" defer></script>
+    <script is:inline src="/av-ads.js?v=1" defer></script>
   </head>
   <body>
     <header class="site">
