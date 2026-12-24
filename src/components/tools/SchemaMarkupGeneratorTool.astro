@@ -1,0 +1,438 @@
+---
+import '../../styles/tool-ui.css';
+import { SCHEMA_TYPES, PRODUCT_AVAILABILITY } from '../../lib/schema-markup';
+---
+
+<div class="tu sm">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Schema type</span>
+        <span style="font-size:12px;color:var(--muted)">Form data is kept when you switch types</span>
+      </div>
+      <div class="sm-types" role="tablist" aria-label="Schema type">
+        {SCHEMA_TYPES.map((t, i) => (
+          <button class={`sm-type tu-btn${i === 0 ? ' primary' : ''}`} type="button" data-type={t.value} aria-pressed={i === 0 ? 'true' : 'false'}>{t.label}</button>
+        ))}
+      </div>
+      <p class="sm-hint" style="font-size:12.5px;color:var(--muted);margin:8px 0 12px">{SCHEMA_TYPES[0].hint}</p>
+
+      <div class="sm-forms">
+        <!-- FAQ -->
+        <div class="sm-form" data-type="faq">
+          <div class="sm-rows sm-faq-rows">
+            <div class="sm-row">
+              <input class="sm-q tu-input" type="text" autocomplete="off" placeholder="Question 1" />
+              <textarea class="sm-a" rows="2" placeholder="Answer 1"></textarea>
+              <button class="sm-del tu-btn" type="button" aria-label="Remove question">✕</button>
+            </div>
+            <div class="sm-row">
+              <input class="sm-q tu-input" type="text" autocomplete="off" placeholder="Question 2" />
+              <textarea class="sm-a" rows="2" placeholder="Answer 2"></textarea>
+              <button class="sm-del tu-btn" type="button" aria-label="Remove question">✕</button>
+            </div>
+          </div>
+          <button class="sm-add tu-btn" type="button" data-add="faq">+ Add question</button>
+        </div>
+
+        <!-- Product -->
+        <div class="sm-form" data-type="product" hidden>
+          <div class="tu-grid even">
+            <label class="tu-field" style="grid-column:1/-1">Product name
+              <input class="tu-input" data-field="name" type="text" autocomplete="off" placeholder="AeroPress Coffee Maker" />
+            </label>
+            <label class="tu-field" style="grid-column:1/-1">Description
+              <textarea data-field="description" rows="2" placeholder="Short product description shown in snippets"></textarea>
+            </label>
+            <label class="tu-field">Image URL
+              <input class="tu-input" data-field="image" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/image.jpg" />
+            </label>
+            <label class="tu-field">Product page URL
+              <input class="tu-input" data-field="url" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/product" />
+            </label>
+            <label class="tu-field">Brand
+              <input class="tu-input" data-field="brand" type="text" autocomplete="off" placeholder="AeroPress" />
+            </label>
+            <label class="tu-field">SKU
+              <input class="tu-input" data-field="sku" type="text" autocomplete="off" placeholder="AP-001" />
+            </label>
+            <label class="tu-field">Price
+              <input class="tu-input" data-field="price" type="text" inputmode="decimal" autocomplete="off" placeholder="39.95" />
+            </label>
+            <label class="tu-field">Currency
+              <input class="tu-input" data-field="priceCurrency" type="text" autocomplete="off" placeholder="USD" maxlength="3" />
+            </label>
+            <label class="tu-field">Availability
+              <select class="tu-input" data-field="availability">
+                <option value="">Not set</option>
+                {PRODUCT_AVAILABILITY.map((a) => <option value={a}>{a}</option>)}
+              </select>
+            </label>
+            <label class="tu-field">Rating (1–5)
+              <input class="tu-input" data-field="ratingValue" type="text" inputmode="decimal" autocomplete="off" placeholder="4.8" />
+            </label>
+            <label class="tu-field">Review count
+              <input class="tu-input" data-field="reviewCount" type="text" inputmode="numeric" autocomplete="off" placeholder="1250" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Article -->
+        <div class="sm-form" data-type="article" hidden>
+          <div class="tu-grid even">
+            <label class="tu-field" style="grid-column:1/-1">Headline
+              <input class="tu-input" data-field="headline" type="text" autocomplete="off" placeholder="How to Validate JSON Schema in the Browser" />
+            </label>
+            <label class="tu-field" style="grid-column:1/-1">Description
+              <textarea data-field="description" rows="2" placeholder="Short summary for search and discovery"></textarea>
+            </label>
+            <label class="tu-field">Image URL
+              <input class="tu-input" data-field="image" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/cover.jpg" />
+            </label>
+            <label class="tu-field">Article URL
+              <input class="tu-input" data-field="url" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/blog/post" />
+            </label>
+            <label class="tu-field">Published (ISO 8601)
+              <input class="tu-input" data-field="datePublished" type="text" autocomplete="off" placeholder="2026-12-24T09:00:00Z" />
+            </label>
+            <label class="tu-field">Modified (optional)
+              <input class="tu-input" data-field="dateModified" type="text" autocomplete="off" placeholder="2026-12-24T10:30:00Z" />
+            </label>
+            <label class="tu-field">Author name
+              <input class="tu-input" data-field="authorName" type="text" autocomplete="off" placeholder="Jordan Lee" />
+            </label>
+            <label class="tu-field">Author URL (optional)
+              <input class="tu-input" data-field="authorUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/authors/jordan" />
+            </label>
+            <label class="tu-field">Publisher name
+              <input class="tu-input" data-field="publisherName" type="text" autocomplete="off" placeholder="Example Tech" />
+            </label>
+            <label class="tu-field">Publisher logo URL
+              <input class="tu-input" data-field="publisherLogo" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/logo.png" />
+            </label>
+          </div>
+        </div>
+
+        <!-- HowTo -->
+        <div class="sm-form" data-type="howto" hidden>
+          <div class="tu-grid even">
+            <label class="tu-field" style="grid-column:1/-1">HowTo name
+              <input class="tu-input" data-field="name" type="text" autocomplete="off" placeholder="How to Reset a Wi‑Fi Router" />
+            </label>
+            <label class="tu-field" style="grid-column:1/-1">Description
+              <textarea data-field="description" rows="2" placeholder="What this guide helps you do"></textarea>
+            </label>
+            <label class="tu-field">Total time (ISO 8601)
+              <input class="tu-input" data-field="totalTime" type="text" autocomplete="off" placeholder="PT5M" />
+            </label>
+          </div>
+          <div class="sm-rows sm-howto-rows" style="margin-top:10px">
+            {[1, 2, 3].map((n) => (
+              <div class="sm-row sm-row-2">
+                <input class="sm-sname tu-input" type="text" autocomplete="off" placeholder={`Step ${n} name (optional)`} />
+                <textarea class="sm-stext" rows="2" placeholder={`Step ${n} instruction`}></textarea>
+                <button class="sm-del tu-btn" type="button" aria-label="Remove step">✕</button>
+              </div>
+            ))}
+          </div>
+          <button class="sm-add tu-btn" type="button" data-add="howto">+ Add step</button>
+        </div>
+
+        <!-- BreadcrumbList -->
+        <div class="sm-form" data-type="breadcrumb" hidden>
+          <div class="sm-rows sm-breadcrumb-rows">
+            {[1, 2, 3].map((n) => (
+              <div class="sm-row sm-row-2">
+                <input class="sm-bname tu-input" type="text" autocomplete="off" placeholder={`Breadcrumb ${n} name`} />
+                <input class="sm-burl tu-input" type="url" inputmode="url" autocomplete="off" placeholder={`https://example.com/level-${n}`} />
+                <button class="sm-del tu-btn" type="button" aria-label="Remove breadcrumb">✕</button>
+              </div>
+            ))}
+          </div>
+          <button class="sm-add tu-btn" type="button" data-add="breadcrumb">+ Add breadcrumb</button>
+        </div>
+
+        <!-- Organization -->
+        <div class="sm-form" data-type="organization" hidden>
+          <div class="tu-grid even">
+            <label class="tu-field" style="grid-column:1/-1">Organization name
+              <input class="tu-input" data-field="name" type="text" autocomplete="off" placeholder="Example Tools Inc." />
+            </label>
+            <label class="tu-field">Website URL
+              <input class="tu-input" data-field="url" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com" />
+            </label>
+            <label class="tu-field">Logo URL
+              <input class="tu-input" data-field="logo" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/logo.png" />
+            </label>
+            <label class="tu-field">Email
+              <input class="tu-input" data-field="email" type="email" inputmode="email" autocomplete="off" placeholder="hello@example.com" />
+            </label>
+            <label class="tu-field" style="grid-column:1/-1">Description
+              <textarea data-field="description" rows="2" placeholder="What the organization does"></textarea>
+            </label>
+            <label class="tu-field" style="grid-column:1/-1">Profile URLs (one per line, or comma-separated)
+              <textarea data-field="sameAs" rows="3" placeholder="https://x.com/example&#10;https://www.linkedin.com/company/example"></textarea>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="tu-btns">
+        <button class="sm-sample tu-btn primary" type="button">Load sample</button>
+        <button class="sm-clear tu-btn" type="button">Clear form</button>
+      </div>
+    </div>
+
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">JSON-LD output</span>
+        <span class="sm-badges"></span>
+      </div>
+      <p class="tu-status sm-status" role="status"></p>
+      <div class="sm-errors" style="margin:6px 0 8px"></div>
+      <textarea class="sm-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="Fill in the form or click Load sample to generate JSON-LD…"></textarea>
+      <div class="sm-warns" style="margin-top:8px"></div>
+      <div class="tu-btns">
+        <button class="sm-copy tu-btn primary" type="button">Copy script tag</button>
+        <button class="sm-copy-json tu-btn" type="button">Copy JSON-LD</button>
+        <button class="sm-dl tu-btn" type="button">Download .jsonld</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Fields follow Google’s Rich Results requirements for each type. Copy the <code>&lt;script&gt;</code> tag and paste it in the page <code>&lt;head&gt;</code> or <code>&lt;body&gt;</code> — markup should describe content that is actually visible on the page. Use Google’s Rich Results Test to confirm eligibility after deploying.</p>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .sm-types { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sm-type { padding: 6px 12px; font-size: 13px; }
+  .sm-row { display: grid; grid-template-columns: minmax(0, 1fr) 38px; gap: 8px; align-items: start; margin-bottom: 8px; }
+  .sm-row.sm-row-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 38px; }
+  .sm-row .sm-q, .sm-row .sm-sname, .sm-row .sm-bname, .sm-row .sm-burl { min-height: 42px; }
+  .sm-row .sm-del { padding: 8px 0; width: 38px; text-align: center; }
+  .sm-form .tu-field { text-transform: none; letter-spacing: normal; font-size: 13px; color: var(--muted); }
+  .sm-form textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--code-bg, #f8fafc); color: inherit; font: 14px/1.45 inherit; padding: 9px 11px; outline: none; resize: vertical; box-sizing: border-box; min-height: 60px; }
+  .sm-form textarea:focus { border-color: var(--accent, #2563eb); box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.15)); }
+  .sm-errors:empty, .sm-warns:empty { display: none; }
+  .sm-issue { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; padding: 6px 10px; border-radius: 8px; margin-bottom: 5px; }
+  .sm-issue.error { background: rgba(220, 38, 38, 0.08); color: #b91c1c; }
+  .sm-issue.warn { background: rgba(217, 119, 6, 0.09); color: #b45309; }
+  .sm-issue .sm-field { font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 11.5px; opacity: 0.85; flex: none; padding-top: 1px; }
+  @media (max-width: 760px) { .sm-row.sm-row-2 { grid-template-columns: minmax(0, 1fr) 38px; } .sm-row.sm-row-2 .sm-stext, .sm-row.sm-row-2 .sm-burl { grid-column: 1 / 2; } }
+</style>
+
+<script>
+  import { generateSchemaMarkup, schemaSample, SCHEMA_TYPES, type SchemaType } from '../../lib/schema-markup';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.sm')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const typeButtons = [...root.querySelectorAll<HTMLButtonElement>('.sm-type')];
+    const hint = q<HTMLElement>('.sm-hint');
+    const forms = q<HTMLElement>('.sm-forms');
+    const out = q<HTMLTextAreaElement>('.sm-out');
+    const status = q<HTMLElement>('.sm-status');
+    const badges = q<HTMLElement>('.sm-badges');
+    const errorsEl = q<HTMLElement>('.sm-errors');
+    const warnsEl = q<HTMLElement>('.sm-warns');
+    let type: SchemaType = 'faq';
+    let last: ReturnType<typeof generateSchemaMarkup> | null = null;
+    let lastEmpty = true;
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const form = () => forms.querySelector<HTMLElement>(`.sm-form[data-type="${type}"]`)!;
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '', bad = false) => {
+      status.textContent = msg;
+      status.className = 'tu-status sm-status' + (bad ? ' bad' : kind ? ' ' + kind : '');
+    };
+
+    const makeRow = (kind: 'faq' | 'howto' | 'breadcrumb'): HTMLElement => {
+      const row = document.createElement('div');
+      row.className = 'sm-row' + (kind === 'faq' ? '' : ' sm-row-2');
+      if (kind === 'faq') {
+        row.innerHTML = '<input class="sm-q tu-input" type="text" autocomplete="off" placeholder="Question" /><textarea class="sm-a" rows="2" placeholder="Answer"></textarea><button class="sm-del tu-btn" type="button" aria-label="Remove question">✕</button>';
+      } else if (kind === 'howto') {
+        row.innerHTML = '<input class="sm-sname tu-input" type="text" autocomplete="off" placeholder="Step name (optional)" /><textarea class="sm-stext" rows="2" placeholder="Step instruction"></textarea><button class="sm-del tu-btn" type="button" aria-label="Remove step">✕</button>';
+      } else {
+        row.innerHTML = '<input class="sm-bname tu-input" type="text" autocomplete="off" placeholder="Breadcrumb name" /><input class="sm-burl tu-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/level" /><button class="sm-del tu-btn" type="button" aria-label="Remove breadcrumb">✕</button>';
+      }
+      return row;
+    };
+
+    const readInput = (): Record<string, any> => {
+      const f = form();
+      const field = (name: string) => (f.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(`[data-field="${name}"]`)?.value ?? '');
+      if (type === 'faq') {
+        return { questions: [...f.querySelectorAll<HTMLElement>('.sm-row')].map((r) => ({ question: r.querySelector<HTMLInputElement>('.sm-q')!.value, answer: r.querySelector<HTMLTextAreaElement>('.sm-a')!.value })) };
+      }
+      if (type === 'howto') {
+        return { name: field('name'), description: field('description'), totalTime: field('totalTime'), steps: [...f.querySelectorAll<HTMLElement>('.sm-row')].map((r) => ({ name: r.querySelector<HTMLInputElement>('.sm-sname')!.value, text: r.querySelector<HTMLTextAreaElement>('.sm-stext')!.value })) };
+      }
+      if (type === 'breadcrumb') {
+        return { items: [...f.querySelectorAll<HTMLElement>('.sm-row')].map((r) => ({ name: r.querySelector<HTMLInputElement>('.sm-bname')!.value, url: r.querySelector<HTMLInputElement>('.sm-burl')!.value })) };
+      }
+      const obj: Record<string, any> = {};
+      for (const el of f.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-field]')) obj[el.dataset.field!] = el.value;
+      return obj;
+    };
+
+    const isFormEmpty = (input: Record<string, any>): boolean => {
+      if (type === 'faq') return !input.questions.some((r: any) => String(r.question || '').trim() || String(r.answer || '').trim());
+      if (type === 'howto') return !String(input.name || '').trim() && !String(input.description || '').trim() && !String(input.totalTime || '').trim() && !input.steps.some((r: any) => String(r.name || '').trim() || String(r.text || '').trim());
+      if (type === 'breadcrumb') return !input.items.some((r: any) => String(r.name || '').trim() || String(r.url || '').trim());
+      return Object.values(input).every((v) => !String(v ?? '').trim());
+    };
+
+    const showIssues = (errors: { field: string; message: string }[], warnings: string[]) => {
+      errorsEl.innerHTML = errors.map((e) => `<div class="sm-issue error"><span class="sm-field">${esc(e.field)}</span><span>${esc(e.message)}</span></div>`).join('');
+      warnsEl.innerHTML = warnings.map((w) => `<div class="sm-issue warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+    };
+
+    const run = (force = false) => {
+      const input = readInput();
+      const empty = isFormEmpty(input);
+      lastEmpty = empty;
+      if (empty && !force) {
+        last = null;
+        out.value = ''; badges.innerHTML = ''; errorsEl.innerHTML = ''; warnsEl.innerHTML = '';
+        setStatus('Fill in the fields on the left, or click Load sample, to generate validated JSON-LD.');
+        return;
+      }
+      const res = generateSchemaMarkup(type, input);
+      last = res;
+      out.value = res.json || '';
+      const b: string[] = [];
+      if (res.ok) b.push('<span class="tu-badge ok">Valid JSON-LD</span>');
+      else b.push(`<span class="tu-badge bad">${res.errors.length} error${res.errors.length === 1 ? '' : 's'}</span>`);
+      if (res.warnings.length) b.push(`<span class="tu-badge warn">${res.warnings.length} tip${res.warnings.length === 1 ? '' : 's'}</span>`);
+      b.push(`<span class="tu-badge">@type ${res.data?.['@type'] ?? '—'}</span>`);
+      badges.innerHTML = b.join(' ');
+      showIssues(res.errors, res.warnings);
+      if (res.ok) setStatus('JSON-LD generated — copy the script tag into your page.', 'ok');
+      else setStatus(`Fix ${res.errors.length} field error${res.errors.length === 1 ? '' : 's'} to get a ready-to-paste script tag.`, '', true);
+    };
+
+    const fillField = (f: HTMLElement, name: string, value: any) => {
+      const el = f.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(`[data-field="${name}"]`);
+      if (el) el.value = value === undefined || value === null ? '' : String(value);
+    };
+
+    const loadSample = () => {
+      const f = form();
+      const sample = schemaSample(type);
+      if (type === 'faq') {
+        const rows = f.querySelector<HTMLElement>('.sm-faq-rows')!;
+        rows.innerHTML = '';
+        for (const item of sample.questions) {
+          const row = makeRow('faq');
+          row.querySelector<HTMLInputElement>('.sm-q')!.value = item.question;
+          row.querySelector<HTMLTextAreaElement>('.sm-a')!.value = item.answer;
+          rows.appendChild(row);
+        }
+      } else if (type === 'howto') {
+        for (const el of f.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-field]')) el.value = '';
+        fillField(f, 'name', sample.name);
+        fillField(f, 'description', sample.description);
+        fillField(f, 'totalTime', sample.totalTime);
+        const rows = f.querySelector<HTMLElement>('.sm-howto-rows')!;
+        rows.innerHTML = '';
+        for (const item of sample.steps) {
+          const row = makeRow('howto');
+          row.querySelector<HTMLInputElement>('.sm-sname')!.value = item.name || '';
+          row.querySelector<HTMLTextAreaElement>('.sm-stext')!.value = item.text || '';
+          rows.appendChild(row);
+        }
+      } else if (type === 'breadcrumb') {
+        const rows = f.querySelector<HTMLElement>('.sm-breadcrumb-rows')!;
+        rows.innerHTML = '';
+        for (const item of sample.items) {
+          const row = makeRow('breadcrumb');
+          row.querySelector<HTMLInputElement>('.sm-bname')!.value = item.name;
+          row.querySelector<HTMLInputElement>('.sm-burl')!.value = item.url;
+          rows.appendChild(row);
+        }
+      } else {
+        for (const el of f.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-field]')) el.value = '';
+        for (const [k, v] of Object.entries(sample)) fillField(f, k, v);
+      }
+      run(true);
+      setStatus('Sample loaded — edit any field and the JSON-LD updates live.', 'ok');
+    };
+
+    const clearForm = () => {
+      const f = form();
+      for (const el of f.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select')) el.value = '';
+      const rows = f.querySelector('.sm-rows');
+      if (rows) {
+        const kind = type as 'faq' | 'howto' | 'breadcrumb';
+        const count = kind === 'faq' ? 2 : 3;
+        rows.innerHTML = '';
+        for (let i = 0; i < count; i++) rows.appendChild(makeRow(kind));
+      }
+      run();
+      setStatus('Form cleared.');
+    };
+
+    const switchType = (next: SchemaType) => {
+      type = next;
+      for (const b of typeButtons) {
+        const on = b.dataset.type === type;
+        b.classList.toggle('primary', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      hint.textContent = SCHEMA_TYPES.find((t) => t.value === type)?.hint || '';
+      for (const f of forms.querySelectorAll<HTMLElement>('.sm-form')) f.hidden = f.dataset.type !== type;
+      run();
+    };
+
+    for (const b of typeButtons) b.addEventListener('click', () => switchType(b.dataset.type as SchemaType));
+
+    forms.addEventListener('input', () => run());
+    forms.addEventListener('change', () => run());
+    forms.addEventListener('click', (ev) => {
+      const target = ev.target as HTMLElement;
+      const del = target.closest<HTMLButtonElement>('.sm-del');
+      if (del) {
+        const row = del.closest<HTMLElement>('.sm-row')!;
+        const rows = row.parentElement!;
+        const kind = type as 'faq' | 'howto' | 'breadcrumb';
+        if (rows.querySelectorAll('.sm-row').length > 1) row.remove();
+        else for (const el of row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) el.value = '';
+        run();
+        return;
+      }
+      const add = target.closest<HTMLButtonElement>('.sm-add');
+      if (add) {
+        const kind = add.dataset.add as 'faq' | 'howto' | 'breadcrumb';
+        const rows = form().querySelector<HTMLElement>(kind === 'faq' ? '.sm-faq-rows' : kind === 'howto' ? '.sm-howto-rows' : '.sm-breadcrumb-rows')!;
+        const row = makeRow(kind);
+        rows.appendChild(row);
+        row.querySelector<HTMLInputElement>('input')?.focus();
+        run();
+      }
+    });
+
+    q<HTMLButtonElement>('.sm-sample').addEventListener('click', loadSample);
+    q<HTMLButtonElement>('.sm-clear').addEventListener('click', clearForm);
+
+    const copy = async (text: string, okMsg: string) => {
+      try { await navigator.clipboard.writeText(text); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', '', true); }
+    };
+    q<HTMLButtonElement>('.sm-copy').addEventListener('click', () => {
+      if (!last || !last.ok || !last.scriptTag) { setStatus('No valid script tag yet — fix the errors first.', '', true); return; }
+      copy(last.scriptTag, 'Script tag copied — paste it into your page HTML.');
+    });
+    q<HTMLButtonElement>('.sm-copy-json').addEventListener('click', () => {
+      if (!last || !last.json) { setStatus('Nothing to copy yet — fill in the form first.', '', true); return; }
+      copy(last.json, 'JSON-LD copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.sm-dl').addEventListener('click', () => {
+      if (!last || !last.ok || !last.json) { setStatus('No valid JSON-LD yet — fix the errors first.', '', true); return; }
+      const url = URL.createObjectURL(new Blob([last.json + '\n'], { type: 'application/ld+json;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = `${type}-schema.jsonld`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded ${type}-schema.jsonld.`, 'ok');
+    });
+
+    run();
+  }
+</script>

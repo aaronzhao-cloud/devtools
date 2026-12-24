@@ -1,0 +1,166 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu h2m">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">HTML input</span>
+        <span style="font-size:12px;color:var(--muted)">Converted in your browser — nothing is uploaded</span>
+      </div>
+      <label class="h2m-drop" for="h2m-file" style="display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px dashed var(--line,#334155);border-radius:12px;padding:11px 14px;cursor:pointer;text-align:center;margin-bottom:10px">
+        <span style="font-size:19px;line-height:1">📄</span>
+        <span><span class="h2m-filename" style="font-weight:600">Choose an .html file</span><span style="font-size:12px;color:var(--muted)"> · or paste HTML below (up to 5 MB)</span></span>
+        <input id="h2m-file" class="h2m-file" type="file" accept=".html,.htm,text/html" style="display:none" />
+      </label>
+      <textarea class="h2m-in tu-ta mono" rows="13" spellcheck="false" placeholder="<h1>Hello</h1>&#10;<p>Paste <strong>HTML</strong> here, or load the sample.</p>&#10;<ul><li>Lists, tables and code blocks are supported</li></ul>"></textarea>
+
+      <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;font-size:13px;color:var(--muted)">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input class="h2m-keep-links" type="checkbox" checked /> Keep links</label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input class="h2m-keep-images" type="checkbox" checked /> Keep images</label>
+      </div>
+
+      <div class="tu-btns">
+        <button class="h2m-sample tu-btn primary" type="button">Load sample</button>
+        <button class="h2m-copy tu-btn" type="button">Copy Markdown</button>
+        <button class="h2m-dl tu-btn" type="button">Download .md</button>
+        <button class="h2m-clear tu-btn" type="button">Clear</button>
+      </div>
+      <p class="tu-status h2m-status" role="status"></p>
+    </div>
+
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Markdown output</span>
+        <span class="h2m-badges"></span>
+      </div>
+      <textarea class="h2m-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="Markdown appears here as you type or paste HTML…"></textarea>
+      <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Produces GitHub-flavoured Markdown: headings, bold/italic/strikethrough, links, images, nested and task lists, blockquotes, fenced code blocks (language kept from <code>class="language-…"</code>) and GFM tables with column alignment. Scripts, styles, comments, <code>&lt;head&gt;</code> content and inline <code>style</code> attributes are stripped, and <code>javascript:</code> links are dropped.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { convertHtmlToMarkdown } from '../../lib/html-markdown';
+
+  const SAMPLE = `<article>
+  <h1>Deploying a Static Site to Cloudflare Pages</h1>
+  <p>Static sites are <strong>fast</strong>, cheap and easy to cache. This guide walks through the <em>essential</em> steps, with a link to the <a href="https://developers.cloudflare.com/pages/" title="Cloudflare Pages docs">official docs</a>.</p>
+  <h2>Checklist</h2>
+  <ul>
+    <li>Connect your Git repository</li>
+    <li>Set the build command
+      <ul>
+        <li><code>npm run build</code></li>
+        <li><code>npm test</code> <em>(optional)</em></li>
+      </ul>
+    </li>
+    <li>Choose an output directory</li>
+  </ul>
+  <blockquote><p>Every push to <code>main</code> triggers a new deployment automatically.</p></blockquote>
+  <h2>Build settings</h2>
+  <table>
+    <thead><tr><th>Setting</th><th align="right">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Framework preset</td><td align="right">Astro</td></tr>
+      <tr><td>Build command</td><td align="right">npm run build</td></tr>
+      <tr><td>Output directory</td><td align="right">dist</td></tr>
+    </tbody>
+  </table>
+  <h2>Wrangler config</h2>
+  <pre><code class="language-toml">name = "my-site"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./dist"
+</code></pre>
+  <h2>Launch tasks</h2>
+  <ul>
+    <li><input type="checkbox" checked> Add custom domain</li>
+    <li><input type="checkbox"> Submit sitemap to Search Console</li>
+  </ul>
+  <hr>
+  <p><img src="https://example.com/screenshots/deploy.png" alt="Deployment dashboard"></p>
+</article>`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.h2m')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.h2m-in');
+    const out = q<HTMLTextAreaElement>('.h2m-out');
+    const file = q<HTMLInputElement>('.h2m-file');
+    const filename = q<HTMLElement>('.h2m-filename');
+    const keepLinks = q<HTMLInputElement>('.h2m-keep-links');
+    const keepImages = q<HTMLInputElement>('.h2m-keep-images');
+    const status = q<HTMLElement>('.h2m-status');
+    const badges = q<HTMLElement>('.h2m-badges');
+    let timer: number | undefined;
+    let hasOutput = false;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '', bad = false) => {
+      status.textContent = msg;
+      status.className = 'tu-status h2m-status' + (bad ? ' bad' : kind ? ' ' + kind : '');
+    };
+
+    const run = (quiet = false) => {
+      if (!input.value.trim()) {
+        out.value = ''; badges.innerHTML = ''; hasOutput = false;
+        if (!quiet) setStatus('Paste HTML or upload a file to see Markdown output.');
+        return;
+      }
+      const res = convertHtmlToMarkdown(input.value, { keepLinks: keepLinks.checked, keepImages: keepImages.checked });
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = ''; hasOutput = false;
+        setStatus(res.error || 'Could not convert this HTML.', '', true);
+        return;
+      }
+      out.value = res.markdown; hasOutput = true;
+      const b: string[] = [`<span class="tu-badge ok">${res.words.toLocaleString()} words</span>`];
+      if (res.links) b.push(`<span class="tu-badge">${res.links} link${res.links === 1 ? '' : 's'}</span>`);
+      if (res.images) b.push(`<span class="tu-badge">${res.images} image${res.images === 1 ? '' : 's'}</span>`);
+      if (res.tables) b.push(`<span class="tu-badge">${res.tables} table${res.tables === 1 ? '' : 's'}</span>`);
+      if (res.codeBlocks) b.push(`<span class="tu-badge">${res.codeBlocks} code block${res.codeBlocks === 1 ? '' : 's'}</span>`);
+      badges.innerHTML = b.join(' ');
+      setStatus(`Converted ${input.value.length.toLocaleString()} characters of HTML into ${res.markdown.length.toLocaleString()} characters of Markdown.`, 'ok');
+    };
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(() => run(true), 160); };
+
+    input.addEventListener('input', debounced);
+    keepLinks.addEventListener('change', () => run());
+    keepImages.addEventListener('change', () => run());
+
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > 5_000_000) { filename.textContent = 'Choose an .html file'; file.value = ''; setStatus('That file is larger than 5 MB — trim it to the section you need and try again.', '', true); return; }
+      try {
+        const text = await f.text();
+        input.value = text;
+        filename.textContent = f.name;
+        run();
+        setStatus(`Loaded ${f.name} (${(f.size / 1024).toFixed(1)} KB) and converted it to Markdown.`, 'ok');
+      } catch {
+        setStatus('Could not read that file — check it is a text .html file.', '', true);
+      }
+    });
+
+    q<HTMLButtonElement>('.h2m-sample').addEventListener('click', () => {
+      input.value = SAMPLE; filename.textContent = 'Choose an .html file'; run();
+      setStatus('Sample loaded — edit the HTML or toggle links/images to see the Markdown change.', 'ok');
+    });
+    q<HTMLButtonElement>('.h2m-clear').addEventListener('click', () => {
+      input.value = ''; out.value = ''; badges.innerHTML = ''; hasOutput = false; file.value = ''; filename.textContent = 'Choose an .html file';
+      setStatus(''); input.focus();
+    });
+    q<HTMLButtonElement>('.h2m-copy').addEventListener('click', async () => {
+      if (!hasOutput) { setStatus('Nothing to copy — convert some HTML first.', '', true); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('Markdown copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the Markdown and copy it manually.', '', true); }
+    });
+    q<HTMLButtonElement>('.h2m-dl').addEventListener('click', () => {
+      if (!hasOutput) { setStatus('Nothing to download — convert some HTML first.', '', true); return; }
+      const url = URL.createObjectURL(new Blob([out.value], { type: 'text/markdown;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'converted.md'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded converted.md.', 'ok');
+    });
+  }
+</script>

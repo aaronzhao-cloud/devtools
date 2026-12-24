@@ -1,0 +1,263 @@
+---
+import '../../styles/tool-ui.css';
+import { AI_CRAWLERS, ROBOTS_PRESETS } from '../../lib/ai-robots';
+---
+
+<div class="tu ar">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">AI crawler robots.txt</span>
+      <span class="ar-tabs" style="display:inline-flex;gap:6px">
+        <button class="ar-tab tu-btn primary" type="button" data-view="gen" aria-pressed="true">Generate</button>
+        <button class="ar-tab tu-btn" type="button" data-view="check" aria-pressed="false">Check existing</button>
+      </span>
+    </div>
+
+    <!-- Generator -->
+    <div class="ar-view" data-view="gen">
+      <div class="ar-presets" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        {ROBOTS_PRESETS.map((p) => <button class={`ar-preset tu-btn${p.id === 'block-training' ? ' primary' : ''}`} type="button" data-preset={p.id} title={p.description}>{p.label}</button>)}
+      </div>
+
+      <div class="tu-grid even" style="align-items:start">
+        <div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px">
+            <label class="tu-field">Site / domain (optional, comment header)
+              <input class="ar-site tu-input" type="text" autocomplete="off" placeholder="example.com" />
+            </label>
+            <label class="tu-field">Sitemap URL (optional)
+              <input class="ar-sitemap tu-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/sitemap.xml" />
+            </label>
+          </div>
+
+          <div class="ar-listhead" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
+            <span style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">Crawler rules ({AI_CRAWLERS.length})</span>
+            <span style="display:flex;gap:6px">
+              <button class="ar-blockall tu-btn" type="button">Block all</button>
+              <button class="ar-reset tu-btn" type="button">Reset</button>
+            </span>
+          </div>
+          <div class="ar-rules" style="display:flex;flex-direction:column;gap:6px">
+            {AI_CRAWLERS.map((c) => (
+              <div class="ar-row" data-token={c.token} style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px">
+                <div style="flex:1;min-width:0">
+                  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13.5px;font-weight:600">
+                    <span class="mono" style="font-family:var(--mono,ui-monospace,Menlo,monospace)">{c.token}</span>
+                    <span class="tu-badge">{c.owner}</span>
+                    <span class="tu-badge">{c.purpose === 'training' ? 'Training' : c.purpose === 'search' ? 'AI search' : 'User fetch'}</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px">{c.note}</div>
+                </div>
+                <select class="ar-sel tu-input" aria-label={`${c.token} rule`} style="width:104px;flex:none;min-height:38px;padding:6px 8px;font-size:13px">
+                  <option value="default">Default</option>
+                  <option value="block">Block</option>
+                  <option value="allow">Allow</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div class="tu-outhead">
+            <span class="tu-head">robots.txt output</span>
+            <span class="ar-badges"></span>
+          </div>
+          <textarea class="ar-gen-out tu-ta mono" rows="18" readonly spellcheck="false" placeholder="Pick a preset or set Block/Allow per crawler to generate robots.txt lines…"></textarea>
+          <p class="tu-status ar-gen-status" role="status"></p>
+          <div class="tu-btns">
+            <button class="ar-copy tu-btn primary" type="button">Copy robots.txt</button>
+            <button class="ar-dl tu-btn" type="button">Download robots.txt</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Blocks are written as <code>User-agent: &lt;token&gt;</code> + <code>Disallow: /</code>, and explicit allows as <code>Allow: /</code> — an Allow group overrides a wildcard <code>User-agent: *</code> block for that bot. Google preserves the rest of your robots.txt, so merge these lines into your existing file rather than replacing it.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Checker -->
+    <div class="ar-view" data-view="check" hidden>
+      <div class="tu-outhead">
+        <span class="tu-head">Your robots.txt</span>
+        <label for="ar-file" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline">Upload robots.txt<input id="ar-file" class="ar-file" type="file" accept=".txt,text/plain" style="display:none" /></label>
+      </div>
+      <textarea class="ar-check-in tu-ta mono" rows="12" spellcheck="false" placeholder="Paste your robots.txt here, or click Load sample…"></textarea>
+      <div class="tu-btns">
+        <button class="ar-sample tu-btn primary" type="button">Load sample</button>
+        <button class="ar-clear tu-btn" type="button">Clear</button>
+      </div>
+      <p class="tu-status ar-check-status" role="status"></p>
+
+      <div class="ar-result" hidden>
+        <p class="ar-summary" style="font-size:14px;font-weight:600;margin:4px 0 8px"></p>
+        <div class="tu-tablewrap" style="overflow-x:auto">
+          <table class="tu-table ar-table">
+            <thead><tr><th>Crawler</th><th>Owner</th><th>Purpose</th><th>Status</th><th>Matched rule</th></tr></thead>
+            <tbody class="ar-rows"></tbody>
+          </table>
+        </div>
+        <p class="ar-search" style="font-size:13px;margin:10px 0 0"></p>
+        <div class="ar-issues" style="margin-top:8px"></div>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">The checker respects real robots.txt matching rules: a group naming a specific bot wins over <code>User-agent: *</code>, the longest matching <code>Allow</code>/<code>Disallow</code> pattern wins, and <code>Allow</code> wins ties. It evaluates the root path <code>/</code> for each known AI crawler plus Googlebot and Bingbot.</p>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .ar-tab, .ar-preset { padding: 6px 12px; font-size: 13px; }
+  .ar-sel { text-transform: none; letter-spacing: normal; }
+</style>
+
+<script>
+  import { AI_CRAWLERS, ROBOTS_PRESETS, generateAiRobotsTxt, checkAiRobotsTxt } from '../../lib/ai-robots';
+
+  const CHECK_SAMPLE = `# Sample robots.txt
+User-agent: *
+Allow: /
+
+# Block AI training crawlers, keep AI search and user-triggered fetches
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://example.com/sitemap.xml
+`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ar')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.ar-tab')];
+    const views = [...root.querySelectorAll<HTMLElement>('.ar-view')];
+    const site = q<HTMLInputElement>('.ar-site');
+    const sitemap = q<HTMLInputElement>('.ar-sitemap');
+    const selects = new Map<string, HTMLSelectElement>();
+    for (const row of root.querySelectorAll<HTMLElement>('.ar-row')) selects.set(row.dataset.token!, row.querySelector<HTMLSelectElement>('.ar-sel')!);
+    const presetBtns = [...root.querySelectorAll<HTMLButtonElement>('.ar-preset')];
+    const genOut = q<HTMLTextAreaElement>('.ar-gen-out');
+    const genStatus = q<HTMLElement>('.ar-gen-status');
+    const genBadges = q<HTMLElement>('.ar-badges');
+    const checkIn = q<HTMLTextAreaElement>('.ar-check-in');
+    const checkStatus = q<HTMLElement>('.ar-check-status');
+    const result = q<HTMLElement>('.ar-result');
+    const summary = q<HTMLElement>('.ar-summary');
+    const rowsBody = q<HTMLElement>('.ar-rows');
+    const searchLine = q<HTMLElement>('.ar-search');
+    const issues = q<HTMLElement>('.ar-issues');
+    let activePreset: string | null = 'block-training';
+    let checkTimer: number | undefined;
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const setStatus = (el: HTMLElement, msg: string, kind: '' | 'ok' | 'bad' = '', bad = false) => {
+      el.textContent = msg;
+      el.className = el.className.replace(/\b(ok|bad)\b/g, '').trim() + (bad ? ' bad' : kind ? ' ' + kind : '');
+    };
+    const setView = (view: 'gen' | 'check') => {
+      for (const t of tabs) { const on = t.dataset.view === view; t.classList.toggle('primary', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      for (const v of views) v.hidden = v.dataset.view !== view;
+    };
+    for (const t of tabs) t.addEventListener('click', () => setView(t.dataset.view === 'check' ? 'check' : 'gen'));
+
+    const decisions = (): Record<string, 'allow' | 'block' | 'default'> => {
+      const out: Record<string, 'allow' | 'block' | 'default'> = {};
+      for (const [token, sel] of selects) out[token] = sel.value as 'allow' | 'block' | 'default';
+      return out;
+    };
+    const applyPreset = (id: string, silent = false) => {
+      const preset = ROBOTS_PRESETS.find((p) => p.id === id);
+      if (!preset) return;
+      activePreset = id;
+      for (const b of presetBtns) b.classList.toggle('primary', b.dataset.preset === id);
+      for (const [token, sel] of selects) sel.value = preset.decisions[token] || 'default';
+      if (!silent) generate();
+    };
+    const clearPresetPending = () => {
+      // manual change: keep highlight only if rules still match the preset
+      const current = decisions();
+      const match = ROBOTS_PRESETS.find((p) => AI_CRAWLERS.every((c) => (p.decisions[c.token] || 'default') === current[c.token]));
+      activePreset = match ? match.id : null;
+      for (const b of presetBtns) b.classList.toggle('primary', b.dataset.preset === activePreset);
+    };
+
+    const generate = () => {
+      const res = generateAiRobotsTxt({ decisions: decisions(), site: site.value.trim(), sitemap: sitemap.value.trim() });
+      if (!res.ok) {
+        genOut.value = ''; genBadges.innerHTML = '';
+        setStatus(genStatus, res.error || 'Choose at least one crawler to block or allow.', '', true);
+        return;
+      }
+      genOut.value = res.text;
+      genBadges.innerHTML = `<span class="tu-badge bad">${res.blocked.length} blocked</span> <span class="tu-badge ok">${res.allowed.length} allowed</span>`;
+      setStatus(genStatus, `Generated robots.txt — ${res.blocked.length} blocked, ${res.allowed.length} explicitly allowed, ${AI_CRAWLERS.length - res.blocked.length - res.allowed.length} left on default.`, 'ok');
+    };
+
+    for (const b of presetBtns) b.addEventListener('click', () => applyPreset(b.dataset.preset!, false));
+    for (const sel of selects.values()) sel.addEventListener('change', () => { clearPresetPending(); generate(); });
+    site.addEventListener('input', generate);
+    sitemap.addEventListener('input', generate);
+    q<HTMLButtonElement>('.ar-blockall').addEventListener('click', () => {
+      for (const sel of selects.values()) sel.value = 'block';
+      clearPresetPending(); generate();
+    });
+    q<HTMLButtonElement>('.ar-reset').addEventListener('click', () => applyPreset('block-training', false));
+    q<HTMLButtonElement>('.ar-copy').addEventListener('click', async () => {
+      if (!genOut.value) { setStatus(genStatus, 'Nothing to copy yet — pick a preset or set rules first.', '', true); return; }
+      try { await navigator.clipboard.writeText(genOut.value); setStatus(genStatus, 'robots.txt copied to the clipboard.', 'ok'); }
+      catch { setStatus(genStatus, 'Copy was blocked by the browser — select the output and copy it manually.', '', true); }
+    });
+    q<HTMLButtonElement>('.ar-dl').addEventListener('click', () => {
+      if (!genOut.value) { setStatus(genStatus, 'Nothing to download yet — pick a preset or set rules first.', '', true); return; }
+      const url = URL.createObjectURL(new Blob([genOut.value], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'robots.txt'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(genStatus, 'Downloaded robots.txt.', 'ok');
+    });
+
+    const runCheck = (quiet = false) => {
+      if (!checkIn.value.trim()) {
+        result.hidden = true;
+        if (!quiet) setStatus(checkStatus, 'Paste your robots.txt or click Load sample to see what each AI crawler is allowed to do.');
+        return;
+      }
+      const res = checkAiRobotsTxt(checkIn.value);
+      if (!res.ok) { result.hidden = true; setStatus(checkStatus, res.error || 'Could not parse this robots.txt.', '', true); return; }
+      result.hidden = false;
+      setStatus(checkStatus, res.summary, 'ok');
+      summary.textContent = res.summary;
+      const purposeLabel = (p: string) => p === 'training' ? 'Training' : p === 'search' ? 'AI search' : 'User fetch';
+      const ruleText = (c: { source: string; rule?: { type: string; path: string; line: number } }) => {
+        if (c.source === 'specific' && c.rule) return `${c.rule.type === 'disallow' ? 'Disallow' : 'Allow'}: ${c.rule.path || '/'} (line ${c.rule.line})`;
+        if (c.source === 'wildcard' && c.rule) return `User-agent: * → ${c.rule.type === 'disallow' ? 'Disallow' : 'Allow'}: ${c.rule.path || '/'} (line ${c.rule.line})`;
+        return 'No rule — allowed by default';
+      };
+      rowsBody.innerHTML = res.crawlers.map((c) => `<tr>
+        <td class="mono" style="font-family:var(--mono,ui-monospace,Menlo,monospace);font-weight:600">${esc(c.token)}</td>
+        <td>${esc(c.owner)}</td>
+        <td>${purposeLabel(c.purpose)}</td>
+        <td>${c.allowed ? '<span class="tu-badge ok">Allowed</span>' : '<span class="tu-badge bad">Blocked</span>'}</td>
+        <td style="font-size:12.5px;color:var(--muted)">${esc(ruleText(c))}</td>
+      </tr>`).join('');
+      searchLine.innerHTML = 'Search engines: ' + res.searchCrawlers.map((s) => `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:12px"><span class="mono" style="font-family:var(--mono,ui-monospace,Menlo,monospace)">${esc(s.token)}</span>${s.allowed ? '<span class="tu-badge ok">Allowed</span>' : '<span class="tu-badge bad">Blocked</span>'}</span>`).join('');
+      const all = [...res.errors.map((e) => ({ kind: 'error', text: e })), ...res.warnings.map((w) => ({ kind: 'warn', text: w }))];
+      issues.innerHTML = all.map((x) => `<div class="sm-issue-like" style="display:flex;gap:8px;font-size:13px;line-height:1.45;padding:6px 10px;border-radius:8px;margin-bottom:5px;background:${x.kind === 'error' ? 'rgba(220,38,38,0.08);color:#b91c1c' : 'rgba(217,119,6,0.09);color:#b45309'}"><span>${x.kind === 'error' ? '✕' : '⚠'}</span><span>${esc(x.text)}</span></div>`).join('');
+    };
+    checkIn.addEventListener('input', () => { window.clearTimeout(checkTimer); checkTimer = window.setTimeout(() => runCheck(true), 180); });
+    q<HTMLButtonElement>('.ar-sample').addEventListener('click', () => { checkIn.value = CHECK_SAMPLE; runCheck(); });
+    q<HTMLButtonElement>('.ar-clear').addEventListener('click', () => { checkIn.value = ''; runCheck(true); result.hidden = true; setStatus(checkStatus, ''); checkIn.focus(); });
+    const file = q<HTMLInputElement>('.ar-file');
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      try { checkIn.value = await f.text(); runCheck(); setStatus(checkStatus, `Loaded ${f.name} — ${checkStatus.textContent}`, 'ok'); }
+      catch { setStatus(checkStatus, 'Could not read that file as text.', '', true); }
+      file.value = '';
+    });
+
+    applyPreset('block-training', true);
+    generate();
+    result.hidden = true;
+  }
+</script>

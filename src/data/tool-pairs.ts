@@ -101,6 +101,12 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'jwt-secret-generator': ['hash-generator', 'password-generator', 'base64-encode-decode', 'uuid-generator'],
   'env-to-json': ['json-to-yaml', 'yaml-to-json', 'base64-encode-decode', 'json-formatter'],
   'meta-tag-generator': ['robots-txt-generator', 'html-escape-unescape', 'url-encode-decode', 'llms-txt-generator'],
+  'html-to-markdown': ['markdown-editor', 'html-escape-unescape', 'url-encode-decode', 'markdown-to-html'],
+  'markdown-to-html': ['markdown-editor', 'html-escape-unescape', 'word-counter', 'html-to-markdown'],
+  'toml-to-json': ['json-to-yaml', 'yaml-to-json', 'json-formatter', 'csv-to-json'],
+  'schema-markup-generator': ['meta-tag-generator', 'robots-txt-generator', 'json-schema-generator', 'json-schema-validator'],
+  'ai-robots-txt-generator': ['robots-txt-generator', 'llms-txt-generator', 'meta-tag-generator', 'user-agent-parser'],
+  'kubernetes-yaml-validator': ['yaml-validator', 'yaml-to-json', 'json-to-yaml', 'json-schema-validator'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */

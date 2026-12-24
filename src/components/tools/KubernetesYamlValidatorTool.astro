@@ -1,0 +1,273 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ky">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Kubernetes YAML input</span>
+      <label for="ky-file" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline">Upload .yaml file<input id="ky-file" class="ky-file" type="file" accept=".yaml,.yml,.txt,text/yaml,text/plain" style="display:none" /></label>
+    </div>
+    <textarea class="ky-in tu-ta mono" rows="15" spellcheck="false" placeholder="apiVersion: apps/v1&#10;kind: Deployment&#10;metadata:&#10;  name: web&#10;spec:&#10;  replicas: 2&#10;  …"></textarea>
+    <div class="tu-btns">
+      <button class="ky-validate tu-btn primary" type="button">Validate</button>
+      <button class="ky-sample-ok tu-btn" type="button">Load valid sample</button>
+      <button class="ky-sample-bad tu-btn" type="button">Load sample with errors</button>
+      <button class="ky-copy tu-btn" type="button">Copy report</button>
+      <button class="ky-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status ky-status" role="status"></p>
+    <div class="ky-badges" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px"></div>
+    <div class="ky-result" hidden>
+      <div class="ky-issues" style="margin-bottom:10px"></div>
+      <div class="ky-res-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      <p class="ky-note" style="font-size:12px;color:var(--muted);margin:12px 0 0"></p>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Checks YAML syntax first, then structure for Deployments, StatefulSets, DaemonSets, Pods, Jobs, CronJobs, Services, Ingresses, ConfigMaps, Secrets, Namespaces, ServiceAccounts and PVCs: required fields, naming rules, selector/label matching, container images and ports, resource quantities, Service ports and Ingress backends, Secret encoding, removed API versions and duplicate resources. Multi-document files separated by <code>---</code> are supported.</p>
+  </div>
+</div>
+
+<style is:global>
+  .ky-issue { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; align-items: start; font-size: 13px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; margin-bottom: 5px; }
+  .ky-issue.error { background: rgba(220, 38, 38, 0.08); color: #b91c1c; }
+  .ky-issue.warning { background: rgba(217, 119, 6, 0.09); color: #b45309; }
+  .ky-loc { font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 11.5px; flex: none; opacity: 0.9; padding-top: 1px; white-space: nowrap; }
+  .ky-path { font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 11px; opacity: 0.7; display: block; margin-top: 1px; word-break: break-all; }
+  .ky-res { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .ky-res-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ky-res-name { font-family: var(--mono, ui-monospace, Menlo, monospace); font-weight: 600; font-size: 13.5px; }
+  .ky-res-meta { font-size: 12px; color: var(--muted); }
+  .ky-res-body { margin-top: 8px; }
+  .ky-res-body:empty { display: none; }
+  .ky-res-ok { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+</style>
+
+<script>
+  import { validateKubernetesYaml, type K8sIssue } from '../../lib/kubernetes-yaml';
+
+  const SAMPLE_OK = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  type: ClusterIP
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+spec:
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 80
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+data:
+  APP_ENV: production
+  LOG_LEVEL: info
+`;
+
+  const SAMPLE_BAD = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: Web_App
+spec:
+  replicas: "3"
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web-old
+    spec:
+      containers:
+        - name: web
+          image: nginx:latest
+          ports:
+            - containerPort: 8080
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 9999
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-ing
+spec:
+  rules:
+    - host: app.example.com
+      http:
+        paths:
+          - path: /
+            backend:
+              service:
+                name: missing-svc
+                port:
+                  number: 80
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+data:
+  RETRIES: 3
+`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ky')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.ky-in');
+    const file = q<HTMLInputElement>('.ky-file');
+    const status = q<HTMLElement>('.ky-status');
+    const badges = q<HTMLElement>('.ky-badges');
+    const result = q<HTMLElement>('.ky-result');
+    const issuesEl = q<HTMLElement>('.ky-issues');
+    const resList = q<HTMLElement>('.ky-res-list');
+    const noteEl = q<HTMLElement>('.ky-note');
+    let timer: number | undefined;
+    let reportText = '';
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '', bad = false) => {
+      status.textContent = msg;
+      status.className = 'tu-status ky-status' + (bad ? ' bad' : kind ? ' ' + kind : '');
+    };
+    const issueHtml = (it: K8sIssue) => `<div class="ky-issue ${it.severity}">
+      <span class="ky-loc">${it.line ? 'L' + it.line : '—'}</span>
+      <span>${it.severity === 'error' ? '✕' : '⚠'}</span>
+      <span>${esc(it.message)}${it.path ? `<span class="ky-path">${esc(it.path)}</span>` : ''}</span>
+    </div>`;
+
+    const run = (quiet = false) => {
+      const src = input.value;
+      if (!src.trim()) {
+        result.hidden = true; badges.innerHTML = ''; reportText = '';
+        if (!quiet) setStatus('Paste Kubernetes YAML, upload a file, or load a sample to validate it.');
+        return;
+      }
+      const res = validateKubernetesYaml(src);
+      if (!res.ok) {
+        result.hidden = true; badges.innerHTML = ''; reportText = '';
+        setStatus(res.error || 'Could not validate this YAML.', '', true);
+        return;
+      }
+      result.hidden = false;
+      noteEl.textContent = res.note;
+      const errCount = res.errors.length;
+      const warnCount = res.warnings.length;
+      if (res.valid) {
+        badges.innerHTML = `<span class="tu-badge ok">Valid</span><span class="tu-badge">${res.resources.length} resource${res.resources.length === 1 ? '' : 's'}</span>${warnCount ? `<span class="tu-badge warn">${warnCount} warning${warnCount === 1 ? '' : 's'}</span>` : ''}`;
+        setStatus(`No blocking errors found across ${res.resources.length} resource${res.resources.length === 1 ? '' : 's'}${warnCount ? ` — review ${warnCount} warning${warnCount === 1 ? '' : 's'} below.` : '.'}`, 'ok');
+      } else {
+        badges.innerHTML = `<span class="tu-badge bad">${errCount} error${errCount === 1 ? '' : 's'}</span><span class="tu-badge">${res.resources.length} resource${res.resources.length === 1 ? '' : 's'}</span>${warnCount ? `<span class="tu-badge warn">${warnCount} warning${warnCount === 1 ? '' : 's'}</span>` : ''}`;
+        setStatus(`Found ${errCount} error${errCount === 1 ? '' : 's'}${warnCount ? ` and ${warnCount} warning${warnCount === 1 ? '' : 's'}` : ''} — fix the errors below before applying.`, '', true);
+      }
+      // file-level / syntax issues (resource 0)
+      const fileIssues = [...res.errors, ...res.warnings].filter((i) => i.resource === 0);
+      issuesEl.innerHTML = fileIssues.length
+        ? `<div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:5px">File-level issues</div>` + fileIssues.map(issueHtml).join('')
+        : '';
+      resList.innerHTML = res.resources.map((r) => {
+        const its = [...res.errors, ...res.warnings].filter((i) => i.resource === r.index);
+        const badge = r.status === 'valid' ? '<span class="tu-badge ok">Valid</span>' : r.status === 'warnings' ? '<span class="tu-badge warn">Warnings</span>' : r.status === 'unsupported' ? '<span class="tu-badge warn">Not fully checked</span>' : '<span class="tu-badge bad">Invalid</span>';
+        return `<div class="ky-res">
+          <div class="ky-res-head">
+            <span class="ky-res-name">${esc(r.kind)}/${esc(r.name)}</span>
+            <span class="ky-res-meta">${esc(r.apiVersion)} · line ${r.line}</span>
+            ${badge}
+          </div>
+          ${its.length ? `<div class="ky-res-body">${its.map(issueHtml).join('')}</div>` : ''}
+          ${r.status === 'valid' && !its.length ? `<div class="ky-res-ok">No issues found for this resource.</div>` : ''}
+        </div>`;
+      }).join('');
+      const lines: string[] = [];
+      lines.push(`Kubernetes YAML validation: ${res.valid ? 'VALID' : 'INVALID'} — ${res.resources.length} resource(s), ${errCount} error(s), ${warnCount} warning(s)`);
+      for (const it of [...res.errors, ...res.warnings]) {
+        lines.push(`[${it.severity.toUpperCase()}] ${it.kind || 'YAML'}${it.name ? '/' + it.name : ''}${it.line ? ' (line ' + it.line + ')' : ''}: ${it.path ? it.path + ' — ' : ''}${it.message}`);
+      }
+      lines.push('Note: ' + res.note);
+      reportText = lines.join('\n');
+    };
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(() => run(true), 320); };
+    input.addEventListener('input', debounced);
+
+    q<HTMLButtonElement>('.ky-validate').addEventListener('click', () => run());
+    q<HTMLButtonElement>('.ky-sample-ok').addEventListener('click', () => { input.value = SAMPLE_OK; run(); setStatus('Valid sample loaded — try breaking a field to see the checks fire.', 'ok'); });
+    q<HTMLButtonElement>('.ky-sample-bad').addEventListener('click', () => { input.value = SAMPLE_BAD; run(); });
+    q<HTMLButtonElement>('.ky-clear').addEventListener('click', () => {
+      input.value = ''; run(true); result.hidden = true; badges.innerHTML = ''; reportText = ''; setStatus(''); input.focus();
+    });
+    q<HTMLButtonElement>('.ky-copy').addEventListener('click', async () => {
+      if (!reportText) { setStatus('Nothing to copy — validate some YAML first.', '', true); return; }
+      try { await navigator.clipboard.writeText(reportText); setStatus('Validation report copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', '', true); }
+    });
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > 2_000_000) { file.value = ''; setStatus('That file is larger than 2 MB — split it into smaller YAML files and try again.', '', true); return; }
+      try { input.value = await f.text(); run(); const bad = status.className.includes('bad'); const summary = status.textContent; setStatus(`Loaded ${f.name} (${(f.size / 1024).toFixed(1)} KB). ${summary}`, bad ? '' : 'ok', bad); }
+      catch { setStatus('Could not read that file as text.', '', true); }
+      file.value = '';
+    });
+
+    run(true);
+  }
+</script>

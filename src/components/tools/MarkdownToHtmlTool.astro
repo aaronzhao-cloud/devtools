@@ -1,0 +1,210 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu m2h">
+  <div class="tu-grid even">
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Markdown input</span>
+        <span style="font-size:12px;color:var(--muted)">GFM tables, task lists and fenced code — parsed locally</span>
+      </div>
+      <label class="m2h-drop" for="m2h-file" style="display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px dashed var(--line,#334155);border-radius:12px;padding:11px 14px;cursor:pointer;text-align:center;margin-bottom:10px">
+        <span style="font-size:19px;line-height:1">📄</span>
+        <span><span class="m2h-filename" style="font-weight:600">Choose a .md file</span><span style="font-size:12px;color:var(--muted)"> · or paste Markdown below (up to 2 MB)</span></span>
+        <input id="m2h-file" class="m2h-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" />
+      </label>
+      <textarea class="m2h-in tu-ta mono" rows="15" spellcheck="false" placeholder="# Hello&#10;&#10;Paste **Markdown** here, or load the sample.&#10;&#10;- [x] Task lists work&#10;- [ ] So do tables and code blocks"></textarea>
+
+      <div class="tu-btns">
+        <button class="m2h-sample tu-btn primary" type="button">Load sample</button>
+        <button class="m2h-xss tu-btn" type="button" title="Loads a sample with script tags, event handlers and javascript: links to show the sanitizer at work">Try XSS test</button>
+        <button class="m2h-copy tu-btn" type="button">Copy HTML</button>
+        <button class="m2h-dl tu-btn" type="button">Download .html</button>
+        <button class="m2h-clear tu-btn" type="button">Clear</button>
+      </div>
+      <p class="tu-status m2h-status" role="status"></p>
+      <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Every tag is rebuilt from a strict allowlist after parsing, so raw HTML in Markdown (scripts, iframes, <code>onerror</code>/<code>onclick</code> attributes, <code>javascript:</code> and <code>data:text/html</code> URLs) is removed before it reaches the preview or the copied source.</p>
+    </div>
+
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Output</span>
+        <span class="m2h-tabs" style="display:inline-flex;gap:6px">
+          <button class="m2h-tab tu-btn primary" type="button" data-view="preview" aria-pressed="true">Preview</button>
+          <button class="m2h-tab tu-btn" type="button" data-view="source" aria-pressed="false">HTML source</button>
+        </span>
+      </div>
+      <div class="m2h-previewwrap">
+        <iframe class="m2h-frame" title="Rendered HTML preview" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+      </div>
+      <textarea class="m2h-src tu-ta mono" rows="16" readonly spellcheck="false" hidden placeholder="HTML source appears here…"></textarea>
+      <div class="m2h-badges" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"></div>
+      <p class="m2h-sanitized" style="font-size:12.5px;color:var(--muted);margin:10px 0 0"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .m2h-previewwrap { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #0d1117; }
+  .m2h-frame { display: block; width: 100%; height: 520px; border: 0; background: transparent; }
+  .m2h-src { min-height: 520px; }
+  @media (max-width: 760px) { .m2h-frame { height: 420px; } .m2h-src { min-height: 360px; } }
+</style>
+
+<script>
+  import { convertMarkdownToHtml, buildPreviewDocument } from '../../lib/markdown-html';
+
+  const SAMPLE = `# Release notes — v2.4
+
+A short summary with **bold**, *italic*, ~~strikethrough~~ and \`inline code\`.
+
+## What's new
+
+- [x] Faster JSON formatter
+- [x] New CSV → SQL converter
+- [ ] Dark mode for embeds
+
+### Pricing table
+
+| Plan | Price | Requests / month |
+|:-----|------:|-----------------:|
+| Free | $0 | 1,000 |
+| Pro | $9 | 100,000 |
+| Team | $29 | Unlimited |
+
+### Example request
+
+\`\`\`bash
+curl -s https://api.example.com/v1/status \\
+  -H "Authorization: Bearer $TOKEN"
+\`\`\`
+
+> Tip: check the [full changelog](https://example.com/changelog) for migration notes.
+
+1. Update the CLI
+2. Run the migrations
+3. Restart the worker
+`;
+
+  const XSS_SAMPLE = `# XSS sanitizer test
+
+This paragraph has <b onclick="alert('xss')">raw HTML with an event handler</b> and an image with <img src="x" onerror="alert('xss')">.
+
+<script>alert('xss from script tag')<\/script>
+
+<iframe src="https://evil.example/frame"></iframe>
+
+A [safe link](https://example.com/docs) and a [dangerous link](javascript:alert('xss')).
+
+Another attempt: <a href="  JaVaScRiPt:alert(1)">click me</a>
+
+<style>body { background: red; }</style>
+
+**Result:** all of the attacks above should be stripped from the HTML source and the preview.
+`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.m2h')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.m2h-in');
+    const src = q<HTMLTextAreaElement>('.m2h-src');
+    const frame = q<HTMLIFrameElement>('.m2h-frame');
+    const wrap = q<HTMLElement>('.m2h-previewwrap');
+    const file = q<HTMLInputElement>('.m2h-file');
+    const filename = q<HTMLElement>('.m2h-filename');
+    const status = q<HTMLElement>('.m2h-status');
+    const badges = q<HTMLElement>('.m2h-badges');
+    const sanitized = q<HTMLElement>('.m2h-sanitized');
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.m2h-tab')];
+    let timer: number | undefined;
+    let hasOutput = false;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '', bad = false) => {
+      status.textContent = msg;
+      status.className = 'tu-status m2h-status' + (bad ? ' bad' : kind ? ' ' + kind : '');
+    };
+    const setView = (view: 'preview' | 'source') => {
+      wrap.hidden = view !== 'preview';
+      src.hidden = view !== 'source';
+      for (const t of tabs) {
+        const on = t.dataset.view === view;
+        t.classList.toggle('primary', on);
+        t.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    };
+    for (const t of tabs) t.addEventListener('click', () => setView(t.dataset.view === 'source' ? 'source' : 'preview'));
+
+    const run = (quiet = false) => {
+      if (!input.value.trim()) {
+        src.value = ''; badges.innerHTML = ''; sanitized.textContent = ''; hasOutput = false;
+        frame.srcdoc = buildPreviewDocument('<p style="opacity:.55">Markdown preview appears here as you type…</p>');
+        if (!quiet) setStatus('Paste Markdown or upload a file to see the rendered HTML.');
+        return;
+      }
+      const res = convertMarkdownToHtml(input.value);
+      if (!res.ok) {
+        src.value = ''; badges.innerHTML = ''; sanitized.textContent = ''; hasOutput = false;
+        frame.srcdoc = buildPreviewDocument('<p style="color:#f87171">' + (res.error || 'Could not parse this Markdown.').replace(/[<>&]/g, '') + '</p>');
+        setStatus(res.error || 'Could not parse this Markdown.', '', true);
+        return;
+      }
+      src.value = res.html; hasOutput = true;
+      frame.srcdoc = buildPreviewDocument(res.html);
+      const b: string[] = [`<span class="tu-badge ok">${res.words.toLocaleString()} words</span>`];
+      if (res.headings) b.push(`<span class="tu-badge">${res.headings} heading${res.headings === 1 ? '' : 's'}</span>`);
+      if (res.tables) b.push(`<span class="tu-badge">${res.tables} table${res.tables === 1 ? '' : 's'}</span>`);
+      if (res.codeBlocks) b.push(`<span class="tu-badge">${res.codeBlocks} code block${res.codeBlocks === 1 ? '' : 's'}</span>`);
+      if (res.tasks) b.push(`<span class="tu-badge">${res.tasks} task${res.tasks === 1 ? '' : 's'}</span>`);
+      if (res.images) b.push(`<span class="tu-badge">${res.images} image${res.images === 1 ? '' : 's'}</span>`);
+      const removedTotal = res.removed.tags + res.removed.attributes + res.removed.unsafeUrls;
+      if (removedTotal) b.push(`<span class="tu-badge bad">${removedTotal} unsafe item${removedTotal === 1 ? '' : 's'} removed</span>`);
+      badges.innerHTML = b.join('');
+      sanitized.textContent = removedTotal
+        ? `Sanitizer removed ${res.removed.tags} tag${res.removed.tags === 1 ? '' : 's'}, ${res.removed.attributes} attribute${res.removed.attributes === 1 ? '' : 's'} and neutralised ${res.removed.unsafeUrls} unsafe URL${res.removed.unsafeUrls === 1 ? '' : 's'}. The copied HTML matches the safe preview.`
+        : 'Sanitizer check: no scripts, event handlers or unsafe URLs found. The copied HTML matches the safe preview.';
+      setStatus(`Rendered ${res.words.toLocaleString()} words into sanitized HTML (${res.html.length.toLocaleString()} characters).`, 'ok');
+    };
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(() => run(true), 220); };
+
+    input.addEventListener('input', debounced);
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > 2_000_000) { filename.textContent = 'Choose a .md file'; file.value = ''; setStatus('That file is larger than 2 MB — split it into smaller chunks and try again.', '', true); return; }
+      try {
+        input.value = await f.text();
+        filename.textContent = f.name;
+        run();
+        setStatus(`Loaded ${f.name} (${(f.size / 1024).toFixed(1)} KB) and rendered it to sanitized HTML.`, 'ok');
+      } catch {
+        setStatus('Could not read that file — check it is a text Markdown file.', '', true);
+      }
+    });
+    q<HTMLButtonElement>('.m2h-sample').addEventListener('click', () => {
+      input.value = SAMPLE; filename.textContent = 'Choose a .md file'; run();
+      setStatus('Sample loaded — edit the Markdown and preview or source update live.', 'ok');
+    });
+    q<HTMLButtonElement>('.m2h-xss').addEventListener('click', () => {
+      input.value = XSS_SAMPLE; filename.textContent = 'Choose a .md file'; run();
+      setView('source');
+      setStatus('XSS test loaded — the script, iframe, event handlers and javascript: links were stripped from the HTML source.', 'ok');
+    });
+    q<HTMLButtonElement>('.m2h-clear').addEventListener('click', () => {
+      input.value = ''; file.value = ''; filename.textContent = 'Choose a .md file';
+      setView('preview'); run(true); setStatus(''); input.focus();
+    });
+    q<HTMLButtonElement>('.m2h-copy').addEventListener('click', async () => {
+      if (!hasOutput) { setStatus('Nothing to copy — render some Markdown first.', '', true); return; }
+      try { await navigator.clipboard.writeText(src.value); setStatus('Sanitized HTML copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — open HTML source and copy it manually.', '', true); }
+    });
+    q<HTMLButtonElement>('.m2h-dl').addEventListener('click', () => {
+      if (!hasOutput) { setStatus('Nothing to download — render some Markdown first.', '', true); return; }
+      const url = URL.createObjectURL(new Blob([src.value + '\n'], { type: 'text/html;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'converted.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded converted.html (sanitized fragment).', 'ok');
+    });
+    frame.srcdoc = buildPreviewDocument('<p style="opacity:.55">Markdown preview appears here as you type…</p>');
+  }
+</script>

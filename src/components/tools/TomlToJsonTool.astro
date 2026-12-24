@@ -1,0 +1,219 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu tc">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Conversion</span>
+      <span style="font-size:12px;color:var(--muted)">Runs entirely in your browser — files never leave this device</span>
+    </div>
+
+    <div class="tc-tabs" role="tablist" aria-label="Conversion direction">
+      <button class="tc-tab tu-btn primary" type="button" data-mode="toml-json">TOML → JSON</button>
+      <button class="tc-tab tu-btn" type="button" data-mode="toml-yaml">TOML → YAML</button>
+      <button class="tc-tab tu-btn" type="button" data-mode="json-toml">JSON → TOML</button>
+      <button class="tc-tab tu-btn" type="button" data-mode="yaml-toml">YAML → TOML</button>
+    </div>
+
+    <div class="tu-grid even" style="margin-top:12px">
+      <div>
+        <div class="tu-outhead">
+          <span class="tu-head tc-input-label">TOML input</span>
+          <label class="tc-drop" for="tc-file" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline">Upload file<input id="tc-file" class="tc-file" type="file" accept=".toml,.json,.yaml,.yml,.txt,text/plain,application/json" style="display:none" /></label>
+        </div>
+        <textarea class="tc-in tu-ta mono" rows="15" spellcheck="false" placeholder="[package]&#10;name = &quot;demo&quot;&#10;version = &quot;0.1.0&quot;"></textarea>
+      </div>
+      <div>
+        <div class="tu-outhead">
+          <span class="tu-head tc-output-label">JSON output</span>
+          <span class="tc-badges"></span>
+        </div>
+        <textarea class="tc-out tu-ta mono" rows="15" readonly spellcheck="false" placeholder="Converted output appears here…"></textarea>
+      </div>
+    </div>
+
+    <div class="tu-btns">
+      <button class="tc-sample tu-btn primary" type="button">Load sample</button>
+      <button class="tc-swap tu-btn" type="button">⇄ Swap direction</button>
+      <button class="tc-copy tu-btn" type="button">Copy output</button>
+      <button class="tc-dl tu-btn" type="button">Download</button>
+      <button class="tc-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status tc-status" role="status"></p>
+    <div class="tc-warns" style="margin-top:6px"></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Built for real config files: Cargo.toml inline tables and <code>[[bin]]</code> arrays of tables, pyproject.toml nested sections, JSON and YAML objects. TOML dates stay as ISO date strings; JSON/YAML <code>null</code> values are skipped with a warning because TOML has no null type. Syntax errors report the line and column.</p>
+  </div>
+</div>
+
+<style>
+  .tc-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tc-tab { padding: 6px 12px; font-size: 13px; }
+</style>
+
+<script>
+  import { convertToml, type TomlMode } from '../../lib/toml-convert';
+
+  const SAMPLES: Record<TomlMode, string> = {
+    'toml-json': `# Cargo.toml
+[package]
+name = "demo-cli"
+version = "0.1.0"
+edition = "2021"
+authors = ["Ada Lovelace", "Grace Hopper"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+clap = "4.5"
+
+[[bin]]
+name = "demo"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+`,
+    'toml-yaml': `# pyproject.toml
+[project]
+name = "sample"
+version = "1.2.3"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.27", "pydantic"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+`,
+    'json-toml': `{
+  "title": "Demo Service",
+  "owner": { "name": "Ada", "email": "ada@example.com" },
+  "ports": [8080, 8443],
+  "features": { "cache": true, "retries": 3 },
+  "legacy": null
+}
+`,
+    'yaml-toml': `name: demo
+enabled: true
+ports:
+  - 8080
+  - 8443
+database:
+  host: db.internal
+  port: 5432
+  ssl: true
+`,
+  };
+
+  const META: Record<TomlMode, { inLabel: string; outLabel: string; placeholder: string; ext: string; mime: string; swap: TomlMode | null }> = {
+    'toml-json': { inLabel: 'TOML input', outLabel: 'JSON output', placeholder: '[package]\nname = "demo"\nversion = "0.1.0"', ext: 'json', mime: 'application/json', swap: 'json-toml' },
+    'toml-yaml': { inLabel: 'TOML input', outLabel: 'YAML output', placeholder: '[package]\nname = "demo"\nversion = "0.1.0"', ext: 'yaml', mime: 'text/yaml', swap: 'yaml-toml' },
+    'json-toml': { inLabel: 'JSON input', outLabel: 'TOML output', placeholder: '{\n  "name": "demo",\n  "version": "0.1.0"\n}', ext: 'toml', mime: 'text/plain', swap: 'toml-json' },
+    'yaml-toml': { inLabel: 'YAML input', outLabel: 'TOML output', placeholder: 'name: demo\nversion: 0.1.0', ext: 'toml', mime: 'text/plain', swap: 'toml-yaml' },
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.tc')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.tc-in');
+    const output = q<HTMLTextAreaElement>('.tc-out');
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.tc-tab')];
+    const inLabel = q<HTMLElement>('.tc-input-label');
+    const outLabel = q<HTMLElement>('.tc-output-label');
+    const file = q<HTMLInputElement>('.tc-file');
+    const badges = q<HTMLElement>('.tc-badges');
+    const status = q<HTMLElement>('.tc-status');
+    const warns = q<HTMLElement>('.tc-warns');
+    let mode: TomlMode = 'toml-json';
+    let timer: number | undefined;
+    let hasOutput = false;
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '', bad = false) => {
+      status.textContent = msg;
+      status.className = 'tu-status tc-status' + (bad ? ' bad' : kind ? ' ' + kind : '');
+    };
+
+    const applyMode = (next: TomlMode, keepInput = false) => {
+      mode = next;
+      const m = META[mode];
+      for (const t of tabs) t.classList.toggle('primary', t.dataset.mode === mode);
+      inLabel.textContent = m.inLabel;
+      outLabel.textContent = m.outLabel;
+      input.placeholder = m.placeholder;
+      if (!keepInput) input.value = '';
+      badges.innerHTML = ''; warns.innerHTML = '';
+      run(true);
+    };
+
+    const run = (quiet = false) => {
+      if (!input.value.trim()) {
+        output.value = ''; badges.innerHTML = ''; warns.innerHTML = ''; hasOutput = false;
+        if (!quiet) setStatus(`Paste ${META[mode].inLabel.replace(' input', '')} or load the sample.`);
+        return;
+      }
+      const res = convertToml(input.value, mode);
+      if (!res.ok) {
+        output.value = ''; badges.innerHTML = ''; warns.innerHTML = ''; hasOutput = false;
+        setStatus(res.error || 'Conversion failed.', '', true);
+        return;
+      }
+      output.value = res.output; hasOutput = true;
+      const m = META[mode];
+      badges.innerHTML = `<span class="tu-badge ok">${res.output.split('\n').length - 1} lines</span>${res.warnings.length ? ` <span class="tu-badge warn">${res.warnings.length} note${res.warnings.length === 1 ? '' : 's'}</span>` : ''}`;
+      warns.innerHTML = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309;line-height:1.5">⚠ ${esc(w)}</div>`).join('');
+      const fromName = META[mode].inLabel.split(' ')[0];
+      const toName = m.outLabel.split(' ')[0];
+      setStatus(`Converted ${fromName} → ${toName} (${m.outLabel.toLowerCase()}).`, 'ok');
+    };
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(() => run(true), 150); };
+
+    for (const t of tabs) t.addEventListener('click', () => { applyMode(t.dataset.mode as TomlMode); input.focus(); });
+    input.addEventListener('input', debounced);
+
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > 3_000_000) { file.value = ''; setStatus('That file is larger than 3 MB — trim it first.', '', true); return; }
+      try {
+        input.value = await f.text();
+        run();
+        setStatus(`Loaded ${f.name} (${(f.size / 1024).toFixed(1)} KB) and converted it.`, 'ok');
+      } catch { setStatus('Could not read that file as text.', '', true); }
+      file.value = '';
+    });
+
+    q<HTMLButtonElement>('.tc-sample').addEventListener('click', () => {
+      input.value = SAMPLES[mode]; run();
+      setStatus('Sample loaded — edit it or switch direction to see the output update.', 'ok');
+    });
+    q<HTMLButtonElement>('.tc-swap').addEventListener('click', () => {
+      const target = META[mode].swap;
+      if (!target) { setStatus('This direction has no reverse.', '', true); return; }
+      const carried = output.value;
+      applyMode(target, true);
+      if (carried.trim()) { input.value = carried; run(); setStatus('Swapped direction and moved the previous output into the input.', 'ok'); }
+      input.focus();
+    });
+    q<HTMLButtonElement>('.tc-clear').addEventListener('click', () => {
+      input.value = ''; run(true); setStatus(''); input.focus();
+    });
+    q<HTMLButtonElement>('.tc-copy').addEventListener('click', async () => {
+      if (!hasOutput) { setStatus('Nothing to copy — convert something first.', '', true); return; }
+      try { await navigator.clipboard.writeText(output.value); setStatus('Output copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the output and copy it manually.', '', true); }
+    });
+    q<HTMLButtonElement>('.tc-dl').addEventListener('click', () => {
+      if (!hasOutput) { setStatus('Nothing to download — convert something first.', '', true); return; }
+      const m = META[mode];
+      const url = URL.createObjectURL(new Blob([output.value], { type: m.mime + ';charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = `converted.${m.ext}`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded converted.${m.ext}.`, 'ok');
+    });
+
+    applyMode('toml-json');
+  }
+</script>

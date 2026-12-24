@@ -3334,6 +3334,168 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-24',
   },
+  {
+    slug: 'html-to-markdown',
+    category: 'convert',
+    emoji: '📝',
+    name: 'HTML to Markdown',
+    brand: 'HTML',
+    brandHtml: 'HTML<span>→ Markdown</span>',
+    title: 'HTML to Markdown Converter — Convert HTML to Clean Markdown',
+    description:
+      'Convert HTML to clean GitHub-flavoured Markdown in your browser. Handles headings, lists, tables, code blocks, links and images — no upload, free.',
+    h1: 'HTML to Markdown converter — turn web pages and HTML files into clean Markdown',
+    intro:
+      'Paste HTML or upload an .html file and get tidy GitHub-flavoured Markdown: headings, bold, italic, strikethrough, nested and task lists, links, images, blockquotes, fenced code blocks with their language and GFM tables with column alignment. Scripts, styles, comments, head content and inline styles are stripped automatically, and everything runs in your browser so nothing is uploaded.',
+    steps: [
+      'Paste HTML into the box or upload an .html file up to 5 MB — Markdown output appears immediately.',
+      'Toggle Keep links or Keep images if you want a cleaner text-only result, and check the counts above the output.',
+      'Copy the Markdown or download it as converted.md and paste it into your README, docs or CMS.',
+    ],
+    faq: [
+      { q: 'Which HTML elements are supported?', a: 'Headings h1–h6, paragraphs, strong/b, em/i, del/s, links, images, ordered and unordered lists (including nesting and task-list checkboxes), blockquotes, pre/code blocks with language detection from class="language-…", horizontal rules, definition lists, details/summary and tables with header rows and alignment. Unknown inline tags are simply unwrapped so their text is kept.' },
+      { q: 'What happens to scripts, styles and comments?', a: 'The entire head, plus script, style, noscript, svg, iframe, canvas, form controls, templates and comments, are dropped before conversion so they never leak into the Markdown. Inline style attributes are stripped, while class names are ignored except for language-xxx on code blocks.' },
+      { q: 'How are tables converted?', a: 'Each table becomes a GitHub-flavoured Markdown table using the first row as the header. Header cells with align="right" or align="center" produce the :---: alignment row, and pipe characters inside cells are escaped. Cells containing line breaks are joined with <br> so the row stays intact.' },
+      { q: 'Are links and images optional?', a: 'Yes. Untick Keep links to keep only the anchor text, or untick Keep images to drop image syntax. Unsafe URLs such as javascript: links are always dropped and left as plain text, and images without a source are skipped.' },
+      { q: 'Is my HTML uploaded anywhere?', a: 'No. Parsing and conversion use a small HTML parser bundled with the page and run entirely on your device. Nothing is sent to a server, which matters when converting internal dashboards, emails or docs that contain private text.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'markdown-to-html',
+    category: 'convert',
+    emoji: '📄',
+    name: 'Markdown to HTML',
+    brand: 'MD',
+    brandHtml: 'Markdown<span>→ HTML</span>',
+    title: 'Markdown to HTML Converter — Sanitized HTML with Live Preview',
+    description:
+      'Convert Markdown to sanitized HTML with live preview and XSS protection. Tables, task lists and code blocks supported. Copy or download the HTML — free.',
+    h1: 'Markdown to HTML converter — live preview plus XSS-safe, sanitized HTML output',
+    intro:
+      'Turn Markdown into clean HTML with a live rendered preview and a copy-ready source view. GitHub-flavoured Markdown is supported — tables, task lists, fenced code blocks, blockquotes and strikethrough. Every tag is rebuilt from a strict allowlist after parsing, so raw HTML in your Markdown such as script tags, iframes, onerror attributes and javascript: links is stripped before it reaches the preview or the copied source.',
+    steps: [
+      'Paste Markdown or upload a .md file up to 2 MB — the preview and HTML source update as you type.',
+      'Switch between Preview and HTML source, or click Try XSS test to watch the sanitizer strip scripts, event handlers and javascript: links.',
+      'Copy the sanitized HTML or download it as converted.html and paste it into your page or CMS.',
+    ],
+    faq: [
+      { q: 'How does the sanitizer work?', a: 'After parsing, the HTML is re-serialized from scratch: every tag is checked against an allowlist (paragraphs, headings, lists, tables, code, links, images, task checkboxes, details and a few inline tags) and only safe attributes are kept. Script, style, iframe, object, embed, svg, form and similar elements are dropped together with their content, event-handler attributes are removed, and link or image URLs are limited to safe schemes. The badge shows how many tags, attributes and URLs were neutralised.' },
+      { q: 'Will my preview match the copied HTML?', a: 'Yes. The preview is an isolated iframe that receives exactly the sanitized HTML you copy or download, so there are no scripts running in the page context and no difference between what you see and what you ship. The iframe is sandboxed so links open safely in a new tab.' },
+      { q: 'Which Markdown features are supported?', a: 'GitHub-flavoured Markdown: ATX headings, bold, italic, strikethrough, inline code, fenced and indented code blocks, blockquotes, ordered and unordered lists, task lists with disabled checkboxes, GFM tables with alignment, horizontal rules and autolinked URLs. Raw HTML is accepted but sanitized before output.' },
+      { q: 'Can I use the output in a blog, README or email?', a: 'The copied source is an HTML fragment — paste it into a blog template, static site generator partial or docs page. For email newsletters, note that many clients strip classes and style blocks, so keep to simple paragraphs, lists and tables. For a full standalone page, wrap the fragment in your own html/head/body tags.' },
+      { q: 'Does any Markdown leave my browser?', a: 'No. Markdown parsing, sanitization and preview rendering all happen locally in your browser; uploaded files are read with the File API and never transmitted.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'toml-to-json',
+    category: 'convert',
+    emoji: '⚙️',
+    name: 'TOML to JSON',
+    brand: 'TOML',
+    brandHtml: 'TOML<span>to JSON</span>',
+    title: 'TOML to JSON Converter — TOML, JSON and YAML Both Ways Online',
+    description:
+      'Convert TOML to JSON or YAML and back in your browser. Handles Cargo.toml, pyproject.toml, arrays of tables, dates and reports errors with line numbers.',
+    h1: 'TOML to JSON converter — convert TOML, JSON and YAML in both directions',
+    intro:
+      'Convert TOML to JSON or YAML, and convert JSON or YAML back to TOML, all in your browser. The parser follows TOML 1.0: dotted keys, inline tables, arrays of tables such as [[bin]], multi-line strings, numeric formats and dates. Date values stay as ISO date strings in JSON and YAML, JSON null values are skipped with a clear note because TOML has no null type, and syntax errors point to the exact line and column.',
+    steps: [
+      'Pick a direction — TOML → JSON, TOML → YAML, JSON → TOML or YAML → TOML — and paste your config or upload a file.',
+      'Click Load sample for a realistic Cargo.toml or pyproject.toml, then click ⇄ Swap direction to convert the output straight back.',
+      'Copy the output or download it as converted.json, converted.yaml or converted.toml.',
+    ],
+    faq: [
+      { q: 'Which TOML features are supported?', a: 'Tables, dotted keys, inline tables, arrays, arrays of tables ([[bin]], [[tool.poetry.source]]), basic, literal and multi-line strings, integers in decimal, hex, octal and binary, floats including inf and nan, booleans, offset and local dates, times and datetimes. Parsing and serialization use the spec-compliant smol-toml library.' },
+      { q: 'How are dates represented?', a: 'TOML dates are converted to ISO 8601 strings in JSON and YAML — a local date such as 2024-01-02 stays 2024-01-02, and datetimes keep their offset or Z suffix — because JSON and YAML have no native date literal. Converting back to TOML writes them as strings; if your tool needs real TOML datetime values, adjust those fields after converting.' },
+      { q: 'Why is a null field missing from TOML output?', a: 'TOML has no null type. When converting JSON or YAML to TOML, keys whose value is null are skipped and a warning names the path, for example Skipped null value at "legacy". Either delete the key or replace it with an empty string or false, whichever your application expects.' },
+      { q: 'Why does TOML need an object at the top level?', a: 'TOML is a document of key/value pairs, so the root must be a table. If your input JSON or YAML is a bare array or scalar, wrap it in an object first, for example { "items": [ ... ] }, and convert again.' },
+      { q: 'Is my config file sent to a server?', a: 'No. Parsing, conversion and file reading happen entirely in your browser, so Cargo.toml, pyproject.toml or config files with credentials never leave your device.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'schema-markup-generator',
+    category: 'dev',
+    emoji: '🧩',
+    name: 'Schema Markup Generator',
+    brand: 'Schema',
+    brandHtml: 'Schema<span>Markup</span>',
+    title: 'Schema Markup Generator — JSON-LD for FAQ, Product & Article',
+    description:
+      'Generate valid JSON-LD schema markup for FAQ, Product, Article, HowTo, Breadcrumb and Organization with field validation and instant copy-ready script tags.',
+    h1: 'Schema markup generator — validated JSON-LD for FAQ, Product, Article, HowTo, Breadcrumb and Organization',
+    intro:
+      'Fill in a simple form and get ready-to-paste JSON-LD structured data for six of the most useful schema.org types: FAQPage, Product, Article, HowTo, BreadcrumbList and Organization. Each type is validated against the fields Google expects for rich results — required properties, URL format, ISO dates, currency codes, ratings and durations — with clear error messages and practical length tips. Copy the complete script tag or download the .jsonld file.',
+    steps: [
+      'Choose a schema type — FAQPage, Product, Article, HowTo, BreadcrumbList or Organization — or click Load sample to see a filled example.',
+      'Complete the fields or adjust the sample; the JSON-LD, field errors and tips update as you type.',
+      'Fix any errors, then copy the ready-to-paste <script> tag or download the .jsonld file and add it to your page.',
+    ],
+    faq: [
+      { q: 'Which schema types can I generate?', a: 'FAQPage with question/answer pairs, Product with price, currency, availability, brand, SKU and optional ratings, Article with headline, images, dates, author and publisher, HowTo with description, total time and ordered steps, BreadcrumbList with names and URLs, and Organization with name, URL, logo, contact email and profile URLs.' },
+      { q: 'How is the output validated?', a: 'Each type checks the properties Google requires or recommends for rich results: FAQ needs at least one complete question and answer pair; Product needs a name and either an offer (price plus currency) or aggregate rating; Article needs headline, image, published date, author and publisher; HowTo needs a name and at least one step with a valid ISO 8601 duration; BreadcrumbList needs at least two items with full http(s) URLs; Organization needs a name and URL. Errors block the script tag; tips such as long headlines are shown as warnings.' },
+      { q: 'Where do I paste the script tag?', a: 'Anywhere in the page HTML — the head or body both work. The generator wraps the JSON-LD in a <script type="application/ld+json"> tag and escapes < as \\u003c so the markup can never break out of the script element. The structured data must describe content that is actually visible on the page, otherwise Google may ignore it or flag a mismatch.' },
+      { q: 'Can I use more than one schema type on a page?', a: 'Yes. Most pages use one primary type — for example Article on a blog post, Product on a product page — and you can add BreadcrumbList or Organization alongside it with separate script tags. Generate each one, then paste both tags into the page.' },
+      { q: 'How do I check that Google accepts my markup?', a: 'After deploying, paste the page URL into Google’s Rich Results Test and the Schema Markup Validator. They report which rich result types the page is eligible for and any missing recommended fields. Validation here catches field-level mistakes early, but Google makes the final call.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'ai-robots-txt-generator',
+    category: 'dev',
+    emoji: '🤖',
+    name: 'AI Robots.txt Generator',
+    brand: 'AI Robots',
+    brandHtml: 'AI<span>Robots.txt</span>',
+    title: 'AI Robots.txt Generator — Block GPTBot, ClaudeBot & CCBot',
+    description:
+      'Generate robots.txt rules to block or allow AI crawlers like GPTBot, ClaudeBot and CCBot, and check what your existing robots.txt lets AI bots access.',
+    h1: 'AI robots.txt generator and checker — block or allow GPTBot, ClaudeBot, CCBot and other AI crawlers',
+    intro:
+      'Decide exactly which AI crawlers may access your site and generate the matching robots.txt rules. The generator covers 16 known AI agents — GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, CCBot, Google-Extended, Bytespider, Amazonbot and more — with one-click presets such as block AI training while keeping AI search. The checker reads an existing robots.txt and shows, bot by bot, whether it is allowed or blocked and which rule matched, using real robots.txt precedence rules.',
+    steps: [
+      'In Generate, pick a preset such as Block AI training, keep AI search, or set Block / Allow / Default for each crawler individually.',
+      'Optionally add your domain for the comment header and your Sitemap URL, then copy or download the generated robots.txt lines.',
+      'Switch to Check existing, paste your current robots.txt or load the sample, and review the per-crawler allowed/blocked table and warnings.',
+    ],
+    faq: [
+      { q: 'Which AI crawlers are covered?', a: 'Sixteen: GPTBot, OAI-SearchBot and ChatGPT-User from OpenAI; ClaudeBot, Claude-User, Claude-SearchBot and anthropic-ai from Anthropic; CCBot (Common Crawl); PerplexityBot and Perplexity-User; Google-Extended; Applebot-Extended; Bytespider; Amazonbot; Meta-ExternalAgent; and AI2Bot. Each entry shows the owner and whether the bot is used for model training, AI search indexing or user-triggered fetches.' },
+      { q: 'Should I block AI training but keep AI search?', a: 'That is a common policy: block training crawlers such as GPTBot, ClaudeBot, CCBot and Google-Extended, while allowing OAI-SearchBot, Claude-SearchBot, PerplexityBot and ChatGPT-User so your site can still appear in AI answers with links. The Block AI training, keep AI search preset sets exactly that arrangement.' },
+      { q: 'How are the rules written and matched?', a: 'Blocked crawlers get a group with User-agent: <token> and Disallow: /, and explicitly allowed ones get Allow: /. When checking, a group naming a specific bot overrides User-agent: *, the longest matching Allow or Disallow pattern wins, and Allow wins ties — the same precedence Google documents. The checker evaluates the root path / for every known AI crawler plus Googlebot and Bingbot.' },
+      { q: 'Will blocking AI crawlers hurt my Google rankings?', a: 'Not if you leave Googlebot alone. Googlebot and Bingbot are listed separately in the checker so you can confirm they stay allowed. Google-Extended only controls Gemini and AI training use, not Search; blocking it does not remove pages from Google Search. Avoid a wildcard Disallow: / without explicit Allow groups, because that blocks search engines too — the checker warns when it sees this.' },
+      { q: 'Does robots.txt stop AI companies from using my content?', a: 'robots.txt is a voluntary request: OpenAI, Anthropic, Google, Apple and most major crawlers respect it, but some scrapers ignore it, and it cannot undo content already crawled or used for training. Treat it as one layer alongside terms of service, rate limiting and blocking at the firewall or CDN for known bad agents.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'kubernetes-yaml-validator',
+    category: 'dev',
+    emoji: '☸️',
+    name: 'Kubernetes YAML Validator',
+    brand: 'K8s YAML',
+    brandHtml: 'K8s<span>YAML Validator</span>',
+    title: 'Kubernetes YAML Validator — Check Deployment & Service YAML',
+    description:
+      'Validate Kubernetes YAML in your browser: syntax errors with line numbers, Deployment, Service, Ingress and ConfigMap checks, plus best-practice warnings.',
+    h1: 'Kubernetes YAML validator — catch manifest errors before you run kubectl apply',
+    intro:
+      'Paste a Kubernetes manifest or multi-document YAML file and get fast feedback before deploying. The validator first reports YAML syntax errors with line numbers and columns, then checks each resource — Deployment, StatefulSet, DaemonSet, Pod, Job, CronJob, Service, Ingress, ConfigMap, Secret, Namespace, ServiceAccount and PVC — for missing fields, invalid names, selector and template label mismatches, :latest images, out-of-range ports, bad resource quantities, missing volumes, Service and Ingress backend mismatches, non-base64 Secret data, removed API versions and duplicate resources. Everything runs locally in your browser.',
+    steps: [
+      'Paste your YAML (use --- between resources) or upload a .yaml file, or click Load valid sample / Load sample with errors.',
+      'Read the summary and the per-resource cards: errors in red, warnings in amber, each with the line number and field path.',
+      'Fix the errors in your editor, re-validate, and copy the report if you want to share it — then confirm with kubectl apply --dry-run=server.',
+    ],
+    faq: [
+      { q: 'Which Kubernetes kinds are checked?', a: 'Deployment, StatefulSet, DaemonSet, ReplicaSet, Pod, Job, CronJob, Service, Ingress, ConfigMap, Secret, Namespace, ServiceAccount and PersistentVolumeClaim, each with a version-aware check (for example Ingress uses networking.k8s.io/v1 and removed extensions/v1beta1 versions are flagged). Other kinds such as custom resources still get generic apiVersion/metadata checks and are marked as not fully checked.' },
+      { q: 'What kind of mistakes does it catch?', a: 'Mismatched selector.matchLabels and pod template labels, missing container names or images, the :latest tag, replicas that are not numbers, container ports outside 1–65535, duplicate or too-long port names, invalid CPU/memory quantities, requests above limits, volumeMounts without a matching volume, Service targetPort or nodePort problems, Ingress missing pathType or pointing at a Service that is not in the file, ConfigMap values that are not strings, Secret data that is not base64, and duplicate kind/namespace/name resources.' },
+      { q: 'Does a green result mean the manifest will definitely apply?', a: 'No. This is a heuristic static check, not a kubectl dry-run or a full API server schema — admission webhooks, CRDs, cluster-specific defaults and RBAC are not evaluated. Use it as a fast first pass, then run kubectl apply --dry-run=server or apply to a staging cluster before production.' },
+      { q: 'How are multiple resources in one file handled?', a: 'Documents separated by --- are validated independently and shown as separate cards with their starting line. Cross-resource checks such as Service selectors matching workload labels and Ingress backends referencing a Service in the same file work across all documents in the file.' },
+      { q: 'Is my manifest uploaded to a server?', a: 'No. Parsing and validation run entirely in your browser, so manifests containing internal hostnames, secret names or registry URLs never leave your device.' },
+    ],
+    updated: '2026-12-24',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

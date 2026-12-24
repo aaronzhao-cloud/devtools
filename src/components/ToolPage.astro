@@ -104,6 +104,12 @@ import CsvToSqlTool from './tools/CsvToSqlTool.astro';
 import JwtSecretGeneratorTool from './tools/JwtSecretGeneratorTool.astro';
 import EnvToJsonTool from './tools/EnvToJsonTool.astro';
 import MetaTagGeneratorTool from './tools/MetaTagGeneratorTool.astro';
+import HtmlToMarkdownTool from './tools/HtmlToMarkdownTool.astro';
+import MarkdownToHtmlTool from './tools/MarkdownToHtmlTool.astro';
+import TomlToJsonTool from './tools/TomlToJsonTool.astro';
+import SchemaMarkupGeneratorTool from './tools/SchemaMarkupGeneratorTool.astro';
+import AiRobotsTxtTool from './tools/AiRobotsTxtTool.astro';
+import KubernetesYamlValidatorTool from './tools/KubernetesYamlValidatorTool.astro';
 
 interface Props {
   tool: Tool;
@@ -214,6 +220,12 @@ const registry: Record<string, any> = {
   'jwt-secret-generator': JwtSecretGeneratorTool,
   'env-to-json': EnvToJsonTool,
   'meta-tag-generator': MetaTagGeneratorTool,
+  'html-to-markdown': HtmlToMarkdownTool,
+  'markdown-to-html': MarkdownToHtmlTool,
+  'toml-to-json': TomlToJsonTool,
+  'schema-markup-generator': SchemaMarkupGeneratorTool,
+  'ai-robots-txt-generator': AiRobotsTxtTool,
+  'kubernetes-yaml-validator': KubernetesYamlValidatorTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
