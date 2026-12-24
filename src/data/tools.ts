@@ -220,7 +220,7 @@ export const tools: Tool[] = [
     name: 'PlantUML Editor',
     brand: 'PlantUML Editor',
     brandHtml: 'PlantUML<span>Editor</span>',
-    title: 'PlantUML Online Editor — Render PlantUML Diagrams in Your Browser',
+    title: 'PlantUML Online Editor — Render Diagrams in Your Browser',
     description:
       'Write PlantUML and see the diagram rendered instantly, fully in your browser. No server, no login, and your diagram text never leaves the page.',
     h1: 'PlantUML editor with instant browser preview',
@@ -2219,7 +2219,7 @@ export const tools: Tool[] = [
     brandHtml: 'Hex<span>Converter</span>',
     title: 'Hex Converter — Text to Hex & English to Hex Translator Online',
     description:
-      'Translate text to hex (English to hexadecimal translator) and convert hex back to readable text. Supports UTF-8 and Latin-1, 0x or \\x prefixes, custom separators — runs in your browser.',
+      'Translate text to hex (English to hexadecimal translator) and convert hex back to readable text. Supports UTF-8 and Latin-1, 0x or \\x prefixes — runs in your browser.',
     h1: 'Text to hex and hex to text converter',
     intro:
       'Turn any text into hexadecimal bytes and back again. Encoding uses UTF-8 so accents, CJK characters and emoji convert exactly, with options for uppercase letters and space, colon, comma, 0x or \\x formatting. Decoding accepts hex pasted in almost any common style, and reports unexpected characters, odd digit counts and invalid UTF-8 clearly.',

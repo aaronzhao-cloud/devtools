@@ -62,6 +62,14 @@ test('llms-full: covers every tool with URL, steps and FAQs, and llms.txt links 
   assert.match(llmsTxt, /llms-full\.txt/);
 });
 
+test('llms.txt page includes a FAQ section for AI answer engines (2026-12-24)', () => {
+  const llmsTxt = fs.readFileSync(path.join(root, 'src/pages/llms.txt.ts'), 'utf8');
+  assert.match(llmsTxt, /## FAQ/);
+  assert.match(llmsTxt, /### Is CodeTiny free\?/);
+  assert.match(llmsTxt, /### Do my inputs leave my device\?/);
+  assert.match(llmsTxt, /edge helper/);
+});
+
 test('markdown pages: tool, category and home markdown contain the key content', () => {
   const t = toolBySlug('json-to-kotlin')!;
   const md = toolPageMarkdown(t, categoryById(t.category), site.domain);
