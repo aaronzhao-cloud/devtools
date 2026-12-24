@@ -184,7 +184,9 @@ test('build output: home H1, sitemap lastmod, llms-full, markdown twins and pair
   assert.match(home, /<title>Free Online Developer Tools — JSON, Encoding, Network &amp; More<\/title>/);
   assert.match(home, /<h1[^>]*>Free online developer tools<\/h1>/);
   assert.ok(home.includes('Browse developer tools by category'));
-  assert.match(home, /<h2[^>]*>Why use CodeTiny\?<\/h2>/);
+  assert.ok(!home.includes('Why use CodeTiny?'), 'Why copy lives on /about/ now');
+  const aboutPage = fs.readFileSync(path.join(dist, 'about', 'index.html'), 'utf8');
+  assert.match(aboutPage, /<h2[^>]*>Why use CodeTiny\?<\/h2>/);
   assert.match(home, /<h3[^>]*>JSON tools<\/h3>/);
 
   const sm = fs.readFileSync(path.join(dist, 'sitemap-0.xml'), 'utf8');

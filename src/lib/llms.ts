@@ -141,6 +141,8 @@ export function homePageMarkdown(site: SiteInfo, tools: Tool[], categories: Cate
   // 兄弟站 aivista.app 上的免费工具（不重复建页，直接指向原页面）
   lines.push('## More free tools (hosted on aivista.app)');
   lines.push('');
+  lines.push(`Directory page: ${site.domain}/more-tools/`);
+  lines.push('');
   for (const g of MORE_GROUPS) {
     lines.push(`### ${g.label}`);
     for (const t of g.tools) lines.push(`- [${t.name}](${moreToolUrl(t.slug)}): ${clean(t.blurb)}`);

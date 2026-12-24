@@ -80,12 +80,12 @@ test('build output: home hero has SSR live JSON output, ranked popular list, cat
   // 分类筛选 + 排序
   assert.ok(home.includes('data-sort') && home.includes('data-cat-filter="json"'));
   assert.ok(home.includes('Most popular') && home.includes('A → Z'));
-  // 更多免费工具：55 个外链到 aivista.app 原页面，新窗口打开
-  for (const t of MORE_TOOLS) {
-    assert.ok(home.includes(`href="https://aivista.app/tools/${t.slug}/"`), `home should link ${t.slug}`);
-  }
-  assert.ok(home.includes('target="_blank" rel="noopener"'));
-  assert.ok(home.includes('opens on aivista.app'));
+  // 更多免费工具：主页只留精简入口，不再铺 55 个外链/大段说明文字
+  assert.ok(home.includes('href="/more-tools/"'));
+  assert.ok(home.includes('Browse all 55 tools'));
+  assert.ok(!home.includes('aivista.app/tools/'), 'home should not inline the 55 external links any more');
+  assert.ok(!home.includes('class="more-card"'));
+  assert.ok(!home.includes('Why use CodeTiny?'), 'long copy moved to /about/');
   // 卡片不再用 emoji 图标 / 分类角标
   assert.ok(!home.includes('class="card-tag"'));
   // 首页 ItemList JSON-LD（前 10 名热度）
@@ -108,4 +108,24 @@ test('build output: mobile category bar is present on home and tool pages', () =
   for (const c of CATEGORIES) assert.ok(home.includes(`href="${c.href}"`));
   const tool = read('json-formatter/index.html');
   assert.ok(tool.includes('class="mnav"'), 'tool pages need the mobile category bar too');
+});
+test('build output: /more-tools/ holds all 55 external tools; About holds the Why copy', () => {
+  const mt = read('more-tools/index.html');
+  assert.match(mt, /<h1[^>]*>More free tools<\/h1>/);
+  assert.ok(mt.includes('rel="canonical" href="https://codetiny.org/more-tools/"'));
+  for (const g of MORE_GROUPS) {
+    assert.ok(mt.includes(`id="${g.id}"`), `missing group anchor ${g.id}`);
+    assert.ok(mt.includes(g.label.replace(/&/g, '&amp;')), `missing group label ${g.label}`);
+  }
+  for (const t of MORE_TOOLS) {
+    assert.ok(mt.includes(`href="https://aivista.app/tools/${t.slug}/"`), `more-tools should link ${t.slug}`);
+  }
+  assert.ok(mt.includes('target="_blank" rel="noopener"'));
+  assert.ok(mt.includes('opens on'));
+  assert.ok(mt.includes('href="/"') && mt.includes('Back to all CodeTiny developer tools'));
+  assert.ok(!mt.includes('data-demo-in'), 'inner page should not carry the home hero demo');
+
+  const about = read('about/index.html');
+  assert.match(about, /<h2[^>]*>Why use CodeTiny\?<\/h2>/);
+  assert.ok(about.includes('href="/more-tools/"'));
 });

@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config/site';
+import { MORE_GROUPS, MORE_TOOLS, moreToolUrl } from '../data/more-tools';
+
+const canonical = `${site.domain}/more-tools/`;
+const total = MORE_TOOLS.length;
+const title = 'More Free Tools — PDF, Image, Calculator & Device Tests | CodeTiny';
+const description =
+  '55 more free browser tools: merge and compress PDFs, convert HEIC to JPG, run mortgage, BMI and tip calculators, test webcam, mic, speakers and dead pixels.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      name: 'More free tools',
+      url: canonical,
+      description,
+      isPartOf: { '@type': 'WebSite', name: site.name, url: site.domain },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: site.name, item: `${site.domain}/` },
+        { '@type': 'ListItem', position: 2, name: 'More free tools', item: canonical },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} canonical={canonical} jsonLd={jsonLd}>
+  <div class="mt" data-track-section="more_tools_page">
+    <p class="crumbs"><a href="/">All tools</a><span class="sep">/</span><span>More free tools</span></p>
+
+    <h1>More free tools</h1>
+    <p class="lead">
+      {total} more free browser tools for PDFs, images, calculators and device checks. Each one opens on
+      aivista.app in a new tab — no signup, and your files stay in your browser.
+    </p>
+
+    <nav class="mt-jump" aria-label="Tool groups">
+      {MORE_GROUPS.map((g) => (
+        <a href={`#${g.id}`}>{g.label} <i>{g.tools.length}</i></a>
+      ))}
+    </nav>
+
+    {MORE_GROUPS.map((g) => (
+      <section class="mt-group" id={g.id} aria-labelledby={`h-${g.id}`}>
+        <h2 id={`h-${g.id}`}>{g.label} <i>{g.tools.length}</i></h2>
+        <p class="mt-note">{g.note}</p>
+        <div class="mt-grid">
+          {g.tools.map((t) => (
+            <a class="mt-card" href={moreToolUrl(t.slug)} target="_blank" rel="noopener">
+              <b>{t.name}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></b>
+              <small>{t.blurb}</small>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+
+    <p class="mt-back"><a href="/">← Back to all CodeTiny developer tools</a></p>
+  </div>
+</BaseLayout>
+
+<style>
+  .mt { padding-top: 4px; }
+  .mt h1 { margin: 14px 0 8px; }
+  .mt .lead { max-width: 680px; }
+  .mt-jump { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 6px; }
+  .mt-jump a {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--bg-soft); color: var(--fg-soft); font-size: 13px; font-weight: 500; text-decoration: none;
+  }
+  .mt-jump a i { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .mt-jump a:hover { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+  .mt-group { margin: 18px 0 0; padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-soft); scroll-margin-top: 76px; }
+  .mt-group h2 { margin: 0 0 2px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .mt-group h2 i { font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
+  .mt-note { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
+  .mt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .mt-card {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); color: var(--fg); text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  }
+  .mt-card:hover { border-color: var(--accent-border); box-shadow: var(--shadow); transform: translateY(-1px); text-decoration: none; }
+  .mt-card b { display: flex; align-items: center; gap: 5px; font-size: 13.8px; font-weight: 600; }
+  .mt-card b svg { color: var(--muted); flex: none; }
+  .mt-card small { font-size: 12.3px; color: var(--muted); line-height: 1.45; }
+  .mt-back { margin: 26px 0 0; font-size: 14px; }
+  @media (max-width: 640px) {
+    .mt-group { padding: 13px 12px 12px; }
+    .mt-grid { grid-template-columns: 1fr; }
+  }
+</style>
