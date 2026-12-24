@@ -1,5 +1,5 @@
 ---
-// JSON diff — compare two JSON documents in the browser.
+// JSON diff — compare two JSON documents visually in the browser.
 const before = JSON.stringify(
   {
     id: 1024,
@@ -36,274 +36,1221 @@ const after = JSON.stringify(
 ---
 
 <div class="jd" data-before={before} data-after={after}>
-  <div class="jd-grid">
-    <label class="pane">
-      <span class="pane-head">Original JSON</span>
-      <textarea class="jd-a" spellcheck="false" rows="12" placeholder="Paste the original JSON…"></textarea>
-    </label>
-    <label class="pane">
-      <span class="pane-head">Modified JSON</span>
-      <textarea class="jd-b" spellcheck="false" rows="12" placeholder="Paste the modified JSON…"></textarea>
-    </label>
+  <div class="jd-inputs">
+    <div class="jd-pane" data-pane="a">
+      <div class="jd-pane-head">
+        <span class="jd-pane-title"><span class="jd-dot orig"></span>Original JSON</span>
+        <div class="jd-pane-tools">
+          <span class="jd-badge empty" data-badge="a">Empty</span>
+          <button class="jd-up" data-upload="a" type="button">Upload .json</button>
+          <input class="jd-file" data-file="a" type="file" accept=".json,.txt,application/json,text/plain" hidden />
+        </div>
+      </div>
+      <div class="jd-editor">
+        <div class="jd-gutter" data-gutter="a" aria-hidden="true">1</div>
+        <textarea
+          class="jd-in jd-a"
+          spellcheck="false"
+          wrap="off"
+          autocapitalize="off"
+          autocomplete="off"
+          aria-label="Original JSON"
+          placeholder="Paste original JSON, or drop a .json file…"
+          set:text={before}></textarea>
+      </div>
+      <div class="jd-pane-foot">
+        <span class="jd-meta" data-meta="a"></span>
+        <span class="jd-err" data-err="a" role="alert"></span>
+      </div>
+    </div>
+
+    <div class="jd-pane" data-pane="b">
+      <div class="jd-pane-head">
+        <span class="jd-pane-title"><span class="jd-dot mod"></span>Modified JSON</span>
+        <div class="jd-pane-tools">
+          <span class="jd-badge empty" data-badge="b">Empty</span>
+          <button class="jd-up" data-upload="b" type="button">Upload .json</button>
+          <input class="jd-file" data-file="b" type="file" accept=".json,.txt,application/json,text/plain" hidden />
+        </div>
+      </div>
+      <div class="jd-editor">
+        <div class="jd-gutter" data-gutter="b" aria-hidden="true">1</div>
+        <textarea
+          class="jd-in jd-b"
+          spellcheck="false"
+          wrap="off"
+          autocapitalize="off"
+          autocomplete="off"
+          aria-label="Modified JSON"
+          placeholder="Paste modified JSON, or drop a .json file…"
+          set:text={after}></textarea>
+      </div>
+      <div class="jd-pane-foot">
+        <span class="jd-meta" data-meta="b"></span>
+        <span class="jd-err" data-err="b" role="alert"></span>
+      </div>
+    </div>
   </div>
 
-  <div class="jd-bar">
-    <div class="btns">
+  <div class="jd-toolbar">
+    <div class="jd-btns">
       <button class="jd-run" type="button">Compare</button>
       <button class="jd-swap" type="button">Swap</button>
+      <button class="jd-format" type="button">Format</button>
       <button class="jd-sample" type="button">Load sample</button>
       <button class="jd-clear" type="button">Clear</button>
     </div>
-    <label class="opt">
-      Output
-      <select class="jd-mode">
-        <option value="list" selected>Changes list</option>
-        <option value="patch">JSON Patch (RFC 6902)</option>
-      </select>
-    </label>
-  </div>
-
-  <p class="jd-status" role="status"></p>
-
-  <div class="pane out">
-    <div class="out-head">
-      <span class="pane-head">Differences</span>
-      <button class="jd-copy" type="button">Copy result</button>
+    <div class="jd-options">
+      <label class="jd-check"><input class="jd-sort" type="checkbox" />Sort keys</label>
+      <label class="jd-opt">
+        <span>Ignore keys</span>
+        <input class="jd-ignore" type="text" placeholder="updatedAt, timestamp" spellcheck="false" />
+      </label>
+      <label class="jd-opt">
+        <span>Array match</span>
+        <select class="jd-array">
+          <option value="auto" selected>Auto (id / orderId)</option>
+          <option value="index">By position</option>
+          <option value="custom">Custom key…</option>
+        </select>
+      </label>
+      <input class="jd-array-key" type="text" placeholder="key, e.g. id" spellcheck="false" aria-label="Custom array match key" hidden />
     </div>
-    <div class="jd-result" aria-live="polite"></div>
   </div>
+
+  <div class="jd-summarybar">
+    <div class="jd-chips" data-chips role="status" aria-live="polite"></div>
+    <div class="jd-viewtabs" role="tablist" aria-label="Diff view">
+      <button class="jd-viewbtn active" data-view="side" type="button" role="tab" aria-selected="true">Side-by-side</button>
+      <button class="jd-viewbtn" data-view="tree" type="button" role="tab" aria-selected="false">Tree</button>
+      <button class="jd-viewbtn" data-view="patch" type="button" role="tab" aria-selected="false">JSON Patch</button>
+    </div>
+  </div>
+
+  <div class="jd-resultbar">
+    <label class="jd-check jd-onlywrap"><input class="jd-onlydiff" type="checkbox" />Differences only</label>
+    <div class="jd-legend" aria-hidden="true">
+      <span class="lg add">+ Added</span>
+      <span class="lg del">− Removed</span>
+      <span class="lg mod">~ Modified</span>
+    </div>
+    <div class="jd-actions">
+      <button class="jd-copy" type="button">Copy result</button>
+      <button class="jd-download" type="button">Download</button>
+    </div>
+  </div>
+
+  <div class="jd-result" aria-label="JSON comparison results"></div>
+  <p class="jd-status" role="status"></p>
 </div>
 
 <script>
   import { parseJson } from '../../lib/json-format';
+  import { lineDiff } from '../../lib/diff';
   import {
     diffJson,
     diffToText,
     diffToPatch,
     countByKind,
     previewValue,
+    formatJsonValue,
+    tokenizeJsonLine,
+    inlineDiff,
     type DiffEntry,
+    type DiffOptions,
+    type InlineSegment,
   } from '../../lib/json-diff';
+
+  type ViewName = 'side' | 'tree' | 'patch';
+
+  interface DiffRow {
+    kind: 'same' | 'changed' | 'removed' | 'added';
+    left?: { text: string; no: number };
+    right?: { text: string; no: number };
+  }
+
+  interface TreeNode {
+    key: string;
+    children: Map<string, TreeNode>;
+    entry?: DiffEntry;
+  }
+
+  const node = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
+    const item = document.createElement(tag);
+    if (cls) item.className = cls;
+    if (text !== undefined) item.textContent = text;
+    return item;
+  };
+
+  const formatBytes = (n: number) => {
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const appendHighlighted = (parent: HTMLElement, line: string) => {
+    for (const tok of tokenizeJsonLine(line)) {
+      const span = document.createElement('span');
+      span.className = `jd-tok-${tok.type}`;
+      span.textContent = tok.text;
+      parent.appendChild(span);
+    }
+  };
+
+  const appendHighlightedBlock = (parent: HTMLElement, text: string) => {
+    const lines = text.split('\n');
+    lines.forEach((line, idx) => {
+      appendHighlighted(parent, line);
+      if (idx < lines.length - 1) parent.appendChild(document.createTextNode('\n'));
+    });
+  };
+
+  const buildRows = (leftText: string, rightText: string): DiffRow[] => {
+    const ops = lineDiff(leftText, rightText);
+    const rows: DiffRow[] = [];
+    let leftNo = 1;
+    let rightNo = 1;
+    let i = 0;
+    while (i < ops.length) {
+      const op = ops[i];
+      if (op.type === 'same') {
+        rows.push({ kind: 'same', left: { text: op.text, no: leftNo++ }, right: { text: op.text, no: rightNo++ } });
+        i++;
+        continue;
+      }
+      const dels: string[] = [];
+      const adds: string[] = [];
+      while (i < ops.length && ops[i].type !== 'same') {
+        if (ops[i].type === 'del') dels.push(ops[i].text);
+        else adds.push(ops[i].text);
+        i++;
+      }
+      const count = Math.max(dels.length, adds.length);
+      for (let k = 0; k < count; k++) {
+        const d = dels[k];
+        const a = adds[k];
+        if (d !== undefined && a !== undefined) {
+          rows.push({ kind: 'changed', left: { text: d, no: leftNo++ }, right: { text: a, no: rightNo++ } });
+        } else if (d !== undefined) {
+          rows.push({ kind: 'removed', left: { text: d, no: leftNo++ } });
+        } else {
+          rows.push({ kind: 'added', right: { text: a, no: rightNo++ } });
+        }
+      }
+    }
+    return rows;
+  };
 
   for (const root of document.querySelectorAll<HTMLElement>('.jd')) {
     const inputA = root.querySelector<HTMLTextAreaElement>('.jd-a')!;
     const inputB = root.querySelector<HTMLTextAreaElement>('.jd-b')!;
-    const modeSel = root.querySelector<HTMLSelectElement>('.jd-mode')!;
-    const status = root.querySelector<HTMLElement>('.jd-status')!;
+    const paneA = root.querySelector<HTMLElement>('[data-pane="a"]')!;
+    const paneB = root.querySelector<HTMLElement>('[data-pane="b"]')!;
+    const badgeA = root.querySelector<HTMLElement>('[data-badge="a"]')!;
+    const badgeB = root.querySelector<HTMLElement>('[data-badge="b"]')!;
+    const errA = root.querySelector<HTMLElement>('[data-err="a"]')!;
+    const errB = root.querySelector<HTMLElement>('[data-err="b"]')!;
+    const metaAEl = root.querySelector<HTMLElement>('[data-meta="a"]')!;
+    const metaBEl = root.querySelector<HTMLElement>('[data-meta="b"]')!;
+    const gutterA = root.querySelector<HTMLElement>('[data-gutter="a"]')!;
+    const gutterB = root.querySelector<HTMLElement>('[data-gutter="b"]')!;
+    const sortIn = root.querySelector<HTMLInputElement>('.jd-sort')!;
+    const ignoreIn = root.querySelector<HTMLInputElement>('.jd-ignore')!;
+    const arraySel = root.querySelector<HTMLSelectElement>('.jd-array')!;
+    const arrayKeyIn = root.querySelector<HTMLInputElement>('.jd-array-key')!;
+    const onlyDiffIn = root.querySelector<HTMLInputElement>('.jd-onlydiff')!;
+    const onlyWrap = root.querySelector<HTMLElement>('.jd-onlywrap')!;
+    const legend = root.querySelector<HTMLElement>('.jd-legend')!;
+    const chips = root.querySelector<HTMLElement>('[data-chips]')!;
     const result = root.querySelector<HTMLElement>('.jd-result')!;
+    const status = root.querySelector<HTMLElement>('.jd-status')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.jd-copy')!;
+    const downloadBtn = root.querySelector<HTMLButtonElement>('.jd-download')!;
+    const viewBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.jd-viewbtn'));
     const sampleA = root.dataset.before || '';
     const sampleB = root.dataset.after || '';
 
     let entries: DiffEntry[] = [];
-    let plainText = '';
+    let patch: ReturnType<typeof diffToPatch> = [];
+    let parsedA: unknown = undefined;
+    let parsedB: unknown = undefined;
+    let hasValues = false;
+    let currentView: ViewName = 'side';
+    let currentText = '';
+    let treeQuery = '';
+    let nameA = '';
+    let nameB = '';
+    let timer: number | undefined;
+    let ignoreTimer: number | undefined;
 
     const setStatus = (text: string, bad = false) => {
       status.textContent = text;
       status.classList.toggle('bad', bad);
     };
 
+    const setBadge = (badge: HTMLElement, pane: HTMLElement, err: HTMLElement, state: 'empty' | 'valid' | 'invalid', message = '') => {
+      badge.className = `jd-badge ${state}`;
+      badge.textContent = state === 'valid' ? 'Valid JSON' : state === 'invalid' ? 'Invalid JSON' : 'Empty';
+      pane.classList.toggle('invalid', state === 'invalid');
+      err.textContent = state === 'invalid' ? message : '';
+    };
+
+    const lineCount = (text: string) => (text === '' ? 0 : text.replace(/\r\n?/g, '\n').split('\n').length);
+
+    const syncGutter = (side: 'a' | 'b') => {
+      const input = side === 'a' ? inputA : inputB;
+      const gutter = side === 'a' ? gutterA : gutterB;
+      const metaEl = side === 'a' ? metaAEl : metaBEl;
+      const fileName = side === 'a' ? nameA : nameB;
+      const raw = input.value;
+      const n = Math.max(1, lineCount(raw));
+      let lines = '';
+      for (let i = 1; i <= n; i++) lines += i + (i < n ? '\n' : '');
+      gutter.textContent = lines;
+      gutter.style.width = `${Math.max(26, String(n).length * 8 + 14)}px`;
+      const bytes = new TextEncoder().encode(raw).length;
+      const parts: string[] = [];
+      if (fileName) parts.push(fileName);
+      parts.push(`${lineCount(raw)} line${lineCount(raw) === 1 ? '' : 's'}`);
+      parts.push(formatBytes(bytes));
+      metaEl.textContent = parts.join(' · ');
+      gutter.scrollTop = input.scrollTop;
+    };
+
+    const syncBoth = () => {
+      syncGutter('a');
+      syncGutter('b');
+    };
+
+    const showEmpty = (title: string, detail: string) => {
+      result.textContent = '';
+      const box = node('div', 'jd-empty');
+      box.append(node('strong', '', title), node('p', '', detail));
+      result.appendChild(box);
+    };
+
+    const updateChips = () => {
+      chips.textContent = '';
+      if (!hasValues) return;
+      const total = entries.length;
+      const counts = countByKind(entries);
+      const addChip = (text: string, cls: string) => chips.append(node('span', `jd-chip ${cls}`, text));
+      if (total === 0) addChip('Identical', 'same');
+      addChip(`${total} difference${total === 1 ? '' : 's'}`, 'total');
+      addChip(`+${counts.added} added`, 'add');
+      addChip(`−${counts.removed} removed`, 'del');
+      addChip(`~${counts.changed} modified`, 'mod');
+    };
+
+    const getOptions = (): DiffOptions => {
+      const ignoreKeys = ignoreIn.value.split(/[,\n]/).map((k) => k.trim()).filter(Boolean);
+      const opts: DiffOptions = {};
+      if (ignoreKeys.length) opts.ignoreKeys = ignoreKeys;
+      const mode = arraySel.value;
+      if (mode === 'auto') opts.autoArrayKey = true;
+      else if (mode === 'custom' && arrayKeyIn.value.trim()) opts.arrayKey = arrayKeyIn.value.trim();
+      return opts;
+    };
+
+    const appendInline = (parent: HTMLElement, segments: InlineSegment[], side: 'left' | 'right') => {
+      for (const seg of segments) {
+        if (seg.type === 'same') {
+          parent.appendChild(node('span', 'jd-inl-same', seg.text));
+        } else if ((side === 'left' && seg.type === 'del') || (side === 'right' && seg.type === 'add')) {
+          parent.appendChild(node('span', 'jd-inl', seg.text));
+        }
+      }
+    };
+
+    const makeSideCell = (side: 'left' | 'right', data: { text: string; no: number } | undefined, kind: DiffRow['kind'], segments: InlineSegment[] | null) => {
+      const cell = node('div', `jd-side ${side}${data ? '' : ' empty'}`);
+      if (!data) return cell;
+      const tag = node('span', 'jd-tag', side === 'left' ? 'Original' : 'Modified');
+      const ln = node('span', 'jd-ln', String(data.no));
+      const code = node('div', 'jd-code');
+      if (kind === 'same') appendHighlighted(code, data.text);
+      else if (kind === 'changed' && segments) appendInline(code, segments, side);
+      else appendHighlighted(code, data.text);
+      cell.append(tag, ln, code);
+      return cell;
+    };
+
+    const renderSide = () => {
+      if (parsedA === undefined && parsedB === undefined) return;
+      const leftText = formatJsonValue(parsedA, 2, sortIn.checked);
+      const rightText = formatJsonValue(parsedB, 2, sortIn.checked);
+      const rows = buildRows(leftText, rightText);
+      const onlyDiff = onlyDiffIn.checked;
+
+      const wrap = node('div', 'jd-sidewrap');
+      const head = node('div', 'jd-side-head');
+      const leftLines = lineCount(leftText);
+      const rightLines = lineCount(rightText);
+      head.append(
+        node('div', 'jd-side-title', `Original · ${leftLines} lines`),
+        node('div', 'jd-side-title', `Modified · ${rightLines} lines`)
+      );
+      wrap.appendChild(head);
+
+      const body = node('div', 'jd-sidebody');
+      let i = 0;
+      while (i < rows.length) {
+        if (onlyDiff && rows[i].kind === 'same') {
+          let hidden = 0;
+          while (i < rows.length && rows[i].kind === 'same') {
+            hidden++;
+            i++;
+          }
+          body.appendChild(node('div', 'jd-gap', `⋯ ${hidden} unchanged line${hidden === 1 ? '' : 's'}`));
+          continue;
+        }
+        const row = rows[i++];
+        const rowEl = node('div', `jd-row ${row.kind}`);
+        const segments = row.kind === 'changed' && row.left && row.right ? inlineDiff(row.left.text, row.right.text) : null;
+        rowEl.append(makeSideCell('left', row.left, row.kind, segments), makeSideCell('right', row.right, row.kind, segments));
+        body.appendChild(rowEl);
+      }
+      wrap.appendChild(body);
+      result.appendChild(wrap);
+      currentText = diffToText(entries);
+    };
+
+    const isObjectLike = (v: unknown) => typeof v === 'object' && v !== null;
+
+    const nodeCounts = (tree: TreeNode): Record<'added' | 'removed' | 'changed', number> => {
+      const counts = { added: 0, removed: 0, changed: 0 };
+      if (tree.entry) counts[tree.entry.kind]++;
+      for (const child of tree.children.values()) {
+        const c = nodeCounts(child);
+        counts.added += c.added;
+        counts.removed += c.removed;
+        counts.changed += c.changed;
+      }
+      return counts;
+    };
+
+    const buildTree = (list: DiffEntry[]): TreeNode => {
+      const rootNode: TreeNode = { key: '$', children: new Map() };
+      for (const e of list) {
+        let cursor = rootNode;
+        const parts = e.pointer ? e.pointer.split('/').slice(1).map((p) => p.replace(/~1/g, '/').replace(/~0/g, '~')) : [];
+        for (const part of parts) {
+          let child = cursor.children.get(part);
+          if (!child) {
+            child = { key: part, children: new Map() };
+            cursor.children.set(part, child);
+          }
+          cursor = child;
+        }
+        cursor.entry = e;
+      }
+      return rootNode;
+    };
+
+    const appendDetailBlock = (parent: HTMLElement, label: string, value: unknown, cls: string) => {
+      const block = node('div', `jd-detailblock ${cls}`);
+      block.appendChild(node('span', 'jd-dlabel', label));
+      const pre = node('pre', 'jd-dpre');
+      appendHighlightedBlock(pre, formatJsonValue(value, 2, false));
+      block.appendChild(pre);
+      parent.appendChild(block);
+    };
+
+    const renderTree = () => {
+      const wrap = node('div', 'jd-treewrap');
+      const bar = node('div', 'jd-treebar');
+      const search = node('input', 'jd-treesearch');
+      search.type = 'search';
+      search.placeholder = 'Filter by key, path or value…';
+      search.setAttribute('aria-label', 'Filter changes');
+      search.value = treeQuery;
+      const expand = node('button', 'jd-mini', 'Expand all');
+      expand.type = 'button';
+      const collapse = node('button', 'jd-mini', 'Collapse all');
+      collapse.type = 'button';
+      bar.append(search, expand, collapse);
+      const body = node('div', 'jd-treebody');
+      wrap.append(bar, body);
+      result.appendChild(wrap);
+
+      const draw = () => {
+        body.textContent = '';
+        const q = treeQuery.trim().toLowerCase();
+        const list = q
+          ? entries.filter((e) =>
+              [e.path, e.kind, previewValue(e.before, 200), previewValue(e.after, 200)].some((s) => s.toLowerCase().includes(q))
+            )
+          : entries;
+        if (!list.length) {
+          body.appendChild(node('div', 'jd-empty jd-tnoresult', `No changes match “${treeQuery.trim()}”.`));
+          return;
+        }
+        const tree = buildTree(list);
+        const openDepth = list.length > 120 ? 1 : 99;
+
+        const renderEntryDetail = (parent: HTMLElement, entry: DiffEntry) => {
+          const detail = node('div', 'jd-tdetail');
+          if (entry.kind === 'changed') {
+            appendDetailBlock(detail, 'Original', entry.before, 'del');
+            appendDetailBlock(detail, 'Modified', entry.after, 'add');
+          } else if (entry.kind === 'added') {
+            appendDetailBlock(detail, 'Added value', entry.after, 'add');
+          } else {
+            appendDetailBlock(detail, 'Removed value', entry.before, 'del');
+          }
+          parent.appendChild(detail);
+        };
+
+        const renderNode = (treeNode: TreeNode, parent: HTMLElement, depth: number) => {
+          const counts = nodeCounts(treeNode);
+          const total = counts.added + counts.removed + counts.changed;
+          const hasChildren = treeNode.children.size > 0;
+          const entry = treeNode.entry;
+          const hasValueDetail = !!entry && (isObjectLike(entry.before) || isObjectLike(entry.after));
+          const expandable = hasChildren || hasValueDetail;
+          const el = expandable ? node('details', 'jd-tnode') : node('div', 'jd-tnode');
+          if (expandable) {
+            (el as HTMLDetailsElement).open = !!q || depth <= openDepth;
+          }
+          if (entry) el.classList.add('has-entry', entry.kind);
+          else el.classList.add('group');
+
+          const summary = node(expandable ? 'summary' : 'div', 'jd-tsummary');
+          const label = treeNode.key === '$' ? '$' : /^\d+$/.test(treeNode.key) ? `[${treeNode.key}]` : treeNode.key;
+          summary.appendChild(node('span', 'jd-tkey', label));
+
+          if (total > 0) {
+            const countWrap = node('span', 'jd-tcounts');
+            if (counts.added) countWrap.appendChild(node('span', 'jd-tcount add', `+${counts.added}`));
+            if (counts.removed) countWrap.appendChild(node('span', 'jd-tcount del', `−${counts.removed}`));
+            if (counts.changed) countWrap.appendChild(node('span', 'jd-tcount mod', `~${counts.changed}`));
+            summary.appendChild(countWrap);
+          }
+
+          if (entry) {
+            const change = node('span', `jd-tchange ${entry.kind}`);
+            const sym = entry.kind === 'added' ? '+' : entry.kind === 'removed' ? '−' : '~';
+            change.appendChild(node('span', 'jd-tbadge', sym));
+            if (entry.kind === 'added') {
+              change.appendChild(node('span', 'jd-tnew', previewValue(entry.after, 96)));
+            } else if (entry.kind === 'removed') {
+              change.appendChild(node('span', 'jd-told', previewValue(entry.before, 96)));
+            } else {
+              change.appendChild(node('span', 'jd-told', previewValue(entry.before, 54)));
+              change.appendChild(node('span', 'jd-arrow', '→'));
+              change.appendChild(node('span', 'jd-tnew', previewValue(entry.after, 54)));
+            }
+            summary.appendChild(change);
+          }
+          el.appendChild(summary);
+
+          if (hasChildren) {
+            const kids = node('div', 'jd-tchildren');
+            for (const child of treeNode.children.values()) renderNode(child, kids, depth + 1);
+            el.appendChild(kids);
+          }
+          if (entry && hasValueDetail) renderEntryDetail(el, entry);
+          parent.appendChild(el);
+        };
+
+        renderNode(tree, body, 0);
+      };
+
+      search.addEventListener('input', () => {
+        treeQuery = search.value;
+        draw();
+      });
+      expand.addEventListener('click', () => body.querySelectorAll('details').forEach((d) => (d.open = true)));
+      collapse.addEventListener('click', () => body.querySelectorAll('details').forEach((d) => (d.open = false)));
+      draw();
+      currentText = diffToText(entries);
+    };
+
+    const renderPatch = () => {
+      const wrap = node('div', 'jd-patchwrap');
+      const note = node('div', 'jd-note');
+      note.appendChild(node('span', '', 'RFC 6902 JSON Patch — apply these operations to Original to get Modified.'));
+      if (arraySel.value !== 'index') {
+        note.appendChild(node('span', 'jd-note-extra', 'Array matching and sort options affect the visual views only; this patch uses positional operations.'));
+      }
+      wrap.appendChild(note);
+      const pre = node('pre', 'jd-pre');
+      const text = JSON.stringify(patch, null, 2);
+      appendHighlightedBlock(pre, text);
+      wrap.appendChild(pre);
+      result.appendChild(wrap);
+      currentText = text;
+    };
+
+    const renderIdentical = () => {
+      const box = node('div', 'jd-identical');
+      box.appendChild(node('span', 'jd-okmark', '✓'));
+      const copy = node('div');
+      copy.append(node('strong', '', 'The two JSON documents are identical'), node('p', '', 'No added, removed or modified values were found.'));
+      box.appendChild(copy);
+      result.appendChild(box);
+      currentText = 'No differences. The two JSON documents are identical.';
+    };
+
     const render = () => {
       result.textContent = '';
+      result.scrollTop = 0;
+      for (const btn of viewBtns) {
+        const active = btn.dataset.view === currentView;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+      onlyWrap.hidden = currentView !== 'side';
+      legend.hidden = currentView !== 'side';
+      copyBtn.textContent = currentView === 'patch' ? 'Copy patch' : 'Copy result';
+
+      if (!hasValues) {
+        showEmpty('Paste two JSON documents', 'They are compared structurally in your browser — key order and whitespace never count as differences.');
+        return;
+      }
       if (entries.length === 0) {
-        const p = document.createElement('p');
-        p.className = 'jd-same';
-        p.textContent = 'No differences — the two JSON documents are identical.';
-        result.appendChild(p);
-        plainText = 'No differences.';
+        if (currentView === 'patch') renderPatch();
+        else renderIdentical();
         return;
       }
-      if (modeSel.value === 'patch') {
-        const patch = diffToPatch(entries);
-        const text = JSON.stringify(patch, null, 2);
-        const pre = document.createElement('pre');
-        const code = document.createElement('code');
-        code.textContent = text;
-        pre.appendChild(code);
-        result.appendChild(pre);
-        plainText = text;
-        return;
-      }
-      const ul = document.createElement('ul');
-      ul.className = 'jd-list';
-      for (const e of entries) {
-        const li = document.createElement('li');
-        li.className = e.kind;
-        const badge = document.createElement('span');
-        badge.className = 'jd-badge';
-        badge.textContent = e.kind === 'added' ? '+' : e.kind === 'removed' ? '−' : '~';
-        const path = document.createElement('code');
-        path.className = 'jd-path';
-        path.textContent = e.path;
-        const val = document.createElement('span');
-        val.className = 'jd-val';
-        if (e.kind === 'added') val.textContent = previewValue(e.after);
-        else if (e.kind === 'removed') val.textContent = previewValue(e.before);
-        else val.textContent = `${previewValue(e.before)} → ${previewValue(e.after)}`;
-        li.append(badge, path, val);
-        ul.appendChild(li);
-      }
-      result.appendChild(ul);
-      plainText = diffToText(entries);
+      if (currentView === 'side') renderSide();
+      else if (currentView === 'tree') renderTree();
+      else renderPatch();
+    };
+
+    const resetResults = () => {
+      entries = [];
+      patch = [];
+      parsedA = undefined;
+      parsedB = undefined;
+      hasValues = false;
+      currentText = '';
+      chips.textContent = '';
     };
 
     const run = () => {
-      const rawA = inputA.value.trim();
-      const rawB = inputB.value.trim();
-      entries = [];
-      if (!rawA || !rawB) {
-        result.textContent = '';
-        plainText = '';
-        setStatus('Paste both JSON documents first.', true);
+      window.clearTimeout(timer);
+      syncBoth();
+      const rawA = inputA.value;
+      const rawB = inputB.value;
+      const hasA = rawA.trim().length > 0;
+      const hasB = rawB.trim().length > 0;
+
+      if (!hasA && !hasB) {
+        setBadge(badgeA, paneA, errA, 'empty');
+        setBadge(badgeB, paneB, errB, 'empty');
+        resetResults();
+        render();
+        setStatus('Paste two JSON documents to compare.');
         return;
       }
+
+      if (!hasA || !hasB) {
+        if (hasA) {
+          const a = parseJson(rawA);
+          if (a.ok) setBadge(badgeA, paneA, errA, 'valid');
+          else setBadge(badgeA, paneA, errA, 'invalid', `Line ${a.line ?? 1}, column ${a.column ?? 1}: ${a.message}`);
+        } else setBadge(badgeA, paneA, errA, 'empty');
+        if (hasB) {
+          const b = parseJson(rawB);
+          if (b.ok) setBadge(badgeB, paneB, errB, 'valid');
+          else setBadge(badgeB, paneB, errB, 'invalid', `Line ${b.line ?? 1}, column ${b.column ?? 1}: ${b.message}`);
+        } else setBadge(badgeB, paneB, errB, 'empty');
+        resetResults();
+        render();
+        setStatus('Paste JSON in both panes to compare.', true);
+        return;
+      }
+
       const a = parseJson(rawA);
       const b = parseJson(rawB);
-      if (!a.ok) {
-        result.textContent = '';
-        const where = a.line && a.column ? ` (line ${a.line}, column ${a.column})` : '';
-        setStatus(`Original JSON is invalid${where}: ${a.message}`, true);
+      if (a.ok) setBadge(badgeA, paneA, errA, 'valid');
+      else setBadge(badgeA, paneA, errA, 'invalid', `Line ${a.line ?? 1}, column ${a.column ?? 1}: ${a.message}`);
+      if (b.ok) setBadge(badgeB, paneB, errB, 'valid');
+      else setBadge(badgeB, paneB, errB, 'invalid', `Line ${b.line ?? 1}, column ${b.column ?? 1}: ${b.message}`);
+
+      if (!a.ok || !b.ok) {
+        resetResults();
+        render();
+        setStatus('Fix the JSON syntax error above to compare.', true);
         return;
       }
-      if (!b.ok) {
-        result.textContent = '';
-        const where = b.line && b.column ? ` (line ${b.line}, column ${b.column})` : '';
-        setStatus(`Modified JSON is invalid${where}: ${b.message}`, true);
-        return;
-      }
-      entries = diffJson(a.value, b.value);
+
+      parsedA = a.value;
+      parsedB = b.value;
+      hasValues = true;
+      const opts = getOptions();
+      entries = diffJson(parsedA, parsedB, opts);
+      const patchOpts: DiffOptions = {};
+      if (opts.ignoreKeys) patchOpts.ignoreKeys = opts.ignoreKeys;
+      patch = diffToPatch(diffJson(parsedA, parsedB, patchOpts));
+      updateChips();
       render();
-      const c = countByKind(entries);
-      if (entries.length === 0) setStatus('Identical — no differences found.');
-      else setStatus(`${entries.length} difference${entries.length === 1 ? '' : 's'} · +${c.added} added · −${c.removed} removed · ~${c.changed} changed · nothing left your browser.`);
+
+      const counts = countByKind(entries);
+      if (entries.length === 0) setStatus('Identical — no semantic differences found. Nothing left your browser.');
+      else setStatus(`${entries.length} difference${entries.length === 1 ? '' : 's'} · +${counts.added} added · −${counts.removed} removed · ~${counts.changed} modified · Compared locally in your browser.`);
+    };
+
+    const scheduleRun = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(run, 260);
+    };
+
+    const syncArrayControls = () => {
+      arrayKeyIn.hidden = arraySel.value !== 'custom';
+      if (arraySel.value === 'custom' && !arrayKeyIn.value) arrayKeyIn.focus();
+    };
+
+    const updateAllMeta = () => syncBoth();
+
+    const loadText = (side: 'a' | 'b', text: string, fileName = '') => {
+      if (side === 'a') {
+        inputA.value = text;
+        nameA = fileName;
+      } else {
+        inputB.value = text;
+        nameB = fileName;
+      }
+      syncGutter(side);
+    };
+
+    const readFile = async (file: File | undefined | null, side: 'a' | 'b') => {
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        setStatus('That file is larger than 10 MB — paste a smaller JSON document or split it first.', true);
+        return;
+      }
+      try {
+        const text = await file.text();
+        loadText(side, text, file.name);
+        run();
+      } catch {
+        setStatus('Could not read that file in this browser.', true);
+      }
+    };
+
+    const copyToClipboard = async (text: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      }
     };
 
     root.querySelector('.jd-run')!.addEventListener('click', run);
+    root.querySelector('.jd-sample')!.addEventListener('click', () => {
+      loadText('a', sampleA);
+      loadText('b', sampleB);
+      nameA = '';
+      nameB = '';
+      syncBoth();
+      run();
+    });
     root.querySelector('.jd-clear')!.addEventListener('click', () => {
       inputA.value = '';
       inputB.value = '';
-      entries = [];
-      result.textContent = '';
-      plainText = '';
-      setStatus('Cleared.');
+      nameA = '';
+      nameB = '';
+      setBadge(badgeA, paneA, errA, 'empty');
+      setBadge(badgeB, paneB, errB, 'empty');
+      syncBoth();
+      resetResults();
+      render();
+      setStatus('Cleared. Paste two JSON documents to start again.');
       inputA.focus();
-    });
-    root.querySelector('.jd-sample')!.addEventListener('click', () => {
-      inputA.value = sampleA;
-      inputB.value = sampleB;
-      run();
     });
     root.querySelector('.jd-swap')!.addEventListener('click', () => {
       const t = inputA.value;
       inputA.value = inputB.value;
       inputB.value = t;
-      if (inputA.value.trim() && inputB.value.trim()) run();
+      const n = nameA;
+      nameA = nameB;
+      nameB = n;
+      syncBoth();
+      if (inputA.value.trim() || inputB.value.trim()) run();
     });
-    modeSel.addEventListener('change', () => {
-      if (entries.length || result.querySelector('.jd-same')) render();
-    });
-    inputA.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
-    });
-    inputB.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
-    });
-    root.querySelector('.jd-copy')!.addEventListener('click', async () => {
-      if (!plainText) return setStatus('Run Compare first.', true);
-      try {
-        await navigator.clipboard.writeText(plainText);
-        setStatus('Copied to clipboard.');
-      } catch {
-        setStatus('Copy blocked by the browser — select the text manually.', true);
+    root.querySelector('.jd-format')!.addEventListener('click', () => {
+      const a = inputA.value.trim() ? parseJson(inputA.value) : null;
+      const b = inputB.value.trim() ? parseJson(inputB.value) : null;
+      if ((a && !a.ok) || (b && !b.ok)) {
+        setStatus('Fix the JSON syntax error before formatting.', true);
+        return;
       }
+      if (a?.ok) loadText('a', formatJsonValue(a.value, 2, sortIn.checked), nameA);
+      if (b?.ok) loadText('b', formatJsonValue(b.value, 2, sortIn.checked), nameB);
+      run();
     });
 
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('.jd-up')) {
+      const side = btn.dataset.upload as 'a' | 'b';
+      const fileIn = root.querySelector<HTMLInputElement>(`[data-file="${side}"]`)!;
+      btn.addEventListener('click', () => fileIn.click());
+      fileIn.addEventListener('change', () => {
+        void readFile(fileIn.files?.[0], side);
+        fileIn.value = '';
+      });
+    }
+
+    for (const side of ['a', 'b'] as const) {
+      const pane = side === 'a' ? paneA : paneB;
+      pane.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        pane.classList.add('dragging');
+      });
+      pane.addEventListener('dragleave', (e) => {
+        if (!pane.contains(e.relatedTarget as Node | null)) pane.classList.remove('dragging');
+      });
+      pane.addEventListener('drop', (e) => {
+        e.preventDefault();
+        pane.classList.remove('dragging');
+        void readFile(e.dataTransfer?.files?.[0], side);
+      });
+    }
+
+    for (const input of [inputA, inputB]) {
+      input.addEventListener('input', () => {
+        const side = input === inputA ? 'a' : 'b';
+        syncGutter(side);
+        scheduleRun();
+      });
+      input.addEventListener('scroll', () => {
+        const gutter = input === inputA ? gutterA : gutterB;
+        gutter.scrollTop = input.scrollTop;
+      });
+      input.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          run();
+        }
+      });
+    }
+
+    for (const btn of viewBtns) {
+      btn.addEventListener('click', () => {
+        currentView = btn.dataset.view as ViewName;
+        if (currentView === 'tree') treeQuery = treeQuery || '';
+        render();
+      });
+    }
+
+    sortIn.addEventListener('change', () => {
+      if (hasValues) render();
+    });
+    onlyDiffIn.addEventListener('change', () => {
+      if (hasValues && currentView === 'side') render();
+    });
+    arraySel.addEventListener('change', () => {
+      syncArrayControls();
+      if (hasValues) run();
+    });
+    arrayKeyIn.addEventListener('input', () => {
+      window.clearTimeout(ignoreTimer);
+      ignoreTimer = window.setTimeout(() => {
+        if (hasValues) run();
+      }, 300);
+    });
+    ignoreIn.addEventListener('input', () => {
+      window.clearTimeout(ignoreTimer);
+      ignoreTimer = window.setTimeout(() => {
+        if (hasValues) run();
+      }, 300);
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const text = currentText || 'No differences. The two JSON documents are identical.';
+      const ok = await copyToClipboard(text);
+      if (ok) setStatus('Copied result to clipboard.');
+      else setStatus('Copy was blocked by the browser — select the text manually.', true);
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      if (!hasValues) {
+        setStatus('Compare two documents before downloading a result.', true);
+        return;
+      }
+      const isPatch = currentView === 'patch';
+      const text = currentText || 'No differences. The two JSON documents are identical.';
+      const blob = new Blob([text + '\n'], { type: isPatch ? 'application/json' : 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = isPatch ? 'json-diff.patch.json' : 'json-diff.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded ${a.download}.`);
+    });
+
+    updateAllMeta();
+    syncArrayControls();
     if (inputA.value.trim() && inputB.value.trim()) run();
+    else {
+      resetResults();
+      render();
+    }
   }
 </script>
 
-<style>
-  .jd { margin: 26px 0 8px; }
-  .jd-grid {
+<style is:global>
+  .jd {
+    --jd-add-bg: #ecfdf3;
+    --jd-add-inl: #bbf7d0;
+    --jd-add-fg: #166534;
+    --jd-del-bg: #fef2f2;
+    --jd-del-inl: #fecaca;
+    --jd-del-fg: #b42318;
+    --jd-mod-lbg: #fff7ed;
+    --jd-mod-rbg: #fffbeb;
+    --jd-mod-inl: #fed7aa;
+    --jd-mod-fg: #b45309;
+    --jd-tok-key: #0369a1;
+    --jd-tok-str: #15803d;
+    --jd-tok-num: #c2410c;
+    --jd-tok-bool: #7c3aed;
+    --jd-tok-null: #7c3aed;
+    --jd-tok-punct: var(--muted);
+    margin: 24px 0 8px;
+  }
+
+  html[data-theme="dark"] .jd {
+    --jd-add-bg: rgba(34, 197, 94, 0.12);
+    --jd-add-inl: rgba(34, 197, 94, 0.32);
+    --jd-add-fg: #86efac;
+    --jd-del-bg: rgba(239, 68, 68, 0.12);
+    --jd-del-inl: rgba(239, 68, 68, 0.3);
+    --jd-del-fg: #fca5a5;
+    --jd-mod-lbg: rgba(245, 158, 11, 0.1);
+    --jd-mod-rbg: rgba(245, 158, 11, 0.08);
+    --jd-mod-inl: rgba(245, 158, 11, 0.34);
+    --jd-mod-fg: #fcd34d;
+    --jd-tok-key: #7dd3fc;
+    --jd-tok-str: #86efac;
+    --jd-tok-num: #fdba74;
+    --jd-tok-bool: #c4b5fd;
+    --jd-tok-null: #c4b5fd;
+  }
+
+  .jd *, .jd *::before, .jd *::after { box-sizing: border-box; }
+  .jd [hidden] { display: none !important; }
+
+  .jd-inputs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
     align-items: start;
   }
-  @media (max-width: 760px) {
-    .jd-grid { grid-template-columns: 1fr; }
-  }
-  .pane {
+
+  .jd-pane {
     border: 1px solid var(--line);
     border-radius: 14px;
     background: var(--card, #fff);
-    padding: 12px 14px 14px;
+    padding: 12px 14px 10px;
+    min-width: 0;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .pane-head {
-    display: block;
+  .jd-pane:focus-within { border-color: var(--accent-border, var(--line-strong)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+  .jd-pane.invalid { border-color: #e11d48; }
+  .jd-pane.dragging { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+
+  .jd-pane-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .jd-pane-title { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .jd-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .jd-dot.orig { background: #f59e0b; }
+  .jd-dot.mod { background: #22c55e; }
+  .jd-pane-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .jd-badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .jd-badge.valid { color: var(--jd-add-fg); background: var(--jd-add-bg); border-color: transparent; }
+  .jd-badge.invalid { color: var(--jd-del-fg); background: var(--jd-del-bg); border-color: transparent; }
+  .jd-up, .jd-mini {
+    font: inherit;
     font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
-  textarea {
-    width: 100%;
-    border: 0;
-    resize: vertical;
-    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: inherit;
+    padding: 3px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
     background: transparent;
-    outline: none;
+    color: var(--fg-soft);
+    cursor: pointer;
+    white-space: nowrap;
   }
-  .jd-bar {
+  .jd-up:hover, .jd-mini:hover { border-color: var(--line-strong); color: var(--fg); }
+
+  .jd-editor {
+    display: flex;
+    align-items: stretch;
+    height: 300px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    overflow: hidden;
+  }
+  .jd-gutter {
+    flex: none;
+    padding: 10px 8px 10px 6px;
+    overflow: hidden;
+    text-align: right;
+    font: 13px/1.6 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    color: var(--muted);
+    opacity: 0.7;
+    user-select: none;
+    white-space: pre;
+    background: color-mix(in srgb, var(--bg-soft) 75%, transparent);
+    border-right: 1px solid var(--line);
+  }
+  .jd-in {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    outline: none;
+    resize: none;
+    padding: 10px 12px 10px 8px;
+    background: transparent;
+    color: var(--fg);
+    font: 13px/1.6 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    white-space: pre;
+    overflow: auto;
+    tab-size: 2;
+  }
+  .jd-in:focus { box-shadow: none; }
+  .jd-in::placeholder { color: var(--muted); opacity: 0.75; }
+  .jd-pane-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 7px; min-height: 18px; }
+  .jd-meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jd-err { font-size: 12px; color: #e11d48; text-align: right; line-height: 1.4; }
+
+  .jd-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 10px 14px;
     margin-top: 12px;
   }
-  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  .opt { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0; }
-  button {
+  .jd-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .jd button {
     font: inherit;
-    font-size: 14px;
-    padding: 8px 14px;
+    font-size: 13.5px;
+    padding: 7px 13px;
     border-radius: 9px;
     border: 1px solid var(--line);
     background: transparent;
+    color: var(--fg);
     cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
   }
-  button.jd-run { background: var(--accent, #111); color: #fff; border-color: transparent; }
-  .jd-status { font-size: 13px; color: var(--muted); margin: 10px 0 0; min-height: 18px; }
-  .jd-status.bad { color: #a3241b; }
-  .out { margin-top: 12px; }
-  .out-head { display: flex; align-items: center; justify-content: space-between; }
-  .out-head .pane-head { margin-bottom: 0; }
-  .out-head button { padding: 5px 10px; font-size: 13px; }
-  .jd-result { margin-top: 10px; max-height: 480px; overflow: auto; }
-  .jd-same { margin: 0; color: var(--muted); }
-  .jd-list { list-style: none; margin: 0; padding: 0; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .jd-list li {
+  .jd button:hover { background: var(--bg-hover); border-color: var(--line-strong); }
+  .jd button.jd-run { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+  .jd button.jd-run:hover { background: var(--accent-hover); }
+
+  .jd-options { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; font-size: 13px; }
+  .jd-check { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-soft); cursor: pointer; white-space: nowrap; }
+  .jd-check input { accent-color: var(--accent); }
+  .jd-opt { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+  .jd-opt input, .jd-opt select, .jd-array-key, .jd-treesearch {
+    font: inherit;
+    font-size: 13px;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 5px 8px;
+    outline: none;
+    min-width: 0;
+  }
+  .jd-opt input { width: 154px; }
+  .jd-opt select { padding-right: 6px; max-width: 190px; }
+  .jd-opt input:focus, .jd-opt select:focus, .jd-array-key:focus, .jd-treesearch:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+  .jd-array-key { width: 130px; }
+
+  .jd-summarybar {
     display: flex;
-    gap: 8px;
-    align-items: baseline;
-    padding: 4px 6px;
-    border-radius: 6px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
   }
-  .jd-list li.added { background: #eaf7ee; }
-  .jd-list li.removed { background: #fdeeee; }
-  .jd-list li.changed { background: #fff6e0; }
-  .jd-badge { font-weight: 700; width: 12px; flex: none; }
-  .jd-list li.added .jd-badge { color: #1a7f37; }
-  .jd-list li.removed .jd-badge { color: #b42318; }
-  .jd-list li.changed .jd-badge { color: #b25e00; }
-  .jd-path { font-weight: 600; white-space: pre-wrap; word-break: break-all; }
-  .jd-val { color: var(--muted); white-space: pre-wrap; word-break: break-all; }
-  pre {
-    margin: 0;
+  .jd-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .jd-chip { font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--line); color: var(--fg-soft); white-space: nowrap; }
+  .jd-chip.total { color: var(--fg); }
+  .jd-chip.same { color: var(--jd-add-fg); background: var(--jd-add-bg); border-color: transparent; }
+  .jd-chip.add { color: var(--jd-add-fg); background: var(--jd-add-bg); border-color: transparent; }
+  .jd-chip.del { color: var(--jd-del-fg); background: var(--jd-del-bg); border-color: transparent; }
+  .jd-chip.mod { color: var(--jd-mod-fg); background: var(--jd-mod-lbg); border-color: transparent; }
+
+  .jd-viewtabs { display: inline-flex; gap: 3px; padding: 3px; border-radius: 10px; background: var(--bg-soft); border: 1px solid var(--line); max-width: 100%; overflow-x: auto; }
+  .jd-viewbtn { border: 0 !important; background: transparent !important; padding: 5px 10px !important; font-size: 12.5px !important; color: var(--muted) !important; border-radius: 7px !important; white-space: nowrap; }
+  .jd-viewbtn:hover { color: var(--fg) !important; background: transparent !important; }
+  .jd-viewbtn.active { background: var(--card) !important; color: var(--fg) !important; font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1); }
+
+  .jd-resultbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; }
+  .jd-legend { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .jd-legend .lg::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+  .jd-legend .add::before { background: #22c55e; }
+  .jd-legend .del::before { background: #ef4444; }
+  .jd-legend .mod::before { background: #f59e0b; }
+  .jd-actions { display: flex; gap: 7px; margin-left: auto; }
+  .jd-actions button { padding: 5px 10px; font-size: 12.5px; }
+
+  .jd-result {
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card, #fff);
     overflow: auto;
-    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    max-height: 560px;
+    position: relative;
   }
-  pre code { white-space: pre; }
+  .jd-empty { padding: 34px 20px; text-align: center; color: var(--muted); }
+  .jd-empty strong { display: block; color: var(--fg); font-size: 15px; margin-bottom: 4px; }
+  .jd-empty p { margin: 0 auto; max-width: 460px; font-size: 13px; }
+
+  .jd-sidewrap { min-width: 0; }
+  .jd-side-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--line);
+  }
+  .jd-side-title { padding: 7px 12px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .jd-side-title + .jd-side-title { border-left: 1px solid var(--line); }
+  .jd-sidebody { font: 12.5px/1.65 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); }
+  .jd-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .jd-side { display: flex; align-items: flex-start; min-width: 0; border-left: 1px solid var(--line); }
+  .jd-row .jd-side.left { border-left: 0; }
+  .jd-side.empty { background: color-mix(in srgb, var(--bg-soft) 55%, transparent); min-height: 21px; }
+  .jd-tag { display: none; }
+  .jd-ln { flex: none; min-width: 34px; padding: 1px 8px 1px 6px; text-align: right; color: var(--muted); opacity: 0.65; user-select: none; font-size: 11.5px; line-height: 1.65; }
+  .jd-code { flex: 1 1 auto; min-width: 0; padding: 1px 10px 1px 2px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; color: var(--fg); }
+  .jd-row.same .jd-side { color: var(--fg-soft); }
+  .jd-row.changed .jd-side.left { background: var(--jd-mod-lbg); }
+  .jd-row.changed .jd-side.right { background: var(--jd-mod-rbg); }
+  .jd-row.removed .jd-side.left { background: var(--jd-del-bg); }
+  .jd-row.added .jd-side.right { background: var(--jd-add-bg); }
+  .jd-row.removed .jd-side.left .jd-ln { color: var(--jd-del-fg); opacity: 0.8; }
+  .jd-row.added .jd-side.right .jd-ln { color: var(--jd-add-fg); opacity: 0.8; }
+  .jd-row.changed .jd-side.left .jd-ln { color: var(--jd-mod-fg); opacity: 0.85; }
+  .jd-row.changed .jd-side.right .jd-ln { color: var(--jd-mod-fg); opacity: 0.85; }
+  .jd-inl { border-radius: 3px; padding: 0 1px; font-weight: 700; }
+  .jd-row.changed .jd-side.left .jd-inl { background: var(--jd-mod-inl); color: var(--jd-mod-fg); }
+  .jd-row.changed .jd-side.right .jd-inl { background: var(--jd-mod-inl); color: var(--jd-mod-fg); }
+  .jd-row.removed .jd-code { color: var(--jd-del-fg); }
+  .jd-row.added .jd-code { color: var(--jd-add-fg); }
+  .jd-inl-same { color: inherit; }
+  .jd-gap { padding: 3px 12px; text-align: center; font-size: 11.5px; color: var(--muted); background: repeating-linear-gradient(90deg, transparent, transparent 6px, color-mix(in srgb, var(--line) 55%, transparent) 6px, color-mix(in srgb, var(--line) 55%, transparent) 7px); }
+
+  .jd-tok-key { color: var(--jd-tok-key); }
+  .jd-tok-string { color: var(--jd-tok-str); }
+  .jd-tok-number { color: var(--jd-tok-num); }
+  .jd-tok-boolean, .jd-tok-null { color: var(--jd-tok-bool); }
+  .jd-tok-punct, .jd-tok-plain { color: var(--jd-tok-punct); }
+
+  .jd-identical { display: flex; align-items: center; gap: 12px; padding: 26px 20px; }
+  .jd-okmark { width: 34px; height: 34px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--jd-add-bg); color: var(--jd-add-fg); font-weight: 800; font-size: 17px; }
+  .jd-identical strong { display: block; font-size: 14.5px; }
+  .jd-identical p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+  .jd-treewrap { min-width: 0; }
+  .jd-treebar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--bg-soft); position: sticky; top: 0; z-index: 2; }
+  .jd-treesearch { flex: 1 1 180px; min-width: 120px; padding: 5px 9px; font-size: 12.5px; }
+  .jd-treebody { padding: 8px 10px 12px; font-size: 13px; }
+  .jd-tnode { margin: 1px 0; }
+  .jd-tnode details, .jd-tnode { min-width: 0; }
+  details.jd-tnode > summary { list-style-position: outside; margin-left: 13px; }
+  details.jd-tnode > summary::-webkit-details-marker { color: var(--muted); }
+  .jd-tsummary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 7px; padding: 3px 4px; border-radius: 6px; cursor: default; line-height: 1.6; }
+  details.jd-tnode > summary.jd-tsummary { cursor: pointer; }
+  .jd-tsummary:hover { background: var(--bg-soft); }
+  .jd-tkey { font-family: var(--mono, ui-monospace, Menlo, monospace); font-weight: 650; color: var(--fg); word-break: break-all; }
+  .jd-tcounts { display: inline-flex; gap: 3px; font-size: 11px; }
+  .jd-tcount { padding: 0 5px; border-radius: 999px; font-weight: 700; }
+  .jd-tcount.add { color: var(--jd-add-fg); background: var(--jd-add-bg); }
+  .jd-tcount.del { color: var(--jd-del-fg); background: var(--jd-del-bg); }
+  .jd-tcount.mod { color: var(--jd-mod-fg); background: var(--jd-mod-lbg); }
+  .jd-tchange { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px; font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 12px; min-width: 0; }
+  .jd-tbadge { font-weight: 800; flex: none; }
+  .jd-tchange.add .jd-tbadge, .jd-tchange.add .jd-tnew { color: var(--jd-add-fg); }
+  .jd-tchange.del .jd-tbadge, .jd-tchange.del .jd-told { color: var(--jd-del-fg); }
+  .jd-tchange.changed .jd-tbadge, .jd-tchange.changed .jd-told, .jd-tchange.changed .jd-tnew { color: var(--jd-mod-fg); }
+  .jd-told { text-decoration: line-through; opacity: 0.8; word-break: break-all; }
+  .jd-tnew { word-break: break-all; }
+  .jd-arrow { color: var(--muted); }
+  .jd-tchildren { margin-left: 17px; padding-left: 11px; border-left: 1px dashed var(--line); }
+  .jd-tdetail { margin: 4px 0 8px 13px; padding-left: 12px; border-left: 2px solid var(--line); display: grid; gap: 6px; }
+  .jd-detailblock { min-width: 0; }
+  .jd-dlabel { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 2px; }
+  .jd-detailblock.del .jd-dlabel { color: var(--jd-del-fg); }
+  .jd-detailblock.add .jd-dlabel { color: var(--jd-add-fg); }
+  .jd-dpre { margin: 0; padding: 7px 9px; border-radius: 7px; overflow: auto; font: 12px/1.55 var(--mono, ui-monospace, Menlo, monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .jd-detailblock.add .jd-dpre { background: var(--jd-add-bg); }
+  .jd-detailblock.del .jd-dpre { background: var(--jd-del-bg); }
+  .jd-tnoresult { padding: 24px 10px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  .jd-patchwrap { min-width: 0; }
+  .jd-note { padding: 8px 12px; font-size: 12.5px; color: var(--muted); background: var(--bg-soft); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .jd-note-extra { color: var(--muted); opacity: 0.85; }
+  .jd-pre { margin: 0; padding: 12px 14px; overflow: auto; font: 12.5px/1.65 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); white-space: pre; tab-size: 2; }
+
+  .jd-status { font-size: 12.5px; color: var(--muted); margin: 9px 0 0; min-height: 18px; }
+  .jd-status.bad { color: #e11d48; }
+
+  @media (max-width: 760px) {
+    .jd-inputs { grid-template-columns: 1fr; }
+    .jd-editor { height: 220px; }
+    .jd-toolbar { align-items: flex-start; }
+    .jd-btns { width: 100%; }
+    .jd-btns button { flex: 1 1 auto; }
+    .jd-options { width: 100%; align-items: stretch; }
+    .jd-opt { flex: 1 1 140px; }
+    .jd-opt input { width: 100%; flex: 1 1 auto; }
+    .jd-opt select { max-width: none; flex: 1 1 auto; }
+    .jd-array-key { width: 100%; }
+    .jd-summarybar { align-items: flex-start; }
+    .jd-viewtabs { width: 100%; }
+    .jd-viewbtn { flex: 1 1 auto; text-align: center; }
+    .jd-resultbar { align-items: flex-start; }
+    .jd-legend { display: none; }
+    .jd-result { max-height: 520px; }
+    .jd-side-head { display: none; }
+    .jd-row { grid-template-columns: 1fr; }
+    .jd-row .jd-side { border-left: 0; border-top: 1px solid var(--line); }
+    .jd-row:first-child .jd-side { border-top: 0; }
+    .jd-row.same .jd-side.left { display: none; }
+    .jd-row .jd-side.left:not(.empty) { border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent); }
+    .jd-row .jd-side.right:not(.empty) { border-top: 1px solid var(--line); }
+    .jd-side.empty { display: none; }
+    .jd-tag { display: inline-block; flex: none; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); width: auto; min-width: 54px; padding: 2px 6px 0 8px; }
+    .jd-row.same .jd-tag { display: none; }
+    .jd-ln { min-width: 26px; padding-left: 4px; }
+    .jd-code { padding-right: 8px; }
+    .jd-actions { margin-left: 0; }
+    .jd-actions button { flex: 1 1 auto; }
+    .jd-pane-head { align-items: center; flex-wrap: nowrap; gap: 8px; }
+    .jd-pane-title { flex: none; white-space: nowrap; font-size: 11px; letter-spacing: 0.04em; }
+    .jd-pane-tools { flex: 1 1 auto; flex-wrap: nowrap; gap: 5px; }
+    .jd-up { padding: 3px 7px; }
+    .jd-pane-foot { flex-direction: column; gap: 2px; }
+    .jd-err { text-align: left; }
+  }
 </style>

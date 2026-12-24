@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diffJson, countByKind, previewValue, diffToText, diffToPatch, type DiffEntry } from '../src/lib/json-diff.ts';
+import {
+  diffJson,
+  countByKind,
+  previewValue,
+  diffToText,
+  diffToPatch,
+  detectArrayKey,
+  formatJsonValue,
+  tokenizeJsonLine,
+  inlineDiff,
+  type DiffEntry,
+} from '../src/lib/json-diff.ts';
 
 test('diffJson: identical documents produce no entries', () => {
   assert.deepEqual(diffJson({ a: 1, b: [1, 2] }, { a: 1, b: [1, 2] }), []);
@@ -100,4 +111,94 @@ test('diffToText formats added / removed / changed lines', () => {
   assert.match(lines[0], /^\+ added\s+\$\.a = 1$/);
   assert.match(lines[1], /^- removed \$\.b = 2$/);
   assert.match(lines[2], /^~ changed \$\.c: 3 → 4$/);
+});
+test('diffJson: ignoreKeys skips noisy keys at every depth', () => {
+  const a = { id: 1, updatedAt: '10:00', nested: { updatedAt: '10:00', value: 1 }, rows: [{ id: 'a', updatedAt: 1 }] };
+  const b = { id: 1, updatedAt: '11:00', nested: { updatedAt: '11:00', value: 2 }, rows: [{ id: 'a', updatedAt: 2 }, { id: 'b', updatedAt: 3 }] };
+  const d = diffJson(a, b, { ignoreKeys: ['updatedAt'] });
+  assert.deepEqual(
+    d.map((e) => [e.path, e.kind]),
+    [
+      ['$.nested.value', 'changed'],
+      ['$.rows[1]', 'added'],
+    ]
+  );
+  assert.equal(d.some((e) => e.path.includes('updatedAt')), false);
+});
+
+test('diffJson: arrays can be matched by an identity key instead of index', () => {
+  const a = {
+    orders: [
+      { orderId: 'A-1', total: 12.5 },
+      { orderId: 'A-2', total: 7 },
+    ],
+  };
+  const b = {
+    orders: [
+      { orderId: 'A-2', total: 9.5 },
+      { orderId: 'A-1', total: 12.5 },
+      { orderId: 'A-3', total: 4 },
+    ],
+  };
+  // Index comparison would report every shifted item as changed.
+  assert.ok(diffJson(a, b).length > 1);
+  // Identity matching sees only the real value change and the new item;
+  // the reorder alone is not a difference.
+  const d = diffJson(a, b, { arrayKey: 'orderId' });
+  assert.deepEqual(
+    d.map((e) => [e.path, e.kind]),
+    [
+      ['$.orders[0].total', 'changed'],
+      ['$.orders[2]', 'added'],
+    ]
+  );
+  const removed = diffJson({ items: [{ id: 1, v: 'x' }, { id: 2, v: 'y' }] }, { items: [{ id: 2, v: 'y' }] }, { arrayKey: 'id' });
+  assert.deepEqual(
+    removed.map((e) => [e.path, e.kind]),
+    [['$.items[0]', 'removed']]
+  );
+});
+
+test('detectArrayKey + autoArrayKey picks id / orderId and ignores reorders', () => {
+  const a = { rows: [{ orderId: 'A', qty: 1 }, { orderId: 'B', qty: 2 }] };
+  const b = { rows: [{ orderId: 'B', qty: 2 }, { orderId: 'A', qty: 1 }] };
+  assert.equal(detectArrayKey([{ orderId: 'A' }], [{ orderId: 'A' }]), 'orderId');
+  assert.equal(detectArrayKey([{ qty: 1 }], [{ qty: 1 }]), null);
+  assert.deepEqual(diffJson(a, b, { autoArrayKey: true }), []);
+  const inserted = diffJson(a, { rows: [{ orderId: 'A', qty: 1 }, { orderId: 'C', qty: 3 }, { orderId: 'B', qty: 2 }] }, { autoArrayKey: true });
+  assert.deepEqual(
+    inserted.map((e) => [e.path, e.kind]),
+    [['$.rows[1]', 'added']]
+  );
+});
+
+test('formatJsonValue + sortKeysDeep sorts keys recursively without reordering arrays', () => {
+  const out = formatJsonValue({ b: 1, a: { d: 2, c: [{ z: 1, y: 2 }] } }, 2, true);
+  assert.equal(out, '{\n  "a": {\n    "c": [\n      {\n        "y": 2,\n        "z": 1\n      }\n    ],\n    "d": 2\n  },\n  "b": 1\n}');
+});
+
+test('tokenizeJsonLine highlights keys, values and punctuation', () => {
+  const tokens = tokenizeJsonLine('  "plan": "pro",');
+  assert.deepEqual(tokens, [
+    { type: 'plain', text: '  ' },
+    { type: 'key', text: '"plan"' },
+    { type: 'punct', text: ':' },
+    { type: 'plain', text: ' ' },
+    { type: 'string', text: '"pro"' },
+    { type: 'punct', text: ',' },
+  ]);
+  const nums = tokenizeJsonLine('  "total": 12.5, "ok": true, "none": null');
+  assert.ok(nums.some((t) => t.type === 'number' && t.text === '12.5'));
+  assert.ok(nums.some((t) => t.type === 'boolean' && t.text === 'true'));
+  assert.ok(nums.some((t) => t.type === 'null' && t.text === 'null'));
+});
+
+test('inlineDiff highlights only the changed part of a line', () => {
+  assert.deepEqual(inlineDiff('  "plan": "free",', '  "plan": "pro",'), [
+    { type: 'same', text: '  "plan": "' },
+    { type: 'del', text: 'free' },
+    { type: 'add', text: 'pro' },
+    { type: 'same', text: '",' },
+  ]);
+  assert.deepEqual(inlineDiff('same', 'same'), [{ type: 'same', text: 'same' }]);
 });

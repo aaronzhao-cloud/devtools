@@ -182,36 +182,41 @@ export const tools: Tool[] = [
     name: 'JSON Diff',
     brand: 'JSON Diff',
     brandHtml: 'JSON<span>Diff</span>',
-    title: 'JSON Diff — Compare Two JSON Files Online, Free & Private',
+    title: 'JSON Diff — Compare Two JSON Files Side by Side, Free',
     description:
-      'Compare two JSON documents and see every added, removed or changed value with its path. Copy the result as a readable list or RFC 6902 JSON Patch.',
-    h1: 'JSON diff: compare two JSON documents',
+      'Compare two JSON files side by side with syntax highlighting, word-level changes, a collapsible tree, ignore-keys and array matching, plus RFC 6902 JSON Patch.',
+    h1: 'JSON diff: compare two JSON documents side by side',
     intro:
-      'Paste the original and modified JSON side by side to see exactly what changed — added keys, removed items, new array elements and changed values, each with a path like $.orders[1].total. Copy the result as a list or as a standard RFC 6902 JSON Patch.',
+      'Paste or drop two JSON documents to see exactly what changed: a color-coded side-by-side view with word-level highlights, a collapsible tree of every path, and a standards-compliant RFC 6902 JSON Patch. Ignore noisy keys like updatedAt, match arrays by id, and compare entirely in your browser.',
     steps: [
-      'Paste the original JSON on the left and the modified JSON on the right.',
-      'Press Compare — added, removed and changed values are listed with their paths.',
-      'Switch the output to JSON Patch (RFC 6902) if you need a machine-readable patch, then Copy.',
+      'Paste the original JSON on the left and the modified JSON on the right — or drop .json files into either pane.',
+      'The diff updates as you type: green marks added lines, red marks removed lines, and amber marks modified pairs with the exact changed words highlighted.',
+      'Use Tree for a collapsible path view, filter by key or value, or switch to JSON Patch when you need a machine-readable result.',
+      'Optional controls: Sort keys, Ignore keys (e.g. updatedAt), and Array match by id / orderId keep real changes from getting lost in noise.',
     ],
     faq: [
       {
-        q: 'Does key order matter when comparing?',
-        a: 'No. Objects are compared by key and value, so reordering keys alone is not reported as a difference. Array order does matter, because arrays are compared by index.',
+        q: 'Does key order or formatting matter when comparing JSON?',
+        a: 'No. Both documents are parsed and compared as data, so whitespace, indentation and object key order never count as differences. Turn on Sort keys if the two documents list their object keys in a different order and you want the side-by-side lines aligned.',
       },
       {
         q: 'How are arrays compared?',
-        a: 'Items at the same index are compared recursively. Extra items at the end of the modified array are reported as added, missing items as removed.',
+        a: 'By default arrays are compared by position. With Array match set to Auto, arrays of objects that share a unique id, orderId, key, uuid, sku or name are matched by that value instead — reordering items no longer shows false changes. Choose Custom key to use another field.',
+      },
+      {
+        q: 'Can I ignore timestamp or other noisy fields?',
+        a: 'Yes. Enter one or more key names in Ignore keys, separated by commas, such as updatedAt, timestamp. Those keys are skipped everywhere in both documents, including inside array items.',
       },
       {
         q: 'What is JSON Patch (RFC 6902)?',
-        a: 'A standard list of add / remove / replace operations with JSON Pointer paths that tools like fast-json-patch can apply to the original document to produce the modified one.',
+        a: 'A standard list of add / remove / replace operations with RFC 6901 JSON Pointer paths that tools like fast-json-patch can apply to the original document to produce the modified one.',
       },
       {
-        q: 'Is my data sent anywhere?',
-        a: 'No. Both documents are parsed and compared in your browser tab; nothing is uploaded and there is no server call.',
+        q: 'Is my JSON uploaded anywhere?',
+        a: 'No. Both documents are validated, diffed and rendered inside your browser tab. Nothing is uploaded, and there is no server-side comparison call.',
       },
     ],
-    updated: '2026-12-19',
+    updated: '2026-12-24',
   },
   {
     slug: 'plantuml-editor',
