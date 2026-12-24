@@ -66,6 +66,13 @@ import CssFormatterTool from './tools/CssFormatterTool.astro';
 import HexConverterTool from './tools/HexConverterTool.astro';
 import UnicodeConverterTool from './tools/UnicodeConverterTool.astro';
 import RobotsTxtGeneratorTool from './tools/RobotsTxtGeneratorTool.astro';
+import DkimRecordGeneratorTool from './tools/DkimRecordGeneratorTool.astro';
+import SpfRecordGeneratorTool from './tools/SpfRecordGeneratorTool.astro';
+import DmarcRecordGeneratorTool from './tools/DmarcRecordGeneratorTool.astro';
+import EmailHeaderAnalyzerTool from './tools/EmailHeaderAnalyzerTool.astro';
+import CsrGeneratorTool from './tools/CsrGeneratorTool.astro';
+import X509CertificateDecoderTool from './tools/X509CertificateDecoderTool.astro';
+import SelfSignedCertificateGeneratorTool from './tools/SelfSignedCertificateGeneratorTool.astro';
 import HttpStatusCodesTool from './tools/HttpStatusCodesTool.astro';
 import UserAgentParserTool from './tools/UserAgentParserTool.astro';
 import BcryptGeneratorTool from './tools/BcryptGeneratorTool.astro';
@@ -157,6 +164,13 @@ const registry: Record<string, any> = {
   'hex-converter': HexConverterTool,
   'unicode-converter': UnicodeConverterTool,
   'robots-txt-generator': RobotsTxtGeneratorTool,
+  'dkim-record-generator': DkimRecordGeneratorTool,
+  'spf-record-generator': SpfRecordGeneratorTool,
+  'dmarc-record-generator': DmarcRecordGeneratorTool,
+  'email-header-analyzer': EmailHeaderAnalyzerTool,
+  'csr-generator': CsrGeneratorTool,
+  'x509-certificate-decoder': X509CertificateDecoderTool,
+  'self-signed-certificate-generator': SelfSignedCertificateGeneratorTool,
   'http-status-codes': HttpStatusCodesTool,
   'user-agent-parser': UserAgentParserTool,
   'bcrypt-generator': BcryptGeneratorTool,
@@ -184,6 +198,8 @@ const ToolUi = registry[tool.slug];
 const clientOnlyNetwork = new Set([
   'qr-code-decoder', 'qr-code-generator', 'subnet-calculator',
   'robots-txt-generator', 'http-status-codes', 'user-agent-parser', 'csp-generator',
+  'dkim-record-generator', 'spf-record-generator', 'dmarc-record-generator', 'email-header-analyzer',
+  'csr-generator', 'x509-certificate-decoder', 'self-signed-certificate-generator',
 ]);
 const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
 const catMeta = categoryById(tool.category);

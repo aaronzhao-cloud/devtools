@@ -1,0 +1,156 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ssc">
+  <div class="tu-pane">
+    <div class="tu-grid even">
+      <label class="tu-field">
+        <span>Common Name (CN) *</span>
+        <input class="ssc-cn tu-input" type="text" value="localhost" spellcheck="false" placeholder="localhost" autocomplete="off" />
+      </label>
+      <label class="tu-field">
+        <span>Subject Alternative Names (one per line)</span>
+        <textarea class="ssc-san tu-ta" rows="3" spellcheck="false" placeholder="localhost&#10;127.0.0.1&#10;*.dev.local">localhost
+127.0.0.1</textarea>
+        <span style="font-size:12px;color:var(--muted)">Modern browsers ignore the CN and only trust names listed here. Leave empty to use the CN.</span>
+      </label>
+      <label class="tu-field"><span>Organization (O, optional)</span><input class="ssc-o tu-input" type="text" autocomplete="off" placeholder="Local Development" /></label>
+      <label class="tu-field"><span>Country (2 letters, optional)</span><input class="ssc-c tu-input" type="text" maxlength="2" autocomplete="off" placeholder="US" /></label>
+      <label class="tu-field"><span>Validity (days, 1–3650)</span><input class="ssc-days tu-input" type="number" min="1" max="3650" value="365" /></label>
+      <label class="tu-field"><span>Key size</span>
+        <select class="ssc-bits tu-input">
+          <option value="2048" selected>RSA 2048-bit (recommended)</option>
+          <option value="4096">RSA 4096-bit (slower)</option>
+        </select>
+      </label>
+    </div>
+    <label style="display:inline-flex;gap:8px;align-items:center;font-size:14px;margin-top:4px">
+      <input class="ssc-ca" type="checkbox" />
+      <span>Mark as a CA certificate (only needed to sign other certificates, e.g. a local dev CA)</span>
+    </label>
+    <div class="tu-btns">
+      <button class="ssc-gen tu-btn primary" type="button">Generate self-signed certificate</button>
+      <button class="ssc-reset tu-btn" type="button">Reset</button>
+    </div>
+    <p class="tu-status ssc-status" role="status"></p>
+  </div>
+
+  <div class="ssc-outwrap" style="display:none;margin-top:16px">
+    <div class="tu-pane">
+      <span class="tu-head">Summary</span>
+      <div class="ssc-summary tu-kv" style="margin-top:10px"></div>
+    </div>
+    <div class="tu-pane" style="margin-top:14px">
+      <div class="tu-outhead">
+        <span class="tu-head">Certificate (PEM)</span>
+        <div class="tu-btns" style="margin:0">
+          <button class="ssc-copy-cert tu-btn" type="button">Copy certificate</button>
+          <button class="ssc-dl-cert tu-btn" type="button">Download .crt</button>
+        </div>
+      </div>
+      <textarea class="ssc-cert tu-ta mono" rows="7" readonly spellcheck="false"></textarea>
+    </div>
+    <div class="tu-pane" style="margin-top:14px">
+      <div class="tu-outhead">
+        <span class="tu-head">Private key (PEM)</span>
+        <div class="tu-btns" style="margin:0">
+          <button class="ssc-copy-key tu-btn" type="button">Copy private key</button>
+          <button class="ssc-dl-key tu-btn" type="button">Download .key</button>
+        </div>
+      </div>
+      <textarea class="ssc-key tu-ta mono" rows="6" readonly spellcheck="false"></textarea>
+      <p style="font-size:12.5px;color:#b45309;margin:8px 0 0">⚠ Generated in your browser and never uploaded. Self-signed certificates trigger browser warnings — use them for local development, internal tools or testing, not for public shops.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { generateSelfSignedCert, parseCertificatePem } from '../../lib/cert-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ssc')) {
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const cn = q<HTMLInputElement>('.ssc-cn');
+    const san = q<HTMLTextAreaElement>('.ssc-san');
+    const days = q<HTMLInputElement>('.ssc-days');
+    const bitsSel = q<HTMLSelectElement>('.ssc-bits');
+    const ca = q<HTMLInputElement>('.ssc-ca');
+    const status = q<HTMLElement>('.ssc-status');
+    const outWrap = q<HTMLElement>('.ssc-outwrap');
+    const certOut = q<HTMLTextAreaElement>('.ssc-cert');
+    const keyOut = q<HTMLTextAreaElement>('.ssc-key');
+    const summary = q<HTMLElement>('.ssc-summary');
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status ssc-status' + (cls ? ' ' + cls : '');
+    };
+    const download = (name: string, text: string, mime: string) => {
+      const url = URL.createObjectURL(new Blob([text], { type: mime }));
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    q<HTMLButtonElement>('.ssc-gen').addEventListener('click', async () => {
+      const btn = q<HTMLButtonElement>('.ssc-gen');
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+      setStatus(`Generating a ${bitsSel.value}-bit RSA key pair and signing the certificate in your browser…`);
+      try {
+        await new Promise((r) => setTimeout(r, 30));
+        const res = await generateSelfSignedCert({
+          commonName: cn.value,
+          organization: q<HTMLInputElement>('.ssc-o').value,
+          country: q<HTMLInputElement>('.ssc-c').value,
+          san: san.value.split(/[\s,]+/).filter(Boolean),
+          days: Number(days.value),
+          keyBits: bitsSel.value === '4096' ? 4096 : 2048,
+          isCA: ca.checked,
+        });
+        certOut.value = res.certPem;
+        keyOut.value = res.privateKeyPem;
+        const info = parseCertificatePem(res.certPem);
+        summary.innerHTML = [
+          ['Common Name', esc(info.commonName)],
+          ['Subject Alternative Names', info.altNames.map((a) => esc(a.value)).join(', ') || '—'],
+          ['Valid until', esc(info.validTo.slice(0, 10)) + ` (${res.days} days)`],
+          ['Key', esc(`${info.keyType} ${info.keyBits}-bit`)],
+          ['CA certificate', info.isCA ? 'Yes' : 'No'],
+          ['SHA-256 fingerprint', esc(info.sha256Fingerprint)],
+        ].map(([k, v]) => `<div class="tu-kv-item"><div class="tu-kv-label">${k}</div><div style="word-break:break-word" class="${k === 'SHA-256 fingerprint' ? 'mono' : ''};font-size:${k === 'SHA-256 fingerprint' ? '12.5px' : '14px'}">${v}</div></div>`).join('');
+        outWrap.style.display = '';
+        setStatus('Certificate and private key generated locally. Download both files and point your server at them.', 'ok');
+      } catch (e: any) {
+        setStatus(e?.message || 'Could not generate the certificate.', 'bad');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate self-signed certificate';
+      }
+    });
+
+    q<HTMLButtonElement>('.ssc-reset').addEventListener('click', () => {
+      cn.value = 'localhost';
+      san.value = 'localhost\n127.0.0.1';
+      q<HTMLInputElement>('.ssc-o').value = '';
+      q<HTMLInputElement>('.ssc-c').value = '';
+      days.value = '365';
+      bitsSel.value = '2048';
+      ca.checked = false;
+      certOut.value = ''; keyOut.value = ''; summary.innerHTML = '';
+      outWrap.style.display = 'none';
+      setStatus('');
+    });
+
+    const copy = async (el: HTMLTextAreaElement, okMsg: string) => {
+      if (!el.value) { setStatus('Generate a certificate first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(el.value); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy blocked — select the text and copy it manually.', 'bad'); }
+    };
+    q<HTMLButtonElement>('.ssc-copy-cert').addEventListener('click', () => copy(certOut, 'Certificate copied.'));
+    q<HTMLButtonElement>('.ssc-copy-key').addEventListener('click', () => copy(keyOut, 'Private key copied — keep it secret.'));
+    q<HTMLButtonElement>('.ssc-dl-cert').addEventListener('click', () => { if (!certOut.value) { setStatus('Generate a certificate first.', 'bad'); return; } download('cert.crt', certOut.value, 'application/x-x509-ca-cert'); setStatus('Downloaded cert.crt.', 'ok'); });
+    q<HTMLButtonElement>('.ssc-dl-key').addEventListener('click', () => { if (!keyOut.value) { setStatus('Generate a certificate first.', 'bad'); return; } download('cert.key', keyOut.value, 'application/x-pem-file'); setStatus('Downloaded cert.key — keep it private.', 'ok'); });
+  }
+</script>

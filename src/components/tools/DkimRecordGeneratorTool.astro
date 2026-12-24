@@ -1,0 +1,178 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu dkim">
+  <div class="tu-pane">
+    <div class="tu-grid even">
+      <label class="tu-field">Selector
+        <input class="dkim-selector tu-input" type="text" value="s1" spellcheck="false" placeholder="s1" autocomplete="off" />
+        <span style="font-size:12px;color:var(--muted)">The DNS name becomes <code>&lt;selector&gt;._domainkey.yourdomain.com</code>.</span>
+      </label>
+      <label class="tu-field">Domain (optional, for the DNS name hint)
+        <input class="dkim-domain tu-input" type="text" value="" spellcheck="false" placeholder="example.com" autocomplete="off" />
+      </label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="dkim-genkey tu-btn primary" type="button">Generate 2048-bit key pair</button>
+      <button class="dkim-manual tu-btn" type="button">I already have a public key</button>
+    </div>
+    <p class="tu-status dkim-key-status" role="status"></p>
+
+    <label class="tu-field dkim-pub-wrap" style="margin-top:12px;display:none">
+      <span>Public key (base64, goes into p=)</span>
+      <textarea class="dkim-pub tu-ta" rows="4" spellcheck="false" placeholder="Paste the base64 public key, or click Generate key pair"></textarea>
+    </label>
+
+    <div class="dkim-priv-wrap" style="display:none;margin-top:12px">
+      <span class="tu-head">Private key (PKCS#8 PEM) — keep it secret</span>
+      <textarea class="dkim-priv tu-ta mono" rows="5" readonly spellcheck="false"></textarea>
+      <div class="tu-btns">
+        <button class="dkim-copy-priv tu-btn" type="button">Copy private key</button>
+        <button class="dkim-dl-priv tu-btn" type="button">Download private key</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin:8px 0 0">Put this key on the server that signs your outgoing mail. It never leaves this browser tab until you copy or download it.</p>
+    </div>
+
+    <div class="tu-btns" style="margin-top:14px">
+      <button class="dkim-build tu-btn primary" type="button">Build DKIM record</button>
+      <button class="dkim-copy tu-btn" type="button">Copy TXT value</button>
+      <button class="dkim-dl tu-btn" type="button">Download .txt</button>
+    </div>
+    <p class="tu-status dkim-status" role="status"></p>
+    <div class="dkim-hint" style="font-size:13px;color:var(--muted);margin-top:8px"></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">DKIM TXT record</span>
+    <textarea class="dkim-out tu-ta mono" rows="6" readonly spellcheck="false" placeholder="v=DKIM1; k=rsa; p=… appears here"></textarea>
+    <div class="dkim-warn" style="font-size:13px;margin-top:8px"></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Check an existing DKIM record</span>
+    <textarea class="dkim-check-in tu-ta mono" rows="3" spellcheck="false" placeholder="v=DKIM1; k=rsa; p=MIIBIjANBg…"></textarea>
+    <div class="tu-btns">
+      <button class="dkim-check-btn tu-btn" type="button">Check record</button>
+    </div>
+    <div class="dkim-check-out" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+  import { buildDkimRecord, analyzeDkim, generateDkimKeyPair } from '../../lib/email-auth';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.dkim')) {
+    const selIn = root.querySelector<HTMLInputElement>('.dkim-selector')!;
+    const domIn = root.querySelector<HTMLInputElement>('.dkim-domain')!;
+    const pubWrap = root.querySelector<HTMLElement>('.dkim-pub-wrap')!;
+    const pubIn = root.querySelector<HTMLTextAreaElement>('.dkim-pub')!;
+    const privWrap = root.querySelector<HTMLElement>('.dkim-priv-wrap')!;
+    const privOut = root.querySelector<HTMLTextAreaElement>('.dkim-priv')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.dkim-out')!;
+    const warnBox = root.querySelector<HTMLElement>('.dkim-warn')!;
+    const hint = root.querySelector<HTMLElement>('.dkim-hint')!;
+    const status = root.querySelector<HTMLElement>('.dkim-status')!;
+    const keyStatus = root.querySelector<HTMLElement>('.dkim-key-status')!;
+    const genBtn = root.querySelector<HTMLButtonElement>('.dkim-genkey')!;
+    const manualBtn = root.querySelector<HTMLButtonElement>('.dkim-manual')!;
+    const buildBtn = root.querySelector<HTMLButtonElement>('.dkim-build')!;
+    const checkIn = root.querySelector<HTMLTextAreaElement>('.dkim-check-in')!;
+    const checkOut = root.querySelector<HTMLElement>('.dkim-check-out')!;
+
+    const setStatus = (el: HTMLElement, msg: string, cls = '') => {
+      el.textContent = msg;
+      el.className = el.className.replace(/\s*(ok|bad|warn)\b/g, '') + (cls ? ' ' + cls : '');
+    };
+
+    const updateHint = () => {
+      const sel = selIn.value.trim() || 'selector';
+      const dom = domIn.value.trim() || 'yourdomain.com';
+      hint.innerHTML = `Add a <b>TXT</b> record at <code class="mono">${sel}._domainkey.${dom}</code> with the value above.`;
+    };
+
+    const build = () => {
+      const res = buildDkimRecord({ selector: selIn.value, publicKeyBase64: pubIn.value });
+      if (!res.ok) {
+        out.value = '';
+        warnBox.textContent = '';
+        setStatus(status, res.error || 'Could not build the record.', 'bad');
+        return;
+      }
+      out.value = res.record!;
+      warnBox.innerHTML = res.warnings.map((w) => `<div style="color:#b45309">⚠ ${w}</div>`).join('');
+      setStatus(status, 'Record ready. Copy the TXT value into your DNS panel.', 'ok');
+      updateHint();
+    };
+
+    genBtn.addEventListener('click', async () => {
+      genBtn.disabled = true;
+      genBtn.textContent = 'Generating…';
+      setStatus(keyStatus, 'Generating a 2048-bit RSA key pair in your browser — usually 1–3 seconds…');
+      try {
+        await new Promise((r) => setTimeout(r, 30));
+        const kp = await generateDkimKeyPair(2048);
+        pubWrap.style.display = '';
+        pubIn.value = kp.publicKeyBase64;
+        privWrap.style.display = '';
+        privOut.value = kp.privateKeyPem;
+        setStatus(keyStatus, 'Key pair generated locally. Copy the private key to your mail server, then use the TXT record below.', 'ok');
+        build();
+      } catch (e: any) {
+        setStatus(keyStatus, 'Key generation failed: ' + (e?.message || 'browser WebCrypto unavailable'), 'bad');
+      } finally {
+        genBtn.disabled = false;
+        genBtn.textContent = 'Generate 2048-bit key pair';
+      }
+    });
+
+    manualBtn.addEventListener('click', () => {
+      pubWrap.style.display = '';
+      pubIn.focus();
+      setStatus(keyStatus, 'Paste your existing base64 public key, then press Build DKIM record.');
+    });
+
+    buildBtn.addEventListener('click', build);
+    for (const el of [selIn, domIn, pubIn]) el.addEventListener('input', () => { if (out.value) build(); updateHint(); });
+
+    root.querySelector('.dkim-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus(status, 'Build a record first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus(status, 'TXT value copied.', 'ok'); }
+      catch { setStatus(status, 'Copy blocked — select the text and copy it manually.', 'bad'); }
+    });
+    root.querySelector('.dkim-copy-priv')!.addEventListener('click', async () => {
+      if (!privOut.value) return;
+      try { await navigator.clipboard.writeText(privOut.value); setStatus(keyStatus, 'Private key copied — store it securely.', 'ok'); }
+      catch { setStatus(keyStatus, 'Copy blocked — select the key text and copy it manually.', 'bad'); }
+    });
+    const download = (name: string, text: string, mime: string) => {
+      const url = URL.createObjectURL(new Blob([text], { type: mime }));
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    root.querySelector('.dkim-dl')!.addEventListener('click', () => {
+      if (!out.value) { setStatus(status, 'Build a record first.', 'bad'); return; }
+      download('dkim-record.txt', out.value + '\n', 'text/plain;charset=utf-8');
+      setStatus(status, 'Downloaded dkim-record.txt.', 'ok');
+    });
+    root.querySelector('.dkim-dl-priv')!.addEventListener('click', () => {
+      if (!privOut.value) return;
+      download('dkim-private-key.pem', privOut.value, 'application/x-pem-file');
+      setStatus(keyStatus, 'Downloaded dkim-private-key.pem — keep it off shared drives.', 'ok');
+    });
+
+    root.querySelector('.dkim-check-btn')!.addEventListener('click', () => {
+      const res = analyzeDkim(checkIn.value);
+      const rows: string[] = [];
+      if (res.error) rows.push(`<div class="tu-status bad" style="padding-left:0">✗ ${res.error}</div>`);
+      if (res.ok) rows.push(`<div class="tu-status ok" style="padding-left:0">✓ Record syntax looks valid${res.tags.k ? ` (${res.tags.k.toUpperCase()})` : ''}.</div>`);
+      if (res.tags.p) rows.push(`<div style="font-size:12.5px;color:var(--muted);word-break:break-all">p= key length: ${res.tags.p.length} base64 chars</div>`);
+      for (const w of res.warnings) rows.push(`<div style="font-size:13px;color:#b45309">⚠ ${w}</div>`);
+      checkOut.innerHTML = rows.join('');
+    });
+
+    updateHint();
+  }
+</script>

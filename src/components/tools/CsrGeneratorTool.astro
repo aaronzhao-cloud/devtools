@@ -1,0 +1,163 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu csr">
+  <div class="tu-pane">
+    <div class="tu-grid even">
+      <label class="tu-field">
+        <span>Common Name (CN) *</span>
+        <input class="csr-cn tu-input" type="text" spellcheck="false" placeholder="example.com" autocomplete="off" />
+      </label>
+      <label class="tu-field">
+        <span>Subject Alternative Names (one per line, optional)</span>
+        <textarea class="csr-san tu-ta" rows="3" spellcheck="false" placeholder="example.com&#10;www.example.com&#10;203.0.113.10"></textarea>
+        <span style="font-size:12px;color:var(--muted)">Leave empty to use the CN only. Most CAs require every domain here too.</span>
+      </label>
+      <label class="tu-field"><span>Organization (O)</span><input class="csr-o tu-input" type="text" autocomplete="off" /></label>
+      <label class="tu-field"><span>Organizational Unit (OU)</span><input class="csr-ou tu-input" type="text" autocomplete="off" /></label>
+      <label class="tu-field"><span>City / Locality (L)</span><input class="csr-l tu-input" type="text" autocomplete="off" /></label>
+      <label class="tu-field"><span>State / Province (ST)</span><input class="csr-st tu-input" type="text" autocomplete="off" /></label>
+      <label class="tu-field"><span>Country (2 letters, e.g. US)</span><input class="csr-c tu-input" type="text" maxlength="2" autocomplete="off" /></label>
+      <label class="tu-field"><span>Email address</span><input class="csr-email tu-input" type="email" autocomplete="off" /></label>
+      <label class="tu-field"><span>Key size</span>
+        <select class="csr-bits tu-input">
+          <option value="2048" selected>RSA 2048-bit (recommended)</option>
+          <option value="4096">RSA 4096-bit (slower to generate)</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="csr-gen tu-btn primary" type="button">Generate CSR &amp; private key</button>
+      <button class="csr-reset tu-btn" type="button">Reset fields</button>
+    </div>
+    <p class="tu-status csr-status" role="status"></p>
+
+    <div class="csr-outwrap" style="display:none;margin-top:16px">
+      <div class="tu-pane">
+        <div class="tu-outhead">
+          <span class="tu-head">Certificate Signing Request (CSR)</span>
+          <div class="tu-btns" style="margin:0">
+            <button class="csr-copy tu-btn" type="button">Copy CSR</button>
+            <button class="csr-dl tu-btn" type="button">Download .csr</button>
+          </div>
+        </div>
+        <textarea class="csr-out tu-ta mono" rows="8" readonly spellcheck="false"></textarea>
+        <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Send this to your CA. Keep the private key below on your server until the certificate arrives.</p>
+      </div>
+      <div class="tu-pane" style="margin-top:14px">
+        <div class="tu-outhead">
+          <span class="tu-head">Private key (PEM)</span>
+          <div class="tu-btns" style="margin:0">
+            <button class="csr-copy-key tu-btn" type="button">Copy private key</button>
+            <button class="csr-dl-key tu-btn" type="button">Download .key</button>
+          </div>
+        </div>
+        <textarea class="csr-key tu-ta mono" rows="6" readonly spellcheck="false"></textarea>
+        <p style="font-size:12.5px;color:#b45309;margin:8px 0 0">⚠ The private key is generated in your browser and never leaves this page. Back it up — you need it to install the certificate.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Decode an existing CSR</span>
+    <textarea class="csr-dec-in tu-ta mono" rows="5" spellcheck="false" placeholder="-----BEGIN CERTIFICATE REQUEST-----&#10;…&#10;-----END CERTIFICATE REQUEST-----"></textarea>
+    <div class="tu-btns">
+      <button class="csr-dec-btn tu-btn" type="button">Decode CSR</button>
+    </div>
+    <div class="csr-dec-out" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+  import { generateCsr, parseCsrPem } from '../../lib/cert-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.csr')) {
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const cn = q<HTMLInputElement>('.csr-cn');
+    const san = q<HTMLTextAreaElement>('.csr-san');
+    const bitsSel = q<HTMLSelectElement>('.csr-bits');
+    const outWrap = q<HTMLElement>('.csr-outwrap');
+    const out = q<HTMLTextAreaElement>('.csr-out');
+    const keyOut = q<HTMLTextAreaElement>('.csr-key');
+    const status = q<HTMLElement>('.csr-status');
+    const decIn = q<HTMLTextAreaElement>('.csr-dec-in');
+    const decOut = q<HTMLElement>('.csr-dec-out');
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status csr-status' + (cls ? ' ' + cls : '');
+    };
+    const download = (name: string, text: string) => {
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/x-pem-file' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    q<HTMLButtonElement>('.csr-gen').addEventListener('click', async () => {
+      const btn = q<HTMLButtonElement>('.csr-gen');
+      btn.disabled = true;
+      btn.textContent = 'Generating…';
+      setStatus(`Generating a ${bitsSel.value}-bit RSA key pair in your browser — usually 1–4 seconds…`);
+      try {
+        await new Promise((r) => setTimeout(r, 30));
+        const res = await generateCsr({
+          commonName: cn.value,
+          organization: q<HTMLInputElement>('.csr-o').value,
+          organizationalUnit: q<HTMLInputElement>('.csr-ou').value,
+          locality: q<HTMLInputElement>('.csr-l').value,
+          state: q<HTMLInputElement>('.csr-st').value,
+          country: q<HTMLInputElement>('.csr-c').value,
+          email: q<HTMLInputElement>('.csr-email').value,
+          san: san.value.split(/[\s,]+/).filter(Boolean),
+          keyBits: bitsSel.value === '4096' ? 4096 : 2048,
+        });
+        out.value = res.csrPem;
+        keyOut.value = res.privateKeyPem;
+        outWrap.style.display = '';
+        setStatus('CSR and private key generated locally. Copy the CSR and send it to your CA.', 'ok');
+      } catch (e: any) {
+        setStatus(e?.message || 'Could not generate the CSR.', 'bad');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate CSR & private key';
+      }
+    });
+
+    q<HTMLButtonElement>('.csr-reset').addEventListener('click', () => {
+      for (const sel of ['.csr-cn', '.csr-san', '.csr-o', '.csr-ou', '.csr-l', '.csr-st', '.csr-c', '.csr-email']) q<HTMLInputElement | HTMLTextAreaElement>(sel).value = '';
+      bitsSel.value = '2048';
+      outWrap.style.display = 'none';
+      out.value = ''; keyOut.value = '';
+      setStatus('');
+    });
+
+    const copy = async (el: HTMLTextAreaElement, okMsg: string) => {
+      if (!el.value) { setStatus('Generate a CSR first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(el.value); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy blocked — select the text and copy it manually.', 'bad'); }
+    };
+    q<HTMLButtonElement>('.csr-copy').addEventListener('click', () => copy(out, 'CSR copied.'));
+    q<HTMLButtonElement>('.csr-copy-key').addEventListener('click', () => copy(keyOut, 'Private key copied — store it securely.'));
+    q<HTMLButtonElement>('.csr-dl').addEventListener('click', () => { if (!out.value) { setStatus('Generate a CSR first.', 'bad'); return; } download('domain.csr', out.value, ); setStatus('Downloaded domain.csr.', 'ok'); });
+    q<HTMLButtonElement>('.csr-dl-key').addEventListener('click', () => { if (!keyOut.value) { setStatus('Generate a CSR first.', 'bad'); return; } download('domain.key', keyOut.value); setStatus('Downloaded domain.key — keep it private.', 'ok'); });
+
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    q<HTMLButtonElement>('.csr-dec-btn').addEventListener('click', () => {
+      try {
+        const info = parseCsrPem(decIn.value);
+        const attrs = info.subject.map((a) => `<div class="tu-kv-item"><div class="tu-kv-label">${esc(a.shortName || a.name)}</div><div>${esc(a.value)}</div></div>`).join('');
+        const sans = info.altNames.length
+          ? `<div style="margin-top:8px"><div class="tu-kv-label">Subject Alternative Names</div><div class="tu-chips" style="margin-top:4px">${info.altNames.map((a) => `<span class="tu-badge">${esc(a.value)}</span>`).join(' ')}</div></div>`
+          : '<div style="font-size:13px;color:var(--muted);margin-top:8px">No SAN extension found in this CSR.</div>';
+        decOut.innerHTML = `<div class="tu-kv" style="margin-top:6px">${attrs}
+          <div class="tu-kv-item"><div class="tu-kv-label">Key</div><div>${esc(info.keyType)}${info.keyBits ? ' ' + info.keyBits + '-bit' : ''}</div></div>
+          <div class="tu-kv-item"><div class="tu-kv-label">Signature</div><div>${esc(info.signatureAlgorithm)}</div></div>
+        </div>${sans}`;
+      } catch (e: any) {
+        decOut.innerHTML = `<div class="tu-status bad" style="padding-left:0">✗ ${esc(e?.message || 'Could not parse this CSR.')}</div>`;
+      }
+    });
+  }
+</script>

@@ -1,0 +1,132 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu eh">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Raw email headers</span>
+      <span style="font-size:12px;color:var(--muted)">Paste everything above the message body</span>
+    </div>
+    <textarea class="eh-in tu-ta mono" rows="10" spellcheck="false" placeholder="Delivered-To: you@example.com&#10;Received: from mail.example.com (mail.example.com [203.0.113.10])&#10;  by mx.example.com with ESMTPS id abc123;&#10;  Tue, 15 Jul 2025 09:12:34 +0000&#10;DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=s1; ...&#10;Authentication-Results: mx.example.com; spf=pass ...; dkim=pass ...; dmarc=pass ...&#10;From: Sender <sender@example.com>&#10;Subject: Hello"></textarea>
+    <div class="tu-btns">
+      <button class="eh-run tu-btn primary" type="button">Analyze headers</button>
+      <button class="eh-sample tu-btn" type="button">Load sample</button>
+      <button class="eh-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status eh-status" role="status"></p>
+  </div>
+
+  <div class="eh-results" style="margin-top:16px"></div>
+</div>
+
+<script>
+  import { analyzeEmailHeaders } from '../../lib/email-auth';
+
+  const SAMPLE = `Delivered-To: user@yourdomain.com
+Received: from mail.example.com (mail.example.com [203.0.113.10])
+	by mx.yourdomain.com with ESMTPS id 4aBcDe123456
+	for <user@yourdomain.com>; Tue, 15 Jul 2025 09:12:36 +0000 (UTC)
+X-Received: from app.example.com (app.example.com [203.0.113.25])
+	by mail.example.com with ESMTPSA id 7XyZ987654
+	for <user@yourdomain.com>; Tue, 15 Jul 2025 09:12:34 +0000 (UTC)
+Authentication-Results: mx.yourdomain.com;
+	spf=pass (sender IP is 203.0.113.25) smtp.mailfrom=example.com;
+	dkim=pass (2048-bit key) header.d=example.com header.s=s1 header.b="AbCdEfGh";
+	dmarc=pass (p=REJECT sp=REJECT) header.from=example.com
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=example.com; s=s1;
+	h=from:to:subject:date:message-id; bh=abc123; b=AbCdEfGhIjKlMnOpQrStUvWxYz
+Return-Path: <bounce@example.com>
+Message-ID: <20250715091234.abcdef@example.com>
+Date: Tue, 15 Jul 2025 09:12:30 +0000
+From: Example Sender <sender@example.com>
+To: user@yourdomain.com
+Subject: Your invoice is ready`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.eh')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.eh-in')!;
+    const status = root.querySelector<HTMLElement>('.eh-status')!;
+    const results = root.querySelector<HTMLElement>('.eh-results')!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    const badge = (label: string, verdict: string) => {
+      const v = verdict.toLowerCase();
+      const cls = v === 'pass' ? 'ok' : v === 'fail' || v === 'softfail' || v === 'permerror' ? 'bad' : v === 'none' || !v ? 'warn' : '';
+      return `<div class="tu-kv-item"><div class="tu-kv-label">${label}</div><div><span class="tu-badge ${cls}">${esc(verdict || 'not found')}</span></div></div>`;
+    };
+
+    const kv = (label: string, value: string) =>
+      `<div class="tu-kv-item"><div class="tu-kv-label">${esc(label)}</div><div style="word-break:break-word">${esc(value || '—')}</div></div>`;
+
+    const run = () => {
+      const res = analyzeEmailHeaders(input.value);
+      if (!input.value.trim()) {
+        results.innerHTML = '';
+        status.textContent = 'Paste the raw email headers first.';
+        status.className = 'tu-status eh-status bad';
+        return;
+      }
+      status.textContent = `Parsed ${res.headers.length} header field${res.headers.length === 1 ? '' : 's'}${res.received.length ? ` and ${res.received.length} Received hop${res.received.length === 1 ? '' : 's'}` : ''}.`;
+      status.className = 'tu-status eh-status ok';
+
+      const parts: string[] = [];
+      const detail = (res.auth.details || []).join(' · ');
+      parts.push(`<div class="tu-pane"><span class="tu-head">Authentication</span>
+        <div class="tu-kv" style="margin-top:10px">
+          ${badge('SPF', res.auth.spf || '')}
+          ${badge('DKIM', res.auth.dkim || '')}
+          ${badge('DMARC', res.auth.dmarc || '')}
+        </div>
+        ${detail ? `<div style="font-size:12.5px;color:var(--muted);margin-top:8px;word-break:break-word"><b>Raw Authentication-Results:</b> ${esc(detail)}</div>` : ''}
+      </div>`);
+
+      parts.push(`<div class="tu-pane" style="margin-top:14px"><span class="tu-head">Message details</span>
+        <div class="tu-kv" style="margin-top:10px">
+          ${kv('From', res.summary.from || '')}
+          ${kv('To', res.summary.to || '')}
+          ${kv('Subject', res.summary.subject || '')}
+          ${kv('Date', res.summary.date || '')}
+          ${kv('Message-ID', res.summary.messageId || '')}
+          ${kv('Return-Path', res.summary.returnPath || '')}
+          ${kv('Reply-To', res.summary.replyTo || '')}
+          ${kv('Sender IP (first hop)', res.summary.senderIp || '')}
+          ${kv('DKIM signed', res.summary.dkimSigned ? 'yes' : 'no')}
+        </div>
+      </div>`);
+
+      if (res.received.length) {
+        const rows = res.received.map((h, i) => `<tr>
+          <td>${i + 1}</td>
+          <td style="word-break:break-word">${esc(h.from || '—')}</td>
+          <td style="word-break:break-word">${esc(h.by || '—')}</td>
+          <td>${esc(h.with || '—')}</td>
+          <td>${esc(h.date || '—')}</td>
+          <td>${h.delaySeconds !== null ? esc(String(h.delaySeconds)) + 's' : '—'}</td>
+        </tr>`).join('');
+        parts.push(`<div class="tu-pane" style="margin-top:14px">
+          <span class="tu-head">Received chain (${res.received.length} hop${res.received.length === 1 ? '' : 's'})</span>
+          <p style="font-size:12.5px;color:var(--muted);margin:6px 0 8px">Oldest hop first — the bottom of a raw header is where the message was sent. Delay is the gap to the next hop.</p>
+          <div style="overflow-x:auto"><table class="tu-table">
+            <thead><tr><th>#</th><th>From</th><th>By</th><th>With</th><th>Date</th><th>Delay</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>
+        </div>`);
+      }
+
+      if (res.issues.length) {
+        parts.push(`<div class="tu-pane" style="margin-top:14px">
+          <span class="tu-head">What to look at</span>
+          <ul style="margin:10px 0 0;padding-left:18px;font-size:14px;line-height:1.7">${res.issues.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
+        </div>`);
+      }
+      results.innerHTML = parts.join('');
+    };
+
+    root.querySelector('.eh-run')!.addEventListener('click', run);
+    root.querySelector('.eh-sample')!.addEventListener('click', () => { input.value = SAMPLE; run(); });
+    root.querySelector('.eh-clear')!.addEventListener('click', () => {
+      input.value = ''; results.innerHTML = ''; status.textContent = ''; status.className = 'tu-status eh-status';
+      input.focus();
+    });
+  }
+</script>

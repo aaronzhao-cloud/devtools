@@ -1,0 +1,165 @@
+---
+import '../../styles/tool-ui.css';
+import { SPF_PRESETS, SPF_ALL_OPTIONS } from '../../lib/email-auth';
+---
+
+<div class="tu spf">
+  <div class="tu-pane">
+    <span class="tu-head">1. Pick the services that send mail for your domain</span>
+    <div class="spf-presets tu-chips" style="margin-top:8px">
+      {SPF_PRESETS.map((p) => (
+        <label class="tu-opt spf-preset" style="display:inline-flex;gap:6px;align-items:center;margin:0 10px 8px 0;font-size:13.5px">
+          <input type="checkbox" value={p.include} data-id={p.id} />
+          <span>{p.label}</span>
+        </label>
+      ))}
+    </div>
+
+    <div class="tu-grid even" style="margin-top:12px">
+      <label class="tu-field">
+        <span>Extra include domains (one per line)</span>
+        <textarea class="spf-includes tu-ta" rows="3" spellcheck="false" placeholder="mailchimp.org&#10;spf.trustedemail.org"></textarea>
+      </label>
+      <label class="tu-field">
+        <span>Your own sending IPs (IPv4, one per line, optional)</span>
+        <textarea class="spf-ip4 tu-ta" rows="3" spellcheck="false" placeholder="203.0.113.10&#10;198.51.100.0/24"></textarea>
+      </label>
+    </div>
+
+    <div class="tu-row2" style="margin-top:12px;flex-wrap:wrap;gap:14px">
+      <label class="tu-field" style="flex:1 1 220px">
+        <span>End with</span>
+        <select class="spf-all tu-input">
+          {SPF_ALL_OPTIONS.map((o) => <option value={o.value} selected={o.value === 'hardfail'}>{o.label}</option>)}
+        </select>
+      </label>
+      <div class="tu-field" style="flex:1 1 220px">
+        <span>Also allow</span>
+        <div style="display:flex;gap:16px;margin-top:8px;font-size:13.5px">
+          <label style="display:inline-flex;gap:6px;align-items:center"><input class="spf-mx" type="checkbox" /> <span>MX hosts</span></label>
+          <label style="display:inline-flex;gap:6px;align-items:center"><input class="spf-a" type="checkbox" /> <span>A record</span></label>
+        </div>
+      </div>
+      <label class="tu-field" style="flex:1 1 220px">
+        <span>Redirect (optional)</span>
+        <input class="spf-redirect tu-input" type="text" spellcheck="false" placeholder="e.g. _spf.example.net" />
+      </label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="spf-build tu-btn primary" type="button">Build SPF record</button>
+      <button class="spf-copy tu-btn" type="button">Copy TXT value</button>
+      <button class="spf-dl tu-btn" type="button">Download .txt</button>
+      <button class="spf-reset tu-btn" type="button">Reset</button>
+    </div>
+    <p class="tu-status spf-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">SPF TXT record</span>
+      <span class="spf-lookups tu-badge">0 DNS lookups</span>
+    </div>
+    <textarea class="spf-out tu-ta mono" rows="3" readonly spellcheck="false" placeholder="v=spf1 include:_spf.google.com -all"></textarea>
+    <div class="spf-warn" style="font-size:13px;margin-top:8px"></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Create one <b>TXT</b> record at your root domain (<code>@</code> or <code>yourdomain.com</code>). If an SPF record already exists, replace it — a domain must have only one.</p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Check an existing SPF record</span>
+    <textarea class="spf-check-in tu-ta mono" rows="3" spellcheck="false" placeholder="v=spf1 include:_spf.google.com ~all"></textarea>
+    <div class="tu-btns">
+      <button class="spf-check-btn tu-btn" type="button">Check SPF</button>
+    </div>
+    <div class="spf-check-out" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+  import { analyzeSpf, buildSpfRecord } from '../../lib/email-auth';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.spf')) {
+    const presets = Array.from(root.querySelectorAll<HTMLInputElement>('.spf-preset input'));
+    const incIn = root.querySelector<HTMLTextAreaElement>('.spf-includes')!;
+    const ip4In = root.querySelector<HTMLTextAreaElement>('.spf-ip4')!;
+    const allSel = root.querySelector<HTMLSelectElement>('.spf-all')!;
+    const mxIn = root.querySelector<HTMLInputElement>('.spf-mx')!;
+    const aIn = root.querySelector<HTMLInputElement>('.spf-a')!;
+    const redirIn = root.querySelector<HTMLInputElement>('.spf-redirect')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.spf-out')!;
+    const badge = root.querySelector<HTMLElement>('.spf-lookups')!;
+    const warnBox = root.querySelector<HTMLElement>('.spf-warn')!;
+    const status = root.querySelector<HTMLElement>('.spf-status')!;
+    const checkIn = root.querySelector<HTMLTextAreaElement>('.spf-check-in')!;
+    const checkOut = root.querySelector<HTMLElement>('.spf-check-out')!;
+    const lines = (v: string) => v.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status spf-status' + (cls ? ' ' + cls : '');
+    };
+
+    const run = () => {
+      const includes = [
+        ...presets.filter((c) => c.checked).map((c) => c.value),
+        ...lines(incIn.value),
+      ];
+      const res = buildSpfRecord({
+        includes,
+        ip4: lines(ip4In.value),
+        mx: mxIn.checked,
+        a: aIn.checked,
+        redirect: redirIn.value.trim(),
+        all: allSel.value,
+      });
+      if (!res.ok) {
+        out.value = '';
+        warnBox.innerHTML = '';
+        badge.textContent = '— lookups';
+        badge.className = 'spf-lookups tu-badge bad';
+        setStatus(res.error || 'Could not build the record.', 'bad');
+        return res;
+      }
+      out.value = res.record!;
+      badge.textContent = `${res.lookups} DNS lookup${res.lookups === 1 ? '' : 's'}`;
+      badge.className = 'spf-lookups tu-badge ' + (res.lookups! > 10 ? 'bad' : res.lookups! > 8 ? 'warn' : 'ok');
+      warnBox.innerHTML = res.warnings.map((w) => `<div style="color:#b45309">⚠ ${w}</div>`).join('');
+      setStatus(res.lookups! > 10 ? 'Record built, but it exceeds the 10-lookup limit.' : 'Record ready. Copy the TXT value into your DNS panel.', res.lookups! > 10 ? 'bad' : 'ok');
+      return res;
+    };
+
+    for (const el of [incIn, ip4In, allSel, redirIn]) el.addEventListener('input', run);
+    for (const el of [...presets, mxIn, aIn]) el.addEventListener('change', run);
+    root.querySelector('.spf-build')!.addEventListener('click', run);
+    root.querySelector('.spf-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus('Build a record first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('TXT value copied.', 'ok'); }
+      catch { setStatus('Copy blocked — select the text and copy it manually.', 'bad'); }
+    });
+    root.querySelector('.spf-dl')!.addEventListener('click', () => {
+      if (!out.value) { setStatus('Build a record first.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'spf-record.txt'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded spf-record.txt.', 'ok');
+    });
+    root.querySelector('.spf-reset')!.addEventListener('click', () => {
+      presets.forEach((c) => (c.checked = false));
+      incIn.value = ''; ip4In.value = ''; redirIn.value = '';
+      mxIn.checked = false; aIn.checked = false; allSel.value = 'hardfail';
+      run();
+    });
+    root.querySelector('.spf-check-btn')!.addEventListener('click', () => {
+      const res = analyzeSpf(checkIn.value);
+      const rows: string[] = [];
+      if (res.error) rows.push(`<div class="tu-status bad" style="padding-left:0">✗ ${res.error}</div>`);
+      if (res.ok) rows.push(`<div class="tu-status ${res.lookups > 10 ? 'bad' : 'ok'}" style="padding-left:0">${res.lookups > 10 ? '✗' : '✓'} Syntax OK — ${res.lookups} DNS lookup${res.lookups === 1 ? '' : 's'}${res.all ? `, ends with ${res.all}` : ''}.</div>`);
+      if (res.includes.length) rows.push(`<div style="font-size:13px;color:var(--muted)">Includes: ${res.includes.map((d) => `<code>${d}</code>`).join(' ')}</div>`);
+      for (const w of res.warnings) rows.push(`<div style="font-size:13px;color:#b45309">⚠ ${w}</div>`);
+      checkOut.innerHTML = rows.join('');
+    });
+
+    run();
+  }
+</script>

@@ -2831,6 +2831,199 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-21',
   },
+
+  // ── Email deliverability & TLS tools (batch 1) ─────────────────────────
+  {
+    slug: 'dkim-record-generator',
+    category: 'network',
+    emoji: '✉️',
+    name: 'DKIM Record Generator',
+    brand: 'DKIM Generator',
+    brandHtml: 'DKIM<span>Generator</span>',
+    title: 'DKIM Record Generator — 2048-bit Key & DNS TXT Record',
+    description:
+      'Generate a 2048-bit DKIM key pair in your browser and build a ready-to-paste DKIM TXT record, with selector, public key and private key export.',
+    h1: 'DKIM record generator with a real 2048-bit key pair',
+    intro:
+      'Create the two things DKIM needs in one place: a fresh RSA key pair generated inside your browser and the exact TXT record to paste into your DNS panel. The private key is exported as PKCS#8 PEM for your mail server, the public key becomes the p= tag, and you can also paste the base64 public key from an existing key. A checker below validates any DKIM record you already have live on your domain.',
+    steps: [
+      'Enter the selector your mail server uses (s1, google, default — anything you pick), and optionally the domain for the DNS name hint.',
+      'Click Generate 2048-bit key pair, copy the private key into your mail server, then press Build DKIM record.',
+      'Publish the TXT record at <selector>._domainkey.yourdomain.com and verify it with the checker below.',
+    ],
+    faq: [
+      { q: 'Is my DKIM private key sent to your server?', a: 'No. The key pair is generated with your browser’s built-in Web Crypto API and never leaves the tab. Only you see the private key, and it only moves when you copy or download it.' },
+      { q: 'Where do I put the DKIM record?', a: 'Create a TXT record at <selector>._domainkey.yourdomain.com. For selector s1 and domain example.com the host is s1._domainkey.example.com. Many DNS panels only want s1._domainkey as the name and append the domain for you.' },
+      { q: 'Which selector should I use?', a: 'Any label that contains only letters, digits, dots, hyphens and underscores works. Use the same selector in your mail server’s DKIM configuration and in the DNS name. Keeping the default s1 is fine, or match the provider’s default such as google for Google Workspace.' },
+      { q: 'Why does my validator show “key not found” after adding the record?', a: 'DNS propagation usually takes a few minutes but can take up to 24–48 hours on some providers. Check that the TXT record has no line breaks inserted and that the selector in your mail server matches the one in the DNS name.' },
+      { q: 'Can I reuse this record with an existing private key?', a: 'Yes. Click “I already have a public key”, paste the base64 public key (the part after p= from your old record, or the output of openssl rsa -pubout), and build the record again.' },
+      { q: 'Does DKIM alone stop spoofing?', a: 'No. DKIM proves the message was signed by a domain that holds the private key, but it does not tell receivers what to do when the signature fails. Add SPF and a DMARC record to set a policy for failures.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'spf-record-generator',
+    category: 'network',
+    emoji: '📮',
+    name: 'SPF Record Generator',
+    brand: 'SPF Generator',
+    brandHtml: 'SPF<span>Generator</span>',
+    title: 'SPF Record Generator — Create a Valid DNS TXT Record',
+    description:
+      'Build an SPF record from Google, Microsoft 365, Mailchimp, SendGrid and other presets. See the DNS lookup count and copy the ready-to-paste TXT value.',
+    h1: 'SPF record generator with a live DNS lookup counter',
+    intro:
+      'Add the services that send email for your domain — Google Workspace, Microsoft 365, Zoho, Mailchimp, SendGrid, Amazon SES, Mailgun and more — and get a single v=spf1 record that covers all of them. The lookup counter follows the RFC 7208 limit of 10 DNS lookups as you tick boxes, so you find out before deploying, not after mail starts failing. You can also paste an existing SPF record in the checker to see why receivers reject it.',
+    steps: [
+      'Tick the mail providers you use, or type their include domains and your own sending IPs directly.',
+      'Choose how strict the end should be: -all rejects unlisted senders, ~all marks them as suspicious.',
+      'Copy the TXT value into a single SPF record at your root domain, then check the result below.',
+    ],
+    faq: [
+      { q: 'Where does the SPF record go?', a: 'At the root of your domain: a TXT record with the host name @ or yourdomain.com. A domain must have exactly one SPF record — if one already exists, edit it instead of adding a second.' },
+      { q: 'What is the 10-lookup limit?', a: 'RFC 7208 allows at most 10 DNS lookups (include, a, mx, ptr, exists, redirect) when validating an SPF record. Each include counts as one lookup and may contain more nested includes, so a record can exceed the limit without looking long. This tool counts the top-level mechanisms for you.' },
+      { q: 'Should I end with -all or ~all?', a: 'Use -all (hard fail) once you are sure every legitimate sender is listed, because it tells receivers to reject everything else. While you are still finding senders, ~all (soft fail) marks unlisted mail as suspicious without blocking it. Start strict only after you have checked your DMARC reports.' },
+      { q: 'Does SPF work with forwarded email?', a: 'Forwarding breaks SPF because the forwarding server’s IP is not in your record. DKIM survives forwarding, which is why DMARC checks both. Publishing DKIM is the reliable fix for forwarded mail.' },
+      { q: 'Why does my SPF fail when I send through a CRM or helpdesk?', a: 'Any service that sends on your behalf needs its include domain in your SPF record. Look at the Return-Path of a test email or your DMARC aggregate report to find the sending domain, then add it here.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'dmarc-record-generator',
+    category: 'network',
+    emoji: '🛡️',
+    name: 'DMARC Record Generator',
+    brand: 'DMARC Generator',
+    brandHtml: 'DMARC<span>Generator</span>',
+    title: 'DMARC Record Generator — Build a DMARC DNS TXT Record',
+    description:
+      'Create a DMARC record with policy, subdomain policy, reporting address and alignment options. Check syntax, then copy the ready-to-paste TXT value.',
+    h1: 'DMARC record generator with policy guidance and a syntax checker',
+    intro:
+      'Write a DMARC record without memorising the tag order: choose p=none, quarantine or reject, optionally set a subdomain policy, add a reporting address for aggregate XML reports and control how strictly SPF and DKIM must align. The tool warns you when a setting is likely to block legitimate mail — for example rejecting everything on day one — and includes a checker for records you already have.',
+    steps: [
+      'Pick a policy. Start with p=none if you are new to DMARC, then move to quarantine and reject after reading reports.',
+      'Add a reporting address such as dmarc@yourdomain.com so you get daily XML reports.',
+      'Copy the TXT value and publish it at _dmarc.yourdomain.com, then check the record below.',
+    ],
+    faq: [
+      { q: 'Where does the DMARC record go?', a: 'A TXT record at _dmarc.yourdomain.com. In most DNS panels enter _dmarc as the host name; the panel appends your domain. There should be only one DMARC record per domain.' },
+      { q: 'Should I start with p=none or p=reject?', a: 'Start with p=none. It asks receivers to report failures without changing delivery, so you can see which services send mail as your domain. After you have added every legitimate sender to SPF and DKIM, move to p=quarantine, then p=reject.' },
+      { q: 'What does pct= do?', a: 'pct sets the percentage of failing messages the policy applies to. 100 applies it to everything. Lower values were used for slow roll-outs, but modern practice is to keep pct=100 and step the policy from none to quarantine to reject.' },
+      { q: 'Does DMARC need SPF and DKIM?', a: 'DMARC passes when either SPF or DKIM passes and aligns with the From: domain. You need at least one of them working; having both is strongly recommended. Use the SPF and DKIM generators on this site to set them up.' },
+      { q: 'What is relaxed vs strict alignment?', a: 'Relaxed alignment (the default) accepts mail when the authenticated domain is a subdomain of the From: domain, such as mail.example.com for example.com. Strict requires an exact match. Leave both blank unless you have a specific reason to tighten them.' },
+      { q: 'Why am I getting no reports even though rua is set?', a: 'Receivers send aggregate reports roughly once a day, and not all of them send reports to external addresses unless your domain publishes a _report._dmarc record authorising it. Make sure the address exists and check again after 24–48 hours.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'email-header-analyzer',
+    category: 'network',
+    emoji: '📧',
+    name: 'Email Header Analyzer',
+    brand: 'Header Analyzer',
+    brandHtml: 'Header<span>Analyzer</span>',
+    title: 'Email Header Analyzer — Trace Hops, SPF, DKIM & DMARC',
+    description:
+      'Paste raw email headers to see every Received hop and its delay, SPF, DKIM and DMARC results, the sender IP, Message-ID and what to check next.',
+    h1: 'Email header analyzer: trace the route and read the auth results',
+    intro:
+      'Paste the full raw headers from a delivered or bounced message and get a readable report: the From, To, Subject, Message-ID and Return-Path, the SPF, DKIM and DMARC verdicts from Authentication-Results, and a hop-by-hop table of the Received chain with the delay between servers. It ends with a short list of what to check, so you can tell whether a delivery problem is authentication, a slow relay or a misconfigured mail server.',
+    steps: [
+      'Open the message in your mail client and choose “Show original”, “View source” or “Download .eml”.',
+      'Paste everything above the message body into the box — the Received lines matter most.',
+      'Press Analyze headers to see auth verdicts, hops with delays, and the issues to investigate.',
+    ],
+    faq: [
+      { q: 'Are my email headers uploaded anywhere?', a: 'No. Parsing happens entirely in your browser tab. Headers often contain addresses, IP addresses and message IDs, so keeping them local is the point.' },
+      { q: 'Where do I find the raw headers?', a: 'In Gmail open the message, click the three dots and choose “Show original”. In Outlook choose More actions → View → View message source. In Apple Mail use View → Message → Raw Source. Copy everything before the first blank line.' },
+      { q: 'Which hop is the sender’s server?', a: 'The Received headers are prepended as a message travels, so the bottom-most Received line is the first hop and the top-most is the last. This tool sorts them oldest first and shows the delay between each hop.' },
+      { q: 'SPF, DKIM and DMARC all say pass — why is the mail in spam?', a: 'Authentication is only part of the score. Reputation, content, links, sending history and engagement also matter. Hops with long delays (5 minutes or more) can also push a message into spam; this tool flags those.' },
+      { q: 'There is no Authentication-Results header. What now?', a: 'Some clients strip it, and some receiving servers do not add it. Check the DKIM-Signature and Return-Path fields instead, or run a test email through a service that includes an Authentication-Results header.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'csr-generator',
+    category: 'network',
+    emoji: '📜',
+    name: 'CSR Generator',
+    brand: 'CSR Generator',
+    brandHtml: 'CSR<span>Generator</span>',
+    title: 'CSR Generator — Create a Certificate Signing Request & Key',
+    description:
+      'Generate a CSR and RSA private key in your browser, with SAN and organization fields, then copy or download both PEM files. Nothing is uploaded.',
+    h1: 'CSR generator — create a certificate request and its private key locally',
+    intro:
+      'Fill in the name your certificate should protect, add the Subject Alternative Names a CA requires, and generate a 2048- or 4096-bit RSA key pair together with a PEM-encoded CSR. Both are created inside your browser with Web Crypto-grade randomness and never leave the page. A decoder below reads any existing CSR and shows the subject, SAN list, key size and signature algorithm, so you can confirm your request is correct before paying a CA.',
+    steps: [
+      'Enter the Common Name (for example example.com) and one Subject Alternative Name per line — usually example.com and www.example.com.',
+      'Optionally fill in organization, country and email fields, and pick 2048 or 4096 bits.',
+      'Press Generate CSR & private key, then send the .csr to your CA and keep the .key on your server.',
+    ],
+    faq: [
+      { q: 'Is the private key sent over the internet?', a: 'No. The key pair and the CSR are generated locally in your browser. The key is shown only to you and stays in this tab until you copy or download it.' },
+      { q: 'Which fields are required?', a: 'Only the Common Name is required. Most certificate authorities also need the domain in the SAN list, and the tool will use the CN for SAN when you leave that box empty. Organization, OU, city, state and country are optional depending on the certificate type.' },
+      { q: '2048 or 4096-bit RSA?', a: '2048-bit is the standard for TLS certificates and is faster to generate and handshake. 4096-bit is stronger but slower; some CAs accept it, and most websites do not need it.' },
+      { q: 'Can I decode a CSR someone sent me?', a: 'Yes. Paste it into “Decode an existing CSR” below. You can verify the CN, SANs, key size and signature algorithm without uploading it anywhere.' },
+      { q: 'What do I do with the CSR after generating it?', a: 'Send the CSR to your CA when ordering a certificate. Keep the private key on the server where the certificate will be installed. When the CA returns the certificate, match it with that key and configure your web server.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'x509-certificate-decoder',
+    category: 'network',
+    emoji: '🔍',
+    name: 'X.509 Certificate Decoder',
+    brand: 'X.509 Decoder',
+    brandHtml: 'X.509<span>Decoder</span>',
+    title: 'X.509 Certificate Decoder — Decode PEM, SAN & Expiry',
+    description:
+      'Decode a PEM or DER certificate, chain, CSR or key: subject, issuer, SAN, validity and days left, key size, fingerprints and key usage. Runs locally.',
+    h1: 'X.509 certificate decoder — read any PEM or DER certificate in your browser',
+    intro:
+      'Paste a certificate, a fullchain file, a CSR or a key and see what is actually inside: subject and issuer, serial number, valid-from and valid-to with a days-left badge, the complete SAN list, public key size, signature algorithm, SHA-256 and SHA-1 fingerprints, CA flag and key usage. It accepts PEM blocks or bare base64 DER, handles multiple certificates in one paste, and marks private keys so you know not to share them.',
+    steps: [
+      'Paste a PEM certificate (-----BEGIN CERTIFICATE-----), a fullchain, a CSR, a key, or a base64 DER blob.',
+      'Press Decode. Each block gets its own card in order.',
+      'Check the SAN list and expiry badge first, then copy the summary if you need to paste the details elsewhere.',
+    ],
+    faq: [
+      { q: 'Is my certificate uploaded?', a: 'No. Decoding runs entirely in your browser with the same parser used by node-forge. A private key you paste is parsed locally and never transmitted.' },
+      { q: 'Which formats are supported?', a: 'PEM text for certificates, chains, CSRs, private keys (PKCS#1 and unencrypted PKCS#8) and public keys, plus base64-encoded DER certificates without PEM headers.' },
+      { q: 'How is “days left” calculated?', a: 'It is the number of whole days between now and the certificate’s not-after date. A negative value means the certificate has expired; 30 days or fewer is flagged as a warning.' },
+      { q: 'Why does the SAN list not match the Common Name?', a: 'Modern browsers ignore the Common Name and check only SAN entries. A certificate with a correct CN but missing SAN will still show a name mismatch warning, which is why the SAN chips are shown prominently.' },
+      { q: 'Can I decode a certificate chain?', a: 'Yes. Paste the whole fullchain file — each certificate is decoded and displayed separately in order, starting with the leaf, so you can compare subject and issuer across the chain.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'self-signed-certificate-generator',
+    category: 'network',
+    emoji: '📄',
+    name: 'Self-Signed Certificate Generator',
+    brand: 'Self-Signed Cert',
+    brandHtml: 'Self-Signed<span>Certificate</span>',
+    title: 'Self-Signed Certificate Generator — Free, 100% Local',
+    description:
+      'Create a self-signed X.509 certificate and private key in your browser. Set common name, SAN, validity and CA flag, then download the .crt and .key.',
+    h1: 'Self-signed certificate generator with SHA-256 and SAN support',
+    intro:
+      'Create a working HTTPS certificate for localhost, an internal hostname or a dev server in a few seconds. The certificate is signed with SHA-256, includes the exact SANs browsers require, and comes with a matching RSA private key in PEM format. It runs entirely in your browser, so the key is never sent anywhere, and you get both files ready to download as .crt and .key.',
+    steps: [
+      'Enter the Common Name and one Subject Alternative Name per line — localhost and 127.0.0.1 are filled in by default.',
+      'Choose the validity in days (up to 3650) and leave “Mark as CA” off unless you are making a local certificate authority.',
+      'Press Generate, download cert.crt and cert.key, and configure your server to use them.',
+    ],
+    faq: [
+      { q: 'Why do browsers show a warning for self-signed certificates?', a: 'A self-signed certificate is not signed by a trusted authority, so browsers cannot verify its origin. That is expected. For local development you can trust the certificate manually, or use mkcert to create a local CA. Never use a self-signed certificate on a public store — use Let’s Encrypt or a real CA.' },
+      { q: 'Is the private key uploaded?', a: 'No. The key pair and certificate are generated inside your browser using Web Crypto and node-forge, and never leave the page.' },
+      { q: 'Does the Common Name still matter?', a: 'Browsers check the Subject Alternative Name list, not the CN. Always include every hostname you will open (for example localhost and 127.0.0.1) in the SAN box. If you leave SAN empty, the tool uses the CN.' },
+      { q: 'What is the CA checkbox for?', a: 'It sets the basicConstraints CA flag and adds keyCertSign and cRLSign key usages, so the certificate can sign other certificates. Only enable it when you are building a local development CA; for a normal server certificate leave it off.' },
+      { q: 'How do I use the files with nginx or Node.js?', a: 'Save the downloaded files as cert.crt and cert.key on your server. In nginx set ssl_certificate /path/cert.crt and ssl_certificate_key /path/cert.key. In Node.js pass { key: fs.readFileSync("cert.key"), cert: fs.readFileSync("cert.crt") } to https.createServer.' },
+    ],
+    updated: '2026-12-24',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

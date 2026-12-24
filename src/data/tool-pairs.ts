@@ -83,6 +83,13 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'plantuml-editor': ['markdown-editor', 'text-diff'],
   'roman-numeral-converter': ['number-to-words', 'number-base-converter'],
   'number-to-words': ['roman-numeral-converter', 'number-base-converter'],
+  'dkim-record-generator': ['spf-record-generator', 'dmarc-record-generator', 'email-header-analyzer', 'dns-lookup'],
+  'spf-record-generator': ['dkim-record-generator', 'dmarc-record-generator', 'email-header-analyzer', 'dns-lookup'],
+  'dmarc-record-generator': ['spf-record-generator', 'dkim-record-generator', 'email-header-analyzer', 'dns-lookup'],
+  'email-header-analyzer': ['spf-record-generator', 'dkim-record-generator', 'dmarc-record-generator', 'http-headers-checker'],
+  'csr-generator': ['x509-certificate-decoder', 'self-signed-certificate-generator', 'ssl-certificate-checker', 'hash-generator'],
+  'x509-certificate-decoder': ['csr-generator', 'self-signed-certificate-generator', 'ssl-certificate-checker', 'hash-generator'],
+  'self-signed-certificate-generator': ['csr-generator', 'x509-certificate-decoder', 'ssl-certificate-checker'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */

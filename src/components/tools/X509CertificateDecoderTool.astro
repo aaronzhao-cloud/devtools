@@ -1,0 +1,115 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu x509">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Paste a certificate, CSR or key</span>
+      <span style="font-size:12px;color:var(--muted)">PEM or base64 DER</span>
+    </div>
+    <textarea class="x5-in tu-ta mono" rows="9" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----&#10;MIID…&#10;-----END CERTIFICATE-----&#10;&#10;Full chains, CSRs and private/public keys are supported too."></textarea>
+    <div class="tu-btns">
+      <button class="x5-run tu-btn primary" type="button">Decode</button>
+      <button class="x5-copy-all tu-btn" type="button">Copy summary</button>
+      <button class="x5-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status x5-status" role="status"></p>
+  </div>
+
+  <div class="x5-out" style="margin-top:16px"></div>
+</div>
+
+<script>
+  import { parsePemBlocks } from '../../lib/cert-tools';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.x509')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.x5-in')!;
+    const status = root.querySelector<HTMLElement>('.x5-status')!;
+    const outBox = root.querySelector<HTMLElement>('.x5-out')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let plainSummary = '';
+
+    const kv = (label: string, value: string, mono = false) =>
+      value ? `<div class="tu-kv-item"><div class="tu-kv-label">${esc(label)}</div><div ${mono ? 'class="mono" style="word-break:break-all;font-size:12.5px"' : 'style="word-break:break-word"'} >${esc(value)}</div></div>` : '';
+
+    const chips = (label: string, items: string[], cls = '') =>
+      items.length ? `<div style="margin-top:8px"><div class="tu-kv-label">${esc(label)}</div><div class="tu-chips" style="margin-top:4px">${items.map((i) => `<span class="tu-badge ${cls}">${esc(i)}</span>`).join(' ')}</div></div>` : '';
+
+    const renderCert = (info: any, idx: number, total: number) => {
+      const statusBadge = info.expired
+        ? '<span class="tu-badge bad">Expired</span>'
+        : info.daysLeft <= 30
+          ? `<span class="tu-badge warn">Expires in ${info.daysLeft} day${info.daysLeft === 1 ? '' : 's'}</span>`
+          : `<span class="tu-badge ok">Valid — ${info.daysLeft} days left</span>`;
+      plainSummary += `Subject: ${info.subject.map((a: any) => `${a.shortName || a.name}=${a.value}`).join(', ')}\nIssuer: ${info.issuer.map((a: any) => `${a.shortName || a.name}=${a.value}`).join(', ')}\nValid: ${info.validFrom} → ${info.validTo} (${info.daysLeft} days left)\nSAN: ${info.altNames.map((a: any) => `${a.type}:${a.value}`).join(', ') || '—'}\nKey: ${info.keyType} ${info.keyBits || ''}\nSignature: ${info.signatureAlgorithm}\nSHA-256: ${info.sha256Fingerprint}\nSHA-1: ${info.sha1Fingerprint}\n\n`;
+      return `<div class="tu-pane" style="margin-top:14px">
+        <div class="tu-outhead"><span class="tu-head">${total > 1 ? `Certificate ${idx + 1} of ${total}` : 'Certificate'}</span>${statusBadge}</div>
+        <div class="tu-kv" style="margin-top:10px">
+          ${kv('Subject', info.subject.map((a: any) => `${a.shortName || a.name}=${a.value}`).join(', '))}
+          ${kv('Issuer', info.issuer.map((a: any) => `${a.shortName || a.name}=${a.value}`).join(', '))}
+          ${kv('Serial number', info.serialNumber, true)}
+          ${kv('Valid from', info.validFrom)}
+          ${kv('Valid to', info.validTo)}
+          ${kv('Public key', `${info.keyType}${info.keyBits ? ' ' + info.keyBits + '-bit' : ''}`)}
+          ${kv('Signature algorithm', info.signatureAlgorithm)}
+          ${info.isCA !== null ? kv('CA certificate', info.isCA ? 'Yes (can sign other certificates)' : 'No (end-entity)') : ''}
+          ${kv('SHA-256 fingerprint', info.sha256Fingerprint, true)}
+          ${kv('SHA-1 fingerprint', info.sha1Fingerprint, true)}
+        </div>
+        ${chips('Subject Alternative Names', info.altNames.map((a: any) => a.value))}
+        ${chips('Key usage', info.keyUsage)}
+        ${chips('Extended key usage', info.extKeyUsage)}
+      </div>`;
+    };
+
+    const renderCsr = (info: any, idx: number, total: number) => {
+      plainSummary += `CSR Subject: ${info.subject.map((a: any) => `${a.shortName || a.name}=${a.value}`).join(', ')}\nKey: ${info.keyType} ${info.keyBits || ''}\nSignature: ${info.signatureAlgorithm}\n\n`;
+      return `<div class="tu-pane" style="margin-top:14px">
+        <div class="tu-outhead"><span class="tu-head">${total > 1 ? `CSR ${idx + 1}` : 'Certificate Signing Request'}</span><span class="tu-badge">CSR</span></div>
+        <div class="tu-kv" style="margin-top:10px">
+          ${kv('Subject', info.subject.map((a: any) => `${a.shortName || a.name}=${a.value}`).join(', '))}
+          ${kv('Public key', `${info.keyType}${info.keyBits ? ' ' + info.keyBits + '-bit' : ''}`)}
+          ${kv('Signature algorithm', info.signatureAlgorithm)}
+        </div>
+        ${chips('Subject Alternative Names', info.altNames.map((a: any) => a.value))}
+      </div>`;
+    };
+
+    const run = () => {
+      const res = parsePemBlocks(input.value);
+      if (res.error && !res.blocks.length) {
+        outBox.innerHTML = '';
+        status.textContent = res.error;
+        status.className = 'tu-status x5-status bad';
+        return;
+      }
+      plainSummary = '';
+      const html: string[] = [];
+      const certs = res.blocks.filter((b) => b.kind === 'certificate' && b.info);
+      let certIdx = 0;
+      for (let i = 0; i < res.blocks.length; i++) {
+        const b = res.blocks[i];
+        if (b.kind === 'certificate' && b.info) html.push(renderCert(b.info, certIdx++, certs.length));
+        else if (b.kind === 'csr' && b.info) html.push(renderCsr(b.info, i, res.blocks.length));
+        else if (b.kind === 'private-key' && b.info) html.push(`<div class="tu-pane" style="margin-top:14px"><div class="tu-outhead"><span class="tu-head">Private key</span><span class="tu-badge warn">Secret</span></div><div class="tu-kv" style="margin-top:10px">${kv('Type', `${b.info.keyType}${b.info.keyBits ? ' ' + b.info.keyBits + '-bit' : ''}`)}</div><div style="font-size:13px;color:#b45309;margin-top:8px">⚠ This is a private key. It was parsed locally in your browser — never paste it into a chat or ticket.</div></div>`);
+        else if (b.kind === 'public-key' && b.info) html.push(`<div class="tu-pane" style="margin-top:14px"><div class="tu-outhead"><span class="tu-head">Public key</span><span class="tu-badge">Public</span></div><div class="tu-kv" style="margin-top:10px">${kv('Type', `${b.info.keyType}${b.info.keyBits ? ' ' + b.info.keyBits + '-bit' : ''}`)}</div></div>`);
+        else html.push(`<div class="tu-pane" style="margin-top:14px"><span class="tu-head">${esc(b.label)}</span><div style="font-size:13px;color:#b45309;margin-top:8px">${esc(b.info?.error || 'This PEM block type is not supported.')}</div></div>`);
+      }
+      outBox.innerHTML = html.join('');
+      status.textContent = `Decoded ${res.blocks.length} block${res.blocks.length === 1 ? '' : 's'}: ${certs.length} certificate${certs.length === 1 ? '' : 's'}${res.blocks.filter((b) => b.kind === 'csr').length ? ', ' + res.blocks.filter((b) => b.kind === 'csr').length + ' CSR' : ''}.`;
+      status.className = 'tu-status x5-status ok';
+    };
+
+    root.querySelector('.x5-run')!.addEventListener('click', run);
+    root.querySelector('.x5-copy-all')!.addEventListener('click', async () => {
+      if (!plainSummary) { status.textContent = 'Decode something first.'; status.className = 'tu-status x5-status bad'; return; }
+      try { await navigator.clipboard.writeText(plainSummary.trim()); status.textContent = 'Summary copied.'; status.className = 'tu-status x5-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the summary text and copy it manually.'; status.className = 'tu-status x5-status bad'; }
+    });
+    root.querySelector('.x5-clear')!.addEventListener('click', () => {
+      input.value = ''; outBox.innerHTML = ''; plainSummary = ''; status.textContent = ''; status.className = 'tu-status x5-status';
+      input.focus();
+    });
+  }
+</script>

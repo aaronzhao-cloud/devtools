@@ -1,0 +1,161 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu dmarc">
+  <div class="tu-pane">
+    <div class="tu-grid even">
+      <label class="tu-field">
+        <span>Policy (p=)</span>
+        <select class="dmarc-policy tu-input">
+          <option value="none">none — monitor only (recommended first)</option>
+          <option value="quarantine">quarantine — send failing mail to spam</option>
+          <option value="reject">reject — block failing mail outright</option>
+        </select>
+      </label>
+      <label class="tu-field">
+        <span>Subdomain policy (sp=, optional)</span>
+        <select class="dmarc-sp tu-input">
+          <option value="">Not set (inherit p=)</option>
+          <option value="none">none</option>
+          <option value="quarantine">quarantine</option>
+          <option value="reject">reject</option>
+        </select>
+      </label>
+      <label class="tu-field">
+        <span>Percentage of mail filtered (pct=)</span>
+        <input class="dmarc-pct tu-input" type="number" min="0" max="100" step="1" value="100" />
+        <span style="font-size:12px;color:var(--muted)">Use 100 for full monitoring; lower only for gradual roll-out.</span>
+      </label>
+      <label class="tu-field">
+        <span>Aggregate report address (rua=, optional)</span>
+        <input class="dmarc-rua tu-input" type="text" spellcheck="false" placeholder="dmarc@yourdomain.com" autocomplete="off" />
+        <span style="font-size:12px;color:var(--muted)">You'll get daily XML reports of who sends mail as your domain.</span>
+      </label>
+      <label class="tu-field">
+        <span>Forensic reports (ruf=, optional)</span>
+        <input class="dmarc-ruf tu-input" type="text" spellcheck="false" placeholder="dmarc@yourdomain.com" autocomplete="off" />
+      </label>
+      <label class="tu-field">
+        <span>Failure report option (fo=, optional)</span>
+        <select class="dmarc-fo tu-input">
+          <option value="">Not set</option>
+          <option value="0">0 — generate reports on SPF or DKIM failure</option>
+          <option value="1">1 — generate reports on any failure</option>
+          <option value="d">d — DKIM failure only</option>
+          <option value="s">s — SPF failure only</option>
+        </select>
+      </label>
+      <label class="tu-field">
+        <span>DKIM alignment (adkim=)</span>
+        <select class="dmarc-adkim tu-input">
+          <option value="">Default (relaxed)</option>
+          <option value="r">relaxed</option>
+          <option value="s">strict</option>
+        </select>
+      </label>
+      <label class="tu-field">
+        <span>SPF alignment (aspf=)</span>
+        <select class="dmarc-aspf tu-input">
+          <option value="">Default (relaxed)</option>
+          <option value="r">relaxed</option>
+          <option value="s">strict</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="dmarc-build tu-btn primary" type="button">Build DMARC record</button>
+      <button class="dmarc-copy tu-btn" type="button">Copy TXT value</button>
+      <button class="dmarc-dl tu-btn" type="button">Download .txt</button>
+    </div>
+    <p class="tu-status dmarc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">DMARC TXT record</span>
+    <textarea class="dmarc-out tu-ta mono" rows="3" readonly spellcheck="false"></textarea>
+    <div class="dmarc-warn" style="font-size:13px;margin-top:8px"></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Create one <b>TXT</b> record at <code>_dmarc.yourdomain.com</code> (host record <code>_dmarc</code>). Start with <code>p=none</code>, read reports for a week or two, then move to <code>p=quarantine</code> and finally <code>p=reject</code>.</p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">Check an existing DMARC record</span>
+    <textarea class="dmarc-check-in tu-ta mono" rows="3" spellcheck="false" placeholder="v=DMARC1; p=none; rua=mailto:dmarc@yourdomain.com"></textarea>
+    <div class="tu-btns">
+      <button class="dmarc-check-btn tu-btn" type="button">Check DMARC</button>
+    </div>
+    <div class="dmarc-check-out" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+  import { analyzeDmarc, buildDmarcRecord } from '../../lib/email-auth';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.dmarc')) {
+    const val = (sel: string) => root.querySelector<HTMLInputElement | HTMLSelectElement>(sel)!.value;
+    const out = root.querySelector<HTMLTextAreaElement>('.dmarc-out')!;
+    const warnBox = root.querySelector<HTMLElement>('.dmarc-warn')!;
+    const status = root.querySelector<HTMLElement>('.dmarc-status')!;
+    const checkIn = root.querySelector<HTMLTextAreaElement>('.dmarc-check-in')!;
+    const checkOut = root.querySelector<HTMLElement>('.dmarc-check-out')!;
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status dmarc-status' + (cls ? ' ' + cls : '');
+    };
+
+    const run = () => {
+      const res = buildDmarcRecord({
+        policy: val('.dmarc-policy'),
+        subdomainPolicy: val('.dmarc-sp'),
+        pct: val('.dmarc-pct'),
+        rua: val('.dmarc-rua'),
+        ruf: val('.dmarc-ruf'),
+        fo: val('.dmarc-fo'),
+        adkim: val('.dmarc-adkim'),
+        aspf: val('.dmarc-aspf'),
+      });
+      if (!res.ok) {
+        out.value = '';
+        warnBox.innerHTML = '';
+        setStatus(res.error || 'Could not build the record.', 'bad');
+        return res;
+      }
+      out.value = res.record!;
+      warnBox.innerHTML = res.warnings.map((w) => `<div style="color:#b45309">⚠ ${w}</div>`).join('');
+      setStatus(res.warnings.length ? 'Record ready — review the notes above.' : 'Record ready. Copy the TXT value into your DNS panel.', res.warnings.length ? 'warn' : 'ok');
+      return res;
+    };
+
+    for (const sel of ['.dmarc-policy', '.dmarc-sp', '.dmarc-pct', '.dmarc-rua', '.dmarc-ruf', '.dmarc-fo', '.dmarc-adkim', '.dmarc-aspf']) {
+      const el = root.querySelector(sel)!;
+      el.addEventListener('input', run);
+      el.addEventListener('change', run);
+    }
+    root.querySelector('.dmarc-build')!.addEventListener('click', run);
+    root.querySelector('.dmarc-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus('Build a record first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('TXT value copied.', 'ok'); }
+      catch { setStatus('Copy blocked — select the text and copy it manually.', 'bad'); }
+    });
+    root.querySelector('.dmarc-dl')!.addEventListener('click', () => {
+      if (!out.value) { setStatus('Build a record first.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'dmarc-record.txt'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded dmarc-record.txt.', 'ok');
+    });
+    root.querySelector('.dmarc-check-btn')!.addEventListener('click', () => {
+      const res = analyzeDmarc(checkIn.value);
+      const rows: string[] = [];
+      if (res.error) rows.push(`<div class="tu-status bad" style="padding-left:0">✗ ${res.error}</div>`);
+      if (res.ok) rows.push(`<div class="tu-status ok" style="padding-left:0">✓ Syntax OK — policy p=${res.tags.p || 'none'}${res.tags.pct ? `, pct=${res.tags.pct}` : ''}.</div>`);
+      for (const w of res.warnings) rows.push(`<div style="font-size:13px;color:#b45309">⚠ ${w}</div>`);
+      checkOut.innerHTML = rows.join('');
+    });
+
+    run();
+  }
+</script>
