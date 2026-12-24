@@ -1,0 +1,214 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu cors">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Request to test</span>
+      <span style="font-size:12px;color:var(--muted)">Probe runs from our edge helper — nothing is stored</span>
+    </div>
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:2 1 300px">API URL
+        <input class="cors-url tu-input" type="url" inputmode="url" autocomplete="off" placeholder="https://api.example.com/items" />
+      </label>
+      <label class="tu-field" style="flex:1 1 220px">Origin (your site)
+        <input class="cors-origin tu-input" type="url" inputmode="url" autocomplete="off" placeholder="https://app.example.com" />
+      </label>
+    </div>
+    <div class="tu-row2" style="margin-top:10px">
+      <label class="tu-field" style="flex:0 1 150px">Method
+        <select class="cors-method tu-input">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+          <option value="HEAD">HEAD</option>
+        </select>
+      </label>
+      <label class="tu-field" style="flex:2 1 280px">Request headers to test (optional)
+        <input class="cors-headers tu-input" type="text" autocomplete="off" placeholder="content-type, authorization" />
+      </label>
+      <button class="cors-run tu-btn primary" type="button" style="min-height:44px">Check CORS</button>
+    </div>
+    <div class="tu-btns">
+      <button class="cors-sample tu-btn" type="button">Load sample</button>
+    </div>
+    <p class="tu-status cors-status" role="status"></p>
+    <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Simple GET/HEAD checks also send the real request with an Origin header. POST, PUT, PATCH and DELETE send only the preflight OPTIONS request, so a check cannot change data on the target server. This is a server-side probe: cookies, login state and browser-only rules (Private Network Access, mixed content) are not reproduced.</p>
+  </div>
+
+  <div class="cors-result" style="margin-top:16px"></div>
+</div>
+
+<style is:global>
+  .cors-chk { display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px; line-height:1.5; }
+  .cors-chk:last-child { border-bottom:0; }
+  .cors-chk .ic { flex:none; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-top:1px; }
+  .cors-chk .ic.ok { background:rgba(22,163,74,.14); color:#16a34a; }
+  .cors-chk .ic.bad { background:rgba(220,38,38,.14); color:#dc2626; }
+  .cors-chk .lbl { font-weight:600; }
+  .cors-chk .det { color:var(--muted); font-size:12.5px; word-break:break-word; font-family:var(--mono, ui-monospace, Menlo, monospace); margin-top:2px; }
+  .cors-issue { font-size:13.5px; line-height:1.55; color:#b91c1c; margin:6px 0; }
+  .cors-fix-pre { margin:0; padding:12px 14px; border:1px solid var(--line); border-radius:9px; background:var(--code-bg,#f8fafc); font:12.5px/1.6 var(--mono, ui-monospace, Menlo, monospace); overflow:auto; max-height:340px; white-space:pre; }
+  .cors-tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .cors-tab { padding:6px 12px; font-size:13px; min-height:34px; }
+  .cors-hdr-table { min-width:340px; }
+  .cors-hdr-table td:first-child { white-space:nowrap; width:1%; padding-right:16px; }
+  .cors-hdr-table td:last-child { word-break:break-word; overflow-wrap:anywhere; }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('.cors')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const urlIn = q<HTMLInputElement>('.cors-url');
+    const originIn = q<HTMLInputElement>('.cors-origin');
+    const methodIn = q<HTMLSelectElement>('.cors-method');
+    const headersIn = q<HTMLInputElement>('.cors-headers');
+    const runBtn = q<HTMLButtonElement>('.cors-run');
+    const status = q<HTMLElement>('.cors-status');
+    const result = q<HTMLElement>('.cors-result');
+    let lastFixes: { nginx: string; express: string } | null = null;
+    let activeFix: 'nginx' | 'express' = 'nginx';
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status cors-status' + (kind ? ' ' + kind : '');
+    };
+
+    const headerTable = (title: string, info: any) => {
+      if (!info) return '';
+      const rows = Object.entries(info.headers || {});
+      const body = rows.length
+        ? rows.map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td class="mono">${esc(String(v))}</td></tr>`).join('')
+        : '<tr><td colspan="2" style="color:var(--muted)">No CORS or content-type headers in this response.</td></tr>';
+      const state = info.ok === false
+        ? `<span class="tu-badge bad">Request failed</span>`
+        : `<span class="tu-badge">HTTP ${esc(String(info.status))}</span> <span class="tu-badge">${esc(String(info.timeMs ?? 0))} ms</span>`;
+      return `<div style="min-width:0">
+        <div class="tu-outhead" style="margin-bottom:8px"><span class="tu-head">${esc(title)}</span>${state}</div>
+        ${info.ok === false ? `<div class="cors-issue">${esc(info.error || 'Request failed')}</div>` : `<div class="tu-scroll"><table class="tu-table cors-hdr-table">${body}</table></div>`}
+      </div>`;
+    };
+
+    const render = (data: any) => {
+      lastFixes = data.fixes;
+      activeFix = 'nginx';
+      const pre = data.preflight;
+      const act = data.actual;
+      const badges = [
+        data.pass ? '<span class="tu-badge ok">CORS allowed</span>' : '<span class="tu-badge bad">CORS blocked</span>',
+        `<span class="tu-badge">${data.preflightNeeded ? 'Preflight required' : 'Simple request'}</span>`,
+        `<span class="tu-badge">${esc(data.method)}</span>`,
+      ].join(' ');
+      const checks = (data.checks || []).map((c: any) => `<div class="cors-chk">
+        <span class="ic ${c.ok ? 'ok' : 'bad'}">${c.ok ? '✓' : '✕'}</span>
+        <div><div class="lbl">${esc(c.label)}</div><div class="det">${esc(c.detail)}</div></div>
+      </div>`).join('');
+      const issues = (data.issues || []).map((i: string) => `<div class="cors-issue">✕ ${esc(i)}</div>`).join('');
+      const notes = (data.notes || []).map((n: string) => `<div style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:4px">• ${esc(n)}</div>`).join('');
+
+      result.innerHTML = `
+        <div class="tu-pane">
+          <div class="tu-outhead">
+            <span class="tu-head">Result</span>
+            <span>${badges}</span>
+          </div>
+          <div class="tu-kv" style="margin-top:8px">
+            <div class="tu-kv-item"><div class="k">URL</div><div class="v mono" style="word-break:break-all">${esc(data.url)}</div></div>
+            <div class="tu-kv-item"><div class="k">Origin sent</div><div class="v mono" style="word-break:break-all">${esc(data.origin)}</div></div>
+            <div class="tu-kv-item"><div class="k">Requested</div><div class="v mono">${esc(data.method)}${data.requestHeaders?.length ? ' · ' + esc(data.requestHeaders.join(', ')) : ''}</div></div>
+          </div>
+          <div style="margin-top:12px">${checks || '<p class="tu-empty">No checks were run.</p>'}</div>
+          ${issues ? `<div style="margin-top:10px">${issues}</div>` : ''}
+          <div style="margin-top:10px">${notes}</div>
+        </div>
+
+        <div class="tu-pane" style="margin-top:16px">
+          <div class="tu-outhead"><span class="tu-head">Response headers</span><span style="font-size:12px;color:var(--muted)">Only CORS, Vary and Content-Type headers are shown</span></div>
+          <div style="display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start;margin-top:8px">
+            ${pre ? headerTable('Preflight OPTIONS', pre) : `<div><div class="tu-outhead" style="margin-bottom:8px"><span class="tu-head">Preflight OPTIONS</span><span class="tu-badge">Not required</span></div><p style="font-size:13px;color:var(--muted);margin:0">A simple ${esc(data.method)} request with no custom headers skips the preflight.</p></div>`}
+            ${act ? headerTable(`Actual ${data.method}`, act) : `<div><div class="tu-outhead" style="margin-bottom:8px"><span class="tu-head">Actual ${esc(data.method)}</span><span class="tu-badge">Not sent</span></div><p style="font-size:13px;color:var(--muted);margin:0">The actual ${esc(data.method)} request was skipped to avoid changing data.</p></div>`}
+          </div>
+        </div>
+
+        <div class="tu-pane" style="margin-top:16px">
+          <div class="tu-outhead">
+            <span class="tu-head">Fix it on your server</span>
+            <div class="cors-tabs">
+              <button class="cors-tab tu-btn primary" type="button" data-fix="nginx">Nginx</button>
+              <button class="cors-tab tu-btn" type="button" data-fix="express">Express / Node</button>
+            </div>
+          </div>
+          <pre class="cors-fix-pre cors-fix-code" style="margin-top:10px"></pre>
+          <div class="tu-btns">
+            <button class="cors-fix-copy tu-btn" type="button">Copy snippet</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">If your frontend sends cookies or an Authorization header with credentials mode, add <code>Access-Control-Allow-Credentials: true</code> and always return the exact origin — browsers reject <code>*</code> together with credentials. Replace <code>/api/</code> with your route.</p>
+        </div>`;
+
+      const fixCode = q<HTMLElement>('.cors-fix-code');
+      const paintFix = () => {
+        if (!lastFixes) return;
+        fixCode.textContent = lastFixes[activeFix];
+        for (const t of root.querySelectorAll<HTMLButtonElement>('.cors-tab')) t.classList.toggle('primary', t.dataset.fix === activeFix);
+      };
+      paintFix();
+      for (const t of root.querySelectorAll<HTMLButtonElement>('.cors-tab')) {
+        t.addEventListener('click', () => { activeFix = t.dataset.fix as 'nginx' | 'express'; paintFix(); });
+      }
+      q<HTMLButtonElement>('.cors-fix-copy').addEventListener('click', async () => {
+        if (!lastFixes) return;
+        try { await navigator.clipboard.writeText(lastFixes[activeFix]); setStatus(`Copied the ${activeFix === 'nginx' ? 'Nginx' : 'Express'} snippet.`, 'ok'); }
+        catch { setStatus('Copy was blocked by the browser — select the snippet and copy it manually.', 'bad'); }
+      });
+    };
+
+    const run = async () => {
+      const url = urlIn.value.trim();
+      const origin = originIn.value.trim();
+      if (!url) { setStatus('Enter the API URL you want to check.', 'bad'); urlIn.focus(); return; }
+      if (!origin) { setStatus('Enter the Origin header your frontend sends, e.g. https://app.example.com.', 'bad'); originIn.focus(); return; }
+      const method = methodIn.value;
+      const headers = headersIn.value.trim();
+      const params = new URLSearchParams({ url, origin, method });
+      if (headers) params.set('headers', headers);
+      setStatus('Sending the request to the target server…');
+      runBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/cors?${params.toString()}`);
+        const data = await res.json();
+        if (!data.ok) {
+          result.innerHTML = '';
+          setStatus(data.error || 'CORS check failed.', 'bad');
+          return;
+        }
+        render(data);
+        setStatus(data.pass
+          ? `Done — the server's CORS policy allows this ${data.method} request from ${data.origin}.`
+          : `Done — ${data.issues.length} problem${data.issues.length === 1 ? '' : 's'} found. See the details below.`, data.pass ? 'ok' : 'bad');
+      } catch {
+        result.innerHTML = '';
+        setStatus('Could not reach the checker endpoint. Check your connection and try again.', 'bad');
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
+    q<HTMLButtonElement>('.cors-run').addEventListener('click', run);
+    for (const el of [urlIn, originIn, headersIn]) el.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') run(); });
+    methodIn.addEventListener('change', () => {
+      if (methodIn.value !== 'GET' && methodIn.value !== 'HEAD' && !headersIn.value.trim()) headersIn.placeholder = 'content-type';
+    });
+    q<HTMLButtonElement>('.cors-sample').addEventListener('click', () => {
+      urlIn.value = 'https://api.github.com/zen';
+      originIn.value = 'https://codetiny.org';
+      methodIn.value = 'GET';
+      headersIn.value = '';
+      setStatus('Sample loaded — press Check CORS to test a live public endpoint.', 'ok');
+      run();
+    });
+  }
+</script>

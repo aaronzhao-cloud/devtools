@@ -110,6 +110,10 @@ import TomlToJsonTool from './tools/TomlToJsonTool.astro';
 import SchemaMarkupGeneratorTool from './tools/SchemaMarkupGeneratorTool.astro';
 import AiRobotsTxtTool from './tools/AiRobotsTxtTool.astro';
 import KubernetesYamlValidatorTool from './tools/KubernetesYamlValidatorTool.astro';
+import OpenGraphGeneratorTool from './tools/OpenGraphGeneratorTool.astro';
+import CorsCheckerTool from './tools/CorsCheckerTool.astro';
+import SqlToErDiagramTool from './tools/SqlToErDiagramTool.astro';
+import PfxP12ToPemTool from './tools/PfxP12ToPemTool.astro';
 
 interface Props {
   tool: Tool;
@@ -226,6 +230,10 @@ const registry: Record<string, any> = {
   'schema-markup-generator': SchemaMarkupGeneratorTool,
   'ai-robots-txt-generator': AiRobotsTxtTool,
   'kubernetes-yaml-validator': KubernetesYamlValidatorTool,
+  'open-graph-generator': OpenGraphGeneratorTool,
+  'cors-checker': CorsCheckerTool,
+  'sql-to-er-diagram': SqlToErDiagramTool,
+  'pfx-p12-to-pem': PfxP12ToPemTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
@@ -234,6 +242,7 @@ const clientOnlyNetwork = new Set([
   'robots-txt-generator', 'http-status-codes', 'user-agent-parser', 'csp-generator',
   'dkim-record-generator', 'spf-record-generator', 'dmarc-record-generator', 'email-header-analyzer',
   'csr-generator', 'x509-certificate-decoder', 'self-signed-certificate-generator',
+  'pfx-p12-to-pem',
 ]);
 const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
 const catMeta = categoryById(tool.category);

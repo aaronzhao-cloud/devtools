@@ -108,6 +108,10 @@ export const POPULAR_ORDER: string[] = [
   'schema-markup-generator',
   'ai-robots-txt-generator',
   'kubernetes-yaml-validator',
+  'open-graph-generator',
+  'cors-checker',
+  'sql-to-er-diagram',
+  'pfx-p12-to-pem',
 ];
 
 const RANK = new Map<string, number>(POPULAR_ORDER.map((slug, i) => [slug, i]));

@@ -107,6 +107,10 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'schema-markup-generator': ['meta-tag-generator', 'robots-txt-generator', 'json-schema-generator', 'json-schema-validator'],
   'ai-robots-txt-generator': ['robots-txt-generator', 'llms-txt-generator', 'meta-tag-generator', 'user-agent-parser'],
   'kubernetes-yaml-validator': ['yaml-validator', 'yaml-to-json', 'json-to-yaml', 'json-schema-validator'],
+  'open-graph-generator': ['meta-tag-generator', 'schema-markup-generator', 'llms-txt-generator', 'ai-robots-txt-generator'],
+  'cors-checker': ['http-headers-checker', 'csp-generator', 'http-status-codes', 'curl-to-code'],
+  'sql-to-er-diagram': ['sql-formatter', 'mysql-to-postgresql', 'json-to-sql', 'csv-to-sql'],
+  'pfx-p12-to-pem': ['x509-certificate-decoder', 'csr-generator', 'ssl-certificate-checker', 'self-signed-certificate-generator'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */

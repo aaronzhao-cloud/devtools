@@ -1,0 +1,214 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu p12">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">PFX / P12 file</span>
+      <span style="font-size:12px;color:var(--muted)">Decrypted in your browser — file and password never leave this device</span>
+    </div>
+    <label class="tu-drop p12-drop" for="p12-file-input">
+      <strong class="p12-fname">Choose a .pfx or .p12 file</strong>
+      <span>Click to browse or drag and drop · max 5 MB</span>
+    </label>
+    <input id="p12-file-input" class="p12-file" type="file" accept=".pfx,.p12,application/x-pkcs12,application/pkcs12" style="display:none" />
+    <div class="tu-row2" style="margin-top:12px">
+      <label class="tu-field" style="flex:2 1 240px">Password
+        <input class="p12-pass tu-input" type="password" autocomplete="off" spellcheck="false" placeholder="Export password (leave empty if none)" />
+      </label>
+      <button class="p12-show tu-btn" type="button" aria-label="Show or hide password" style="min-height:44px">Show</button>
+      <button class="p12-run tu-btn primary" type="button" style="min-height:44px">Convert to PEM</button>
+    </div>
+    <p class="tu-status p12-status" role="status">Choose a .pfx or .p12 file, enter its password, then press Convert to PEM.</p>
+    <p style="font-size:12.5px;color:#b45309;margin:10px 0 0;line-height:1.5">⚠ A .pfx / .p12 holds your private key. Only convert files you trust, and delete downloaded PEM files from shared computers and chat logs. Nothing is uploaded: parsing uses node-forge locally in this tab.</p>
+  </div>
+
+  <div class="p12-summary" style="margin-top:16px"></div>
+  <div class="p12-out" style="margin-top:16px"></div>
+</div>
+
+<style is:global>
+  .p12-drop.over { border-color: var(--accent, #2563eb); background: rgba(37, 99, 235, 0.06); }
+  .p12-block { margin-top: 14px; }
+  .p12-block:first-child { margin-top: 0; }
+  .p12-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .p12-block-title { font-weight: 600; font-size: 14px; }
+  .p12-block-sub { font-size: 12px; color: var(--muted); }
+  .p12-block-actions { display: flex; gap: 6px; }
+  .p12-block-actions .tu-btn { padding: 5px 10px; font-size: 12.5px; min-height: 32px; }
+  .p12-block .tu-ta { min-height: 120px; font-size: 12.5px; line-height: 1.5; }
+  .p12-block.secret .tu-ta { border-color: rgba(220, 38, 38, 0.35); }
+  .p12-warn { font-size: 13px; color: #b45309; line-height: 1.5; margin-top: 4px; }
+</style>
+
+<script>
+  import { convertP12ToPem, type P12Result } from '../../lib/p12-pem';
+
+  type Block = { key: 'certPem' | 'keyPem' | 'chainPem' | 'fullchainPem'; title: string; sub: string; file: string; secret?: boolean };
+
+  const BLOCKS: Block[] = [
+    { key: 'certPem', title: 'Certificate (leaf)', sub: 'The public certificate for your domain — use as ssl_certificate in Nginx or the cert file in Apache/IIS.', file: 'cert.pem' },
+    { key: 'keyPem', title: 'Private key', sub: 'Unencrypted RSA key (PKCS#1 PEM) — use as ssl_certificate_key. Keep this file secret.', file: 'private-key.pem', secret: true },
+    { key: 'chainPem', title: 'CA chain', sub: 'Intermediate and root certificates bundled together — use as the chain / ca-bundle file.', file: 'chain.pem' },
+    { key: 'fullchainPem', title: 'Fullchain', sub: 'Leaf certificate first, then the CA chain — the usual file for Nginx ssl_certificate.', file: 'fullchain.pem' },
+  ];
+
+  for (const root of document.querySelectorAll<HTMLElement>('.p12')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const drop = q<HTMLElement>('.p12-drop');
+    const fname = q<HTMLElement>('.p12-fname');
+    const fileIn = q<HTMLInputElement>('.p12-file');
+    const passIn = q<HTMLInputElement>('.p12-pass');
+    const showBtn = q<HTMLButtonElement>('.p12-show');
+    const runBtn = q<HTMLButtonElement>('.p12-run');
+    const status = q<HTMLElement>('.p12-status');
+    const summary = q<HTMLElement>('.p12-summary');
+    const out = q<HTMLElement>('.p12-out');
+
+    let bytes: Uint8Array | null = null;
+    let pickedName = '';
+    let fileBase = '';
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status p12-status' + (kind ? ' ' + kind : '');
+    };
+
+    const takeFile = async (f: File | undefined | null) => {
+      if (!f) return;
+      if (f.size > 5_000_000) { setStatus('That file is larger than 5 MB — .pfx / .p12 files are normally a few KB. Check you picked the right file.', 'bad'); fileIn.value = ''; return; }
+      try {
+        const buf = await f.arrayBuffer();
+        bytes = new Uint8Array(buf);
+        pickedName = f.name;
+        fname.textContent = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+        summary.innerHTML = ''; out.innerHTML = '';
+        setStatus(`${f.name} loaded — enter the password and press Convert to PEM.`);
+        passIn.focus();
+      } catch {
+        bytes = null;
+        setStatus('Could not read that file from disk. Try choosing it again.', 'bad');
+      }
+      fileIn.value = '';
+    };
+
+    fileIn.addEventListener('change', () => takeFile(fileIn.files?.[0]));
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault(); drop.classList.remove('over');
+      const f = (e as DragEvent).dataTransfer?.files?.[0];
+      takeFile(f);
+    });
+
+    showBtn.addEventListener('click', () => {
+      const showing = passIn.type === 'text';
+      passIn.type = showing ? 'password' : 'text';
+      showBtn.textContent = showing ? 'Show' : 'Hide';
+    });
+
+    const renderResult = (res: P12Result) => {
+      const leaf = res.leaf!;
+      const cn = /CN=([^,]+)/.exec(leaf.subject)?.[1] || '';
+      fileBase = (cn || pickedName.replace(/\.(pfx|p12)$/i, '') || 'certificate').replace(/[^a-z0-9._-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'certificate';
+      const days = leaf.daysLeft;
+      const validBadge = days < 0
+        ? `<span class="tu-badge bad">Expired ${esc(leaf.validTo.slice(0, 10))}</span>`
+        : days <= 30
+          ? `<span class="tu-badge warn">Expires in ${days} day${days === 1 ? '' : 's'}</span>`
+          : `<span class="tu-badge ok">Valid ${days} day${days === 1 ? '' : 's'}</span>`;
+      const keyBadge = res.keyPem ? '<span class="tu-badge ok">Private key included</span>' : '<span class="tu-badge warn">No private key</span>';
+      const chainBadge = res.chainCount ? `<span class="tu-badge ok">${res.chainCount} chain cert${res.chainCount === 1 ? '' : 's'}</span>` : '<span class="tu-badge warn">No CA chain</span>';
+      const sanChips = leaf.san.length
+        ? `<div style="margin-top:6px"><div style="font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px">Subject alternative names</div><div class="tu-chips">${leaf.san.map((s) => `<span class="tu-badge">${esc(s)}</span>`).join(' ')}</div></div>`
+        : '';
+
+      summary.innerHTML = `<div class="tu-pane">
+        <div class="tu-outhead">
+          <span class="tu-head">Certificate details</span>
+          <span>${keyBadge} ${chainBadge} ${validBadge}</span>
+        </div>
+        <div class="tu-kv" style="margin-top:8px">
+          <div class="tu-kv-item"><div class="k">Subject</div><div class="v">${esc(leaf.subject)}</div></div>
+          <div class="tu-kv-item"><div class="k">Issuer</div><div class="v">${esc(leaf.issuer)}</div></div>
+          <div class="tu-kv-item"><div class="k">Valid until</div><div class="v">${esc(leaf.validTo.slice(0, 10))}</div></div>
+          <div class="tu-kv-item"><div class="k">Serial number</div><div class="v mono" style="word-break:break-all">${esc(leaf.serial)}</div></div>
+        </div>
+        ${sanChips}
+        ${res.warnings.length ? `<div style="margin-top:10px">${res.warnings.map((w) => `<div class="p12-warn">⚠ ${esc(w)}</div>`).join('')}</div>` : ''}
+      </div>`;
+
+      const blocks = BLOCKS.filter((b) => res[b.key]);
+      out.innerHTML = `<div class="tu-pane">
+        <div class="tu-outhead">
+          <span class="tu-head">PEM output</span>
+          <span style="font-size:12px;color:var(--muted)">Copy or download each block separately</span>
+        </div>
+        ${blocks.map((b) => `<div class="p12-block${b.secret ? ' secret' : ''}" data-key="${b.key}">
+          <div class="p12-block-head">
+            <div>
+              <div class="p12-block-title">${esc(b.title)}</div>
+              <div class="p12-block-sub">${esc(b.sub)}</div>
+            </div>
+            <div class="p12-block-actions">
+              <button class="tu-btn" type="button" data-act="copy" data-key="${b.key}">Copy</button>
+              <button class="tu-btn" type="button" data-act="download" data-key="${b.key}">Download</button>
+            </div>
+          </div>
+          <textarea class="tu-ta mono" rows="6" readonly spellcheck="false">${esc(res[b.key]!)}</textarea>
+        </div>`).join('')}
+        ${res.chainCount === 0 ? '<p style="font-size:13px;color:var(--muted);margin:12px 0 0">This file had no CA / intermediate certificates, so Chain and Fullchain contain only the leaf certificate.</p>' : ''}
+      </div>`;
+
+      (out as any)._result = res;
+    };
+
+    const run = async () => {
+      if (!bytes || !bytes.length) { setStatus('Choose a .pfx or .p12 file first.', 'bad'); return; }
+      runBtn.disabled = true;
+      setStatus('Decrypting and splitting the file locally…');
+      await new Promise((r) => setTimeout(r, 30));
+      let res: P12Result;
+      try {
+        res = convertP12ToPem(bytes, passIn.value);
+      } catch {
+        res = { ok: false, error: 'Something went wrong while reading this file. Make sure it is a valid .pfx / .p12 export and the password is correct.', chainCount: 0, warnings: [] };
+      }
+      runBtn.disabled = false;
+      if (!res.ok) {
+        summary.innerHTML = ''; out.innerHTML = '';
+        setStatus(res.error || 'Conversion failed.', 'bad');
+        if (res.errorCode === 'password') { passIn.focus(); passIn.select(); }
+        return;
+      }
+      renderResult(res);
+      const count = BLOCKS.filter((b) => res[b.key]).length;
+      setStatus(`Done — split into ${count} PEM block${count === 1 ? '' : 's'} (${1 + res.chainCount} certificate${res.chainCount ? 's' : ''}${res.keyPem ? ' + private key' : ''}). Nothing was uploaded.`, 'ok');
+    };
+
+    runBtn.addEventListener('click', run);
+    passIn.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); run(); } });
+
+    out.addEventListener('click', async (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act]');
+      if (!btn) return;
+      const res: P12Result | undefined = (out as any)._result;
+      const key = btn.dataset.key as keyof P12Result;
+      if (!res || !res[key]) return;
+      const value = String(res[key]);
+      const block = BLOCKS.find((b) => b.key === key)!;
+      if (btn.dataset.act === 'copy') {
+        try { await navigator.clipboard.writeText(value); setStatus(`Copied ${block.title.toLowerCase()} to the clipboard.`, 'ok'); }
+        catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', 'bad'); }
+      } else {
+        const filename = block.key === 'certPem' ? `${fileBase}.cert.pem` : block.key === 'keyPem' ? `${fileBase}.key.pem` : block.file;
+        const blobUrl = URL.createObjectURL(new Blob([value], { type: 'application/x-pem-file;charset=utf-8' }));
+        const a = document.createElement('a'); a.href = blobUrl; a.download = filename; a.click();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        setStatus(`Downloaded ${filename}.`, 'ok');
+      }
+    });
+  }
+</script>

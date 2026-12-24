@@ -4,6 +4,7 @@ import { onRequestGet as dnsGet } from '../functions/api/dns.js';
 import { onRequestGet as whoisGet } from '../functions/api/whois.js';
 import { onRequestGet as headersGet } from '../functions/api/headers.js';
 import { onRequestGet as sslGet } from '../functions/api/ssl.js';
+import { onRequestGet as corsGet } from '../functions/api/cors.js';
 
 type Responder = (url: string, init?: any) => Response | Promise<Response>;
 
@@ -318,4 +319,134 @@ test('ssl: no certificates → 404, both upstreams down → 502', async () => {
   );
   assert.equal(r502.status, 502);
   assert.match(r502.body.error, /Could not reach/);
+});
+/* ---------------- /api/cors ---------------- */
+
+const corsReq = (q: string) => ({ request: new Request('https://codetiny.org/api/cors?' + q) });
+const corsHeaders = (extra: Record<string, string>, status = 200) =>
+  new Response(null, { status, headers: { 'content-type': 'text/plain', ...extra } });
+
+test('cors: rejects invalid url, origin, method and private hosts without fetching', async () => {
+  const cases = [
+    '/api/cors?url=&origin=https://app.example.com',
+    '/api/cors?url=ftp://example.com&origin=https://app.example.com',
+    '/api/cors?url=http://127.0.0.1:8080&origin=https://app.example.com',
+    '/api/cors?url=http://169.254.169.254/latest&origin=https://app.example.com',
+    '/api/cors?url=https://api.example.com&origin=not-a-url',
+    '/api/cors?url=https://api.example.com&origin=https://app.example.com&method=TRACE',
+  ];
+  for (const path of cases) {
+    const r = await withFetch(() => { throw new Error('should not fetch'); }, () => corsGet({ request: new Request('https://codetiny.org' + path) }));
+    assert.equal(r.status, 400, path);
+    assert.equal(r.body.ok, false);
+    assert.equal(r.calls.length, 0, path);
+  }
+});
+
+test('cors: simple GET reports allowed origin, pass and fix snippets', async () => {
+  const r = await withFetch(
+    (url, init) => {
+      assert.equal(url, 'https://api.example.com/data');
+      assert.equal(init.method, 'GET');
+      assert.equal(init.headers.Origin, 'https://app.example.com');
+      return corsHeaders({ 'access-control-allow-origin': 'https://app.example.com', vary: 'Origin', 'x-other': '1' });
+    },
+    () => corsGet(corsReq('url=https://api.example.com/data&origin=https://app.example.com'))
+  );
+  assert.equal(r.status, 200);
+  assert.equal(r.body.ok, true);
+  assert.equal(r.body.preflightNeeded, false);
+  assert.equal(r.body.preflight, null);
+  assert.equal(r.body.pass, true);
+  assert.equal(r.body.actual.acao, 'https://app.example.com');
+  assert.equal(r.body.actual.headers['x-other'], undefined);
+  assert.deepEqual(r.body.issues, []);
+  assert.ok(r.body.checks.some((c: any) => c.id === 'actual-origin' && c.ok));
+  assert.match(r.body.fixes.nginx, /Access-Control-Allow-Origin "https:\/\/app\.example\.com" always/);
+  assert.match(r.body.fixes.express, /res\.setHeader\('Access-Control-Allow-Origin', 'https:\/\/app\.example\.com'\)/);
+  assert.equal(r.calls.length, 1);
+});
+
+test('cors: simple GET with missing header fails with a clear issue', async () => {
+  const r = await withFetch(
+    () => corsHeaders({ 'content-type': 'application/json' }),
+    () => corsGet(corsReq('url=https://api.example.com/data&origin=https://app.example.com'))
+  );
+  assert.equal(r.status, 200);
+  assert.equal(r.body.ok, true);
+  assert.equal(r.body.pass, false);
+  assert.ok(r.body.issues.some((i: string) => /no Access-Control-Allow-Origin/.test(i)));
+});
+
+test('cors: POST preflight checks methods and headers, and does not send the actual POST', async () => {
+  const r = await withFetch(
+    (url, init) => {
+      assert.equal(init.method, 'OPTIONS');
+      assert.equal(init.headers.Origin, 'https://app.example.com');
+      assert.equal(init.headers['Access-Control-Request-Method'], 'POST');
+      assert.equal(init.headers['Access-Control-Request-Headers'], 'content-type, x-api-key');
+      return corsHeaders({
+        'access-control-allow-origin': 'https://app.example.com',
+        'access-control-allow-methods': 'GET, POST, OPTIONS',
+        'access-control-allow-headers': 'Content-Type, X-Api-Key',
+        'access-control-max-age': '600',
+      }, 204);
+    },
+    () => corsGet(corsReq('url=https://api.example.com/items&origin=https://app.example.com&method=POST&headers=content-type,x-api-key'))
+  );
+  assert.equal(r.status, 200);
+  assert.equal(r.body.preflightNeeded, true);
+  assert.equal(r.body.preflight.pass, true);
+  assert.equal(r.body.preflight.maxAge, '600');
+  assert.equal(r.body.actual, null);
+  assert.equal(r.body.pass, true);
+  assert.ok(r.body.notes.some((n: string) => /actual POST request was skipped/.test(n)));
+  assert.equal(r.calls.length, 1, 'only the OPTIONS preflight is sent');
+  assert.match(r.body.fixes.express, /Access-Control-Allow-Headers', 'Content-Type, X-Api-Key'/);
+});
+
+test('cors: preflight fails when method or header is not allowed', async () => {
+  const r = await withFetch(
+    () => corsHeaders({
+      'access-control-allow-origin': 'https://app.example.com',
+      'access-control-allow-methods': 'GET, OPTIONS',
+      'access-control-allow-headers': 'content-type',
+    }, 204),
+    () => corsGet(corsReq('url=https://api.example.com/items&origin=https://app.example.com&method=DELETE&headers=authorization'))
+  );
+  assert.equal(r.status, 200);
+  assert.equal(r.body.preflight.pass, false);
+  assert.equal(r.body.preflight.methodAllowed, false);
+  assert.deepEqual(r.body.preflight.missingHeaders, ['authorization']);
+  assert.equal(r.body.pass, false);
+  assert.ok(r.body.issues.some((i: string) => /does not include DELETE/.test(i)));
+  assert.ok(r.body.issues.some((i: string) => /authorization/.test(i)));
+});
+
+test('cors: wildcard origin with credentials is rejected and wrong origin fails', async () => {
+  const conflict = await withFetch(
+    () => corsHeaders({ 'access-control-allow-origin': '*', 'access-control-allow-credentials': 'true' }),
+    () => corsGet(corsReq('url=https://api.example.com&origin=https://app.example.com'))
+  );
+  assert.equal(conflict.body.actual.credentialsConflict, true);
+  assert.equal(conflict.body.pass, false);
+  assert.ok(conflict.body.issues.some((i: string) => /\* together with/.test(i)));
+
+  const wrong = await withFetch(
+    () => corsHeaders({ 'access-control-allow-origin': 'https://other.example.com' }),
+    () => corsGet(corsReq('url=https://api.example.com&origin=https://app.example.com'))
+  );
+  assert.equal(wrong.body.actual.originAllowed, false);
+  assert.equal(wrong.body.pass, false);
+  assert.ok(wrong.body.issues.some((i: string) => /does not match https:\/\/app\.example\.com/.test(i)));
+});
+
+test('cors: unreachable target returns 502', async () => {
+  const r = await withFetch(
+    () => { throw new Error('network down'); },
+    () => corsGet(corsReq('url=https://api.example.com&origin=https://app.example.com'))
+  );
+  assert.equal(r.status, 502);
+  assert.equal(r.body.ok, false);
+  assert.match(r.body.error, /Could not reach/);
 });

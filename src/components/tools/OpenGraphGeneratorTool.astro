@@ -1,0 +1,376 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu og">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Page details</span>
+      <span style="font-size:12px;color:var(--muted)">Tags update live — nothing is uploaded</span>
+    </div>
+    <div class="tu-grid even">
+      <label class="tu-field" style="grid-column:1/-1">
+        <span style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">Page title (og:title) <span class="og-tc" style="letter-spacing:0;text-transform:none;font-size:12px">0 / 60</span></span>
+        <input class="og-title tu-input" type="text" autocomplete="off" placeholder="Free Open Graph Generator — Preview Your Social Cards" />
+      </label>
+      <label class="tu-field" style="grid-column:1/-1">
+        <span style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">Description (og:description) <span class="og-dc" style="letter-spacing:0;text-transform:none;font-size:12px">0 / 160</span></span>
+        <textarea class="og-desc tu-ta" rows="3" style="min-height:78px;font-family:inherit;font-size:14.5px;letter-spacing:normal;text-transform:none;line-height:1.5" placeholder="Generate Open Graph and Twitter Card tags and see how your link looks on X, Discord and Slack before you share it."></textarea>
+      </label>
+      <label class="tu-field">Page URL (og:url)
+        <input class="og-url tu-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/page" />
+      </label>
+      <label class="tu-field">Image URL (og:image)
+        <input class="og-image tu-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/og.png" />
+      </label>
+      <label class="tu-field">Image alt text (og:image:alt)
+        <input class="og-alt tu-input" type="text" autocomplete="off" placeholder="Short description of the image" />
+      </label>
+      <div class="tu-field">
+        <span>Image size (optional)</span>
+        <div style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0">
+          <input class="og-w tu-input" type="number" inputmode="numeric" min="1" placeholder="1200" aria-label="Image width" style="flex:1;min-width:0" />
+          <span style="color:var(--muted);font-size:12px">×</span>
+          <input class="og-h tu-input" type="number" inputmode="numeric" min="1" placeholder="630" aria-label="Image height" style="flex:1;min-width:0" />
+          <button class="og-detect tu-btn" type="button" style="white-space:nowrap;padding:10px 12px;font-size:13px;min-height:44px">Detect</button>
+        </div>
+      </div>
+      <label class="tu-field">Site name (og:site_name)
+        <input class="og-site tu-input" type="text" autocomplete="off" placeholder="Example Tools" />
+      </label>
+      <label class="tu-field">Page type (og:type)
+        <select class="og-type tu-input">
+          <option value="website">website</option>
+          <option value="article">article</option>
+          <option value="product">product</option>
+          <option value="profile">profile</option>
+          <option value="video.other">video.other</option>
+          <option value="book">book</option>
+        </select>
+      </label>
+      <label class="tu-field">Locale (og:locale)
+        <input class="og-locale tu-input" type="text" autocomplete="off" placeholder="en_US" />
+      </label>
+      <label class="tu-field">Twitter card
+        <select class="og-card tu-input">
+          <option value="summary_large_image">summary_large_image (big image)</option>
+          <option value="summary">summary (small image)</option>
+        </select>
+      </label>
+      <label class="tu-field">X / Twitter @site
+        <input class="og-sitex tu-input" type="text" autocomplete="off" placeholder="@yoursite" />
+      </label>
+      <label class="tu-field">X / Twitter @creator
+        <input class="og-creator tu-input" type="text" autocomplete="off" placeholder="@author" />
+      </label>
+      <label class="tu-field">Facebook app ID (optional)
+        <input class="og-fb tu-input" type="text" inputmode="numeric" autocomplete="off" placeholder="1234567890" />
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="og-sample tu-btn primary" type="button">Load sample</button>
+      <button class="og-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Paste the output inside <code>&lt;head&gt;</code>. Image size is read in your browser when you press Detect — the URL itself is never sent to us. Use a 1200 × 630 JPG or PNG (1.91:1).</p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Generated tags</span>
+      <span class="og-badges"></span>
+    </div>
+    <textarea class="og-out tu-ta mono" rows="11" readonly spellcheck="false" placeholder="<meta property=&quot;og:title&quot; content=&quot;…&quot;>&#10;<meta property=&quot;og:image&quot; content=&quot;https://example.com/og.png&quot;>&#10;<meta name=&quot;twitter:card&quot; content=&quot;summary_large_image&quot;>"></textarea>
+    <div class="og-issues" style="margin-top:8px"></div>
+    <div class="tu-btns">
+      <button class="og-copy tu-btn" type="button">Copy tags</button>
+      <button class="og-dl tu-btn" type="button">Download .html</button>
+    </div>
+    <p class="tu-status og-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Share previews</span>
+      <span style="font-size:12px;color:var(--muted)">Approximate — platforms may crop or truncate differently</span>
+    </div>
+    <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start">
+      <div>
+        <div class="og-plabel">X (Twitter) card</div>
+        <div style="background:#000;border:1px solid #2f3336;border-radius:14px;overflow:hidden;color:#e7e9ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif">
+          <div class="og-x-imgwrap" style="position:relative;aspect-ratio:1.91/1;background:#16181c;display:flex;align-items:center;justify-content:center;overflow:hidden">
+            <img class="og-x-img" alt="X card image preview" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none" />
+            <span class="og-x-noimg" style="font-size:12px;color:#71767b;padding:0 14px;text-align:center">No og:image — text-only card</span>
+          </div>
+          <div style="padding:9px 12px 12px">
+            <div class="og-x-domain" style="font-size:12px;color:#71767b;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">example.com</div>
+            <div class="og-x-title" style="font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere">Your page title</div>
+            <div class="og-x-desc" style="font-size:13.5px;color:#71767b;line-height:1.4;margin-top:2px;overflow-wrap:anywhere">Your description appears here.</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="og-plabel">Discord embed</div>
+        <div style="background:#313338;border-radius:10px;padding:9px 12px 12px;color:#dbdee1;font-family:'gg sans',-apple-system,'Segoe UI',Arial,sans-serif;border-left:4px solid #5865f2">
+          <div class="og-d-domain" style="font-size:11.5px;color:#b5bac1;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">example.com</div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <div style="min-width:0;flex:1">
+              <div class="og-d-title" style="color:#00a8fc;font-weight:600;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere">Your page title</div>
+              <div class="og-d-desc" style="font-size:13px;color:#dbdee1;line-height:1.4;margin-top:3px;overflow-wrap:anywhere">Your description appears here.</div>
+              <div class="og-d-site" style="color:#949ba4;font-size:11px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">example.com</div>
+            </div>
+            <div class="og-d-thumbwrap" style="width:88px;height:88px;border-radius:6px;overflow:hidden;background:#232428;flex:none;display:flex;align-items:center;justify-content:center">
+              <img class="og-d-img" alt="Discord thumbnail preview" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:none" />
+              <span class="og-d-noimg" style="font-size:10.5px;color:#949ba4;text-align:center;padding:0 6px">No image</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="og-plabel">Slack unfurl</div>
+        <div style="background:#fff;border:1px solid #e5e7eb;border-left:4px solid #36c5f0;border-radius:8px;padding:10px 12px 11px;color:#1d1c1d;font-family:'Slack-Lato',-apple-system,'Segoe UI',Arial,sans-serif">
+          <div class="og-s-site" style="font-size:13px;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Example</div>
+          <div class="og-s-title" style="color:#1264a3;font-weight:700;font-size:14.5px;line-height:1.35;overflow-wrap:anywhere">Your page title</div>
+          <div class="og-s-desc" style="font-size:13px;color:#1d1c1d;line-height:1.42;margin-top:3px;overflow-wrap:anywhere">Your description appears here.</div>
+          <div class="og-s-imgwrap" style="position:relative;aspect-ratio:1.91/1;background:#f1f5f9;border-radius:6px;overflow:hidden;margin-top:8px;display:flex;align-items:center;justify-content:center">
+            <img class="og-s-img" alt="Slack preview image" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none" />
+            <span class="og-s-noimg" style="font-size:12px;color:#64748b">No image preview</span>
+          </div>
+          <div class="og-s-domain" style="font-size:11.5px;color:#616061;margin-top:8px">example.com</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .og-plabel { font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px; }
+  .og-err { font-size:13px; color:#dc2626; line-height:1.5; margin:4px 0; }
+  .og-warn { font-size:13px; color:#b45309; line-height:1.5; margin:4px 0; }
+</style>
+
+<script>
+  import { generateOpenGraph } from '../../lib/open-graph';
+
+  const SAMPLE = {
+    title: 'CodeTiny — Free Developer Tools',
+    description: 'Run 100+ developer tools right in your browser: formatters, converters, validators, network checkers and generators. Free, no signup, nothing uploaded.',
+    url: 'https://codetiny.org/open-graph-generator/',
+    image: 'https://codetiny.org/og.png',
+    imageAlt: 'CodeTiny developer tools dashboard',
+    imageWidth: '1200',
+    imageHeight: '630',
+    site: 'CodeTiny',
+    type: 'website',
+    locale: 'en_US',
+    card: 'summary_large_image',
+    sitex: '@codetiny',
+    creator: '',
+    fb: '',
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.og')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const title = q<HTMLInputElement>('.og-title');
+    const desc = q<HTMLTextAreaElement>('.og-desc');
+    const url = q<HTMLInputElement>('.og-url');
+    const image = q<HTMLInputElement>('.og-image');
+    const alt = q<HTMLInputElement>('.og-alt');
+    const wIn = q<HTMLInputElement>('.og-w');
+    const hIn = q<HTMLInputElement>('.og-h');
+    const detectBtn = q<HTMLButtonElement>('.og-detect');
+    const site = q<HTMLInputElement>('.og-site');
+    const type = q<HTMLSelectElement>('.og-type');
+    const locale = q<HTMLInputElement>('.og-locale');
+    const card = q<HTMLSelectElement>('.og-card');
+    const sitex = q<HTMLInputElement>('.og-sitex');
+    const creator = q<HTMLInputElement>('.og-creator');
+    const fb = q<HTMLInputElement>('.og-fb');
+    const out = q<HTMLTextAreaElement>('.og-out');
+    const badges = q<HTMLElement>('.og-badges');
+    const issues = q<HTMLElement>('.og-issues');
+    const status = q<HTMLElement>('.og-status');
+    const tc = q<HTMLElement>('.og-tc');
+    const dc = q<HTMLElement>('.og-dc');
+    let timer: number | undefined;
+    let hasOutput = false;
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status og-status' + (kind ? ' ' + kind : '');
+    };
+    const isHttp = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
+    const hostOf = (raw: string) => {
+      try { return new URL(raw).hostname.replace(/^www\./, ''); } catch { return ''; }
+    };
+
+    const currentInput = () => ({
+      url: url.value,
+      title: title.value,
+      description: desc.value,
+      image: image.value,
+      imageAlt: alt.value,
+      imageWidth: wIn.value.trim() === '' ? null : Number(wIn.value),
+      imageHeight: hIn.value.trim() === '' ? null : Number(hIn.value),
+      siteName: site.value,
+      type: type.value,
+      locale: locale.value,
+      twitterCard: card.value,
+      twitterSite: sitex.value,
+      twitterCreator: creator.value,
+      fbAppId: fb.value,
+    });
+
+    const updatePreviews = () => {
+      const t = title.value.trim() || 'Your page title';
+      const d = desc.value.trim() || 'Your description appears here.';
+      const u = url.value.trim();
+      const dom = hostOf(u) || 'example.com';
+      const sName = site.value.trim() || dom;
+      const imgUrl = image.value.trim();
+      const showImg = isHttp(imgUrl);
+
+      const xDomain = q<HTMLElement>('.og-x-domain');
+      xDomain.textContent = dom;
+      q<HTMLElement>('.og-x-title').textContent = t;
+      q<HTMLElement>('.og-x-desc').textContent = d;
+      q<HTMLElement>('.og-d-domain').textContent = dom;
+      q<HTMLElement>('.og-d-title').textContent = t;
+      q<HTMLElement>('.og-d-desc').textContent = d;
+      const dSite = q<HTMLElement>('.og-d-site');
+      dSite.textContent = sName === dom ? dom : `${dom} · ${sName}`;
+      q<HTMLElement>('.og-s-site').textContent = sName;
+      q<HTMLElement>('.og-s-title').textContent = t;
+      q<HTMLElement>('.og-s-desc').textContent = d;
+      q<HTMLElement>('.og-s-domain').textContent = dom;
+
+      for (const [imgSel, noSel] of [['.og-x-img', '.og-x-noimg'], ['.og-d-img', '.og-d-noimg'], ['.og-s-img', '.og-s-noimg']] as const) {
+        const im = q<HTMLImageElement>(imgSel);
+        const no = q<HTMLElement>(noSel);
+        if (!showImg) {
+          im.style.display = 'none';
+          im.removeAttribute('src');
+          no.style.display = '';
+          no.textContent = NO_IMG_TEXT[imgSel];
+          continue;
+        }
+        if (im.getAttribute('src') !== imgUrl) {
+          im.style.display = 'none';
+          no.style.display = '';
+          no.textContent = 'Loading preview…';
+          im.src = imgUrl;
+        }
+      }
+    };
+
+    const NO_IMG_TEXT: Record<string, string> = {
+      '.og-x-img': 'No og:image — text-only card',
+      '.og-d-img': 'No image',
+      '.og-s-img': 'No image preview',
+    };
+    const wireImageFallback = () => {
+      for (const [imgSel, noSel] of [['.og-x-img', '.og-x-noimg'], ['.og-d-img', '.og-d-noimg'], ['.og-s-img', '.og-s-noimg']] as const) {
+        const im = q<HTMLImageElement>(imgSel);
+        const no = q<HTMLElement>(noSel);
+        im.onload = () => { im.style.display = 'block'; no.style.display = 'none'; };
+        im.onerror = () => { im.style.display = 'none'; no.style.display = ''; no.textContent = 'Preview unavailable'; };
+      }
+    };
+    wireImageFallback();
+
+    const render = () => {
+      const input = currentInput();
+      const blanks = !input.title.trim() && !input.description.trim() && !input.url.trim() && !input.image.trim() && !input.siteName.trim();
+      if (blanks) {
+        tc.textContent = '0 / 60'; tc.style.color = '';
+        dc.textContent = '0 / 160'; dc.style.color = '';
+        updatePreviews();
+        out.value = ''; hasOutput = false; badges.innerHTML = ''; issues.innerHTML = '';
+        setStatus('Fill in a page title to start generating tags.');
+        return;
+      }
+      const res = generateOpenGraph(input);
+      const tlen = input.title.trim().length;
+      const dlen = input.description.trim().length;
+      tc.textContent = `${tlen} / 60`;
+      tc.style.color = tlen > 60 ? '#dc2626' : '';
+      dc.textContent = `${dlen} / 160`;
+      dc.style.color = dlen > 160 ? '#dc2626' : '';
+
+      updatePreviews();
+
+      out.value = res.html;
+      hasOutput = res.ok && Boolean(res.html);
+      badges.innerHTML = res.ok
+        ? `<span class="tu-badge ok">${res.tags.length} tags</span> <span class="tu-badge">${esc(String(res.warnings.length))} tip${res.warnings.length === 1 ? '' : 's'}</span>`
+        : `<span class="tu-badge bad">${res.errors.length} error${res.errors.length === 1 ? '' : 's'}</span>`;
+
+      const errHtml = res.errors.map((e) => `<div class="og-err">✕ ${esc(e)}</div>`).join('');
+      const warnHtml = res.warnings.map((w) => `<div class="og-warn">⚠ ${esc(w)}</div>`).join('');
+      issues.innerHTML = errHtml + warnHtml;
+
+      if (!res.ok) setStatus('Fix the errors above to generate the tags.', 'bad');
+      else if (!title.value.trim()) setStatus('Fill in a page title to start generating tags.', '');
+      else if (res.warnings.length) setStatus(`Generated ${res.tags.length} tags with ${res.warnings.length} tip${res.warnings.length === 1 ? '' : 's'}.`, 'ok');
+      else setStatus(`Generated ${res.tags.length} tags — ready to paste into <head>.`, 'ok');
+    };
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(render, 120); };
+
+    for (const el of [title, desc, url, image, alt, wIn, hIn, site, type, card, locale, sitex, creator, fb]) {
+      el.addEventListener('input', debounced);
+      el.addEventListener('change', debounced);
+    }
+
+    detectBtn.addEventListener('click', () => {
+      const src = image.value.trim();
+      if (!isHttp(src)) { setStatus('Enter a full http(s) image URL first, then press Detect.', 'bad'); return; }
+      setStatus('Loading the image in your browser to read its size…');
+      const probe = new Image();
+      probe.referrerPolicy = 'no-referrer';
+      probe.onload = () => {
+        if (probe.naturalWidth && probe.naturalHeight) {
+          wIn.value = String(probe.naturalWidth);
+          hIn.value = String(probe.naturalHeight);
+          render();
+          setStatus(`Detected ${probe.naturalWidth} × ${probe.naturalHeight} px for the image.`, 'ok');
+        } else render();
+      };
+      probe.onerror = () => {
+        render();
+        setStatus('Could not load the image in this browser (hotlink protection, CORS or a bad URL). Enter width and height manually.', 'bad');
+      };
+      probe.src = src;
+    });
+
+    q<HTMLButtonElement>('.og-sample').addEventListener('click', () => {
+      title.value = SAMPLE.title; desc.value = SAMPLE.description; url.value = SAMPLE.url; image.value = SAMPLE.image;
+      alt.value = SAMPLE.imageAlt; wIn.value = SAMPLE.imageWidth; hIn.value = SAMPLE.imageHeight; site.value = SAMPLE.site;
+      type.value = SAMPLE.type; locale.value = SAMPLE.locale; card.value = SAMPLE.card; sitex.value = SAMPLE.sitex;
+      creator.value = SAMPLE.creator; fb.value = SAMPLE.fb;
+      render();
+      setStatus('Sample loaded — edit any field and the tags and previews update live.', 'ok');
+    });
+    q<HTMLButtonElement>('.og-clear').addEventListener('click', () => {
+      for (const el of [title, desc, url, image, alt, wIn, hIn, site, locale, sitex, creator, fb]) el.value = '';
+      type.value = 'website'; card.value = 'summary_large_image';
+      render();
+      setStatus('Cleared.');
+      title.focus();
+    });
+    q<HTMLButtonElement>('.og-copy').addEventListener('click', async () => {
+      if (!hasOutput) { setStatus('Nothing to copy — fix the errors and add a title first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('Tags copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the tags and copy them manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.og-dl').addEventListener('click', () => {
+      if (!hasOutput) { setStatus('Nothing to download — fix the errors and add a title first.', 'bad'); return; }
+      const body = `<!-- Open Graph + Twitter Card tags — generated by codetiny.org -->\n${out.value}\n`;
+      const blobUrl = URL.createObjectURL(new Blob([body], { type: 'text/html;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = blobUrl; a.download = 'open-graph-tags.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      setStatus('Downloaded open-graph-tags.html.', 'ok');
+    });
+
+    render();
+  }
+</script>

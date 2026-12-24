@@ -3496,6 +3496,118 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-24',
   },
+  {
+    slug: 'open-graph-generator',
+    category: 'dev',
+    emoji: '🔗',
+    name: 'Open Graph Generator',
+    brand: 'Open Graph',
+    brandHtml: 'Open<span>Graph</span>',
+    title: 'Open Graph Generator — OG Tags & Social Share Preview',
+    description:
+      'Generate Open Graph and Twitter Card tags, preview how your link looks on X, Discord and Slack, and check image size and text length live in your browser.',
+    h1: 'Open Graph generator — build og:* and twitter:* tags with live X, Discord and Slack previews',
+    intro:
+      'Fill in a title, description, URL and image to get clean Open Graph and Twitter Card tags for your page head. Live previews approximate how the link will look on X, Discord and Slack, so you can spot a missing image or a cut-off title before sharing. The tool validates URLs, warns about long titles and descriptions that get truncated, reads the real pixel size of your og:image in the browser with one click, and copies or downloads the tags ready to paste.',
+    steps: [
+      'Enter the page title, description, URL and the absolute image URL — optionally add image alt text, site name, locale and X handles.',
+      'Press Detect to read the image’s real width and height in your browser, and watch the X, Discord and Slack previews update as you type.',
+      'Fix any errors or length tips, then copy the tags or download them as open-graph-tags.html and paste them inside <head>.',
+    ],
+    faq: [
+      { q: 'Which tags does it generate?', a: 'Open Graph tags (og:type, og:site_name, og:title, og:description, og:url, og:image, og:image:width, og:image:height, og:image:alt, og:image:type, og:locale, fb:app_id) followed by Twitter Card tags (twitter:card, twitter:site, twitter:creator, twitter:title, twitter:description, twitter:image, twitter:image:alt). Empty optional fields are skipped and every value is HTML-escaped. twitter:title, description and image fall back to the Open Graph values unless you set a different card value.' },
+      { q: 'What size should an og:image be?', a: 'Use a 1200 × 630 px JPG or PNG with a 1.91:1 aspect ratio under about 5 MB, and give it an absolute https URL — relative paths cannot be fetched by social crawlers. The Detect button loads the image in your browser to read its real pixel size and fills in og:image:width and og:image:height; if the image is hotlink-protected or invalid, enter the dimensions manually. Other ratios are flagged because large cards crop them.' },
+      { q: 'Do I need Twitter Card tags if I already have Open Graph?', a: 'X falls back to Open Graph tags, but explicit twitter:card and twitter:image remove ambiguity — especially the choice between summary (small square) and summary_large_image (big rectangle) — and twitter:site / twitter:creator credit your handle. This tool writes both sets, so the same snippet works everywhere.' },
+      { q: 'How long should the title and description be?', a: 'Aim for 50–60 characters for the title and 110–160 for the description. X cuts titles around 70 characters and descriptions around 125, while Discord shows about 200 characters of description. Slack surfaces the site name and title more prominently. The tool warns when you go over or when the description is too short to fill a card.' },
+      { q: 'Why does my link still show the old preview after updating the tags?', a: 'Social platforms cache scraped previews, often for days. After deploying the new tags, re-scrape the URL with the platform’s tool — for example Facebook Sharing Debugger or LinkedIn Post Inspector — or share it with a cache-busting query string to test. X and Slack will refresh their own cache on their schedule, so give it a few tries.' },
+      { q: 'How is this different from the Meta Tag Generator?', a: 'The Meta Tag Generator builds a complete head block for search: title, meta description, robots, viewport, canonical plus Open Graph and Twitter tags with a Google result preview. This page focuses only on social sharing: Open Graph and Twitter Card tags, three platform-accurate previews (X, Discord, Slack), image size detection and platform-specific truncation warnings. Use both if you want one full snippet — keep the values consistent.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'cors-checker',
+    category: 'network',
+    emoji: '🌐',
+    name: 'CORS Checker',
+    brand: 'CORS Checker',
+    brandHtml: 'CORS<span>Checker</span>',
+    title: 'CORS Checker — Test Access-Control-Allow-Origin Headers',
+    description:
+      'Test any API for CORS: send a preflight and GET from your origin, see Access-Control-Allow-* headers, get a clear verdict and Nginx or Express fix snippets.',
+    h1: 'CORS checker — see exactly which Access-Control-Allow-* headers your API returns',
+    intro:
+      'Paste the API URL and the Origin your frontend uses, pick the HTTP method and any custom request headers, and this checker probes the server to show what CORS headers it really returns. For simple requests it sends the actual GET or HEAD with an Origin header; for POST, PUT, PATCH or DELETE it sends only the preflight OPTIONS request, so checking never modifies data. You get a pass/fail verdict, a line-by-line checklist covering origin, methods and allowed headers, the raw Access-Control-* response headers, and ready-to-paste Nginx or Express middleware that fixes the policy for that origin.',
+    steps: [
+      'Enter the API URL, your frontend origin (scheme + host + port, e.g. https://app.example.com) and the request method.',
+      'For JSON bodies or auth headers, list the request header names to test — for example content-type, authorization — then press Check CORS.',
+      'Review the checklist and issues, then copy the Nginx or Express snippet and adjust it for your route and whether you send credentials.',
+    ],
+    faq: [
+      { q: 'How does this CORS checker work?', a: 'A Cloudflare edge helper makes the request for you. When the method is POST, PUT, PATCH or DELETE, or when you list custom request headers, it sends an OPTIONS request with Origin, Access-Control-Request-Method and Access-Control-Request-Headers exactly as a browser would. For GET and HEAD it also sends the real request with an Origin header. The response headers are evaluated with browser rules: the origin must match exactly (or be * without credentials), the method must appear in Access-Control-Allow-Methods, and every requested header must appear in Access-Control-Allow-Headers. Preflight must return a 2xx status, usually 204.' },
+      { q: 'Why do POST, PUT, PATCH and DELETE only test the preflight?', a: 'Sending the actual write request could create or delete data on a live API. The preflight is what decides whether a browser is allowed to send the real request at all: if OPTIONS fails, the browser never sends the POST. If the preflight passes but your real request still fails, the actual response is missing Access-Control-Allow-Origin — check that your route returns it on success and error responses too.' },
+      { q: 'This says CORS is allowed, but my browser still shows a CORS error. Why?', a: 'A server-side probe cannot reproduce everything a browser enforces. Check that the Origin matches exactly (http vs https, www vs apex, port), that you set credentials: include only when the server returns Access-Control-Allow-Credentials: true with an exact origin (never *), and that redirects, cookies, mixed content (https page calling http API) and browser extensions are not involved. Look at the browser Network tab for the failed request — a preflight failure and a missing header on the actual response need different fixes.' },
+      { q: 'Why is Access-Control-Allow-Origin: * with credentials rejected?', a: 'The Fetch standard forbids wildcard origins when credentials are included. If you send cookies or use credentials mode, the server must echo the exact request origin (or pick it from an allowlist) and add Vary: Origin so caches do not serve one origin’s header to another. This checker flags the combination because browsers refuse to expose the response.' },
+      { q: 'Do I need CORS for server-to-server calls or curl?', a: 'No. CORS is a browser rule for JavaScript reading cross-origin responses; curl, Postman and backend services ignore it. If only your own backend calls the API, you do not need CORS headers at all. You need them when browser JavaScript on a different origin calls the API directly.' },
+      { q: 'Which headers trigger a preflight?', a: 'Any method other than GET, HEAD or POST, plus any request header outside the small simple-header set (Accept, Accept-Language, Content-Language, and Content-Type limited to form/text values). Sending Content-Type: application/json or Authorization always triggers a preflight. The preflight response must then include Access-Control-Allow-Headers listing those header names (case-insensitive) — note that * does not cover Authorization when credentials are used.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'sql-to-er-diagram',
+    category: 'diagram',
+    emoji: '🗺️',
+    name: 'SQL to ER Diagram',
+    brand: 'SQL ER',
+    brandHtml: 'SQL<span>ER</span>',
+    title: 'SQL to ER Diagram — Turn CREATE TABLE into an ER Diagram',
+    description:
+      'Paste SQL CREATE TABLE statements and get an ER diagram with primary keys, foreign key arrows, Mermaid export and SVG download. All in your browser.',
+    h1: 'SQL to ER diagram — turn CREATE TABLE DDL into a readable schema map',
+    intro:
+      'Paste the CREATE TABLE statements of an existing database and get a clean entity-relationship diagram without opening a diagram tool. The parser reads columns, types, primary keys, unique keys, composite keys, inline REFERENCES and table-level FOREIGN KEY constraints (plus ALTER TABLE … ADD FOREIGN KEY), strips comments, and lays tables out left to right with parents before children. Columns named like user_id with no declared foreign key are suggested as dashed links when a matching table exists, and you can export a standalone SVG for docs or copy Mermaid erDiagram code for GitHub, Notion or Mermaid Live.',
+    steps: [
+      'Paste one or more CREATE TABLE statements (and any ALTER TABLE … ADD FOREIGN KEY lines), or upload a .sql file, or click Load sample.',
+      'Check the diagram and the badges: solid arrows are declared foreign keys, dashed arrows are guessed from *_id column names — untick the guess option if you only want declared links.',
+      'Press Download SVG for a standalone image, or Copy Mermaid to paste erDiagram source into Markdown, GitHub or Mermaid Live.',
+    ],
+    faq: [
+      { q: 'Which SQL dialects and features are supported?', a: 'Standard CREATE TABLE syntax as used by MySQL, MariaDB, PostgreSQL, SQLite and SQL Server: backtick, double-quoted or bracket-quoted identifiers, schema prefixes such as public.users, column types with arguments (VARCHAR(255), DECIMAL(10,2)), NOT NULL, DEFAULT, UNIQUE, inline PRIMARY KEY and inline REFERENCES, table-level PRIMARY KEY, UNIQUE and FOREIGN KEY … REFERENCES, and ALTER TABLE … ADD FOREIGN KEY / ADD PRIMARY KEY. Index-only lines (KEY, INDEX, FULLTEXT) are ignored because they do not change entities or relationships. Views, functions and stored procedures are not parsed.' },
+      { q: 'What do the dashed arrows mean?', a: 'Dashed amber arrows are suggestions, not declared relations. When a column is named like user_id or category_id and the SQL has no foreign key for it, the tool looks for a table named users or categories with an id column and proposes the link. This is handy for legacy schemas that never declared constraints, but naming conventions can be wrong — verify each dashed link before relying on it, or untick “Suggest missing FK links” to hide them completely.' },
+      { q: 'How do I export the diagram?', a: 'Download SVG saves a standalone vector file with the tables, keys and arrows; it opens in any browser, Figma, Illustrator or docs tool and stays sharp at any zoom. Copy Mermaid copies erDiagram source that renders on GitHub, GitLab, Notion, Obsidian and Mermaid Live. Hover an arrow in the SVG to see the exact from-column → to-column relation.' },
+      { q: 'Why is my table missing, or why did parsing fail?', a: 'The parser needs complete CREATE TABLE statements with balanced parentheses and a column list. A missing closing parenthesis, a table defined only through SELECT INTO, or a dump that uses unsupported vendor extensions (Oracle types, MySQL table partitioning clauses before the column list) shows a specific error with the table name. ALTER TABLE for a table that has not been defined yet is skipped with a warning — put all CREATE TABLE statements first.' },
+      { q: 'Does it handle composite primary keys and self-references?', a: 'Yes. Composite primary keys mark each key column as PK, and two foreign keys from the same table to different parents are drawn as separate arrows. A self-referencing foreign key such as categories.parent_id → categories.id is supported and drawn as a loop. Links from a single-column unique key or single-column primary key are marked one-to-one in the Mermaid output; composite-key columns are treated as many-to-one.' },
+      { q: 'Is my schema uploaded anywhere?', a: 'No. Parsing, layout and SVG generation all run in your browser tab, so production DDL with internal table names never leaves your device. You can save the page and use it offline after it loads.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'pfx-p12-to-pem',
+    category: 'network',
+    emoji: '🔐',
+    name: 'PFX / P12 to PEM Converter',
+    brand: 'PFX to PEM',
+    brandHtml: 'PFX<span>→PEM</span>',
+    title: 'PFX to PEM Converter — Extract Cert & Key from .pfx/.p12',
+    description:
+      'Convert a .pfx or .p12 file to PEM in your browser: extract the leaf certificate, RSA private key, CA chain and fullchain. Your password never leaves the device.',
+    h1: 'PFX / P12 to PEM converter — extract the certificate, private key and CA chain locally',
+    intro:
+      'Got a .pfx or .p12 from IIS, a Windows export or a certificate authority, and need PEM files for Nginx, Apache, Docker or a load balancer? Pick the file, type its password and this tool decrypts it in your browser and splits it into separate PEM blocks: the leaf certificate, the unencrypted RSA private key, the CA chain and a combined fullchain ready for Nginx. The leaf is chosen by matching its public key with the private key, the chain is ordered from issuer to root, and certificate details such as subject, issuer, SANs and expiry are shown so you can sanity-check the export. Nothing is uploaded and the password never leaves the page.',
+    steps: [
+      'Choose or drag in the .pfx / .p12 file, enter its export password (leave empty if the file has none), and press Convert to PEM.',
+      'Check the certificate details and expiry, then copy or download the blocks you need — for Nginx usually Fullchain plus Private key.',
+      'Delete downloaded PEM files from shared machines and never commit the private key to git.',
+    ],
+    faq: [
+      { q: 'How do I convert a .pfx to PEM?', a: 'Select the .pfx file, type the password that was set when it was exported, and press Convert to PEM. You get four blocks: Certificate (leaf, for SSL_CERTIFICATE), Private key (unencrypted RSA key in PKCS#1 PEM, for SSL_CERTIFICATE_KEY), CA chain (intermediate and root certificates) and Fullchain (leaf followed by the chain). Each block has its own Copy and Download button so you can save only what your server needs.' },
+      { q: 'Is it safe to enter my password here?', a: 'Yes — the file is read with the File API and decrypted by node-forge inside this browser tab. There is no upload and no server call. The only network request on the page is loading the page itself; you can even disconnect after it loads and the conversion still works. Still, treat the downloaded private key as a secret: use a trusted computer, avoid shared screens, and delete files you no longer need.' },
+      { q: 'Why do I get “Incorrect password”?', a: 'Passwords are case-sensitive, so check Caps Lock and keyboard layout first — especially for exports from Windows or IIS where a copy-paste may include a trailing space. If you did not set a password, leave the field empty. Some files use modern AES-based PKCS#12 encryption or contain ECDSA keys that the browser library cannot decrypt; in that case re-export the certificate or convert it with OpenSSL: openssl pkcs12 -in file.pfx -out bundle.pem -nodes.' },
+      { q: 'Which PEM file do I need for Nginx or Apache?', a: 'Nginx: ssl_certificate should point at fullchain.pem (leaf + intermediates) and ssl_certificate_key at the private key. Apache 2.4.8+: SSLCertificateFile fullchain.pem and SSLCertificateKeyFile private-key.pem; older Apache uses SSLCertificateFile for the leaf and SSLCertificateChainFile for chain.pem. Docker, Kubernetes TLS secrets and most load balancers want the private key plus the fullchain. Keep the original .pfx only as a backup on Windows.' },
+      { q: 'What key format is exported, and can I encrypt it again?', a: 'The private key is exported as an unencrypted RSA key in PKCS#1 PEM (-----BEGIN RSA PRIVATE KEY-----), which Nginx, Apache, HAProxy and most libraries accept. If you want a passphrase-protected key instead, run openssl pkey -in private-key.pem -aes256 -out private-key-encrypted.pem. Files whose key is ECDSA or whose certificate bags use unsupported PKCS#12 encryption are reported with an error instead of a broken PEM.' },
+      { q: 'Does it handle files with multiple certificates or friendly names?', a: 'Yes. A .pfx often contains the leaf certificate, one or more intermediate CA certificates and a root. The tool matches the private key’s public modulus to find the leaf, then orders the remaining certificates from the leaf’s issuer up to a self-signed root, so Fullchain comes out in the right order. Windows friendly names and bag attributes are not part of PEM format, so they are dropped; the subject and issuer fields shown in the Certificate details panel let you identify each certificate.' },
+    ],
+    updated: '2026-12-24',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

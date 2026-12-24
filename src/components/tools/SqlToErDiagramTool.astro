@@ -1,0 +1,190 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu er">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">SQL DDL input</span>
+      <label class="er-file" for="er-file-input" style="font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline">Upload .sql<input id="er-file-input" class="er-file-in" type="file" accept=".sql,.ddl,.txt,text/plain" style="display:none" /></label>
+    </div>
+    <textarea class="er-in tu-ta mono" rows="12" spellcheck="false" placeholder="CREATE TABLE users (&#10;  id BIGINT PRIMARY KEY,&#10;  email VARCHAR(255) NOT NULL&#10;);&#10;&#10;CREATE TABLE orders (&#10;  id BIGINT PRIMARY KEY,&#10;  user_id BIGINT,&#10;  FOREIGN KEY (user_id) REFERENCES users (id)&#10;);"></textarea>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px">
+      <label class="tu-switch" style="text-transform:none;letter-spacing:0"><input class="er-infer" type="checkbox" checked /> Suggest missing FK links from <code>_id</code> column names</label>
+    </div>
+    <div class="tu-btns">
+      <button class="er-sample tu-btn primary" type="button">Load sample</button>
+      <button class="er-copy-mmd tu-btn" type="button">Copy Mermaid</button>
+      <button class="er-dl-svg tu-btn" type="button">Download SVG</button>
+      <button class="er-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status er-status" role="status"></p>
+    <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Runs entirely in your browser — your schema never leaves this page. Supports CREATE TABLE, ALTER TABLE … ADD FOREIGN KEY, inline REFERENCES, composite primary keys, MySQL backticks, PostgreSQL schemas and quoted identifiers. Foreign keys are drawn as solid arrows; guessed links from <code>*_id</code> names are dashed.</p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">ER diagram</span>
+      <span class="er-badges"></span>
+    </div>
+    <div class="er-canvas tu-scroll" style="margin-top:8px;border:1px solid var(--line);border-radius:10px;background:#ffffff;min-height:200px">
+      <p class="tu-empty" style="padding:24px 16px">Paste CREATE TABLE statements or load the sample to see the ER diagram.</p>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Parents are placed on the left and children on the right. Wide schemas scroll sideways — the downloaded SVG keeps the full canvas and opens in any browser, Figma or docs tool.</p>
+  </div>
+
+  <div class="er-notes" style="margin-top:10px"></div>
+</div>
+
+<style>
+  .er-canvas svg { display: block; max-width: none; }
+  .er-note-warn { font-size:13px; color:#b45309; line-height:1.5; margin-top:4px; }
+  .er-note-err { font-size:13px; color:#dc2626; line-height:1.5; margin-top:4px; }
+</style>
+
+<script>
+  import { parseSqlSchema, toMermaid, renderErSvg } from '../../lib/sql-er';
+
+  const SAMPLE = `-- Shop schema: users, categories, products, orders, order_items
+CREATE TABLE users (
+  id BIGINT PRIMARY KEY,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  name VARCHAR(120),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE categories (
+  id INT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  parent_id INT,
+  FOREIGN KEY (parent_id) REFERENCES categories (id)
+);
+
+CREATE TABLE products (
+  id INT PRIMARY KEY,
+  category_id INT NOT NULL,
+  sku VARCHAR(40) NOT NULL UNIQUE,
+  name VARCHAR(160) NOT NULL,
+  price DECIMAL(10, 2) NOT NULL,
+  FOREIGN KEY (category_id) REFERENCES categories (id)
+);
+
+CREATE TABLE orders (
+  id BIGINT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  total DECIMAL(10, 2) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+CREATE TABLE order_items (
+  order_id BIGINT NOT NULL,
+  product_id INT NOT NULL,
+  quantity INT NOT NULL DEFAULT 1,
+  unit_price DECIMAL(10, 2) NOT NULL,
+  PRIMARY KEY (order_id, product_id),
+  FOREIGN KEY (order_id) REFERENCES orders (id),
+  FOREIGN KEY (product_id) REFERENCES products (id)
+);`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.er')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.er-in');
+    const file = q<HTMLInputElement>('.er-file-in');
+    const inferBox = q<HTMLInputElement>('.er-infer');
+    const canvas = q<HTMLElement>('.er-canvas');
+    const badges = q<HTMLElement>('.er-badges');
+    const notes = q<HTMLElement>('.er-notes');
+    const status = q<HTMLElement>('.er-status');
+    let timer: number | undefined;
+    let currentSvg = '';
+    let currentMermaid = '';
+    let currentName = 'schema';
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status er-status' + (kind ? ' ' + kind : '');
+    };
+
+    const empty = (msg: string) => {
+      canvas.innerHTML = `<p class="tu-empty" style="padding:24px 16px">${esc(msg)}</p>`;
+      currentSvg = ''; currentMermaid = ''; badges.innerHTML = ''; notes.innerHTML = '';
+    };
+
+    const run = () => {
+      const text = input.value;
+      if (!text.trim()) {
+        empty('Paste CREATE TABLE statements or load the sample to see the ER diagram.');
+        setStatus('');
+        return;
+      }
+      const schema = parseSqlSchema(text, { infer: inferBox.checked });
+      if (!schema.ok) {
+        empty(schema.errors[0] || 'Could not parse that SQL.');
+        badges.innerHTML = `<span class="tu-badge bad">${schema.errors.length} error${schema.errors.length === 1 ? '' : 's'}</span>`;
+        notes.innerHTML = schema.errors.map((e) => `<div class="er-note-err">✕ ${esc(e)}</div>`).join('');
+        setStatus(schema.errors[0] || 'Could not parse that SQL.', 'bad');
+        return;
+      }
+      const confirmed = schema.relations.filter((r) => !r.inferred).length;
+      const guessed = schema.relations.filter((r) => r.inferred).length;
+      currentSvg = renderErSvg(schema, { includeInferred: inferBox.checked });
+      currentMermaid = toMermaid(schema, { includeInferred: inferBox.checked });
+      currentName = (schema.tables[0]?.name || 'schema').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase();
+
+      canvas.innerHTML = currentSvg || '<p class="tu-empty" style="padding:24px 16px">No tables to draw.</p>';
+      badges.innerHTML = [
+        `<span class="tu-badge ok">${schema.tables.length} table${schema.tables.length === 1 ? '' : 's'}</span>`,
+        `<span class="tu-badge">${confirmed} FK${confirmed === 1 ? '' : 's'}</span>`,
+        guessed ? `<span class="tu-badge warn">${guessed} guessed</span>` : '',
+      ].filter(Boolean).join(' ');
+      const warns = schema.warnings.map((w) => `<div class="er-note-warn">⚠ ${esc(w)}</div>`).join('');
+      notes.innerHTML = warns || `<div style="font-size:12.5px;color:var(--muted)">No warnings — every foreign key points at a table and column in this SQL.</div>`;
+      setStatus(`Rendered ${schema.tables.length} table${schema.tables.length === 1 ? '' : 's'} and ${confirmed + (inferBox.checked ? guessed : 0)} relationship${confirmed + (inferBox.checked ? guessed : 0) === 1 ? '' : 's'}.`, 'ok');
+    };
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 140); };
+
+    input.addEventListener('input', debounced);
+    inferBox.addEventListener('change', run);
+
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > 1_500_000) { file.value = ''; setStatus('That file is larger than 1.5 MB — trim it first.', 'bad'); return; }
+      try {
+        input.value = await f.text();
+        run();
+        setStatus(`Loaded ${f.name} (${(f.size / 1024).toFixed(1)} KB).`, 'ok');
+      } catch { setStatus('Could not read that file as text.', 'bad'); }
+      file.value = '';
+    });
+
+    q<HTMLButtonElement>('.er-sample').addEventListener('click', () => {
+      input.value = SAMPLE;
+      inferBox.checked = true;
+      run();
+      setStatus('Sample loaded — a 5-table shop schema with primary and foreign keys.', 'ok');
+    });
+    q<HTMLButtonElement>('.er-clear').addEventListener('click', () => {
+      input.value = '';
+      run();
+      input.focus();
+    });
+    q<HTMLButtonElement>('.er-copy-mmd').addEventListener('click', async () => {
+      if (!currentMermaid) { setStatus('Nothing to copy — load a valid schema first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(currentMermaid); setStatus('Mermaid erDiagram code copied — paste it into any Mermaid editor.', 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — try again or use Download SVG.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.er-dl-svg').addEventListener('click', () => {
+      if (!currentSvg) { setStatus('Nothing to download — load a valid schema first.', 'bad'); return; }
+      const blobUrl = URL.createObjectURL(new Blob([currentSvg], { type: 'image/svg+xml;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = blobUrl; a.download = `${currentName}-er-diagram.svg`; a.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      setStatus(`Downloaded ${currentName}-er-diagram.svg.`, 'ok');
+    });
+
+    run();
+  }
+</script>
