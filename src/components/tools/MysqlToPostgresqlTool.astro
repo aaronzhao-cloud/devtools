@@ -1,0 +1,124 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu my2pg">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Paste MySQL DDL or INSERT statements</span>
+      <span style="font-size:12px;color:var(--muted)">mysqldump, CREATE TABLE, INSERT — processed in your browser</span>
+    </div>
+    <textarea class="my2pg-in tu-ta mono" rows="12" spellcheck="false" placeholder="CREATE TABLE `users` (&#10;  `id` int unsigned NOT NULL AUTO_INCREMENT,&#10;  `email` varchar(255) NOT NULL,&#10;  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,&#10;  PRIMARY KEY (`id`),&#10;  UNIQUE KEY `email` (`email`)&#10;) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;&#10;&#10;INSERT INTO `users` (`email`) VALUES ('a@example.com');"></textarea>
+    <div class="tu-btns">
+      <button class="my2pg-run tu-btn primary" type="button">Convert to PostgreSQL</button>
+      <button class="my2pg-sample tu-btn" type="button">Load sample</button>
+      <button class="my2pg-copy tu-btn" type="button">Copy SQL</button>
+      <button class="my2pg-dl tu-btn" type="button">Download .sql</button>
+      <button class="my2pg-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status my2pg-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">PostgreSQL output</span>
+      <span class="my2pg-badges"></span>
+    </div>
+    <textarea class="my2pg-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="Converted PostgreSQL SQL appears here — double-quoted identifiers, identity columns, jsonb, timestamptz and proper boolean types."></textarea>
+    <div class="my2pg-changes" style="margin-top:10px"></div>
+    <div class="my2pg-warns" style="margin-top:10px"></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Everything runs in your browser — your schema never leaves this tab. Quoted strings, escape sequences and comments are handled; anything the converter cannot translate is listed above instead of being silently rewritten.</p>
+  </div>
+</div>
+
+<script>
+  import { convertMysqlToPostgres } from '../../lib/mysql-pg';
+
+  const SAMPLE = `-- MySQL dump sample
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+SET NAMES utf8mb4;
+USE \`shop\`;
+
+CREATE TABLE \`users\` (
+  \`id\` int unsigned NOT NULL AUTO_INCREMENT,
+  \`email\` varchar(255) NOT NULL,
+  \`is_active\` tinyint(1) NOT NULL DEFAULT '1',
+  \`status\` enum('active','invited','blocked') NOT NULL DEFAULT 'invited',
+  \`meta\` json DEFAULT NULL,
+  \`balance\` decimal(12,2) NOT NULL DEFAULT '0.00',
+  \`avatar\` blob,
+  \`created_at\` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  \`updated_at\` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`uniq_email\` (\`email\`),
+  KEY \`idx_status_created\` (\`status\`, \`created_at\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Application users';
+
+INSERT INTO \`users\` (\`email\`, \`is_active\`, \`status\`, \`meta\`, \`balance\`) VALUES
+('alice@example.com', 1, 'active', '{"plan":"pro","seats":3}', 19.90),
+('bob@example.com', 0, 'invited', NULL, 0.00);
+
+SELECT id, IFNULL(meta, '{}') AS meta FROM \`users\` WHERE status = 'active' LIMIT 10, 20;`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.my2pg')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.my2pg-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.my2pg-out')!;
+    const status = root.querySelector<HTMLElement>('.my2pg-status')!;
+    const badges = root.querySelector<HTMLElement>('.my2pg-badges')!;
+    const changesBox = root.querySelector<HTMLElement>('.my2pg-changes')!;
+    const warnsBox = root.querySelector<HTMLElement>('.my2pg-warns')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+
+    const run = () => {
+      const text = input.value;
+      if (!text.trim()) {
+        out.value = ''; badges.innerHTML = ''; changesBox.innerHTML = ''; warnsBox.innerHTML = '';
+        status.textContent = ''; status.className = 'tu-status my2pg-status';
+        return;
+      }
+      const res = convertMysqlToPostgres(text);
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = ''; changesBox.innerHTML = ''; warnsBox.innerHTML = '';
+        status.textContent = res.error || 'Could not convert this SQL.';
+        status.className = 'tu-status my2pg-status bad';
+        return;
+      }
+      out.value = res.sql;
+      badges.innerHTML = [
+        `<span class="tu-badge">${res.stats.statements} statement${res.stats.statements === 1 ? '' : 's'}</span>`,
+        res.stats.tables ? `<span class="tu-badge">${res.stats.tables} table${res.stats.tables === 1 ? '' : 's'}</span>` : '',
+        res.stats.inserts ? `<span class="tu-badge">${res.stats.inserts} insert${res.stats.inserts === 1 ? '' : 's'}</span>` : '',
+        res.warnings.length ? `<span class="tu-badge warn">${res.warnings.length} to check</span>` : '<span class="tu-badge ok">No blockers</span>',
+      ].join(' ');
+      changesBox.innerHTML = res.changes.length
+        ? `<div class="tu-head" style="margin-bottom:6px">What changed automatically</div><div class="tu-chips">${res.changes.map((c) => `<span class="tu-badge ok">${esc(c)}</span>`).join(' ')}</div>`
+        : '';
+      warnsBox.innerHTML = res.warnings.length
+        ? `<div class="tu-head" style="margin-bottom:6px">Check before running</div>${res.warnings.map((w) => `<div style="font-size:13px;color:#b45309;margin:3px 0">⚠ ${esc(w)}</div>`).join('')}`
+        : '';
+      status.textContent = `Converted ${res.stats.statements} statement${res.stats.statements === 1 ? '' : 's'}${res.warnings.length ? ` — ${res.warnings.length} item${res.warnings.length === 1 ? '' : 's'} need a manual check.` : ' with no warnings.'}`;
+      status.className = 'tu-status my2pg-status ok';
+    };
+
+    root.querySelector('.my2pg-run')!.addEventListener('click', run);
+    root.querySelector('.my2pg-sample')!.addEventListener('click', () => { input.value = SAMPLE; run(); input.focus(); });
+    input.addEventListener('input', () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); });
+    root.querySelector('.my2pg-clear')!.addEventListener('click', () => {
+      input.value = ''; run(); input.focus();
+    });
+    root.querySelector('.my2pg-copy')!.addEventListener('click', async () => {
+      if (!out.value) { status.textContent = 'Convert something first.'; status.className = 'tu-status my2pg-status bad'; return; }
+      try { await navigator.clipboard.writeText(out.value); status.textContent = 'PostgreSQL SQL copied.'; status.className = 'tu-status my2pg-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the SQL text and copy it manually.'; status.className = 'tu-status my2pg-status bad'; }
+    });
+    root.querySelector('.my2pg-dl')!.addEventListener('click', () => {
+      if (!out.value) { status.textContent = 'Convert something first.'; status.className = 'tu-status my2pg-status bad'; return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'application/sql;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'postgresql.sql'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Downloaded postgresql.sql.'; status.className = 'tu-status my2pg-status ok';
+    });
+  }
+</script>

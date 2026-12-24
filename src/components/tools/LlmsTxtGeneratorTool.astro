@@ -1,0 +1,172 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu llms">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Describe your site</span>
+      <span style="font-size:12px;color:var(--muted)">Output follows the llms.txt format used by AI crawlers</span>
+    </div>
+    <div class="tu-grid even">
+      <label class="tu-field">Site name
+        <input class="llms-name tu-input" type="text" value="" spellcheck="false" placeholder="Code Tiny" autocomplete="off" />
+      </label>
+      <label class="tu-field">One-line summary
+        <input class="llms-summary tu-input" type="text" value="" spellcheck="false" placeholder="Free developer tools that run in your browser." autocomplete="off" />
+      </label>
+    </div>
+    <label class="tu-field" style="margin-top:8px">Optional details (shown as a short paragraph under the summary)
+      <textarea class="llms-details tu-ta" rows="2" spellcheck="false" placeholder="All tools are client-side; nothing is uploaded. No sign-up required."></textarea>
+    </label>
+
+    <div class="tu-outhead" style="margin-top:14px">
+      <span class="tu-head">Sections and links</span>
+      <span style="font-size:12px;color:var(--muted)">One link per line: <code>URL</code> or <code>Title | URL | Description</code></span>
+    </div>
+    <div class="llms-sections"></div>
+    <div class="tu-btns" style="margin-top:6px">
+      <button class="llms-add tu-btn" type="button">+ Add section</button>
+    </div>
+
+    <div class="tu-btns">
+      <button class="llms-run tu-btn primary" type="button">Generate llms.txt</button>
+      <button class="llms-sample tu-btn" type="button">Load sample</button>
+      <button class="llms-copy tu-btn" type="button">Copy</button>
+      <button class="llms-dl tu-btn" type="button">Download llms.txt</button>
+      <button class="llms-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status llms-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">llms.txt output</span>
+      <span class="llms-badges"></span>
+    </div>
+    <textarea class="llms-out tu-ta mono" rows="16" spellcheck="false" placeholder="# Your Site&#10;&#10;&gt; One-line summary&#10;&#10;## Tools&#10;- [JSON Formatter](https://example.com/json-formatter/): Format and validate JSON."></textarea>
+    <div class="llms-valid" style="margin-top:8px"></div>
+    <div class="llms-deploy" style="margin-top:10px;font-size:13px;color:var(--muted)">
+      <b>How to publish:</b> save the file as <code>llms.txt</code> and upload it to your domain root so it is served at <code>https://yourdomain.com/llms.txt</code> (plain text, UTF-8, no redirects). Put optional background links under a section named “Optional”. You can also paste or edit text above — the validator checks the format, but it cannot verify that every URL is reachable from the browser.
+    </div>
+  </div>
+</div>
+
+<script>
+  import { generateLlmsTxt, linksFromPastedText, validateLlmsTxt, type LlmsTxtSection } from '../../lib/llms-txt';
+
+  const SAMPLE_SITE = 'Code Tiny';
+  const SAMPLE_SUMMARY = 'Free developer tools that run in your browser.';
+  const SAMPLE_DETAILS = 'All tools are client-side: nothing is uploaded, and most work offline.';
+  const SAMPLE_SECTIONS: { name: string; text: string }[] = [
+    { name: 'JSON & Data', text: 'JSON Formatter | https://codetiny.org/json-formatter/ | Format, validate and minify JSON\nCSV to JSON | https://codetiny.org/csv-to-json/ | Convert CSV to a JSON array\nJSON to SQL | https://codetiny.org/json-to-sql/ | Generate CREATE TABLE and INSERT from JSON' },
+    { name: 'Optional', text: 'Pricing | https://codetiny.org/pricing/ | Free tools, no sign-up' },
+  ];
+
+  for (const root of document.querySelectorAll<HTMLElement>('.llms')) {
+    const nameIn = root.querySelector<HTMLInputElement>('.llms-name')!;
+    const summaryIn = root.querySelector<HTMLInputElement>('.llms-summary')!;
+    const detailsIn = root.querySelector<HTMLTextAreaElement>('.llms-details')!;
+    const sectionsBox = root.querySelector<HTMLElement>('.llms-sections')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.llms-out')!;
+    const status = root.querySelector<HTMLElement>('.llms-status')!;
+    const badges = root.querySelector<HTMLElement>('.llms-badges')!;
+    const validBox = root.querySelector<HTMLElement>('.llms-valid')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+
+    const addSection = (name = '', text = '') => {
+      const row = document.createElement('div');
+      row.className = 'llms-sec';
+      row.style.cssText = 'border:1px solid var(--line,#334155);border-radius:10px;padding:10px;margin-bottom:8px';
+      row.innerHTML = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+          <input class="llms-sec-name tu-input" type="text" placeholder="Section name, e.g. Tools (or Optional)" style="flex:1" autocomplete="off" />
+          <button class="llms-sec-del tu-btn" type="button" title="Remove this section">Remove</button>
+        </div>
+        <textarea class="llms-sec-links tu-ta mono" rows="3" spellcheck="false" placeholder="https://example.com/page/&#10;Title | https://example.com/other/ | Short description"></textarea>`;
+      const nameEl = row.querySelector<HTMLInputElement>('.llms-sec-name')!;
+      const textEl = row.querySelector<HTMLTextAreaElement>('.llms-sec-links')!;
+      nameEl.value = name; textEl.value = text;
+      row.querySelector('.llms-sec-del')!.addEventListener('click', () => { row.remove(); });
+      nameEl.addEventListener('input', debounced);
+      textEl.addEventListener('input', debounced);
+      sectionsBox.appendChild(row);
+    };
+
+    const readSections = (): { sections: LlmsTxtSection[]; optional: LlmsTxtSection[]; skipped: string[] } => {
+      const sections: LlmsTxtSection[] = [];
+      const optional: LlmsTxtSection[] = [];
+      const skipped: string[] = [];
+      for (const row of sectionsBox.querySelectorAll<HTMLElement>('.llms-sec')) {
+        const name = row.querySelector<HTMLInputElement>('.llms-sec-name')!.value.trim() || 'Links';
+        const parsed = linksFromPastedText(row.querySelector<HTMLTextAreaElement>('.llms-sec-links')!.value);
+        skipped.push(...parsed.skipped);
+        if (!parsed.links.length) continue;
+        const sec = { name, links: parsed.links };
+        if (name.toLowerCase() === 'optional') optional.push(sec); else sections.push(sec);
+      }
+      return { sections, optional, skipped };
+    };
+
+    const showValidation = (text: string) => {
+      if (!text.trim()) { validBox.innerHTML = ''; badges.innerHTML = ''; return; }
+      const v = validateLlmsTxt(text);
+      badges.innerHTML = v.ok
+        ? `<span class="tu-badge ok">Valid format</span> <span class="tu-badge">${v.stats.sections} sections</span> <span class="tu-badge">${v.stats.links} links</span>`
+        : `<span class="tu-badge bad">${v.errors.length} format error${v.errors.length === 1 ? '' : 's'}</span>`;
+      const rows: string[] = [];
+      if (v.ok) rows.push(`<div style="font-size:13px;color:#15803d">✓ Looks like a valid llms.txt — ${v.stats.sections} section${v.stats.sections === 1 ? '' : 's'}, ${v.stats.links} link${v.stats.links === 1 ? '' : 's'}, ${v.stats.bytes} bytes.</div>`);
+      for (const e of v.errors) rows.push(`<div style="font-size:13px;color:#b91c1c">✗ ${esc(e)}</div>`);
+      for (const w of v.warnings) rows.push(`<div style="font-size:13px;color:#b45309">⚠ ${esc(w)}</div>`);
+      validBox.innerHTML = rows.join('');
+    };
+
+    const run = () => {
+      const { sections, optional, skipped } = readSections();
+      const res = generateLlmsTxt({ siteName: nameIn.value, summary: summaryIn.value, details: detailsIn.value, sections, optional });
+      if (!res.ok) {
+        status.textContent = res.error || 'Could not generate llms.txt.';
+        status.className = 'tu-status llms-status bad';
+        return;
+      }
+      out.value = res.text;
+      showValidation(res.text);
+      const notes = res.warnings.length + skipped.length;
+      status.textContent = `llms.txt generated${notes ? ` — ${notes} note${notes === 1 ? '' : 's'} to review.` : ' with no warnings.'}` + (skipped.length ? ` Skipped ${skipped.length} unrecognized line${skipped.length === 1 ? '' : 's'}.` : '');
+      status.className = 'tu-status llms-status ok';
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(() => { if (nameIn.value.trim() || summaryIn.value.trim() || out.value) run(); }, 300); };
+
+    root.querySelector('.llms-add')!.addEventListener('click', () => addSection());
+    root.querySelector('.llms-run')!.addEventListener('click', run);
+    root.querySelector('.llms-sample')!.addEventListener('click', () => {
+      nameIn.value = SAMPLE_SITE; summaryIn.value = SAMPLE_SUMMARY; detailsIn.value = SAMPLE_DETAILS;
+      sectionsBox.innerHTML = '';
+      for (const s of SAMPLE_SECTIONS) addSection(s.name, s.text);
+      run();
+    });
+    for (const el of [nameIn, summaryIn, detailsIn]) el.addEventListener('input', debounced);
+    out.addEventListener('input', () => showValidation(out.value));
+    root.querySelector('.llms-clear')!.addEventListener('click', () => {
+      nameIn.value = ''; summaryIn.value = ''; detailsIn.value = ''; sectionsBox.innerHTML = ''; addSection('Tools', '');
+      out.value = ''; validBox.innerHTML = ''; badges.innerHTML = '';
+      status.textContent = ''; status.className = 'tu-status llms-status';
+    });
+    root.querySelector('.llms-copy')!.addEventListener('click', async () => {
+      if (!out.value) { status.textContent = 'Generate llms.txt first.'; status.className = 'tu-status llms-status bad'; return; }
+      try { await navigator.clipboard.writeText(out.value); status.textContent = 'llms.txt copied.'; status.className = 'tu-status llms-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the text and copy it manually.'; status.className = 'tu-status llms-status bad'; }
+    });
+    root.querySelector('.llms-dl')!.addEventListener('click', () => {
+      if (!out.value) { status.textContent = 'Generate llms.txt first.'; status.className = 'tu-status llms-status bad'; return; }
+      const url = URL.createObjectURL(new Blob([out.value], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'llms.txt'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Downloaded llms.txt — upload it to your site root.'; status.className = 'tu-status llms-status ok';
+    });
+
+    addSection('Tools', '');
+  }
+</script>

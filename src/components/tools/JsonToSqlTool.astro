@@ -1,0 +1,141 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu j2s">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Paste a JSON array of objects</span>
+      <span style="font-size:12px;color:var(--muted)">Column types are inferred from your sample</span>
+    </div>
+    <textarea class="j2s-in tu-ta mono" rows="10" spellcheck="false" placeholder='[
+  { "id": 1, "name": "Alice", "active": true, "balance": 12.5, "meta": { "plan": "pro" } },
+  { "id": 2, "name": "Bob", "active": false, "balance": 3, "meta": { "plan": "free" } }
+]'></textarea>
+
+    <div class="tu-grid even" style="margin-top:10px">
+      <label class="tu-field">Database
+        <select class="j2s-dialect tu-input">
+          <option value="postgres">PostgreSQL</option>
+          <option value="mysql">MySQL / MariaDB</option>
+          <option value="sqlite">SQLite</option>
+        </select>
+      </label>
+      <label class="tu-field">Table name
+        <input class="j2s-table tu-input" type="text" value="items" spellcheck="false" placeholder="items" autocomplete="off" />
+      </label>
+      <label class="tu-field">Nested objects &amp; arrays
+        <select class="j2s-nested tu-input">
+          <option value="json">Keep as JSON column</option>
+          <option value="flatten">Flatten objects to columns</option>
+          <option value="split">Split arrays into child tables</option>
+        </select>
+      </label>
+      <label class="tu-field">INSERT style
+        <select class="j2s-mode tu-input">
+          <option value="batch">Multi-row INSERT (batched)</option>
+          <option value="single">One INSERT per row</option>
+          <option value="schema-only">CREATE TABLE only</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="j2s-run tu-btn primary" type="button">Generate SQL</button>
+      <button class="j2s-sample tu-btn" type="button">Load sample</button>
+      <button class="j2s-copy tu-btn" type="button">Copy SQL</button>
+      <button class="j2s-dl tu-btn" type="button">Download .sql</button>
+      <button class="j2s-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status j2s-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">SQL output</span>
+      <span class="j2s-badges"></span>
+    </div>
+    <textarea class="j2s-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="CREATE TABLE + INSERT statements appear here."></textarea>
+    <div class="j2s-cols" style="margin-top:8px"></div>
+    <div class="j2s-warns" style="margin-top:8px"></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Nothing is uploaded — parsing and type inference happen locally. Review the generated types before running on production data: strings are TEXT, objects/arrays become JSON/JSONB, missing or null values make a column nullable.</p>
+  </div>
+</div>
+
+<script>
+  import { convertJsonToSql } from '../../lib/json-sql';
+
+  const SAMPLE = JSON.stringify([
+    { id: 1, name: 'Alice', email: 'alice@example.com', active: true, balance: 12.5, meta: { plan: 'pro', seats: 3 }, tags: ['vip', 'beta'], orders: [{ sku: 'KB-01', qty: 2 }, { sku: 'MS-10', qty: 1 }] },
+    { id: 2, name: 'Bob', email: null, active: false, balance: 0, meta: { plan: 'free', seats: 1 }, tags: [], orders: [{ sku: 'CB-02', qty: 1 }] },
+    { id: 3, name: "O'Reilly", email: 'oreilly@example.com', active: true, balance: 3.25, meta: null, tags: ['new'], orders: [] },
+  ], null, 2);
+
+  for (const root of document.querySelectorAll<HTMLElement>('.j2s')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.j2s-in')!;
+    const dialect = root.querySelector<HTMLSelectElement>('.j2s-dialect')!;
+    const table = root.querySelector<HTMLInputElement>('.j2s-table')!;
+    const nested = root.querySelector<HTMLSelectElement>('.j2s-nested')!;
+    const mode = root.querySelector<HTMLSelectElement>('.j2s-mode')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.j2s-out')!;
+    const status = root.querySelector<HTMLElement>('.j2s-status')!;
+    const badges = root.querySelector<HTMLElement>('.j2s-badges')!;
+    const colsBox = root.querySelector<HTMLElement>('.j2s-cols')!;
+    const warnsBox = root.querySelector<HTMLElement>('.j2s-warns')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+
+    const run = () => {
+      if (!input.value.trim()) {
+        out.value = ''; badges.innerHTML = ''; colsBox.innerHTML = ''; warnsBox.innerHTML = '';
+        status.textContent = ''; status.className = 'tu-status j2s-status';
+        return;
+      }
+      const res = convertJsonToSql(input.value, {
+        dialect: dialect.value as any,
+        tableName: table.value,
+        nested: nested.value as any,
+        insertMode: mode.value as any,
+      });
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = ''; colsBox.innerHTML = ''; warnsBox.innerHTML = '';
+        status.textContent = res.error || 'Could not generate SQL from this JSON.';
+        status.className = 'tu-status j2s-status bad';
+        return;
+      }
+      out.value = res.sql;
+      badges.innerHTML = [
+        `<span class="tu-badge ok">${res.rowCount} row${res.rowCount === 1 ? '' : 's'}</span>`,
+        `<span class="tu-badge">${res.columns.length} column${res.columns.length === 1 ? '' : 's'}</span>`,
+        res.tables.length > 1 ? `<span class="tu-badge">${res.tables.length} tables</span>` : '',
+        res.warnings.length ? `<span class="tu-badge warn">${res.warnings.length} note${res.warnings.length === 1 ? '' : 's'}</span>` : '',
+      ].join(' ');
+      colsBox.innerHTML = `<div class="tu-kv-label" style="margin-bottom:4px">Inferred columns${res.tables.length > 1 ? ` (${res.tables.map((t) => esc(t)).join(', ')})` : ''}</div><div class="tu-chips">${res.columns.map((c) => `<span class="tu-badge">${esc(c.name)} · ${esc(c.type)}${c.nullable ? '' : ' NOT NULL'}</span>`).join(' ')}</div>`;
+      warnsBox.innerHTML = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309">⚠ ${esc(w)}</div>`).join('');
+      status.textContent = `Generated ${res.sql.split(';').filter((s) => s.trim()).length} SQL statement${res.sql.split(';').filter((s) => s.trim()).length === 1 ? '' : 's'} for ${dialect.options[dialect.selectedIndex].text}.`;
+      status.className = 'tu-status j2s-status ok';
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    root.querySelector('.j2s-run')!.addEventListener('click', run);
+    root.querySelector('.j2s-sample')!.addEventListener('click', () => { input.value = SAMPLE; run(); input.focus(); });
+    for (const el of [input, table]) el.addEventListener('input', debounced);
+    for (const el of [dialect, nested, mode]) el.addEventListener('change', run);
+    root.querySelector('.j2s-clear')!.addEventListener('click', () => {
+      input.value = ''; run(); input.focus();
+    });
+    root.querySelector('.j2s-copy')!.addEventListener('click', async () => {
+      if (!out.value) { status.textContent = 'Generate SQL first.'; status.className = 'tu-status j2s-status bad'; return; }
+      try { await navigator.clipboard.writeText(out.value); status.textContent = 'SQL copied.'; status.className = 'tu-status j2s-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the SQL text and copy it manually.'; status.className = 'tu-status j2s-status bad'; }
+    });
+    root.querySelector('.j2s-dl')!.addEventListener('click', () => {
+      if (!out.value) { status.textContent = 'Generate SQL first.'; status.className = 'tu-status j2s-status bad'; return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'application/sql;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = (table.value.trim() || 'items').replace(/[^A-Za-z0-9_$-]/g, '_') + '.sql'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Downloaded .sql file.'; status.className = 'tu-status j2s-status ok';
+    });
+  }
+</script>

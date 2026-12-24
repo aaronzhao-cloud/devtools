@@ -1,0 +1,154 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu x2j">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Choose an Excel or CSV file</span>
+      <span style="font-size:12px;color:var(--muted)">.xlsx, .xls, .csv · parsed in your browser, never uploaded</span>
+    </div>
+    <label class="x2j-drop" for="x2j-file" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1.5px dashed var(--line,#334155);border-radius:12px;padding:22px 14px;cursor:pointer;text-align:center">
+      <span style="font-size:28px;line-height:1">📄</span>
+      <span class="x2j-filename" style="font-weight:600">Tap to choose a file, or drop it here</span>
+      <span style="font-size:12px;color:var(--muted)">First sheet is converted by default. Up to 20 MB; files over 5 MB may take a few seconds on mobile.</span>
+      <input id="x2j-file" class="x2j-file" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" style="display:none" />
+    </label>
+
+    <div class="tu-grid even" style="margin-top:12px">
+      <label class="tu-field">Sheet
+        <select class="x2j-sheet tu-input" disabled>
+          <option value="">Choose a file first</option>
+        </select>
+      </label>
+      <div class="tu-field">Options
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;padding-top:4px">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400"><input class="x2j-header" type="checkbox" checked /> First row is header</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400"><input class="x2j-null" type="checkbox" /> Empty cells as null</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400"><input class="x2j-pretty" type="checkbox" checked /> Pretty print</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="tu-btns">
+      <button class="x2j-copy tu-btn primary" type="button">Copy JSON</button>
+      <button class="x2j-dl tu-btn" type="button">Download .json</button>
+      <button class="x2j-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status x2j-status" role="status"></p>
+    <div class="x2j-meta" style="margin-top:8px"></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">JSON output</span>
+      <span class="x2j-badges"></span>
+    </div>
+    <textarea class="x2j-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder='[
+  { "id": 1, "name": "Alice", "active": true }
+]'></textarea>
+    <div class="x2j-cols" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+  import { convertExcelToJson } from '../../lib/excel-json';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.x2j')) {
+    const fileIn = root.querySelector<HTMLInputElement>('.x2j-file')!;
+    const fileLabel = root.querySelector<HTMLElement>('.x2j-filename')!;
+    const drop = root.querySelector<HTMLElement>('.x2j-drop')!;
+    const sheetSel = root.querySelector<HTMLSelectElement>('.x2j-sheet')!;
+    const headerChk = root.querySelector<HTMLInputElement>('.x2j-header')!;
+    const nullChk = root.querySelector<HTMLInputElement>('.x2j-null')!;
+    const prettyChk = root.querySelector<HTMLInputElement>('.x2j-pretty')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.x2j-out')!;
+    const status = root.querySelector<HTMLElement>('.x2j-status')!;
+    const meta = root.querySelector<HTMLElement>('.x2j-meta')!;
+    const badges = root.querySelector<HTMLElement>('.x2j-badges')!;
+    const colsBox = root.querySelector<HTMLElement>('.x2j-cols')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    let bytes: Uint8Array | null = null;
+    let baseName = 'sheet';
+    let sheetKey = '';
+    const setStatus = (msg: string, cls = '') => { status.textContent = msg; status.className = 'tu-status x2j-status' + (cls ? ' ' + cls : ''); };
+
+    const convert = () => {
+      if (!bytes) return;
+      const res = convertExcelToJson(bytes, {
+        sheet: sheetSel.value || undefined,
+        headerRow: headerChk.checked,
+        emptyAsNull: nullChk.checked,
+        pretty: prettyChk.checked,
+      });
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = ''; colsBox.innerHTML = ''; meta.innerHTML = '';
+        setStatus(res.error || 'Could not convert this file.', 'bad');
+        return;
+      }
+      out.value = res.json;
+      // keep the sheet dropdown in sync without losing the selection
+      if (sheetKey !== res.sheets.join('\u0000')) {
+        sheetKey = res.sheets.join('\u0000');
+        sheetSel.innerHTML = res.sheets.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      }
+      sheetSel.value = res.sheet;
+      sheetSel.disabled = res.sheets.length <= 1;
+      badges.innerHTML = `<span class="tu-badge ok">${res.rowCount} row${res.rowCount === 1 ? '' : 's'}</span> <span class="tu-badge">${res.columns.length} column${res.columns.length === 1 ? '' : 's'}</span>`;
+      const kb = (new TextEncoder().encode(res.json).length / 1024).toFixed(1);
+      meta.innerHTML = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309">⚠ ${esc(w)}</div>`).join('');
+      colsBox.innerHTML = `<div class="tu-kv-label" style="margin-bottom:4px">Columns on “${esc(res.sheet)}”</div><div class="tu-chips">${res.columns.map((c) => `<span class="tu-badge">${esc(c)}</span>`).join(' ')}</div>`;
+      setStatus(`Converted ${res.rowCount} row${res.rowCount === 1 ? '' : 's'} from “${res.sheet}” · ${kb} KB of JSON${res.sheets.length > 1 ? ` · ${res.sheets.length} sheets in this file` : ''}.`, 'ok');
+    };
+
+    const handleFile = async (file: File | undefined) => {
+      if (!file) return;
+      baseName = file.name.replace(/\.[^.]+$/, '') || 'sheet';
+      fileLabel.textContent = `${file.name} · ${(file.size / 1024).toFixed(file.size > 1048576 ? 0 : 1)} KB`;
+      bytes = null;
+      sheetSel.innerHTML = '<option value="">Reading…</option>'; sheetSel.disabled = true;
+      if (file.size > 5 * 1024 * 1024) setStatus('Large file — converting in your browser, this may take a few seconds…');
+      try {
+        const buf = await file.arrayBuffer();
+        bytes = new Uint8Array(buf);
+        sheetSel.innerHTML = '<option value="">Default sheet</option>';
+        convert();
+      } catch (e: any) {
+        out.value = ''; badges.innerHTML = ''; colsBox.innerHTML = ''; meta.innerHTML = '';
+        setStatus('Could not read the file: ' + (e?.message || 'browser file access failed'), 'bad');
+      }
+    };
+
+    fileIn.addEventListener('change', () => handleFile(fileIn.files?.[0]));
+    for (const ev of ['dragenter', 'dragover'] as const) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.style.borderColor = 'var(--accent,#2563eb)'; });
+    for (const ev of ['dragleave', 'drop'] as const) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.style.borderColor = ''; });
+    drop.addEventListener('drop', (e) => {
+      const f = (e as DragEvent).dataTransfer?.files?.[0];
+      if (f) handleFile(f);
+    });
+    sheetSel.addEventListener('change', convert);
+    headerChk.addEventListener('change', () => { if (bytes) convert(); });
+    nullChk.addEventListener('change', () => { if (bytes) convert(); });
+    prettyChk.addEventListener('change', () => { if (bytes) convert(); });
+
+    root.querySelector('.x2j-clear')!.addEventListener('click', () => {
+      bytes = null; fileIn.value = ''; fileLabel.textContent = 'Tap to choose a file, or drop it here';
+      sheetSel.innerHTML = '<option value="">Choose a file first</option>'; sheetSel.disabled = true; sheetKey = '';
+      out.value = ''; badges.innerHTML = ''; colsBox.innerHTML = ''; meta.innerHTML = ''; setStatus('');
+    });
+    root.querySelector('.x2j-copy')!.addEventListener('click', async () => {
+      if (!out.value) { setStatus('Choose a file first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('JSON copied.', 'ok'); }
+      catch { setStatus('Copy blocked — select the JSON text and copy it manually.', 'bad'); }
+    });
+    root.querySelector('.x2j-dl')!.addEventListener('click', () => {
+      if (!out.value) { setStatus('Choose a file first.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'application/json;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = baseName + '.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded ${baseName}.json.`, 'ok');
+    });
+  }
+</script>

@@ -93,6 +93,11 @@ import MimeTypeLookupTool from './tools/MimeTypeLookupTool.astro';
 import JwtEncoderTool from './tools/JwtEncoderTool.astro';
 import UlidGeneratorTool from './tools/UlidGeneratorTool.astro';
 import FaviconGeneratorTool from './tools/FaviconGeneratorTool.astro';
+import MysqlToPostgresqlTool from './tools/MysqlToPostgresqlTool.astro';
+import ExcelToJsonTool from './tools/ExcelToJsonTool.astro';
+import JsonToSqlTool from './tools/JsonToSqlTool.astro';
+import JsonToOpenApiTool from './tools/JsonToOpenApiTool.astro';
+import LlmsTxtGeneratorTool from './tools/LlmsTxtGeneratorTool.astro';
 
 interface Props {
   tool: Tool;
@@ -192,6 +197,11 @@ const registry: Record<string, any> = {
   'json-to-zod': JsonToZod,
   'yaml-to-json': JsonYamlTool,
   'curl-to-code': CurlToCodeTool,
+  'mysql-to-postgresql': MysqlToPostgresqlTool,
+  'excel-to-json': ExcelToJsonTool,
+  'json-to-sql': JsonToSqlTool,
+  'json-to-openapi': JsonToOpenApiTool,
+  'llms-txt-generator': LlmsTxtGeneratorTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];

@@ -90,6 +90,11 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'csr-generator': ['x509-certificate-decoder', 'self-signed-certificate-generator', 'ssl-certificate-checker', 'hash-generator'],
   'x509-certificate-decoder': ['csr-generator', 'self-signed-certificate-generator', 'ssl-certificate-checker', 'hash-generator'],
   'self-signed-certificate-generator': ['csr-generator', 'x509-certificate-decoder', 'ssl-certificate-checker'],
+  'mysql-to-postgresql': ['json-to-sql', 'sql-formatter', 'excel-to-json'],
+  'excel-to-json': ['csv-to-json', 'json-to-sql', 'json-to-excel'],
+  'json-to-sql': ['json-to-openapi', 'sql-formatter', 'mysql-to-postgresql', 'excel-to-json'],
+  'json-to-openapi': ['json-schema-generator', 'json-to-sql', 'json-to-typescript-interface'],
+  'llms-txt-generator': ['robots-txt-generator', 'markdown-editor', 'json-to-yaml'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */

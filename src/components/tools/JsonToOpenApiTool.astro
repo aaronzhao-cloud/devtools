@@ -1,0 +1,177 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu j2o">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Paste a JSON response or request example</span>
+      <span style="font-size:12px;color:var(--muted)">One object, or an array of objects for a list endpoint</span>
+    </div>
+    <textarea class="j2o-in tu-ta mono" rows="10" spellcheck="false" placeholder='{
+  "id": 42,
+  "name": "Alice",
+  "email": "alice@example.com",
+  "active": true,
+  "createdAt": "2025-01-02T10:30:00Z",
+  "tags": ["vip", "beta"]
+}'></textarea>
+
+    <div class="tu-grid even" style="margin-top:10px">
+      <label class="tu-field">API title
+        <input class="j2o-title tu-input" type="text" value="Example API" spellcheck="false" autocomplete="off" />
+      </label>
+      <label class="tu-field">API version
+        <input class="j2o-version tu-input" type="text" value="1.0.0" spellcheck="false" autocomplete="off" />
+      </label>
+      <label class="tu-field">Path
+        <input class="j2o-path tu-input" type="text" value="/items" spellcheck="false" placeholder="/users/{id}" autocomplete="off" />
+      </label>
+      <label class="tu-field">Method
+        <select class="j2o-method tu-input">
+          <option value="get">GET</option>
+          <option value="post">POST</option>
+          <option value="put">PUT</option>
+          <option value="patch">PATCH</option>
+          <option value="delete">DELETE</option>
+        </select>
+      </label>
+      <label class="tu-field">Model name
+        <input class="j2o-model tu-input" type="text" value="Item" spellcheck="false" placeholder="User" autocomplete="off" />
+        <span style="font-size:12px;color:var(--muted)">Becomes <code>#/components/schemas/&lt;Model&gt;</code>.</span>
+      </label>
+      <label class="tu-field">operationId (optional)
+        <input class="j2o-opid tu-input" type="text" value="" spellcheck="false" placeholder="auto: getItem" autocomplete="off" />
+      </label>
+      <label class="tu-field">Spec version
+        <select class="j2o-spec tu-input">
+          <option value="3.0">OpenAPI 3.0.3</option>
+          <option value="2.0">Swagger 2.0</option>
+        </select>
+      </label>
+      <label class="tu-field">Output format
+        <select class="j2o-format tu-input">
+          <option value="yaml">YAML</option>
+          <option value="json">JSON</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="j2o-run tu-btn primary" type="button">Generate OpenAPI spec</button>
+      <button class="j2o-sample tu-btn" type="button">Load sample</button>
+      <button class="j2o-copy tu-btn" type="button">Copy</button>
+      <button class="j2o-dl tu-btn" type="button">Download</button>
+      <button class="j2o-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status j2o-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">OpenAPI document</span>
+      <span class="j2o-badges"></span>
+    </div>
+    <textarea class="j2o-out tu-ta mono" rows="18" readonly spellcheck="false" placeholder="openapi: 3.0.3&#10;info:&#10;  title: Example API&#10;  version: 1.0.0&#10;paths:&#10;  /items:&#10;    get:&#10;      …"></textarea>
+    <div class="j2o-note" style="margin-top:8px"></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Runs entirely in your browser. Required fields are the ones present and non-null in your sample; optional or nullable fields are marked <code>nullable: true</code>. Fields with conflicting types become <code>oneOf</code> (OpenAPI 3.0) so you can review them — edit the YAML/JSON freely before pasting it into Swagger Editor or your repo.</p>
+  </div>
+</div>
+
+<script>
+  import { convertJsonToOpenApi, validateOpenApiDoc } from '../../lib/openapi';
+
+  const SAMPLE = JSON.stringify({
+    id: 42,
+    name: 'Alice',
+    email: 'alice@example.com',
+    score: 9.5,
+    active: true,
+    createdAt: '2025-01-02T10:30:00Z',
+    address: { city: 'Shenzhen', zip: null },
+    tags: ['vip', 'beta'],
+  }, null, 2);
+
+  for (const root of document.querySelectorAll<HTMLElement>('.j2o')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.j2o-in')!;
+    const title = root.querySelector<HTMLInputElement>('.j2o-title')!;
+    const version = root.querySelector<HTMLInputElement>('.j2o-version')!;
+    const pathIn = root.querySelector<HTMLInputElement>('.j2o-path')!;
+    const method = root.querySelector<HTMLSelectElement>('.j2o-method')!;
+    const model = root.querySelector<HTMLInputElement>('.j2o-model')!;
+    const opid = root.querySelector<HTMLInputElement>('.j2o-opid')!;
+    const spec = root.querySelector<HTMLSelectElement>('.j2o-spec')!;
+    const format = root.querySelector<HTMLSelectElement>('.j2o-format')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.j2o-out')!;
+    const status = root.querySelector<HTMLElement>('.j2o-status')!;
+    const badges = root.querySelector<HTMLElement>('.j2o-badges')!;
+    const note = root.querySelector<HTMLElement>('.j2o-note')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+
+    const run = () => {
+      if (!input.value.trim()) {
+        out.value = ''; badges.innerHTML = ''; note.innerHTML = '';
+        status.textContent = ''; status.className = 'tu-status j2o-status';
+        return;
+      }
+      const res = convertJsonToOpenApi(input.value, {
+        title: title.value,
+        version: version.value,
+        path: pathIn.value,
+        method: method.value,
+        modelName: model.value,
+        operationId: opid.value.trim() || undefined,
+        specVersion: spec.value as any,
+        format: format.value as any,
+      });
+      if (!res.ok || !res.document) {
+        out.value = ''; badges.innerHTML = ''; note.innerHTML = '';
+        status.textContent = res.error || 'Could not build the OpenAPI document from this JSON.';
+        status.className = 'tu-status j2o-status bad';
+        return;
+      }
+      out.value = res.output;
+      const problems = validateOpenApiDoc(res.document);
+      const op = ((res.document.paths as any)[pathIn.value.trim().startsWith('/') ? pathIn.value.trim() : '/' + pathIn.value.trim()] || {})[method.value];
+      const reqFields = countRequired(res.schema);
+      badges.innerHTML = [
+        spec.value === '2.0' ? '<span class="tu-badge">Swagger 2.0</span>' : '<span class="tu-badge">OpenAPI 3.0.3</span>',
+        `<span class="tu-badge">${esc(method.value.toUpperCase())} ${esc(pathIn.value.trim() || '/')}</span>`,
+        `<span class="tu-badge">${reqFields} required field${reqFields === 1 ? '' : 's'}</span>`,
+        problems.length ? `<span class="tu-badge bad">${problems.length} issue${problems.length === 1 ? '' : 's'}</span>` : '<span class="tu-badge ok">Structure OK</span>',
+      ].join(' ');
+      note.innerHTML = `<div style="font-size:12.5px;color:var(--muted)">Self-check: ${problems.length ? esc(problems.join('; ')) : 'info, paths, schemas and $ref are present'} · operationId: <code>${esc(String(op?.operationId || ''))}</code></div>`;
+      status.textContent = `Generated ${spec.value === '2.0' ? 'Swagger 2.0' : 'OpenAPI 3.0.3'} ${format.value.toUpperCase()} for ${method.value.toUpperCase()} ${pathIn.value.trim() || '/items'}.`;
+      status.className = 'tu-status j2o-status ok';
+    };
+
+    const countRequired = (s: any): number => {
+      if (!s) return 0;
+      let n = Array.isArray(s.required) ? s.required.length : 0;
+      if (s.properties) for (const v of Object.values(s.properties)) n += countRequired(v);
+      if (s.items) n += countRequired(s.items);
+      return n;
+    };
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    root.querySelector('.j2o-run')!.addEventListener('click', run);
+    root.querySelector('.j2o-sample')!.addEventListener('click', () => { input.value = SAMPLE; run(); input.focus(); });
+    for (const el of [input, title, version, pathIn, model, opid]) el.addEventListener('input', debounced);
+    for (const el of [method, spec, format]) el.addEventListener('change', run);
+    root.querySelector('.j2o-clear')!.addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    root.querySelector('.j2o-copy')!.addEventListener('click', async () => {
+      if (!out.value) { status.textContent = 'Generate a spec first.'; status.className = 'tu-status j2o-status bad'; return; }
+      try { await navigator.clipboard.writeText(out.value); status.textContent = 'OpenAPI document copied.'; status.className = 'tu-status j2o-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the text and copy it manually.'; status.className = 'tu-status j2o-status bad'; }
+    });
+    root.querySelector('.j2o-dl')!.addEventListener('click', () => {
+      if (!out.value) { status.textContent = 'Generate a spec first.'; status.className = 'tu-status j2o-status bad'; return; }
+      const isJson = format.value === 'json';
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: isJson ? 'application/json;charset=utf-8' : 'application/yaml;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = isJson ? 'openapi.json' : 'openapi.yaml'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = `Downloaded ${isJson ? 'openapi.json' : 'openapi.yaml'}.`; status.className = 'tu-status j2o-status ok';
+    });
+  }
+</script>

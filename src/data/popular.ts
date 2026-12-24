@@ -91,6 +91,11 @@ export const POPULAR_ORDER: string[] = [
   'lorem-ipsum-generator',
   'morse-code-translator',
   'plantuml-editor',
+  'mysql-to-postgresql',
+  'excel-to-json',
+  'json-to-sql',
+  'json-to-openapi',
+  'llms-txt-generator',
 ];
 
 const RANK = new Map<string, number>(POPULAR_ORDER.map((slug, i) => [slug, i]));
