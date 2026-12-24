@@ -220,7 +220,7 @@ export const tools: Tool[] = [
     name: 'PlantUML Editor',
     brand: 'PlantUML Editor',
     brandHtml: 'PlantUML<span>Editor</span>',
-    title: 'Online PlantUML Editor — Render Diagrams in Your Browser',
+    title: 'PlantUML Online Editor — Render PlantUML Diagrams in Your Browser',
     description:
       'Write PlantUML and see the diagram rendered instantly, fully in your browser. No server, no login, and your diagram text never leaves the page.',
     h1: 'PlantUML editor with instant browser preview',
@@ -1998,6 +1998,7 @@ export const tools: Tool[] = [
         q: 'Can I use commas or spaces as thousand separators?',
         a: 'Yes. Commas, spaces and underscores between digits are ignored, so 1,234,567 and 1234567 give the same result.',
       },
+      { q: 'How do I write a number in digits instead of words?', a: 'This converter goes from digits to words. Type the digits (for example 1234567.89) into the input box and the written-out English words appear instantly — the quickest way to check a number in digits against its words.' },
     ],
     updated: '2026-12-20',
   },
@@ -2042,7 +2043,7 @@ export const tools: Tool[] = [
     name: 'Time Zone Converter',
     brand: 'Time Zones',
     brandHtml: 'Time<span>Zones</span>',
-    title: 'Time Zone Converter — Convert Times Across Time Zones',
+    title: 'Time Zone Converter — Convert Time With Time Zone Online',
     description:
       'Convert a date and time between any two time zones, see the UTC offset and time difference, and check a live world clock. Uses your browser timezone data.',
     h1: 'Time zone converter and world clock',
@@ -2157,7 +2158,7 @@ export const tools: Tool[] = [
     name: 'XPath Tester',
     brand: 'XPath',
     brandHtml: 'XPath<span>Tester</span>',
-    title: 'XPath Tester — Evaluate XPath on XML & HTML Online',
+    title: 'XPath Tester Online — Evaluate XPath on XML & HTML',
     description:
       'Paste XML or HTML, enter an XPath expression and see every matching node with its attributes and text. Supports node sets, counts and boolean results.',
     h1: 'XPath tester for XML and HTML',
@@ -2216,9 +2217,9 @@ export const tools: Tool[] = [
     name: 'Hex Converter',
     brand: 'Hex',
     brandHtml: 'Hex<span>Converter</span>',
-    title: 'Hex Converter — Convert Text to Hex & Hex to Text Online',
+    title: 'Hex Converter — Text to Hex & English to Hex Translator Online',
     description:
-      'Convert text to hexadecimal bytes and hex back to readable text. Supports UTF-8 and Latin-1, 0x or \\x prefixes, custom separators — runs in your browser.',
+      'Translate text to hex (English to hexadecimal translator) and convert hex back to readable text. Supports UTF-8 and Latin-1, 0x or \\x prefixes, custom separators — runs in your browser.',
     h1: 'Text to hex and hex to text converter',
     intro:
       'Turn any text into hexadecimal bytes and back again. Encoding uses UTF-8 so accents, CJK characters and emoji convert exactly, with options for uppercase letters and space, colon, comma, 0x or \\x formatting. Decoding accepts hex pasted in almost any common style, and reports unexpected characters, odd digit counts and invalid UTF-8 clearly.',
@@ -2316,9 +2317,9 @@ export const tools: Tool[] = [
     name: 'User-Agent Parser',
     brand: 'User-Agent',
     brandHtml: 'User-Agent<span>Parser</span>',
-    title: 'User-Agent Parser — Detect Browser, OS & Device from UA String',
+    title: 'User Agent String Parser — Detect Browser, OS & Device Online',
     description:
-      'Paste a User-Agent string to see the browser, browser version, rendering engine, operating system, device type and whether it is a bot. Free, instant, private.',
+      'Use this user agent string parser to see the browser, browser version, rendering engine, operating system, device type and whether a UA is a bot. Free, instant, private.',
     h1: 'User-Agent string parser',
     intro:
       'Decode a User-Agent header into something readable. Paste the string from a log, analytics report or HTTP request and instantly see the browser and version, rendering engine, operating system and version, device type (desktop, mobile, tablet or bot) and whether it is a crawler. Covers Chrome, Safari, Firefox, Edge, Opera, Samsung Internet, curl, Postman, Googlebot and more.',
