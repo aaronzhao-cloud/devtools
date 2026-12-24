@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { site } from '../config/site';
 import { tools } from '../data/tools';
+import { sortByPopular } from '../data/popular';
+import { MORE_GROUPS, moreToolUrl } from '../data/more-tools';
 
 // llms.txt：给 AI 搜索/助手看的站点导航（https://llmstxt.org 约定）
 export const GET: APIRoute = () => {
@@ -12,7 +14,10 @@ export const GET: APIRoute = () => {
     'All tools are free, require no sign-up, and run in the browser tab. Network lookups (DNS, WHOIS, HTTP headers) run through our edge helper. Inputs are not stored.',
     '',
     '## Tools',
-    ...tools.map((t) => `- [${t.name}](${site.domain}/${t.slug}/): ${t.description}`),
+    ...sortByPopular(tools).map((t) => `- [${t.name}](${site.domain}/${t.slug}/): ${t.description}`),
+    '',
+    '## More free tools',
+    ...MORE_GROUPS.flatMap((g) => [`### ${g.label}`, ...g.tools.map((t) => `- [${t.name}](${moreToolUrl(t.slug)}): ${t.blurb}`), '']),
     '',
     '## FAQ',
     '',
