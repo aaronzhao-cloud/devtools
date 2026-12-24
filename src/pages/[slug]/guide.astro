@@ -1,0 +1,318 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { site, toolDomains } from '../../config/site';
+import { tools, toolBySlug, type Tool } from '../../data/tools';
+import { categoryById } from '../../config/categories';
+import { POPULAR_ORDER } from '../../data/popular';
+
+export function getStaticPaths() {
+  const buildable = tools.filter((t) => !toolDomains[t.slug]);
+  return buildable.map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
+}
+
+interface Props {
+  tool: Tool;
+}
+const { tool } = Astro.props;
+const cat = categoryById(tool.category);
+const canonical = `${site.domain}/${tool.slug}/guide/`;
+const toolUrl = `${site.domain}/${tool.slug}/`;
+const title = `${tool.name} Guide — How It Works & FAQ`;
+const description = `How ${tool.name} works: step-by-step instructions, privacy notes, troubleshooting and answers to common questions. Free in your browser, no signup.`;
+
+const clientOnlyNetwork = new Set([
+  'qr-code-decoder', 'qr-code-generator', 'subnet-calculator',
+  'robots-txt-generator', 'http-status-codes', 'user-agent-parser', 'csp-generator',
+  'dkim-record-generator', 'spf-record-generator', 'dmarc-record-generator', 'email-header-analyzer',
+  'csr-generator', 'x509-certificate-decoder', 'self-signed-certificate-generator',
+  'pfx-p12-to-pem', 'url-parser', 'utm-builder',
+]);
+const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
+const privacyNote = usesServer
+  ? 'Lookups are fetched on the server side by our Cloudflare edge helper and returned directly to your browser — inputs and results are never stored.'
+  : tool.slug === 'qr-code-decoder'
+    ? 'Decoding runs entirely in your browser with the jsQR library — the image is never uploaded.'
+    : 'All processing happens in your browser tab with JavaScript. Press ⌘D / Ctrl+D to keep the tool available offline — once loaded it works without a network connection.';
+
+// Related tools: same category first, then popular fillers, max 6.
+const related: Tool[] = [];
+const used = new Set<string>([tool.slug, toolBySlug(tool.slug)?.slug || '']);
+for (const t of tools) {
+  if (related.length >= 6) break;
+  if (t.category === tool.category && !used.has(t.slug) && !toolDomains[t.slug]) {
+    related.push(t);
+    used.add(t.slug);
+  }
+}
+for (const slug of POPULAR_ORDER) {
+  if (related.length >= 6) break;
+  const t = toolBySlug(slug);
+  if (t && !used.has(t.slug) && !toolDomains[t.slug]) {
+    related.push(t);
+    used.add(t.slug);
+  }
+}
+
+const graph: Record<string, unknown>[] = [
+  {
+    '@type': 'FAQPage',
+    mainEntity: tool.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+  {
+    '@type': 'HowTo',
+    name: `How to use ${tool.name}`,
+    description: tool.intro,
+    tool: [{ '@type': 'HowToTool', name: tool.name }],
+    step: tool.steps.map((s, i) => ({
+      '@type': 'HowToStep',
+      position: i + 1,
+      text: s,
+    })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: site.name, item: site.domain },
+      { '@type': 'ListItem', position: 2, name: cat.label, item: `${site.domain}${cat.href}` },
+      { '@type': 'ListItem', position: 3, name: tool.name, item: toolUrl },
+      { '@type': 'ListItem', position: 4, name: 'Guide', item: canonical },
+    ],
+  },
+  {
+    '@type': 'WebPage',
+    name: title,
+    description,
+    url: canonical,
+    isPartOf: { '@type': 'WebSite', name: site.name, url: site.domain },
+  },
+];
+const jsonLd = { '@context': 'https://schema.org', '@graph': graph };
+---
+
+<BaseLayout title={title} description={description} canonical={canonical} jsonLd={jsonLd}>
+  <div class="tg-wrap">
+    <nav class="crumbs tg-crumbs" aria-label="Breadcrumb">
+      <a href="/">Tools</a>
+      <span class="sep">/</span>
+      <a href={cat.href}>{cat.label}</a>
+      <span class="sep">/</span>
+      <a href={`/${tool.slug}/`}>{tool.name}</a>
+      <span class="sep">/</span>
+      <span>Guide</span>
+    </nav>
+
+    <article class="tg">
+      <header class="tg-hero">
+        <p class="tg-eyebrow">{cat.label} tool guide</p>
+        <h1>{tool.name} guide</h1>
+        <p class="tg-lead">{tool.intro}</p>
+        <div class="tg-hero-actions">
+          <a class="tg-open" href={`/${tool.slug}/`}>Open {tool.name} <span aria-hidden="true">→</span></a>
+          <span class="tg-note">Free · browser-based · no signup</span>
+        </div>
+      </header>
+
+      <section class="tg-card">
+        <p class="tg-kicker">How it works</p>
+        <h2>How to use {tool.name}</h2>
+        <ol class="tg-steps">
+          {tool.steps.map((s, i) => (
+            <li>
+              <span class="tg-num" aria-hidden="true">{i + 1}</span>
+              <span>{s}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="tg-privacy">{privacyNote}</p>
+      </section>
+
+      {tool.troubleshoot && tool.troubleshoot.length > 0 && (
+        <section class="tg-card">
+          <p class="tg-kicker">Troubleshooting</p>
+          <h2>If something looks wrong</h2>
+          <div class="tg-ts">
+            {tool.troubleshoot.map((row) => (
+              <div class="tg-ts-row">
+                <b>{row.symptom}</b>
+                <p><span>Likely cause</span>{row.cause}</p>
+                <p><span>What to try</span>{row.fix}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="tg-card" id="faq">
+        <p class="tg-kicker">FAQ</p>
+        <h2>Questions</h2>
+        <div class="tg-faq">
+          {tool.faq.map((f) => (
+            <details>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section class="tg-card tg-cta-card">
+        <div>
+          <p class="tg-kicker">Ready when you are</p>
+          <h2>Open the {tool.name}</h2>
+          <p>No account, no upload — the tool runs right in this browser tab.</p>
+        </div>
+        <a class="tg-open" href={`/${tool.slug}/`}>Open {tool.name} <span aria-hidden="true">→</span></a>
+      </section>
+
+      {related.length > 0 && (
+        <section class="tg-related" aria-label="Related tools">
+          <h2>More {cat.label.toLowerCase()} tools</h2>
+          <ul>
+            {related.map((o) => (
+              <li>
+                <a href={`/${o.slug}/`}>
+                  <span aria-hidden="true">{o.emoji}</span>
+                  <b>{o.name}</b>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p><a href={cat.href}>Browse all {cat.label} tools →</a></p>
+        </section>
+      )}
+
+      <p class="tg-updated">Last updated {tool.updated}.</p>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .tg-wrap { max-width: 860px; }
+  .tg-crumbs { margin-top: 18px; }
+  .tg { margin: 18px 0 40px; }
+  .tg-hero { margin-bottom: 22px; }
+  .tg-eyebrow {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .tg-hero h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; letter-spacing: -0.02em; }
+  .tg-lead { margin: 0; max-width: 70ch; color: var(--muted); font-size: 16px; line-height: 1.65; }
+  .tg-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+  .tg-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .tg-open:hover { background: var(--accent-hover); color: #fff; text-decoration: none; }
+  .tg-note { color: var(--muted); font-size: 13px; }
+  .tg-card {
+    margin-top: 16px;
+    padding: 22px 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+  }
+  .tg-kicker {
+    margin: 0 0 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .tg-card h2 { margin: 0 0 14px; font-size: 20px; line-height: 1.3; }
+  .tg-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .tg-steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.6; }
+  .tg-num {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+  .tg-privacy {
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .tg-ts { display: grid; gap: 12px; }
+  .tg-ts-row { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
+  .tg-ts-row b { display: block; margin-bottom: 8px; font-size: 14.5px; }
+  .tg-ts-row p { margin: 4px 0; font-size: 14px; line-height: 1.55; color: var(--fg); }
+  .tg-ts-row p span { display: inline-block; min-width: 92px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; margin-right: 8px; }
+  .tg-faq details { border-bottom: 1px solid var(--line); padding: 0; }
+  .tg-faq details:last-child { border-bottom: 0; }
+  .tg-faq summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .tg-faq summary::-webkit-details-marker { display: none; }
+  .tg-faq summary::after {
+    content: '+';
+    flex: none;
+    color: var(--muted);
+    font-size: 18px;
+    font-weight: 400;
+  }
+  .tg-faq details[open] summary::after { content: '−'; }
+  .tg-faq details p { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
+  .tg-cta-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: var(--bg-soft); }
+  .tg-cta-card h2 { margin-bottom: 6px; }
+  .tg-cta-card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tg-related { margin-top: 22px; }
+  .tg-related h2 { font-size: 17px; margin: 0 0 10px; }
+  .tg-related ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tg-related li a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--fg);
+    font-size: 14px;
+  }
+  .tg-related li a:hover { border-color: var(--accent-border); background: var(--accent-soft); text-decoration: none; }
+  .tg-related li b { font-weight: 600; }
+  .tg-related > p { margin: 12px 0 0; font-size: 14px; }
+  .tg-updated { margin-top: 24px; color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 640px) {
+    .tg-card { padding: 18px 16px; }
+    .tg-related ul { grid-template-columns: 1fr; }
+    .tg-cta-card { align-items: flex-start; }
+  }
+</style>

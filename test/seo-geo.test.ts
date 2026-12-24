@@ -31,7 +31,10 @@ test('tool pairs: every slug exists, no self references, symmetric lookup works'
 
 test('sitemap lastmod: every tool page dated from updated; categories and home use the newest date in scope', () => {
   const map = sitemapLastmods();
-  for (const t of tools) assert.equal(map[`/${t.slug}/`], t.updated);
+  for (const t of tools) {
+    assert.equal(map[`/${t.slug}/`], t.updated);
+    assert.equal(map[`/${t.slug}/guide/`], t.updated);
+  }
   for (const c of CATEGORIES) {
     const dates = tools.filter((t) => t.category === c.id).map((t) => t.updated).sort();
     assert.equal(map[c.href], dates[dates.length - 1], `category ${c.id}`);
@@ -44,7 +47,7 @@ test('sitemap lastmod: every tool page dated from updated; categories and home u
     [{ ...tools[0], slug: 'a', category: 'json', updated: '2026-01-01' }, { ...tools[0], slug: 'b', category: 'json', updated: '2026-03-04' }] as any,
     [{ ...CATEGORIES[0], id: 'json', href: '/json/' }] as any,
   );
-  assert.deepEqual(m2, { '/a/': '2026-01-01', '/b/': '2026-03-04', '/json/': '2026-03-04', '/': '2026-03-04' });
+  assert.deepEqual(m2, { '/a/': '2026-01-01', '/a/guide/': '2026-01-01', '/b/': '2026-03-04', '/b/guide/': '2026-03-04', '/json/': '2026-03-04', '/': '2026-03-04' });
 });
 
 test('llms-full: covers every tool with URL, steps and FAQs, and llms.txt links to it', () => {

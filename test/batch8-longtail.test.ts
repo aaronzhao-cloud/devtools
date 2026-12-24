@@ -120,9 +120,12 @@ test('build output: every page loads GA4, tracks content_group and has the funne
   assert.match(jf, /data-tool="json-formatter" data-tool-category="json" data-tool-mode="client"/);
   const dns = read('dist/dns-lookup/index.html');
   assert.match(dns, /data-tool="dns-lookup" data-tool-category="network" data-tool-mode="server"/);
-  // link sections for link_click attribution
-  assert.match(jf, /<section data-track-section="related">/);
-  assert.match(jf, /<section data-track-section="faq">/);
+  // link sections for link_click attribution; explanatory blocks live on the guide page
+  assert.match(jf, /<section[^>]*data-track-section="related"[^>]*>/);
+  assert.ok(jf.includes('href="/json-formatter/guide/"'));
+  assert.ok(!jf.includes('data-track-section="faq"'));
+  const jfg = read('dist/json-formatter/guide/index.html');
+  assert.ok(jfg.includes('id="faq"') && jfg.includes('"@type":"FAQPage"') || (jfg.includes('id="faq"') && jfg.includes("'@type': 'FAQPage'")));
   assert.match(read('dist/index.html'), /data-track-section="tool_list"/);
   assert.match(read('dist/index.html'), /data-track-section="categories"/);
   assert.match(read('dist/json/index.html'), /data-track-section="category_list"/);

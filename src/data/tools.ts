@@ -144,14 +144,15 @@ export const tools: Tool[] = [
     brandHtml: 'JSON<span>Format</span>',
     title: 'JSON Formatter & Validator — Free Online Tool, No Upload',
     description:
-      'Format, validate and minify JSON in your browser. Pick 2-space, 4-space or tab indent, sort keys alphabetically, and see the exact line of any syntax error.',
-    h1: 'JSON formatter, validator and minifier',
+      'Format, validate and minify JSON in your browser. Highlighted output, a collapsible tree view, 2/3/4-space or tab indent, and exact error line and column.',
+    h1: 'JSON formatter, validator and tree viewer',
     intro:
-      'Paste JSON and get clean, indented output — or minify it in one click. Invalid input is rejected with the line and column of the problem, and everything runs in this tab, so API responses with real data never leave your machine.',
+      'Paste or drop JSON to format, validate or minify it instantly. Switch to Tree to explore every key, and if the JSON is broken you get the exact line, column and a caret — all in your browser.',
     steps: [
-      'Paste your JSON into the box — an object, an array, or any valid JSON value.',
-      'Choose the indentation (2 spaces, 4 spaces or tab) and optionally sort keys A → Z.',
-      'Press Format or Minify, then Copy or Download. Ctrl/⌘ + Enter formats too.',
+      'Paste JSON into the box, drop a .json file on it, or click Upload .json — the sample is already loaded so you can try it right away.',
+      'Choose 2, 3 or 4 spaces or tab indent, and tick Sort keys A → Z if you want every object ordered recursively.',
+      'Press Format or Minify (or Ctrl/⌘ + Enter to format, Ctrl/⌘ + Shift + M to minify) — invalid JSON shows the exact line, column and a caret.',
+      'Switch between Code and Tree to read the result, then Copy or Download. In Tree, click a folder to fold it and ⧉ to copy the path.',
     ],
     faq: [
       {
@@ -171,9 +172,11 @@ export const tools: Tool[] = [
         a: 'After the page has loaded, formatting and minifying make no network requests at all, so it keeps working if you go offline.',
       },
       { q: 'Why do I get a syntax error on JSON that looks valid?', a: 'JSON is stricter than JavaScript: trailing commas, single quotes, comments and unquoted key names are all invalid, and the error message shows the line and column where parsing stopped. Replace single quotes with double quotes, remove the trailing comma before a closing brace or bracket, and delete comments — the formatter does not silently auto-fix these.' },
-      { q: 'Can it handle very large JSON files?', a: 'For big payloads use the Large JSON Formatter, which is built to stay responsive on multi-megabyte documents. For everyday snippets this formatter gives you 2-space, 4-space or tab indentation, key sorting and one-click minifying.' },
+      { q: 'Can it handle very large JSON files?', a: 'For big payloads use the Large JSON Formatter, which is built to stay responsive on multi-megabyte documents. For everyday snippets this formatter gives you 2/3/4-space or tab indentation, key sorting, a tree view and one-click minifying.' },
+      { q: 'How does the Tree view work?', a: 'Tree turns the parsed JSON into collapsible nodes with key and item counts. Root and top-level objects open by default, deeper levels stay folded until you click the caret. Type in the filter box to find a key or value, or click the ⧉ icon to copy that node’s path such as $.orders[0].total.' },
+      { q: 'Does it keep big numbers exact?', a: 'It uses the browser’s native JSON parser, the same as most online formatters, so numbers follow JavaScript semantics. If you need digit-for-digit preservation above 2^53 for IDs or financial values, keep those fields as JSON strings before pasting.' },
     ],
-    updated: '2026-12-19',
+    updated: '2026-12-24',
   },
   {
     slug: 'json-diff',

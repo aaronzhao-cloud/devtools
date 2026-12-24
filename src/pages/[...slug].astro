@@ -71,14 +71,6 @@ const jsonLd = tool
           publisher: organization,
         },
         {
-          '@type': 'FAQPage',
-          mainEntity: tool.faq.map((f) => ({
-            '@type': 'Question',
-            name: f.q,
-            acceptedAnswer: { '@type': 'Answer', text: f.a },
-          })),
-        },
-        {
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: site.name, item: site.domain },

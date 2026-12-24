@@ -8,7 +8,10 @@ import { CATEGORIES as allCategories, type CategoryMeta } from '../config/catego
 export function sitemapLastmods(tools: Tool[] = allTools, categories: CategoryMeta[] = allCategories): Record<string, string> {
   const map: Record<string, string> = {};
   const newest = (dates: string[]) => dates.slice().sort().pop() || '';
-  for (const t of tools) map[`/${t.slug}/`] = t.updated;
+  for (const t of tools) {
+    map[`/${t.slug}/`] = t.updated;
+    map[`/${t.slug}/guide/`] = t.updated;
+  }
   for (const c of categories) {
     const latest = newest(tools.filter((t) => t.category === c.id).map((t) => t.updated));
     if (latest) map[c.href] = latest;

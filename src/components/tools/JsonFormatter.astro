@@ -1,5 +1,5 @@
 ---
-// JSON formatter / validator / minifier. Everything runs in the browser.
+// JSON Formatter — clean, fast, browser-only formatter, validator and tree viewer.
 const sample = JSON.stringify({
   id: 1024,
   name: 'Ada Lovelace',
@@ -13,47 +13,74 @@ const sample = JSON.stringify({
 });
 ---
 
-<div class="jf" data-sample={sample}>
-  <div class="jf-grid">
-    <label class="pane">
-      <span class="pane-head">JSON input</span>
-      <textarea class="jf-in" spellcheck="false" rows="13" placeholder="Paste JSON here, or load the sample…"></textarea>
-    </label>
+<div class="jf90" data-sample={sample}>
+  <div class="jf90-card" data-dropzone>
+    <div class="jf90-head">
+      <div class="jf90-headtitle">
+        <span class="jf90-dot" aria-hidden="true"></span>
+        <span>JSON input</span>
+      </div>
+      <div class="jf90-headtools">
+        <span class="jf90-badge" data-badge>Valid JSON</span>
+        <button class="jf90-up" data-upload type="button">Upload .json</button>
+        <input class="jf90-file" data-file type="file" accept=".json,.txt,application/json,text/plain" hidden />
+      </div>
+    </div>
+    <div class="jf90-editor">
+      <div class="jf90-gutter" data-gutter aria-hidden="true">1</div>
+      <textarea
+        class="jf90-in"
+        data-input
+        spellcheck="false"
+        wrap="off"
+        autocapitalize="off"
+        autocomplete="off"
+        aria-label="JSON input"
+        placeholder="Paste JSON here, or drop a .json file…"
+        set:text={sample}></textarea>
+      <div class="jf90-drop" data-dropmsg aria-hidden="true">Drop your .json file to load it</div>
+    </div>
+    <div class="jf90-foot">
+      <span class="jf90-meta" data-inmeta></span>
+      <span class="jf90-errmsg" data-inputerr role="alert"></span>
+    </div>
+  </div>
 
-    <div class="pane jf-opts">
-      <span class="pane-head">Options</span>
-      <label class="opt">
+  <div class="jf90-bar">
+    <div class="jf90-barleft">
+      <button class="jf90-btn primary" data-format type="button">Format</button>
+      <button class="jf90-btn" data-minify type="button">Minify</button>
+      <label class="jf90-opt">
         Indent
-        <select class="jf-indent">
+        <select data-indent aria-label="Indentation">
           <option value="2" selected>2 spaces</option>
+          <option value="3">3 spaces</option>
           <option value="4">4 spaces</option>
           <option value="tab">Tab</option>
         </select>
       </label>
-      <label class="opt check">
-        <input type="checkbox" class="jf-sort" /> Sort keys A → Z
-      </label>
-      <div class="btns">
-        <button class="jf-run" type="button">Format</button>
-        <button class="jf-min" type="button">Minify</button>
-      </div>
-      <div class="btns">
-        <button class="jf-sample" type="button">Load sample</button>
-        <button class="jf-clear" type="button">Clear</button>
-      </div>
-      <p class="jf-status" role="status"></p>
+      <label class="jf90-check"><input data-sort type="checkbox" /> Sort keys A → Z</label>
+    </div>
+    <div class="jf90-barright">
+      <button class="jf90-linkbtn" data-sample type="button">Load sample</button>
+      <button class="jf90-linkbtn" data-clear type="button">Clear</button>
     </div>
   </div>
 
-  <div class="pane out">
-    <div class="out-head">
-      <span class="pane-head jf-label">Formatted JSON</span>
-      <div class="out-actions">
-        <button class="jf-copy" type="button">Copy</button>
-        <button class="jf-dl" type="button">Download</button>
+  <div class="jf90-result">
+    <div class="jf90-resbar">
+      <div class="jf90-tabs" role="tablist" aria-label="Result view">
+        <button class="jf90-tab active" data-view="code" type="button" role="tab" aria-selected="true">Code</button>
+        <button class="jf90-tab" data-view="tree" type="button" role="tab" aria-selected="false">Tree</button>
+      </div>
+      <div class="jf90-stats" data-stats></div>
+      <div class="jf90-actions">
+        <button class="jf90-act" data-copy type="button">Copy</button>
+        <button class="jf90-act" data-download type="button">Download</button>
       </div>
     </div>
-    <pre class="jf-out" aria-live="polite"><code></code></pre>
+    <div class="jf90-out" data-out aria-live="polite"></div>
+    <div class="jf90-status" data-status role="status"></div>
   </div>
 </div>
 
@@ -64,100 +91,477 @@ const sample = JSON.stringify({
     stringifyMin,
     byteLength,
     formatBytes,
+    shortJsonError,
+    analyzeJson,
+    buildJsonTree,
+    buildErrorSnippet,
     type Indent,
+    type JsonTreeNode,
   } from '../../lib/json-format';
+  import { tokenizeJsonLine } from '../../lib/json-diff';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.jf')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.jf-in')!;
-    const indentSel = root.querySelector<HTMLSelectElement>('.jf-indent')!;
-    const sortBox = root.querySelector<HTMLInputElement>('.jf-sort')!;
-    const out = root.querySelector<HTMLElement>('.jf-out code')!;
-    const label = root.querySelector<HTMLElement>('.jf-label')!;
-    const status = root.querySelector<HTMLElement>('.jf-status')!;
+  const MAX_RENDER_LINES = 2000;
+  const MAX_FILE_BYTES = 8 * 1024 * 1024;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jf90')) {
+    const input = root.querySelector<HTMLTextAreaElement>('[data-input]')!;
+    const gutter = root.querySelector<HTMLElement>('[data-gutter]')!;
+    const badge = root.querySelector<HTMLElement>('[data-badge]')!;
+    const inMeta = root.querySelector<HTMLElement>('[data-inmeta]')!;
+    const inputErr = root.querySelector<HTMLElement>('[data-inputerr]')!;
+    const out = root.querySelector<HTMLElement>('[data-out]')!;
+    const statsEl = root.querySelector<HTMLElement>('[data-stats]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const indentSel = root.querySelector<HTMLSelectElement>('[data-indent]')!;
+    const sortBox = root.querySelector<HTMLInputElement>('[data-sort]')!;
+    const formatBtn = root.querySelector<HTMLButtonElement>('[data-format]')!;
+    const minifyBtn = root.querySelector<HTMLButtonElement>('[data-minify]')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('[data-download]')!;
     const sample = root.dataset.sample || '';
-    const copyBtn = root.querySelector<HTMLButtonElement>('.jf-copy')!;
-    const dlBtn = root.querySelector<HTMLButtonElement>('.jf-dl')!;
+    const card = root.querySelector<HTMLElement>('[data-dropzone]')!;
+    const fileInput = root.querySelector<HTMLInputElement>('[data-file]')!;
 
     let mode: 'pretty' | 'min' = 'pretty';
+    let view: 'code' | 'tree' = 'code';
     let timer: number | undefined;
+    let lastText = '';
+    let lastParsed: unknown = undefined;
+    let hasResult = false;
 
-    const setStatus = (text: string, bad = false) => {
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = ''): HTMLElementTagNameMap[K] => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      return n;
+    };
+
+    const setStatus = (text: string, kind: 'ok' | 'bad' | '' = '') => {
       status.textContent = text;
-      status.classList.toggle('bad', bad);
+      status.classList.toggle('bad', kind === 'bad');
+      status.classList.toggle('ok', kind === 'ok');
     };
 
     const indent = (): Indent => {
       const v = indentSel.value;
-      return v === '4' ? 4 : v === 'tab' ? 'tab' : 2;
+      return v === '4' ? 4 : v === '3' ? 3 : v === 'tab' ? 'tab' : 2;
+    };
+
+    const updateGutter = () => {
+      const n = Math.max(1, input.value.split(/\r?\n/).length);
+      let s = '';
+      for (let i = 1; i <= n; i++) s += `${i}\n`;
+      gutter.textContent = s;
+      inMeta.textContent = `${n} line${n === 1 ? '' : 's'} · ${formatBytes(byteLength(input.value))}`;
+      gutter.scrollTop = input.scrollTop;
+    };
+
+    const emptyState = (msg: string) => {
+      const empty = el('div', 'jf90-empty');
+      empty.textContent = msg;
+      out.replaceChildren(empty);
+    };
+
+    const renderError = (raw: string, line: number | undefined, column: number | undefined, message: string) => {
+      const wrap = el('div', 'jf90-error');
+      const head = el('div', 'jf90-errhead');
+      const title = el('b');
+      title.textContent = line && column ? `Invalid JSON — line ${line}, column ${column}` : 'Invalid JSON';
+      head.appendChild(title);
+      wrap.appendChild(head);
+      const msg = el('div', 'jf90-errtext');
+      msg.textContent = shortJsonError(message);
+      wrap.appendChild(msg);
+      if (line && column && raw.trim()) {
+        const snip = buildErrorSnippet(raw, line, column);
+        const pre = el('pre', 'jf90-snippet');
+        snip.lines.forEach((l) => {
+          const row = el('div', `jf90-snip-line${l.bad ? ' bad' : ''}`);
+          const no = el('span', 'jf90-snip-no');
+          no.textContent = String(l.no).padStart(3, ' ');
+          const code = el('span', 'jf90-snip-code');
+          code.textContent = l.text || ' ';
+          row.appendChild(no);
+          row.appendChild(code);
+          pre.appendChild(row);
+          if (l.bad) {
+            const caret = el('div', 'jf90-snip-caret');
+            caret.textContent = `${' '.repeat(Math.max(0, snip.displayColumn - 1))}^`;
+            pre.appendChild(caret);
+          }
+        });
+        wrap.appendChild(pre);
+      }
+      const fix = el('a', 'jf90-fixlink');
+      fix.href = '/json-repair/';
+      fix.textContent = 'Auto-fix common JSON errors with JSON Repair →';
+      wrap.appendChild(fix);
+      out.replaceChildren(wrap);
+    };
+
+    const renderTokens = (line: string): DocumentFragment => {
+      const frag = document.createDocumentFragment();
+      for (const tok of tokenizeJsonLine(line)) {
+        const span = el('span', `jf90-tk jf90-tk-${tok.type}`);
+        span.textContent = tok.text;
+        frag.appendChild(span);
+      }
+      return frag;
+    };
+
+    const renderCode = (text: string, badLine?: number) => {
+      const lines = text.split('\n');
+      const shown = Math.min(lines.length, MAX_RENDER_LINES);
+      const wrap = el('div', 'jf90-code');
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < shown; i++) {
+        const row = el('div', `jf90-line${badLine === i + 1 ? ' bad' : ''}`);
+        const no = el('span', 'jf90-ln');
+        no.textContent = String(i + 1);
+        const code = el('span', 'jf90-lc');
+        if (lines[i] === '') code.textContent = '\u200b';
+        else code.appendChild(renderTokens(lines[i]));
+        row.appendChild(no);
+        row.appendChild(code);
+        frag.appendChild(row);
+      }
+      wrap.appendChild(frag);
+      if (lines.length > shown) {
+        const more = el('div', 'jf90-more');
+        more.textContent = `Showing first ${shown.toLocaleString()} of ${lines.length.toLocaleString()} lines — download the file for the full result.`;
+        wrap.appendChild(more);
+      }
+      out.replaceChildren(wrap);
+    };
+
+    const renderTreeNode = (node: JsonTreeNode, depth: number, openDefault: boolean): HTMLElement => {
+      const wrap = el('div', 'jf90-tnode');
+      wrap.dataset.label = `${node.label} ${node.path}`.toLowerCase();
+      wrap.dataset.val = (node.value || '').toLowerCase();
+      const isContainer = Boolean(node.children && node.children.length > 0);
+      const row = el('div', 'jf90-trow');
+      row.style.setProperty('--d', String(depth));
+      if (isContainer) {
+        const tog = el('button', 'jf90-ttog');
+        tog.type = 'button';
+        tog.setAttribute('aria-expanded', openDefault ? 'true' : 'false');
+        tog.setAttribute('aria-label', openDefault ? 'Collapse' : 'Expand');
+        tog.textContent = openDefault ? '▾' : '▸';
+        row.appendChild(tog);
+      } else {
+        row.appendChild(el('span', 'jf90-ttog-space'));
+      }
+      const key = el('span', depth === 0 ? 'jf90-troot' : 'jf90-tkey');
+      key.textContent = depth === 0 ? '$' : node.label;
+      row.appendChild(key);
+      if (depth > 0) {
+        const colon = el('span', 'jf90-tcolon');
+        colon.textContent = ':';
+        row.appendChild(colon);
+      }
+      const val = el('span', `jf90-tval jf90-v-${node.type}`);
+      val.textContent = node.preview;
+      row.appendChild(val);
+      if (isContainer) {
+        const cnt = el('span', 'jf90-tcount');
+        cnt.textContent = String(node.count);
+        row.appendChild(cnt);
+      }
+      const cp = el('button', 'jf90-tcopy');
+      cp.type = 'button';
+      cp.title = `Copy path ${node.path}`;
+      cp.setAttribute('aria-label', `Copy path ${node.path}`);
+      cp.textContent = '⧉';
+      row.appendChild(cp);
+      wrap.appendChild(row);
+      if (isContainer) {
+        const kids = el('div', 'jf90-tkids');
+        kids.hidden = !openDefault;
+        for (const child of node.children!) kids.appendChild(renderTreeNode(child, depth + 1, depth + 1 < 2));
+        wrap.appendChild(kids);
+      }
+      return wrap;
+    };
+
+    const syncTreeToggles = () => {
+      root.querySelectorAll<HTMLElement>('.jf90-tnode').forEach((node) => {
+        const kids = node.querySelector<HTMLElement>(':scope > .jf90-tkids');
+        if (!kids) return;
+        const tog = node.querySelector<HTMLButtonElement>(':scope > .jf90-trow > .jf90-ttog');
+        if (!tog) return;
+        const open = !kids.hidden;
+        tog.textContent = open ? '▾' : '▸';
+        tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+        tog.setAttribute('aria-label', open ? 'Collapse' : 'Expand');
+        node.classList.toggle('open', open);
+      });
+    };
+
+    const renderTree = (value: unknown) => {
+      const tree = buildJsonTree(value);
+      const wrap = el('div', 'jf90-tree');
+      const bar = el('div', 'jf90-treebar');
+      const search = el('input', 'jf90-search');
+      search.type = 'search';
+      search.placeholder = 'Filter keys or values…';
+      search.setAttribute('aria-label', 'Filter tree');
+      const btnOpen = el('button', 'jf90-minibtn');
+      btnOpen.type = 'button';
+      btnOpen.textContent = 'Expand all';
+      const btnClose = el('button', 'jf90-minibtn');
+      btnClose.type = 'button';
+      btnClose.textContent = 'Collapse all';
+      const match = el('span', 'jf90-match');
+      bar.append(search, btnOpen, btnClose, match);
+      wrap.appendChild(bar);
+
+      const list = el('div', 'jf90-treelist');
+      list.appendChild(renderTreeNode(tree.root, 0, true));
+      wrap.appendChild(list);
+      if (tree.truncated) {
+        const note = el('div', 'jf90-more');
+        note.textContent = `Large document — tree shows the first ${tree.total.toLocaleString()} nodes. Switch to Code or download for the full JSON.`;
+        wrap.appendChild(note);
+      }
+      out.replaceChildren(wrap);
+      syncTreeToggles();
+
+      const applyFilter = () => {
+        const q = search.value.trim().toLowerCase();
+        const nodes = [...list.querySelectorAll<HTMLElement>('.jf90-tnode')];
+        if (!q) {
+          nodes.forEach((n) => { n.hidden = false; });
+          match.textContent = '';
+          return;
+        }
+        let visible = 0;
+        const visit = (node: HTMLElement): boolean => {
+          const own = (node.dataset.label || '').includes(q) || (node.dataset.val || '').includes(q);
+          const kids = node.querySelector<HTMLElement>(':scope > .jf90-tkids');
+          let childHit = false;
+          if (kids) {
+            [...kids.children].forEach((c) => {
+              if (c instanceof HTMLElement && visit(c)) childHit = true;
+            });
+          }
+          const show = own || childHit;
+          node.hidden = !show;
+          if (show) visible++;
+          if (kids && childHit) kids.hidden = false;
+          return show;
+        };
+        [...list.children].forEach((c) => {
+          if (c instanceof HTMLElement) visit(c);
+        });
+        syncTreeToggles();
+        match.textContent = visible ? `${visible} matching node${visible === 1 ? '' : 's'}` : 'No matches';
+      };
+
+      search.addEventListener('input', applyFilter);
+      btnOpen.addEventListener('click', () => {
+        list.querySelectorAll<HTMLElement>('.jf90-tkids').forEach((k) => { k.hidden = false; });
+        list.querySelectorAll<HTMLElement>('.jf90-tnode').forEach((n) => { n.hidden = false; });
+        search.value = '';
+        match.textContent = '';
+        syncTreeToggles();
+      });
+      btnClose.addEventListener('click', () => {
+        list.querySelectorAll<HTMLElement>('.jf90-tnode').forEach((n) => {
+          const kids = n.querySelector<HTMLElement>(':scope > .jf90-tkids');
+          if (kids) kids.hidden = true;
+          n.hidden = false;
+        });
+        search.value = '';
+        match.textContent = '';
+        syncTreeToggles();
+      });
+    };
+
+    const renderView = () => {
+      if (!hasResult) return;
+      if (view === 'tree') renderTree(lastParsed);
+      else renderCode(lastText);
+    };
+
+    const setHasResult = (v: boolean) => {
+      hasResult = v;
+      copyBtn.disabled = !v;
+      dlBtn.disabled = !v;
     };
 
     const run = (nextMode: 'pretty' | 'min' = mode) => {
       mode = nextMode;
-      const raw = input.value.trim();
-      if (!raw) {
-        out.textContent = '';
-        label.textContent = 'Formatted JSON';
-        setStatus('Paste some JSON first.');
+      formatBtn.classList.toggle('active', mode === 'pretty');
+      minifyBtn.classList.toggle('active', mode === 'min');
+      formatBtn.setAttribute('aria-pressed', String(mode === 'pretty'));
+      minifyBtn.setAttribute('aria-pressed', String(mode === 'min'));
+      const raw = input.value;
+      updateGutter();
+      if (!raw.trim()) {
+        badge.textContent = 'Empty';
+        badge.className = 'jf90-badge empty';
+        inputErr.textContent = '';
+        setHasResult(false);
+        lastText = '';
+        lastParsed = undefined;
+        statsEl.replaceChildren();
+        emptyState('Paste JSON above, or load the sample — formatted output appears here.');
+        setStatus('Nothing to format yet.');
         return;
       }
       const parsed = parseJson(raw);
       if (!parsed.ok) {
-        out.textContent = '';
-        const where =
-          parsed.line && parsed.column ? ` (line ${parsed.line}, column ${parsed.column})` : '';
-        setStatus(`Invalid JSON${where}: ${parsed.message}`, true);
+        badge.textContent = 'Invalid JSON';
+        badge.className = 'jf90-badge bad';
+        const where = parsed.line && parsed.column ? `Line ${parsed.line}, column ${parsed.column}: ` : '';
+        inputErr.textContent = `${where}${shortJsonError(parsed.message)}`;
+        setHasResult(false);
+        lastText = '';
+        lastParsed = undefined;
+        statsEl.replaceChildren();
+        renderError(raw, parsed.line, parsed.column, parsed.message);
+        setStatus('Fix the JSON syntax error above to format it.', 'bad');
         return;
       }
+      badge.textContent = 'Valid JSON';
+      badge.className = 'jf90-badge ok';
+      inputErr.textContent = '';
       const sort = sortBox.checked;
       const text =
         mode === 'min' ? stringifyMin(parsed.value, sort) : stringifyPretty(parsed.value, indent(), sort);
-      out.textContent = text;
-      label.textContent = mode === 'min' ? 'Minified JSON' : 'Formatted JSON';
+      lastText = text;
+      lastParsed = parsed.value;
+      setHasResult(true);
+      renderView();
+      const stats = analyzeJson(parsed.value);
       const inBytes = byteLength(raw);
       const outBytes = byteLength(text);
-      const saved = inBytes > outBytes ? ` · saved ${Math.round((1 - outBytes / inBytes) * 100)}%` : '';
+      const saved = inBytes > outBytes ? Math.round((1 - outBytes / inBytes) * 100) : 0;
+      const chips: string[] = [
+        `${stats.keys} key${stats.keys === 1 ? '' : 's'}`,
+        `depth ${stats.maxDepth}`,
+        `${formatBytes(inBytes)} → ${formatBytes(outBytes)}${saved > 0 ? ` (−${saved}%)` : ''}`,
+      ];
+      statsEl.replaceChildren();
+      chips.forEach((c) => {
+        const chip = el('span', 'jf90-chip');
+        chip.textContent = c;
+        statsEl.appendChild(chip);
+      });
+      const lineCount = text.split('\n').length;
       setStatus(
-        `Valid JSON · ${mode === 'min' ? 'minified' : 'formatted'} · ${formatBytes(inBytes)} → ${formatBytes(outBytes)}${saved} · nothing left your browser.`
+        `Valid JSON · ${mode === 'min' ? 'minified' : 'formatted'} · ${lineCount.toLocaleString()} lines · ${stats.objects} object${stats.objects === 1 ? '' : 's'}, ${stats.arrays} array${stats.arrays === 1 ? '' : 's'} · processed locally · ⌘/Ctrl + Enter formats`,
+        'ok'
       );
     };
 
-    const debounce = () => {
+    const scheduleRun = () => {
+      updateGutter();
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => run(), 220);
+      timer = window.setTimeout(() => run(), 260);
     };
 
-    root.querySelector('.jf-run')!.addEventListener('click', () => run('pretty'));
-    root.querySelector('.jf-min')!.addEventListener('click', () => run('min'));
-    root.querySelector('.jf-clear')!.addEventListener('click', () => {
+    const setView = (next: 'code' | 'tree') => {
+      view = next;
+      root.querySelectorAll<HTMLButtonElement>('.jf90-tab').forEach((b) => {
+        const on = b.dataset.view === next;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (hasResult) {
+        renderView();
+        setStatus(
+          next === 'tree'
+            ? 'Tree view · click a caret to expand, click ⧉ to copy a path, filter by key or value.'
+            : `Valid JSON · ${mode === 'min' ? 'minified' : 'formatted'} · processed locally in your browser.`,
+          'ok'
+        );
+      }
+    };
+
+    const copyText = async (text: string, okMsg: string) => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+        else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          if (!ok) throw new Error('copy failed');
+        }
+        setStatus(okMsg, 'ok');
+      } catch {
+        setStatus('Copy was blocked by the browser — select the output and copy manually.', 'bad');
+      }
+    };
+
+    const loadRaw = (text: string) => {
+      input.value = text;
+      input.scrollTop = 0;
+      run();
+      input.focus();
+    };
+
+    const handleFile = async (file: File | undefined) => {
+      if (!file) return;
+      if (file.size > MAX_FILE_BYTES) {
+        setStatus(`That file is ${formatBytes(file.size)} — the browser formatter works best up to ${formatBytes(MAX_FILE_BYTES)}. Use Large JSON Formatter for bigger files.`, 'bad');
+        return;
+      }
+      try {
+        const text = await file.text();
+        loadRaw(text);
+        setStatus(`Loaded ${file.name} · ${formatBytes(file.size)} · processed locally.`, 'ok');
+      } catch {
+        setStatus('Could not read that file. Try a plain .json or .txt file.', 'bad');
+      }
+    };
+
+    formatBtn.addEventListener('click', () => run('pretty'));
+    minifyBtn.addEventListener('click', () => run('min'));
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('.jf90-tab')) {
+      btn.addEventListener('click', () => setView(btn.dataset.view === 'tree' ? 'tree' : 'code'));
+    }
+    root.querySelector('[data-sample]')!.addEventListener('click', () => {
+      loadRaw(sample);
+      setView('code');
+    });
+    root.querySelector('[data-clear]')!.addEventListener('click', () => {
       input.value = '';
-      out.textContent = '';
-      setStatus('Cleared.');
+      run();
       input.focus();
     });
-    root.querySelector('.jf-sample')!.addEventListener('click', () => {
-      input.value = sample;
-      run('pretty');
-    });
-    input.addEventListener('input', debounce);
+    input.addEventListener('input', scheduleRun);
+    input.addEventListener('scroll', () => { gutter.scrollTop = input.scrollTop; });
     indentSel.addEventListener('change', () => run());
     sortBox.addEventListener('change', () => run());
     input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
-    });
-    copyBtn.addEventListener('click', async () => {
-      const text = out.textContent || '';
-      if (!text) return setStatus('Nothing to copy yet.', true);
-      try {
-        await navigator.clipboard.writeText(text);
-        setStatus('Copied to clipboard.');
-      } catch {
-        setStatus('Copy blocked by the browser — select the text manually.', true);
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        run('pretty');
+      } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        run('min');
+      } else if (e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        input.value = input.value.slice(0, start) + '  ' + input.value.slice(end);
+        input.selectionStart = input.selectionEnd = start + 2;
+        scheduleRun();
       }
     });
+
+    copyBtn.addEventListener('click', () => {
+      if (!lastText) return;
+      void copyText(lastText, `Copied ${mode === 'min' ? 'minified' : 'formatted'} JSON to clipboard.`);
+    });
     dlBtn.addEventListener('click', () => {
-      const text = out.textContent || '';
-      if (!text) return setStatus('Nothing to download yet.', true);
-      const blob = new Blob([text], { type: 'application/json' });
+      if (!lastText) return;
+      const blob = new Blob([lastText], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -166,82 +570,545 @@ const sample = JSON.stringify({
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+      setStatus(`Downloaded ${a.download}.`, 'ok');
     });
 
-    if (input.value.trim()) run();
+    root.querySelector('[data-upload]')!.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      void handleFile(fileInput.files?.[0]);
+      fileInput.value = '';
+    });
+
+    // Tree click delegation: toggle folders + copy path.
+    out.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const copy = target.closest<HTMLButtonElement>('.jf90-tcopy');
+      if (copy) {
+        const full = (copy.title || '').replace(/^Copy path\s+/, '') || '$';
+        void copyText(full, `Copied path ${full}`);
+        return;
+      }
+      const tog = target.closest<HTMLButtonElement>('.jf90-ttog');
+      if (tog) {
+        const node = tog.closest<HTMLElement>('.jf90-tnode');
+        const kids = node?.querySelector<HTMLElement>(':scope > .jf90-tkids');
+        if (kids) kids.hidden = !kids.hidden;
+        syncTreeToggles();
+      }
+    });
+
+    // Drag & drop anywhere on the input card.
+    let dragDepth = 0;
+    card.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragDepth++;
+      card.classList.add('dragging');
+    });
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    card.addEventListener('dragleave', () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) card.classList.remove('dragging');
+    });
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      card.classList.remove('dragging');
+      void handleFile(e.dataTransfer?.files?.[0]);
+    });
+
+    // Initial render: show a real formatted result on first paint.
+    run('pretty');
   }
 </script>
 
-<style>
-  .jf { margin: 26px 0 8px; }
-  .jf-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: 16px;
-    align-items: start;
+<style is:global>
+  .jf90 {
+    --jf-key: #1d4ed8;
+    --jf-str: #0f7b3f;
+    --jf-num: #b45309;
+    --jf-bool: #7c3aed;
+    --jf-null: #64748b;
+    --jf-punc: #64748b;
+    --jf-ok: #15803d;
+    --jf-ok-bg: #ecfdf3;
+    --jf-ok-border: #bbf7d0;
+    --jf-bad: #b91c1c;
+    --jf-bad-bg: #fef2f2;
+    --jf-bad-border: #fecaca;
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: inherit;
   }
-  @media (max-width: 760px) {
-    .jf-grid { grid-template-columns: 1fr; }
+  .workspace:has(> .jf90) > .ws-status { display: none; }
+  .workspace:has(> .jf90) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  html[data-theme="dark"] .jf90 {
+    --jf-key: #7cb7ff;
+    --jf-str: #7ee2a8;
+    --jf-num: #fbbf24;
+    --jf-bool: #c4b5fd;
+    --jf-null: #94a3b8;
+    --jf-punc: #94a3b8;
+    --jf-ok: #4ade80;
+    --jf-ok-bg: rgba(34, 197, 94, 0.1);
+    --jf-ok-border: rgba(34, 197, 94, 0.28);
+    --jf-bad: #fca5a5;
+    --jf-bad-bg: rgba(239, 68, 68, 0.1);
+    --jf-bad-border: rgba(239, 68, 68, 0.3);
   }
-  .pane {
-    display: block;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--card, #fff);
-    padding: 12px 14px 14px;
+  .jf90 *, .jf90 *::before, .jf90 *::after { box-sizing: border-box; }
+  .jf90 button, .jf90 select, .jf90 input, .jf90 textarea { font: inherit; }
+  .jf90-card {
+    position: relative;
+    background: var(--card);
+    overflow: hidden;
+    transition: box-shadow 0.15s;
   }
-  .pane-head {
-    display: block;
+  .jf90-card.dragging { box-shadow: inset 0 0 0 2px var(--accent); }
+  .jf90-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+  }
+  .jf90-headtitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     font-size: 12px;
-    letter-spacing: 0.08em;
+    font-weight: 700;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--muted);
-    margin-bottom: 8px;
+    white-space: nowrap;
   }
-  textarea {
+  .jf90-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .jf90-headtools { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .jf90-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .jf90-badge.ok { color: var(--jf-ok); background: var(--jf-ok-bg); border-color: var(--jf-ok-border); }
+  .jf90-badge.bad { color: var(--jf-bad); background: var(--jf-bad-bg); border-color: var(--jf-bad-border); }
+  .jf90-badge.empty { color: var(--muted); background: var(--bg-hover); border-color: var(--line); }
+  .jf90-up {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--fg);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .jf90-up:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+  .jf90-editor {
+    position: relative;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    height: 172px;
+    background: var(--card);
+  }
+  .jf90-gutter {
+    padding: 12px 8px 12px 0;
+    overflow: hidden;
+    border-right: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--muted);
+    font: 12.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-align: right;
+    white-space: pre;
+    user-select: none;
+    pointer-events: none;
+  }
+  .jf90-in {
+    display: block;
     width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 12px 14px;
     border: 0;
-    resize: vertical;
-    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: inherit;
-    background: transparent;
     outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--fg);
+    font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+    tab-size: 2;
+    white-space: pre;
   }
-  .opt {
+  .jf90-in::placeholder { color: var(--muted); opacity: 0.75; }
+  .jf90-drop {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: color-mix(in srgb, var(--card) 88%, transparent);
+    border: 2px dashed var(--accent);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .jf90-card.dragging .jf90-drop { display: flex; }
+  .jf90-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--bg-soft);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .jf90-meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+  .jf90-errmsg {
+    color: var(--jf-bad);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    text-align: right;
+  }
+  .jf90-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 12px 14px;
+  }
+  .jf90-barleft, .jf90-barright { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .jf90-btn {
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--fg);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .jf90-btn:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+  .jf90-btn.primary {
+    min-width: 86px;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .jf90-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .jf90-btn.active { box-shadow: inset 0 0 0 1px var(--accent); }
+  .jf90-btn.primary.active { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .jf90-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 8px 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .jf90-opt select {
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: var(--fg);
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+  }
+  .jf90-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 4px;
+    color: var(--fg);
+    font-size: 13.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .jf90-check input { accent-color: var(--accent); width: 15px; height: 15px; }
+  .jf90-linkbtn {
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .jf90-linkbtn:hover { color: var(--fg); background: var(--bg-hover); }
+  .jf90-result {
+    border-top: 1px solid var(--line);
+    background: var(--card);
+    overflow: hidden;
+  }
+  .jf90-resbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+  }
+  .jf90-tabs {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--bg-hover);
+    gap: 2px;
+  }
+  .jf90-tab {
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .jf90-tab.active { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+  .jf90-stats { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+  .jf90-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .jf90-actions { display: inline-flex; gap: 6px; margin-left: auto; }
+  .jf90-act {
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--fg);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .jf90-act:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-hover); }
+  .jf90-act:disabled { opacity: 0.45; cursor: not-allowed; }
+  .jf90-out { min-height: 260px; max-height: 520px; overflow: auto; background: var(--card); }
+  .jf90-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+    padding: 24px;
+    color: var(--muted);
+    font-size: 13.5px;
+    text-align: center;
+  }
+  .jf90-code { padding: 10px 14px 12px; font: 12.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .jf90-line { display: grid; grid-template-columns: 40px minmax(0, 1fr); min-height: 21px; }
+  .jf90-line:hover { background: var(--bg-soft); }
+  .jf90-ln {
+    padding-right: 12px;
+    color: var(--muted);
+    opacity: 0.75;
+    text-align: right;
+    user-select: none;
+  }
+  .jf90-lc { white-space: pre; padding-right: 16px; color: var(--fg); }
+  .jf90-tk-key { color: var(--jf-key); }
+  .jf90-tk-string { color: var(--jf-str); }
+  .jf90-tk-number { color: var(--jf-num); }
+  .jf90-tk-boolean { color: var(--jf-bool); font-weight: 600; }
+  .jf90-tk-null { color: var(--jf-null); font-style: italic; }
+  .jf90-tk-punct { color: var(--jf-punc); }
+  .jf90-more { padding: 10px 14px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 12.5px; }
+  .jf90-error { padding: 20px 20px 18px; }
+  .jf90-errhead { color: var(--jf-bad); font-size: 14.5px; margin-bottom: 6px; }
+  .jf90-errtext { color: var(--fg); font-size: 14px; line-height: 1.55; }
+  .jf90-snippet {
+    margin: 14px 0 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--jf-bad-border);
+    border-left: 3px solid var(--jf-bad);
+    border-radius: 9px;
+    background: var(--jf-bad-bg);
+    color: var(--fg);
+    font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .jf90-snip-line { display: flex; gap: 12px; }
+  .jf90-snip-line.bad { background: color-mix(in srgb, var(--jf-bad) 12%, transparent); border-radius: 4px; }
+  .jf90-snip-no { color: var(--muted); user-select: none; }
+  .jf90-snip-caret { color: var(--jf-bad); font-weight: 700; margin-left: 36px; }
+  .jf90-fixlink { font-size: 13px; font-weight: 500; }
+  .jf90-tree { padding-bottom: 8px; }
+  .jf90-treebar {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
-    margin-bottom: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
   }
-  .opt select {
-    flex: 1;
+  .jf90-search {
+    flex: 1 1 180px;
     min-width: 0;
-  }
-  .check { gap: 6px; }
-  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  button {
-    font: inherit;
-    font-size: 14px;
-    padding: 8px 14px;
-    border-radius: 9px;
+    height: 32px;
+    padding: 0 10px;
     border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--fg);
+    font-size: 13px;
+    outline: none;
+  }
+  .jf90-search:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .jf90-minibtn {
+    height: 30px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .jf90-minibtn:hover { color: var(--fg); border-color: var(--line-strong); }
+  .jf90-match { font-size: 12px; color: var(--muted); }
+  .jf90-treelist { padding: 10px 8px 6px; }
+  .jf90-tnode[hidden] { display: none; }
+  .jf90-trow {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 27px;
+    padding: 2px 6px 2px calc(8px + var(--d, 0) * 18px);
+    border-radius: 6px;
+    font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .jf90-trow:hover { background: var(--bg-soft); }
+  .jf90-ttog {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
     background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1;
     cursor: pointer;
   }
-  button.jf-run { background: var(--accent, #111); color: #fff; border-color: transparent; }
-  .jf-status { font-size: 13px; color: var(--muted); margin: 10px 0 0; min-height: 18px; }
-  .jf-status.bad { color: #a3241b; }
-  .out { margin-top: 16px; }
-  .out-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .out-head .pane-head { margin-bottom: 0; }
-  .out-actions { display: flex; gap: 8px; }
-  .out-actions button { padding: 5px 10px; font-size: 13px; }
-  pre {
-    margin: 10px 0 0;
-    overflow: auto;
-    max-height: 520px;
-    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  .jf90-ttog:hover { background: var(--bg-hover); color: var(--fg); }
+  .jf90-ttog-space { flex: none; width: 20px; }
+  .jf90-troot { color: var(--muted); font-weight: 600; }
+  .jf90-tkey { color: var(--jf-key); }
+  .jf90-tcolon { color: var(--jf-punc); }
+  .jf90-tval { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .jf90-v-string { color: var(--jf-str); }
+  .jf90-v-number { color: var(--jf-num); }
+  .jf90-v-boolean { color: var(--jf-bool); font-weight: 600; }
+  .jf90-v-null { color: var(--jf-null); font-style: italic; }
+  .jf90-v-object, .jf90-v-array { color: var(--muted); font-size: 11.5px; }
+  .jf90-tcount {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    color: var(--muted);
+    font-size: 10.5px;
   }
-  pre code { white-space: pre; }
+  .jf90-tcopy {
+    flex: none;
+    margin-left: auto;
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .jf90-trow:hover .jf90-tcopy, .jf90-tcopy:focus-visible { opacity: 1; }
+  .jf90-tcopy:hover { background: var(--bg-hover); color: var(--accent); }
+  .jf90-status {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 7px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .jf90-status.ok { color: var(--muted); }
+  .jf90-status.bad { color: var(--jf-bad); }
+  @media (max-width: 640px) {
+    .jf90-editor { grid-template-columns: 36px minmax(0, 1fr); height: 164px; }
+    .jf90-bar { padding: 10px 12px; }
+    .jf90-code { padding: 8px 10px 10px; }
+    .jf90-head { padding: 10px 12px; }
+    .jf90-gutter { padding-right: 6px; font-size: 11.5px; }
+    .jf90-in { padding: 12px 10px; font-size: 12.5px; }
+    .jf90-foot { padding: 8px 12px; }
+    .jf90-errmsg { max-width: 60%; }
+    .jf90-bar { gap: 8px; }
+    .jf90-barleft { width: 100%; }
+    .jf90-btn { height: 38px; }
+    .jf90-opt { height: 38px; flex: 1; justify-content: space-between; }
+    .jf90-check { height: 38px; }
+    .jf90-barright { width: 100%; justify-content: flex-end; }
+    .jf90-resbar { padding: 9px 10px; gap: 8px; }
+    .jf90-stats { order: 3; flex-basis: 100%; }
+    .jf90-actions { margin-left: auto; }
+    .jf90-out { max-height: 460px; }
+    .jf90-line { grid-template-columns: 32px minmax(0, 1fr); }
+    .jf90-ln { padding-right: 8px; }
+    .jf90-error { padding: 16px 12px; }
+    .jf90-trow { padding-left: calc(4px + var(--d, 0) * 12px); }
+    .jf90-tcopy { opacity: 1; }
+  }
 </style>

@@ -143,3 +143,175 @@ export function formatBytes(n: number): string {
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
+/** Short, human-friendly parse error: drops V8's "in JSON at position … (line …)" tail. */
+export function shortJsonError(message: string): string {
+  const m = message
+    .replace(/^JSON\.parse:\s*/i, '')
+    .replace(/,\s*\.\.\.[\s\S]*$/i, '')
+    .replace(/\s+is not valid JSON$/i, '')
+    .replace(/^Unexpected token '(.)'/i, 'Unexpected token $1')
+    .replace(/\s+in JSON at position \d+.*$/i, '')
+    .replace(/\s+at position \d+.*$/i, '')
+    .replace(/\s+at line \d+ column \d+.*$/i, '')
+    .trim();
+  return m || message;
+}
+
+export interface JsonStats {
+  /** Number of key/value pairs inside objects. */
+  keys: number;
+  objects: number;
+  arrays: number;
+  /** Deepest container nesting; a flat object is depth 1, a scalar is 0. */
+  maxDepth: number;
+  /** Total number of scalar values (strings, numbers, booleans, null). */
+  values: number;
+}
+
+export function analyzeJson(value: unknown): JsonStats {
+  const stats: JsonStats = { keys: 0, objects: 0, arrays: 0, maxDepth: 0, values: 0 };
+  const walk = (v: unknown, depth: number): void => {
+    if (Array.isArray(v)) {
+      stats.arrays++;
+      const d = depth + 1;
+      if (d > stats.maxDepth) stats.maxDepth = d;
+      for (const item of v) walk(item, d);
+      return;
+    }
+    if (v && typeof v === 'object') {
+      stats.objects++;
+      const d = depth + 1;
+      if (d > stats.maxDepth) stats.maxDepth = d;
+      const obj = v as Record<string, unknown>;
+      for (const k of Object.keys(obj)) {
+        stats.keys++;
+        walk(obj[k], d);
+      }
+      return;
+    }
+    stats.values++;
+  };
+  walk(value, 0);
+  return stats;
+}
+
+export type JsonNodeType = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
+
+export interface JsonTreeNode {
+  /** Key or index label; "$" for the root. */
+  label: string;
+  /** JavaScript-style path, e.g. $.orders[0].total */
+  path: string;
+  type: JsonNodeType;
+  /** Compact scalar preview or container summary. */
+  preview: string;
+  /** Scalar value for search/copy; containers omit it. */
+  value?: string;
+  children?: JsonTreeNode[];
+  /** Number of direct children (keys or items). */
+  count: number;
+}
+
+export interface JsonTreeResult {
+  root: JsonTreeNode;
+  /** True when the document exceeded maxNodes and was cut off. */
+  truncated: boolean;
+  total: number;
+}
+
+const isIdent = (key: string) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key);
+
+function joinPath(base: string, key: string | number): string {
+  if (typeof key === 'number') return `${base}[${key}]`;
+  return isIdent(key) ? `${base}.${key}` : `${base}[${JSON.stringify(key)}]`;
+}
+
+function previewScalar(v: unknown): string {
+  if (v === null) return 'null';
+  if (typeof v === 'string') {
+    const s = JSON.stringify(v);
+    return s.length > 64 ? `${s.slice(0, 61)}…"` : s;
+  }
+  return String(v);
+}
+
+/** Build a collapsible tree representation of a parsed JSON value. */
+export function buildJsonTree(value: unknown, maxNodes = 6000): JsonTreeResult {
+  let total = 0;
+  let truncated = false;
+  const build = (v: unknown, label: string, path: string): JsonTreeNode => {
+    total++;
+    if (total > maxNodes) {
+      truncated = true;
+      return { label, path, type: 'null', preview: '…', count: 0 };
+    }
+    if (Array.isArray(v)) {
+      const children: JsonTreeNode[] = [];
+      for (let i = 0; i < v.length; i++) {
+        if (total > maxNodes) {
+          truncated = true;
+          break;
+        }
+        children.push(build(v[i], `[${i}]`, joinPath(path, i)));
+      }
+      return {
+        label,
+        path,
+        type: 'array',
+        preview: `${v.length} item${v.length === 1 ? '' : 's'}`,
+        count: v.length,
+        children,
+      };
+    }
+    if (v && typeof v === 'object') {
+      const obj = v as Record<string, unknown>;
+      const keys = Object.keys(obj);
+      const children: JsonTreeNode[] = [];
+      for (const k of keys) {
+        if (total > maxNodes) {
+          truncated = true;
+          break;
+        }
+        children.push(build(obj[k], k, joinPath(path, k)));
+      }
+      return {
+        label,
+        path,
+        type: 'object',
+        preview: `${keys.length} key${keys.length === 1 ? '' : 's'}`,
+        count: keys.length,
+        children,
+      };
+    }
+    const type: JsonNodeType =
+      v === null ? 'null' : typeof v === 'string' ? 'string' : typeof v === 'number' ? 'number' : 'boolean';
+    return { label, path, type, preview: previewScalar(v), value: previewScalar(v), count: 0 };
+  };
+  const root = build(value, '$', '$');
+  return { root, truncated, total: Math.min(total, maxNodes) };
+}
+
+export interface ErrorSnippet {
+  line: number;
+  column: number;
+  /** Up to 2 lines before, the bad line, and 2 lines after. Tabs are expanded for display. */
+  lines: { no: number; text: string; bad: boolean }[];
+  /** Display column (1-based) after expanding tabs to 2 spaces. */
+  displayColumn: number;
+}
+
+export function buildErrorSnippet(raw: string, line: number, column: number, context = 2): ErrorSnippet {
+  const all = raw.split(/\r?\n/);
+  const badIndex = Math.max(0, Math.min(all.length - 1, line - 1));
+  const badRaw = all[badIndex] ?? '';
+  const before = badRaw.slice(0, Math.max(0, column - 1));
+  const displayColumn = before.replace(/\t/g, '  ').length + 1;
+  const start = Math.max(0, badIndex - context);
+  const end = Math.min(all.length, badIndex + context + 1);
+  const lines: ErrorSnippet['lines'] = [];
+  for (let i = start; i < end; i++) {
+    const text = (all[i] ?? '').replace(/\t/g, '  ');
+    lines.push({ no: i + 1, text: text.length > 240 ? `${text.slice(0, 237)}…` : text, bad: i === badIndex });
+  }
+  return { line, column, lines, displayColumn: Math.min(displayColumn, 241) };
+}
