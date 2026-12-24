@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { numberToRoman, romanToNumber, numberToWords } from '../src/lib/number-tools.ts';
+import { numberToRoman, romanToNumber, numberToWords, wordsToNumber } from '../src/lib/number-tools.ts';
 
 test('numberToRoman converts classic values', () => {
   const cases: Array<[number, string]> = [
@@ -61,4 +61,31 @@ test('numberToWords handles negatives, decimals and errors', () => {
   assert.equal(numberToWords('').ok, false);
   assert.equal(numberToWords('1'.repeat(16)).ok, false);
   assert.equal(numberToWords('1.12345678901').ok, false);
+});
+
+test('wordsToNumber parses common English number words', () => {
+  assert.deepEqual(wordsToNumber('forty-two'), { ok: true, value: '42' });
+  assert.deepEqual(wordsToNumber('one thousand one'), { ok: true, value: '1001' });
+  assert.deepEqual(wordsToNumber('one hundred and five'), { ok: true, value: '105' });
+  assert.deepEqual(wordsToNumber('One Million, Two Hundred Thirty-Four'), { ok: true, value: '1000234' });
+  assert.deepEqual(wordsToNumber('one billion two hundred million'), { ok: true, value: '1200000000' });
+  assert.deepEqual(wordsToNumber('nine hundred ninety-nine trillion'), { ok: true, value: '999000000000000' });
+});
+
+test('wordsToNumber handles decimals, negatives and GSC-style long queries', () => {
+  assert.deepEqual(wordsToNumber('three point one four'), { ok: true, value: '3.14' });
+  assert.deepEqual(wordsToNumber('zero point five'), { ok: true, value: '0.5' });
+  assert.deepEqual(wordsToNumber('minus two hundred fifty'), { ok: true, value: '-250' });
+  assert.deepEqual(wordsToNumber('minus zero point five'), { ok: true, value: '-0.5' });
+  assert.deepEqual(
+    wordsToNumber('one million two hundred thirty-four thousand five hundred sixty-seven point eight'),
+    { ok: true, value: '1234567.8' },
+  );
+});
+
+test('wordsToNumber rejects malformed input', () => {
+  for (const bad of ['', 'hello', 'one point', 'point five', 'million', 'one thousand million', 'twenty point cat', 'one point two point three']) {
+    assert.equal(wordsToNumber(bad).ok, false, bad);
+  }
+  assert.equal(wordsToNumber('one point one two three four five six seven eight nine zero one').ok, false);
 });

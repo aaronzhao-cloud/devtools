@@ -28,10 +28,35 @@ import '../../styles/tool-ui.css';
     <div class="ntw-out" aria-live="polite">—</div>
     <p class="tu-status ntw-status" role="status"></p>
   </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <span class="tu-head">English words to number</span>
+    <div class="tu-row2">
+      <label class="tu-field" style="flex:2;min-width:220px">Enter English number words
+        <input class="ntw-w-in" type="text" spellcheck="false" value="one million two hundred thirty-four thousand five hundred sixty-seven point eight" placeholder="e.g. three thousand two hundred five" />
+      </label>
+    </div>
+    <div class="ntw-chips" style="margin-top:10px">
+      <button class="tu-btn ntw-w-ex" type="button" data-v="forty-two">forty-two</button>
+      <button class="tu-btn ntw-w-ex" type="button" data-v="one thousand one">one thousand one</button>
+      <button class="tu-btn ntw-w-ex" type="button" data-v="three point one four">three point one four</button>
+      <button class="tu-btn ntw-w-ex" type="button" data-v="minus two hundred fifty">minus two hundred fifty</button>
+      <button class="tu-btn ntw-w-ex" type="button" data-v="one million two hundred thirty-four thousand five hundred sixty-seven point eight">long example</button>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">In digits</span>
+      <div class="tu-actions"><button class="tu-btn ntw-w-copy" type="button">Copy</button></div>
+    </div>
+    <div class="ntw-w-out" aria-live="polite">—</div>
+    <p class="tu-status ntw-w-status" role="status"></p>
+  </div>
 </div>
 
 <script>
-  import { numberToWords } from '../../lib/number-tools';
+  import { numberToWords, wordsToNumber } from '../../lib/number-tools';
 
   for (const root of document.querySelectorAll<HTMLElement>('.ntw')) {
     const input = root.querySelector<HTMLInputElement>('.ntw-in')!;
@@ -76,11 +101,54 @@ import '../../styles/tool-ui.css';
       }
     });
     run();
+
+    const wInput = root.querySelector<HTMLInputElement>('.ntw-w-in')!;
+    const wOut = root.querySelector<HTMLElement>('.ntw-w-out')!;
+    const wStatus = root.querySelector<HTMLElement>('.ntw-w-status')!;
+
+    const runWords = () => {
+      const res = wordsToNumber(wInput.value);
+      if (!res.ok) {
+        wOut.textContent = '—';
+        wStatus.textContent = res.message;
+        wStatus.className = 'tu-status ntw-w-status bad';
+        return;
+      }
+      wOut.textContent = res.value;
+      wStatus.textContent = 'Parsed as short-scale English. "and" and hyphens are ignored; digits after "point" are read one by one.';
+      wStatus.className = 'tu-status ntw-w-status ok';
+    };
+
+    wInput.addEventListener('input', runWords);
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.ntw-w-ex')) {
+      b.addEventListener('click', () => {
+        wInput.value = b.dataset.v || '';
+        runWords();
+        wInput.focus();
+      });
+    }
+    root.querySelector('.ntw-w-copy')!.addEventListener('click', async () => {
+      const text = wOut.textContent || '';
+      if (!text || text === '—') {
+        wStatus.textContent = 'Nothing to copy yet.';
+        wStatus.className = 'tu-status ntw-w-status bad';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        wStatus.textContent = 'Copied digits.';
+        wStatus.className = 'tu-status ntw-w-status ok';
+      } catch {
+        wStatus.textContent = 'Copy blocked — select the digits manually.';
+        wStatus.className = 'tu-status ntw-w-status bad';
+      }
+    });
+    runWords();
   }
 </script>
 
 <style>
-  .ntw-out {
+  .ntw-out, .ntw-w-out {
     font-size: 22px;
     line-height: 1.45;
     font-weight: 600;
@@ -91,6 +159,7 @@ import '../../styles/tool-ui.css';
     background: var(--code-bg, #f8fafc);
     word-break: break-word;
   }
+  .ntw-w-out { font-family: var(--mono); }
   .ntw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .ntw-chips .tu-btn { padding: 4px 10px; font-size: 12.5px; font-family: var(--mono); }
 </style>

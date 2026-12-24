@@ -97,3 +97,100 @@ export function numberToWords(input: string | number): { ok: true; value: string
   if (negative && words !== 'zero') words = 'minus ' + words;
   return { ok: true, value: words };
 }
+/* ======================= English words to number ======================= */
+
+/** Convert English number words (e.g. "one million two hundred thirty-four point eight") back into digits. */
+export function wordsToNumber(input: string): { ok: true; value: string } | { ok: false; message: string } {
+  const cleaned = input
+    .trim()
+    .toLowerCase()
+    .replace(/[,_]/g, ' ')
+    .replace(/-/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return { ok: false, message: 'Enter English number words such as forty-two or one million.' };
+
+  const tokens = cleaned.split(' ').filter((t) => t && t !== 'and');
+  if (!tokens.length) return { ok: false, message: 'Enter English number words such as forty-two or one million.' };
+
+  let negative = false;
+  if (tokens[0] === 'minus' || tokens[0] === 'negative') {
+    negative = true;
+    tokens.shift();
+  }
+  if (!tokens.length) return { ok: false, message: 'Add a number after minus or negative.' };
+
+  const pointAt = tokens.indexOf('point');
+  if (pointAt !== -1 && tokens.indexOf('point', pointAt + 1) !== -1) {
+    return { ok: false, message: 'Use "point" only once — for example three point one four.' };
+  }
+  const intTokens = pointAt === -1 ? tokens : tokens.slice(0, pointAt);
+  const fracTokens = pointAt === -1 ? [] : tokens.slice(pointAt + 1);
+  if (!intTokens.length) return { ok: false, message: 'Add the whole-number part before "point".' };
+  if (pointAt !== -1 && (!fracTokens.length || fracTokens.length > 10)) {
+    return { ok: false, message: 'After "point", enter 1 to 10 digit words (zero through nine).' };
+  }
+
+  const unitWords: Record<string, number> = {
+    zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+    seventeen: 17, eighteen: 18, nineteen: 19,
+  };
+  const tensWords: Record<string, number> = {
+    twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  };
+  const scaleWords: Record<string, number> = {
+    thousand: 1_000, million: 1_000_000, billion: 1_000_000_000, trillion: 1_000_000_000_000,
+  };
+
+  let total = 0;
+  let current = 0;
+  let lastScale = Infinity;
+  let sawNumber = false;
+  for (const token of intTokens) {
+    if (Object.prototype.hasOwnProperty.call(unitWords, token)) {
+      current += unitWords[token]!;
+      sawNumber = true;
+    } else if (Object.prototype.hasOwnProperty.call(tensWords, token)) {
+      current += tensWords[token]!;
+      sawNumber = true;
+    } else if (token === 'hundred') {
+      if (current <= 0 || current >= 100) {
+        return { ok: false, message: '"hundred" needs a number from one to ninety-nine before it.' };
+      }
+      current *= 100;
+      sawNumber = true;
+    } else if (Object.prototype.hasOwnProperty.call(scaleWords, token)) {
+      const scale = scaleWords[token]!;
+      if (current === 0) return { ok: false, message: `Add a number before "${token}" — for example two ${token}.` };
+      if (scale >= lastScale) return { ok: false, message: `"${token}" is out of order — use larger scales first.` };
+      total += current * scale;
+      current = 0;
+      lastScale = scale;
+      sawNumber = true;
+    } else {
+      return { ok: false, message: `"${token}" is not an English number word. Try twenty-one, one hundred five or three point one four.` };
+    }
+  }
+  if (!sawNumber) return { ok: false, message: 'Enter English number words such as forty-two or one million.' };
+
+  const intValue = total + current;
+  if (!Number.isSafeInteger(intValue) || intValue > 999_999_999_999_999) {
+    return { ok: false, message: 'Too large — this tool handles numbers up to 999 trillion.' };
+  }
+
+  let frac = '';
+  if (pointAt !== -1) {
+    const digitWords = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    for (const token of fracTokens) {
+      const digit = digitWords.indexOf(token);
+      if (digit === -1) {
+        return { ok: false, message: `"${token}" is not a digit word — after "point" use zero through nine.` };
+      }
+      frac += String(digit);
+    }
+  }
+
+  const sign = negative && !(intValue === 0 && (!frac || /^0+$/.test(frac))) ? '-' : '';
+  return { ok: true, value: `${sign}${intValue}${frac ? '.' + frac : ''}` };
+}
