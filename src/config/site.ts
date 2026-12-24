@@ -2,7 +2,7 @@
 import { CATEGORIES } from './categories.ts';
 const hub = {
   name: 'CodeTiny',
-  brandHtml: 'code<span>tiny</span>',
+  brandHtml: '<img class="brand-mark" src="/favicon.svg" alt="" width="26" height="26">code<span>tiny</span>',
   domain: process.env.SITE_DOMAIN?.trim().replace(/\/$/, '') || 'https://codetiny.org',
   tagline:
     'Fast, private developer tools. Most run in your browser tab; network lookups run on our edge helper.',

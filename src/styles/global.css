@@ -78,6 +78,9 @@ header.site .topbar {
   gap: 20px;
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--mono);
   font-weight: 800;
   font-size: 18px;
@@ -86,6 +89,7 @@ header.site .topbar {
   text-decoration: none;
   flex: none;
 }
+.brand .brand-mark { width: 26px; height: 26px; border-radius: 7px; flex: none; display: block; }
 .brand:hover { text-decoration: none; }
 .brand span { color: var(--accent); }
 header.site nav {
