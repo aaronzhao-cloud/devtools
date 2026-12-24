@@ -2,6 +2,8 @@
 // and per-page Markdown (served when a client sends `Accept: text/markdown`).
 import type { Tool } from '../data/tools.ts';
 import type { CategoryMeta } from '../config/categories.ts';
+import { sortByPopular } from '../data/popular.ts';
+import { MORE_GROUPS, moreToolUrl } from '../data/more-tools.ts';
 
 export type SiteInfo = { name: string; domain: string; tagline: string };
 
@@ -122,6 +124,10 @@ export function homePageMarkdown(site: SiteInfo, tools: Tool[], categories: Cate
   lines.push('');
   lines.push(`${tools.length} free online developer and testing tools. No signup; most run entirely in your browser tab and nothing is stored.`);
   lines.push('');
+  lines.push('## Most popular tools');
+  lines.push('');
+  sortByPopular(tools).slice(0, 10).forEach((t, i) => lines.push(`${i + 1}. [${t.name}](${site.domain}/${t.slug}/): ${clean(t.description)}`));
+  lines.push('');
   for (const c of categories) {
     const list = tools.filter((t) => t.category === c.id);
     if (!list.length) continue;
@@ -130,6 +136,14 @@ export function homePageMarkdown(site: SiteInfo, tools: Tool[], categories: Cate
     lines.push(`Category page: ${site.domain}${c.href}`);
     lines.push('');
     for (const t of list) lines.push(`- [${t.name}](${site.domain}/${t.slug}/): ${clean(t.description)}`);
+    lines.push('');
+  }
+  // 兄弟站 aivista.app 上的免费工具（不重复建页，直接指向原页面）
+  lines.push('## More free tools (hosted on aivista.app)');
+  lines.push('');
+  for (const g of MORE_GROUPS) {
+    lines.push(`### ${g.label}`);
+    for (const t of g.tools) lines.push(`- [${t.name}](${moreToolUrl(t.slug)}): ${clean(t.blurb)}`);
     lines.push('');
   }
   return lines.join('\n');

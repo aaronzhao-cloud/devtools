@@ -6,6 +6,7 @@ import { tools, toolBySlug } from '../data/tools';
 import { locales } from '../i18n/dict';
 import { site, singleTool, toolDomains } from '../config/site';
 import { categoryById } from '../config/categories';
+import { sortByPopular } from '../data/popular';
 
 export function getStaticPaths() {
   const paths: any[] = [];
@@ -92,6 +93,18 @@ const jsonLd = tool
       '@graph': [
         { '@type': 'WebSite', name: site.name, url: site.domain, description: HOME_DESCRIPTION, inLanguage: 'en' },
         organization,
+        {
+          '@type': 'ItemList',
+          name: 'Most popular free online tools',
+          itemListOrder: 'https://schema.org/ItemListOrderDescending',
+          numberOfItems: 10,
+          itemListElement: sortByPopular(tools).slice(0, 10).map((t, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: t.name,
+            url: `${site.domain}/${t.slug}/`,
+          })),
+        },
       ],
     };
 ---

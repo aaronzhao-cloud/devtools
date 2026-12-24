@@ -129,6 +129,12 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
           </button>
         </div>
       </div>
+      <!-- 手机端分类条（桌面用上面的导航；手机上导航隐藏，改横向滑动的胶囊条，避免链接被裁一半） -->
+      <nav class="mnav" aria-label="Categories">
+        <a class={pagePath === '/' ? 'active' : ''} href="/">All tools</a>
+        {CATEGORIES.map((c) => <a class={pagePath === c.href ? 'active' : ''} href={c.href}>{c.label}</a>)}
+        <a class={pagePath === '/about/' ? 'active' : ''} href="/about/">About</a>
+      </nav>
     </header>
 
     <main class="wrap">

@@ -3,6 +3,10 @@ import { tools, type ToolCategory } from '../data/tools';
 import { toolHref, site } from '../config/site';
 import AdSlot from './AdSlot.astro';
 import { CATEGORIES, categoryById } from '../config/categories';
+import { sortByPopular, oneLine, isNewTool } from '../data/popular';
+import { MORE_GROUPS, MORE_TOOLS, moreToolUrl } from '../data/more-tools';
+import { catIconSvg } from '../config/icons';
+import { parseJson, stringifyPretty } from '../lib/json-format';
 
 interface Props {
   locale?: string;
@@ -10,136 +14,676 @@ interface Props {
 }
 const { category = null } = Astro.props;
 
-const categories: { id: ToolCategory | 'all'; label: string; href: string }[] = [
-  { id: 'all', label: 'All tools', href: '/' },
-  ...CATEGORIES.map((c) => ({ id: c.id as ToolCategory | 'all', label: c.label, href: c.href })),
-];
+const all = sortByPopular(tools);
+const counts: Record<string, number> = { all: all.length };
+for (const t of all) counts[t.category] = (counts[t.category] || 0) + 1;
 
-const counts: Record<string, number> = { all: tools.length };
-for (const t of tools) counts[t.category] = (counts[t.category] || 0) + 1;
-
-const visible = category ? tools.filter((t) => t.category === category) : tools;
+const visible = category ? all.filter((t) => t.category === category) : all;
 const meta = category ? categoryById(category) : null;
 const heading = meta ? meta.heading : 'Free online developer tools';
 const sub = meta
   ? meta.blurb
-  : `${tools.length} fast, private developer and testing tools — JSON, encoding, network, images, time and more. Most run entirely in your browser tab; no signup, nothing stored.`;
+  : `${all.length} fast, private tools for JSON, text, network, images and time — most run entirely in your browser tab. No signup, nothing uploaded.`;
+
+const TOP_N = 10;
+const popular = all.slice(0, TOP_N);
+const POPULAR_LINKS = [
+  'json-formatter',
+  'base64-encode-decode',
+  'jwt-decoder',
+  'uuid-generator',
+  'unix-timestamp-converter',
+  'hash-generator',
+]
+  .map((s) => all.find((t) => t.slug === s))
+  .filter(Boolean) as typeof all;
+
+// 首屏实时小示例：构建时就把真实输出直出到 HTML（不靠 JS 才有内容），浏览器里再随输入实时更新
+const DEMO_IN = '{"id":1024,"name":"Ada Lovelace","active":true,"meta":{"role":"admin","logins":7}}';
+const demoParsed = parseJson(DEMO_IN);
+const DEMO_OUT = demoParsed.ok ? stringifyPretty(demoParsed.value, 2) : '';
+const moreCount = MORE_TOOLS.length;
 ---
 
-<div class="dir">
-  <aside class="side">
-    <p class="side-title">Categories</p>
-    <ul class="side-list">
-      {categories.map((c) => (
-        <li>
-          <a class={((category ?? 'all') === c.id) ? 'active' : ''} href={c.href}>
-            <span>{c.label}</span>
-            <span class="side-count">{counts[c.id] ?? 0}</span>
+<div class="home">
+  {category ? (
+    <div class="cat-top">
+      <p class="crumbs"><a href="/">All tools</a><span class="sep">/</span><span>{meta!.label}</span></p>
+      <div class="dir-head">
+        <div>
+          <h1>{heading}</h1>
+          <p>{sub}</p>
+        </div>
+        <div class="dir-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input type="text" placeholder="Search tools…" data-home-search autocomplete="off" aria-label="Search tools" />
+        </div>
+      </div>
+      <nav class="pills" aria-label="Categories">
+        <a href="/">All tools <i>{counts.all}</i></a>
+        {CATEGORIES.map((c) => (
+          <a class={c.id === category ? 'active' : ''} href={c.href}>{c.label} <i>{counts[c.id] ?? 0}</i></a>
+        ))}
+      </nav>
+    </div>
+  ) : (
+    <section class="hero" data-track-section="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>{all.length} free tools · no signup · nothing uploaded</p>
+        <h1>Free online developer tools</h1>
+        <p class="hero-sub">{sub}</p>
+        <div class="hero-search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input type="text" placeholder={`Search ${all.length} tools: JSON formatter, Base64, JWT, UUID…`} data-home-search autocomplete="off" aria-label="Search tools" />
+          <kbd>⌘K</kbd>
+        </div>
+        <p class="hero-try">Popular:
+          {POPULAR_LINKS.map((t) => <a href={toolHref(t.slug)}>{t.name}</a>)}
+        </p>
+        <ul class="hero-trust">
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Runs in your browser</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Nothing uploaded</li>
+          <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>No account, no daily limits</li>
+        </ul>
+      </div>
+
+      <div class="demo" data-track-section="live_demo" aria-label="Live JSON formatter demo">
+        <div class="demo-bar">
+          <span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>JSON Formatter · live</span>
+          <span class="demo-net"><i class="dot" aria-hidden="true"></i>0 network requests</span>
+        </div>
+        <label class="demo-pane">
+          <span class="demo-label">Input — edit it</span>
+          <textarea data-demo-in spellcheck="false" rows="3" aria-label="JSON input">{DEMO_IN}</textarea>
+        </label>
+        <div class="demo-pane">
+          <span class="demo-label">Formatted output</span>
+          <pre data-demo-out aria-live="polite">{DEMO_OUT}</pre>
+        </div>
+        <div class="demo-foot">
+          <span data-demo-status>Valid JSON · formatted as you type</span>
+          <a href={toolHref('json-formatter')}>Open full JSON Formatter →</a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {!category && (
+    <section class="pop" data-track-section="popular" aria-labelledby="popular-title">
+      <div class="sec-head">
+        <h2 id="popular-title">Most popular tools</h2>
+        <span class="sec-note">Ranked by what people search for most</span>
+      </div>
+      <ol class="pop-list">
+        {popular.map((t, i) => (
+          <li>
+            <a href={toolHref(t.slug)} data-search={`${t.name} ${t.category} ${t.description}`.toLowerCase()}>
+              <span class="pop-rank">{String(i + 1).padStart(2, '0')}</span>
+              <span class="pop-main">
+                <b>{t.name}{isNewTool(t.slug) && <em class="badge-new">New</em>}</b>
+                <small>{oneLine(t.description, 88)}</small>
+              </span>
+              <span class="pop-cat">{categoryById(t.category).label}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  {!category && (
+    <section class="home-cats" aria-labelledby="browse-by-category" data-track-section="categories">
+      <h2 id="browse-by-category">Browse developer tools by category</h2>
+      <div class="home-cat-grid">
+        {CATEGORIES.map((c) => (
+          <a class="home-cat" href={c.href}>
+            <span class="cat-ic" set:html={catIconSvg(c.id)}></span>
+            <h3>{c.heading}</h3>
+            <span class="cat-blurb">{c.blurb}</span>
+            <em>{counts[c.id] ?? 0} {counts[c.id] === 1 ? 'tool' : 'tools'} →</em>
           </a>
-        </li>
-      ))}
-    </ul>
-    <div class="side-note">
-      <strong>Private by default</strong>
-      JSON, text, converter, image and developer tools run entirely in this tab. Network lookups (DNS, WHOIS, SSL, headers) use our server-side helper and are never stored. No signup.
-    </div>
-  </aside>
+        ))}
+      </div>
+    </section>
+  )}
 
-  <section>
-    <div class="dir-head">
-      <div>
-        <h1>{heading}</h1>
-        <p>{sub}</p>
-      </div>
-      <div class="dir-search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-        <input type="text" placeholder="Search tools…" data-home-search autocomplete="off" aria-label="Search tools" />
-      </div>
+  <section class="all" id="all-tools" data-track-section={category ? 'category_list' : 'tool_list'}>
+    <div class="sec-head">
+      <h2 data-all-title>{category ? `All ${visible.length} ${meta!.label} tools` : `All ${all.length} tools`}</h2>
+      {!category && (
+        <label class="sort">
+          <span>Sort</span>
+          <select data-sort aria-label="Sort tools">
+            <option value="popular" selected>Most popular</option>
+            <option value="az">A → Z</option>
+          </select>
+        </label>
+      )}
     </div>
 
-    <div class="cards" data-home-cards data-track-section={category ? 'category_list' : 'tool_list'}>
-      {visible.map((tool) => (
-        <a class="card with-tag" href={toolHref(tool.slug)} data-search={`${tool.name} ${tool.category} ${tool.description}`.toLowerCase()}>
-          <div class="card-head">
-            <span class="card-icon" aria-hidden="true">{tool.emoji}</span>
-            <b>{tool.name}</b>
-            <span class="card-arrow" aria-hidden="true">→</span>
-          </div>
-          <small>{tool.description.slice(0, 110)}…</small>
-          <span class="card-tag">{tool.category}</span>
+    {!category && (
+      <div class="fchips" role="group" aria-label="Filter by category">
+        <button type="button" class="fchip active" data-cat-filter="all">All <i>{all.length}</i></button>
+        {CATEGORIES.map((c) => (
+          <button type="button" class="fchip" data-cat-filter={c.id}>{c.label} <i>{counts[c.id] ?? 0}</i></button>
+        ))}
+      </div>
+    )}
+
+    <div class="cards" data-home-cards>
+      {visible.map((t) => (
+        <a
+          class="card"
+          href={toolHref(t.slug)}
+          data-cat={t.category}
+          data-name={t.name.toLowerCase()}
+          data-search={`${t.name} ${t.category} ${categoryById(t.category).label} ${t.description}`.toLowerCase()}
+        >
+          <span class="card-ic" set:html={catIconSvg(t.category)}></span>
+          <span class="card-tx">
+            <b>{t.name}{isNewTool(t.slug) && <em class="badge-new">New</em>}</b>
+            <small>{oneLine(t.description, 140)}</small>
+          </span>
         </a>
       ))}
     </div>
-    <p data-home-empty hidden style="color:var(--muted);font-size:14px;margin-top:18px">No tool matches that keyword yet.</p>
-
-    {!category && (
-      <section class="home-cats" aria-labelledby="browse-by-category" data-track-section="categories">
-        <h2 id="browse-by-category">Browse developer tools by category</h2>
-        <div class="home-cat-grid">
-          {CATEGORIES.map((c) => (
-            <a class="home-cat" href={c.href}>
-              <h3>{c.heading}</h3>
-              <span>{c.blurb}</span>
-              <em>{counts[c.id] ?? 0} tools →</em>
-            </a>
-          ))}
-        </div>
-      </section>
-    )}
-
-    <section class="home-foot">
-      <h2>Why use CodeTiny?</h2>
-      <p>
-        Most online tool sites ask you to sign up, limit you per day, or bury basic
-        utilities under upsells. CodeTiny keeps JSON, text, converter and image tools running right in your tab, and adds
-        server-side helpers for network checks that cannot be done from a browser alone.
-      </p>
-    </section>
+    <p class="empty" data-home-empty hidden>No tool matches that keyword yet.</p>
   </section>
-  <AdSlot slot={site.adsenseSlots.homeBottom} name="home_bottom" />
+
+  {!category && (
+    <section class="more" data-track-section="more_tools" aria-labelledby="more-title">
+      <div class="sec-head">
+        <h2 id="more-title">More free tools</h2>
+        <span class="sec-note">{moreCount} more tools — PDF, images, calculators, device tests · opens on aivista.app in a new tab ↗</span>
+      </div>
+      {MORE_GROUPS.map((g) => (
+        <div class="more-group">
+          <h3>{g.label} <i>{g.tools.length}</i></h3>
+          <p class="more-note">{g.note}</p>
+          <div class="more-grid">
+            {g.tools.map((t) => (
+              <a class="more-card" href={moreToolUrl(t.slug)} target="_blank" rel="noopener">
+                <b>{t.name}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></b>
+                <small>{t.blurb}</small>
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  )}
+
+  <section class="home-foot" data-track-section="why">
+    <h2>Why use CodeTiny?</h2>
+    <p>
+      Every tool here is free with no signup, no daily limits and no watermark. JSON, text, converter, image and
+      developer tools run entirely in your tab — nothing you paste or upload leaves your device. Network lookups
+      (DNS, WHOIS, SSL, HTTP headers, QR decoding) use a small helper on our edge and results are never stored.
+    </p>
+  </section>
+
+  {!category && <AdSlot slot={site.adsenseSlots.homeBottom} name="home_bottom" />}
 </div>
 
 <script>
+  import { parseJson, stringifyPretty } from '../lib/json-format';
+
+  // ---- Live mini JSON formatter (hero) ----
+  const dIn = document.querySelector<HTMLTextAreaElement>('[data-demo-in]');
+  const dOut = document.querySelector<HTMLElement>('[data-demo-out]');
+  const dStat = document.querySelector<HTMLElement>('[data-demo-status]');
+  function runDemo() {
+    if (!dIn || !dOut) return;
+    const raw = dIn.value;
+    if (!raw.trim()) {
+      dOut.textContent = '';
+      dOut.classList.remove('bad');
+      if (dStat) dStat.textContent = 'Paste JSON above to see it formatted.';
+      return;
+    }
+    const r = parseJson(raw);
+    if (r.ok) {
+      dOut.textContent = stringifyPretty(r.value, 2);
+      dOut.classList.remove('bad');
+      if (dStat) dStat.textContent = 'Valid JSON · formatted as you type';
+    } else {
+      dOut.classList.add('bad');
+      const where = r.line ? ` (line ${r.line}${r.column ? `, col ${r.column}` : ''})` : '';
+      if (dStat) dStat.textContent = `Invalid JSON${where} — fix the highlighted error`;
+    }
+  }
+  dIn?.addEventListener('input', runDemo);
+
+  // ---- Search + category filter + sort over the all-tools grid ----
   const input = document.querySelector<HTMLInputElement>('[data-home-search]');
   const cardsEl = document.querySelector<HTMLElement>('[data-home-cards]');
   const empty = document.querySelector<HTMLElement>('[data-home-empty]');
-  if (input && cardsEl && empty) {
-    const cards = Array.from(cardsEl.querySelectorAll<HTMLElement>('.card'));
-    input.addEventListener('input', () => {
-      const q = input.value.trim().toLowerCase();
-      let shown = 0;
-      for (const c of cards) {
-        const hit = !q || (c.dataset.search || '').includes(q);
-        c.style.display = hit ? '' : 'none';
-        if (hit) shown++;
-      }
+  const sortSel = document.querySelector<HTMLSelectElement>('[data-sort]');
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat-filter]'));
+  const cards = cardsEl ? Array.from(cardsEl.querySelectorAll<HTMLElement>('a.card')) : [];
+  // DOM order = popularity rank; remember it so sorting back restores the ranked order
+  cards.forEach((c, i) => { c.dataset.rank = String(i); });
+  const homeEl = document.querySelector<HTMLElement>('.home');
+  const titleEl = document.querySelector<HTMLElement>('[data-all-title]');
+  const baseTitle = titleEl?.textContent || '';
+  let activeCat = 'all';
+  function apply() {
+    const raw = (input?.value || '').trim();
+    const q = raw.toLowerCase();
+    let shown = 0;
+    for (const c of cards) {
+      const hit = (!q || (c.dataset.search || '').includes(q)) && (activeCat === 'all' || c.dataset.cat === activeCat);
+      c.style.display = hit ? '' : 'none';
+      if (hit) shown++;
+    }
+    // 搜索时收起热门/分类/外链区，让结果紧跟在搜索框下面
+    homeEl?.classList.toggle('searching', !!q);
+    if (titleEl) titleEl.textContent = q ? `Search results for “${raw}” — ${shown} ${shown === 1 ? 'tool' : 'tools'}` : baseTitle;
+    if (empty) {
       empty.hidden = shown > 0;
-    });
+      if (!shown) empty.textContent = `No tool matches “${raw}” yet — try JSON, Base64, hash, regex or image.`;
+    }
   }
+  input?.addEventListener('input', apply);
+  chips.forEach((ch) =>
+    ch.addEventListener('click', () => {
+      activeCat = ch.dataset.catFilter || 'all';
+      chips.forEach((x) => x.classList.toggle('active', x === ch));
+      apply();
+    })
+  );
+  sortSel?.addEventListener('change', () => {
+    if (!cardsEl) return;
+    const list = [...cards];
+    if (sortSel.value === 'az') list.sort((a, b) => (a.dataset.name || '').localeCompare(b.dataset.name || ''));
+    else list.sort((a, b) => Number(a.dataset.rank) - Number(b.dataset.rank));
+    list.forEach((c) => cardsEl.appendChild(c));
+  });
 </script>
 
 <style>
-  .home-foot {
-    margin-top: 30px;
-    padding-top: 18px;
-    border-top: 1px solid var(--line);
+  .home { padding-bottom: 8px; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 34px;
+    align-items: center;
+    padding: 30px 0 26px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 5px 12px 5px 10px;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .pulse {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+  }
+  .hero h1 { margin: 0 0 12px; font-size: 42px; line-height: 1.08; letter-spacing: -1.4px; font-weight: 800; }
+  .hero-sub { margin: 0 0 20px; font-size: 16.5px; line-height: 1.6; color: var(--fg-soft); max-width: 520px; }
+  .hero-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: var(--shadow);
     color: var(--muted);
-    font-size: 13.5px;
-    max-width: 720px;
+    max-width: 540px;
   }
-  .home-foot p { margin: 0; }
-  .home-foot h2 { color: var(--fg); font-size: 18px; margin: 0 0 8px; }
-  .home-cats { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line); }
-  .home-cats h2 { font-size: 20px; margin: 0 0 14px; }
-  .home-cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .hero-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14); }
+  .hero-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--fg);
+    font: inherit;
+    font-size: 15px;
+  }
+  .hero-search kbd {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-soft);
+    color: var(--muted);
+  }
+  .hero-try { margin: 12px 0 0; font-size: 13px; color: var(--muted); line-height: 1.9; max-width: 560px; }
+  .hero-try a {
+    display: inline-block;
+    margin: 0 4px 4px 0;
+    padding: 3px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-soft);
+    color: var(--fg-soft);
+    font-size: 12.5px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .hero-try a:hover { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+  .hero-trust { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+  .hero-trust li { display: inline-flex; align-items: center; gap: 5px; }
+  .hero-trust svg { color: #16a34a; flex: none; }
+
+  /* ---------- Live demo (editor card) ---------- */
+  .demo {
+    border-radius: 16px;
+    background: #0b1220;
+    border: 1px solid #1e293b;
+    color: #e2e8f0;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+    overflow: hidden;
+    font-family: var(--mono);
+  }
+  .demo-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    padding: 9px 14px;
+    border-bottom: 1px solid #1e293b;
+    background: #0f172a;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .demo-dots { display: inline-flex; gap: 5px; margin-right: 2px; }
+  .demo-dots i { width: 9px; height: 9px; border-radius: 50%; background: #334155; display: block; }
+  .demo-net { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .demo-net .dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.22); }
+  .demo-pane { display: block; padding: 10px 14px 4px; }
+  .demo-label { display: block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; margin-bottom: 5px; }
+  .demo textarea {
+    display: block;
+    width: 100%;
+    resize: vertical;
+    border: 1px solid #1e293b;
+    border-radius: 9px;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 9px 11px;
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.55;
+    min-height: 62px;
+  }
+  .demo textarea:focus { outline: none; border-color: #3b82f6; }
+  .demo pre {
+    margin: 0;
+    padding: 9px 11px;
+    border: 1px solid #1e293b;
+    border-radius: 9px;
+    background: #0f172a;
+    color: #93c5fd;
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.55;
+    max-height: 230px;
+    overflow: auto;
+    white-space: pre;
+  }
+  .demo pre.bad { color: #fca5a5; }
+  .demo-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 10px 14px 12px;
+    font-size: 12px;
+    color: #94a3b8;
+    font-family: inherit;
+  }
+  .demo-foot a { color: #93c5fd; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .demo-foot a:hover { text-decoration: underline; }
+
+  /* ---------- Section heads ---------- */
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin: 34px 0 12px; }
+  .sec-head h2 { margin: 0; font-size: 21px; }
+  .sec-note { font-size: 13px; color: var(--muted); }
+
+  /* ---------- Most popular (ranked) ---------- */
+  .pop-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pop-list a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--fg);
+    text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  }
+  .pop-list a:hover { border-color: var(--accent-border); box-shadow: var(--shadow); transform: translateY(-1px); text-decoration: none; }
+  .pop-rank {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .pop-list li:nth-child(-n+3) .pop-rank { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .pop-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .pop-main b { font-size: 14.5px; display: flex; align-items: center; gap: 6px; }
+  .pop-main small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop-cat {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .badge-new {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.14);
+    color: #16a34a;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    font-weight: 700;
+  }
+  html[data-theme="dark"] .badge-new { color: #4ade80; }
+
+  /* ---------- Category tiles ---------- */
+  .home-cat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .home-cat {
-    display: flex; flex-direction: column; gap: 6px;
-    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
-    background: var(--card, #fff); text-decoration: none; color: inherit;
-    transition: border-color 0.15s, transform 0.1s;
+    display: flex; flex-direction: column; gap: 5px;
+    border: 1px solid var(--line); border-radius: 14px; padding: 14px 15px;
+    background: var(--card); text-decoration: none; color: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
   }
-  .home-cat:hover { border-color: var(--accent, #2563eb); }
+  .home-cat:hover { border-color: var(--accent-border); box-shadow: var(--shadow); transform: translateY(-1px); text-decoration: none; }
+  .cat-ic {
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
   .home-cat h3 { margin: 0; font-size: 15px; }
-  .home-cat span { font-size: 13px; color: var(--muted); line-height: 1.5; }
-  .home-cat em { font-style: normal; font-size: 12.5px; color: var(--accent, #2563eb); font-weight: 600; }
+  .cat-blurb { font-size: 12.5px; color: var(--muted); line-height: 1.5; flex: 1; }
+  .home-cat em { font-style: normal; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+
+  /* ---------- All tools: filter chips + sort + cards ---------- */
+  .sort { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+  .sort select {
+    font-size: 13px; padding: 6px 26px 6px 10px; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--bg-soft); color: var(--fg);
+  }
+  .fchips { display: flex; gap: 7px; flex-wrap: wrap; margin: 0 0 14px; }
+  .fchip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-soft);
+    color: var(--fg-soft);
+    font: inherit; font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .fchip i { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .fchip:hover { border-color: var(--line-strong); color: var(--fg); }
+  .fchip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .fchip.active i { color: rgba(255, 255, 255, 0.8); }
+
+  .home .cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin: 0; }
+  .home .card {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 13px 14px;
+    border-radius: 12px;
+  }
+  .card-ic {
+    flex: none;
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .home .card:hover .card-ic { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .card-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .home .card-tx b { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14.5px; letter-spacing: -0.1px; }
+  .card-tx small {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12.8px;
+    line-height: 1.5;
+  }
+  .empty { color: var(--muted); font-size: 14px; margin-top: 16px; }
+
+  /* ---------- More free tools (external directory) ---------- */
+  .more-group { margin: 18px 0 0; padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-soft); }
+  .more-group h3 { margin: 0 0 2px; font-size: 15.5px; display: flex; align-items: center; gap: 8px; }
+  .more-group h3 i { font-style: normal; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
+  .more-note { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
+  .more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .more-card {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--fg);
+    text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  }
+  .more-card:hover { border-color: var(--accent-border); box-shadow: var(--shadow); transform: translateY(-1px); text-decoration: none; }
+  .more-card b { display: flex; align-items: center; gap: 5px; font-size: 13.8px; font-weight: 600; }
+  .more-card b svg { color: var(--muted); flex: none; }
+  .more-card small { font-size: 12.3px; color: var(--muted); line-height: 1.45; }
+
+  /* ---------- Category page top ---------- */
+  .cat-top { padding-top: 4px; }
+  .pills { display: flex; gap: 7px; flex-wrap: wrap; margin: 4px 0 16px; }
+  .pills a {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--bg-soft); color: var(--fg-soft); font-size: 13px; font-weight: 500; text-decoration: none;
+  }
+  .pills a i { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .pills a:hover { border-color: var(--line-strong); color: var(--fg); text-decoration: none; }
+  .pills a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pills a.active i { color: rgba(255, 255, 255, 0.8); }
+
+  /* ---------- Search mode: hide everything between the search box and the results ---------- */
+  .home.searching .pop,
+  .home.searching .home-cats,
+  .home.searching .more,
+  .home.searching .home-foot { display: none; }
+  .home.searching .hero { grid-template-columns: 1fr; padding-bottom: 6px; }
+  .home.searching .demo { display: none; }
+  .home.searching .all .sec-head { margin-top: 18px; }
+
+  /* ---------- Why CodeTiny ---------- */
+  .home-foot { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; max-width: 780px; }
+  .home-foot p { margin: 0; }
+  .home-foot h2 { color: var(--fg); font-size: 19px; margin: 0 0 8px; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; gap: 22px; padding: 18px 0 8px; }
+    .hero h1 { font-size: 34px; }
+    .home-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .hero { padding-top: 14px; gap: 18px; }
+    .hero h1 { font-size: 30px; letter-spacing: -0.9px; }
+    .hero-sub { font-size: 15px; margin-bottom: 14px; }
+    .hero-search { height: 48px; }
+    .hero-search kbd { display: none; }
+    .hero-try { font-size: 12.5px; }
+    .hero-trust { gap: 4px 12px; font-size: 12.5px; }
+    .demo pre { max-height: 200px; }
+    .demo-bar { font-size: 11px; padding: 8px 12px; }
+    .demo-net { font-size: 10.5px; }
+    .sec-head { margin: 26px 0 10px; }
+    .sec-head h2 { font-size: 19px; }
+    .pop-list { grid-template-columns: 1fr; gap: 6px; }
+    .pop-cat { display: none; }
+    .pop-main small { white-space: normal; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+    .home-cat-grid { gap: 8px; }
+    .home-cat { padding: 12px; }
+    .cat-blurb { display: none; }
+    .fchips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin: 0 -16px 12px;
+      padding: 2px 16px 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .fchips::-webkit-scrollbar { display: none; }
+    .home .cards { grid-template-columns: 1fr; }
+    .more-group { padding: 13px 12px 12px; }
+    .more-grid { grid-template-columns: 1fr; }
+  }
 </style>
