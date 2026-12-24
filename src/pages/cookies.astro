@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config/site';
+
+const canonical = `${site.domain}/cookies/`;
+---
+<BaseLayout
+  title={`Cookie Policy — ${site.name}`}
+  description={`Which cookies ${site.name} uses: a first-party consent cookie, Google Analytics only after opt-in, and Google AdSense ad cookies. How to change your choice.`}
+  canonical={canonical}
+>
+  <h1>Cookie Policy</h1>
+  <p class="lead">
+    This page lists the cookies and similar browser storage codetiny.org uses, and how to change your choice.
+  </p>
+
+  <h2>Strictly necessary</h2>
+  <ul>
+    <li>
+      <strong>av_consent</strong> (first-party cookie, 180 days) and the matching <strong>av_consent_v1</strong>
+      entry in localStorage remember whether you accepted or rejected optional analytics and advertising, so the
+      banner does not ask again. They hold only your choice and a timestamp — no profile or tracking ID.
+      Clearing them simply makes the banner appear again.
+    </li>
+  </ul>
+
+  <h2>Analytics (only after you opt in)</h2>
+  <p>
+    <strong>Google Analytics 4</strong> sets cookies such as <code>_ga</code> and <code>_ga_&lt;container-id&gt;</code>
+    (up to 2 years) plus the short-lived <code>_gid</code> to count visits and see which pages are used. The analytics
+    script is not loaded, and these cookies are not set, until you click "Accept" in the cookie banner or in Cookie
+    settings. If you decline or withdraw consent, analytics is disabled and existing <code>_ga*</code> cookies are
+    removed. Tool inputs are never sent to analytics.
+  </p>
+
+  <h2>Advertising (only after you opt in)</h2>
+  <p>
+    This site may show ads served by Google AdSense. With your consent, Google and its partners may set advertising
+    cookies to measure ads and, where you allow personalised ads, to show ads based on your prior visits to this and
+    other websites. Ad scripts are not loaded before you opt in. You can opt out of personalised advertising in
+    <a href="https://adssettings.google.com" rel="noopener" target="_blank">Google Ads Settings</a>
+    or at <a href="https://www.aboutads.info" rel="noopener" target="_blank">aboutads.info</a>.
+  </p>
+
+  <h2>Changing your choice</h2>
+  <p>
+    Click <a href="/cookies" data-cookie-settings>Cookie settings</a> in the footer at any time to accept or withdraw
+    consent. You can also clear cookies and site storage in your browser settings; apart from the banner reappearing,
+    the tools work the same.
+  </p>
+
+  <h2>Contact</h2>
+  <p>{site.email} · See also the <a href="/privacy/">Privacy Policy</a> and <a href="/terms/">Terms of Service</a>.</p>
+</BaseLayout>
