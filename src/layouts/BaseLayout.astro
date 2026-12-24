@@ -11,8 +11,10 @@ interface Props {
   locale?: string;
   canonical: string;
   jsonLd?: Record<string, unknown> | null;
+  /** True on the 404 page: keep it out of the index. */
+  noindex?: boolean;
 }
-const { title, description, locale = 'en', canonical, jsonLd = null } = Astro.props;
+const { title, description, locale = 'en', canonical, jsonLd = null, noindex = false } = Astro.props;
 const d = t(locale);
 const ogImage = `${site.domain}/og.png`;
 const gaId = ((import.meta.env.PUBLIC_GA_ID as string | undefined) || site.gaId || '').trim();
@@ -38,6 +40,7 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
@@ -95,7 +98,7 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
     )}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <script is:inline>
-      // Cookie 同意（v54 百站中台统一组件）：默认全部拒绝，用户同意后 /cookie-consent.js 才注入 gtag.js / AdSense
+      // Cookie consent (shared v54 component): everything denied by default; /cookie-consent.js injects gtag.js / AdSense only after the user opts in
       window.dataLayer = window.dataLayer || [];
       window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
       window.gtag('consent', 'default', {
@@ -129,7 +132,7 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
           </button>
         </div>
       </div>
-      <!-- 手机端分类条（桌面用上面的导航；手机上导航隐藏，改横向滑动的胶囊条，避免链接被裁一半） -->
+      <!-- Mobile category bar (desktop uses the nav above; on phones the nav is hidden and replaced by a horizontally scrollable pill bar so links are not clipped) -->
       <nav class="mnav" aria-label="Categories">
         <a class={pagePath === '/' ? 'active' : ''} href="/">All tools</a>
         {CATEGORIES.map((c) => <a class={pagePath === c.href ? 'active' : ''} href={c.href}>{c.label}</a>)}
@@ -241,7 +244,7 @@ else { const tl = tools.find((x) => `/${x.slug}/` === pagePath); if (tl) { pageT
             var label = (el.textContent || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
             var id = el.id || (typeof el.className === 'string' ? el.className.split(/\s+/).slice(0, 2).join('.') : '');
             track('tool_click', { tool: r ? r.getAttribute('data-tool') : '', button: label, button_id: id.slice(0, 40) });
-            if (/copy|复制/i.test(label) || /copy/i.test(el.className || '')) {
+            if (/copy/i.test(label) || /copy/i.test(el.className || '')) {
               track('tool_copy', { tool: r ? r.getAttribute('data-tool') : '', button: label });
             }
           });
