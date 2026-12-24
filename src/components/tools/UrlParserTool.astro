@@ -1,0 +1,291 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu up">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">URL</span>
+      <span style="font-size:12px;color:var(--muted)">Press Enter or just type — parsed locally in your browser</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input class="up-in tu-input mono" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://shop.example.com:8443/products/red%20shoe?tag=sale&sort=price+asc#reviews" style="flex:1 1 320px;min-width:0" aria-label="URL to parse" />
+      <button class="up-sample tu-btn primary" type="button" style="min-height:44px">Load sample</button>
+      <button class="up-clear tu-btn" type="button" style="min-height:44px">Clear</button>
+    </div>
+    <p class="tu-status up-status" role="status"></p>
+    <div class="up-warns" style="margin-top:6px"></div>
+  </div>
+
+  <div class="tu-pane up-result" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Breakdown</span>
+      <span class="up-badges tu-chips"></span>
+    </div>
+    <div class="up-empty tu-empty">Paste a URL above to see its protocol, host, port, path, query parameters and fragment.</div>
+    <div class="up-body" hidden>
+      <div class="up-urlbox">
+        <div class="k">Normalized URL</div>
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          <code class="up-normalized" style="flex:1;min-width:0;word-break:break-all;font-size:13.5px;line-height:1.55"></code>
+          <button class="tu-btn up-copy-btn" type="button" data-copy="normalized">Copy</button>
+        </div>
+      </div>
+      <div class="tu-kv up-kv" style="margin-top:10px"></div>
+
+      <div style="margin-top:14px">
+        <div class="tu-outhead">
+          <span class="tu-head">Query parameters</span>
+          <span class="up-qmeta" style="font-size:12.5px;color:var(--muted)"></span>
+        </div>
+        <div class="tu-scroll up-qwrap"></div>
+      </div>
+
+      <div style="margin-top:14px">
+        <div class="tu-outhead"><span class="tu-head">Path segments</span><span class="up-paths" style="font-size:12.5px;color:var(--muted)"></span></div>
+        <div class="up-segments tu-chips"></div>
+      </div>
+
+      <div class="up-hashwrap" style="margin-top:14px" hidden>
+        <div class="tu-outhead"><span class="tu-head">Fragment (hash)</span></div>
+        <div class="up-hash mono" style="font-size:13px;word-break:break-all"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Edit &amp; rebuild</span>
+      <span style="font-size:12px;color:var(--muted)">Change any part and get a clean, properly encoded URL</span>
+    </div>
+    <div class="tu-grid up-editgrid">
+      <label class="tu-field">Scheme
+        <input class="up-e-scheme tu-input mono" type="text" autocomplete="off" placeholder="https" />
+      </label>
+      <label class="tu-field">Host name
+        <input class="up-e-host tu-input mono" type="text" autocomplete="off" placeholder="example.com" />
+      </label>
+      <label class="tu-field">Port
+        <input class="up-e-port tu-input mono" type="text" inputmode="numeric" autocomplete="off" placeholder="443" />
+      </label>
+      <label class="tu-field">Path
+        <input class="up-e-path tu-input mono" type="text" autocomplete="off" placeholder="/products/shoe" />
+      </label>
+      <label class="tu-field" style="grid-column:1/-1">Query string (without ?)
+        <input class="up-e-query tu-input mono" type="text" autocomplete="off" placeholder="tag=sale&sort=price+asc" />
+      </label>
+      <label class="tu-field">Fragment (without #)
+        <input class="up-e-hash tu-input mono" type="text" autocomplete="off" placeholder="reviews" />
+      </label>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
+      <code class="up-rebuilt" style="flex:1 1 260px;min-width:0;word-break:break-all;font-size:13.5px;line-height:1.55;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--code-bg,#f8fafc)"></code>
+      <button class="up-rebuild-copy tu-btn" type="button" style="min-height:44px">Copy rebuilt URL</button>
+    </div>
+    <p class="tu-status up-rebuild-status" role="status"></p>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Rebuilding uses the same URL standard browsers follow: Unicode host names are converted to punycode, spaces in the path and query become <code>%20</code>, and default ports disappear. Use it to hand-clean a tracking link or fix a URL that broke in an email or chat message.</p>
+  </div>
+</div>
+
+<style is:global>
+  .up-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:5px 0; }
+  .up-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .up-urlbox { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:var(--code-bg,#f8fafc); }
+  .up-urlbox .k { font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:4px; }
+  .up-kv-item { position:relative; padding-right:12px; }
+  .up-kv-item .copy { position:absolute; top:6px; right:6px; font-size:11px; padding:2px 7px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--muted); cursor:pointer; }
+  .up-kv-item .copy:hover { color:var(--fg); border-color:var(--line-strong,#cbd5e1); }
+  .up-kv-item .v { font-family:var(--mono,ui-monospace,Menlo,monospace); font-size:13px; padding-right:38px; }
+  .up-qtable { width:100%; border-collapse:collapse; font-size:13px; }
+  .up-qtable th, .up-qtable td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top; word-break:break-all; }
+  .up-qtable th { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; white-space:nowrap; }
+  .up-qtable tr:last-child td { border-bottom:0; }
+  .up-qtable td.idx { color:var(--muted); width:1%; white-space:nowrap; }
+  .up-qtable td.key { font-weight:600; }
+  .up-qtable .raw { color:var(--muted); font-size:12px; }
+  .up-qtable .bad { color:#dc2626; }
+  .up-seg { display:inline-flex; align-items:center; gap:4px; font-size:12.5px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); background:var(--code-bg,#f8fafc); }
+  .up-seg i { font-style:normal; color:var(--muted); }
+</style>
+
+<script>
+  import { parseUrlInput, buildUrlFromParts, paramsToObject, type ParsedUrl } from '../../lib/url-parse';
+
+  const SAMPLE = 'https://shop.example.com:8443/products/red%20shoe?tag=sale&tag=new&sort=price+asc&utm_source=newsletter&empty=&flag#reviews';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.up')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLInputElement>('.up-in');
+    const status = q<HTMLElement>('.up-status');
+    const warns = q<HTMLElement>('.up-warns');
+    const badges = q<HTMLElement>('.up-badges');
+    const empty = q<HTMLElement>('.up-empty');
+    const body = q<HTMLElement>('.up-body');
+    const normalized = q<HTMLElement>('.up-normalized');
+    const kv = q<HTMLElement>('.up-kv');
+    const qwrap = q<HTMLElement>('.up-qwrap');
+    const qmeta = q<HTMLElement>('.up-qmeta');
+    const segments = q<HTMLElement>('.up-segments');
+    const pathsMeta = q<HTMLElement>('.up-paths');
+    const hashwrap = q<HTMLElement>('.up-hashwrap');
+    const hashEl = q<HTMLElement>('.up-hash');
+    const es = q<HTMLInputElement>('.up-e-scheme');
+    const eh = q<HTMLInputElement>('.up-e-host');
+    const ep = q<HTMLInputElement>('.up-e-port');
+    const epath = q<HTMLInputElement>('.up-e-path');
+    const eq = q<HTMLInputElement>('.up-e-query');
+    const ehash = q<HTMLInputElement>('.up-e-hash');
+    const rebuilt = q<HTMLElement>('.up-rebuilt');
+    const rebuildStatus = q<HTMLElement>('.up-rebuild-status');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+    let current: ParsedUrl | null = null;
+    let rebuiltValue = '';
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status up-status' + (kind ? ' ' + kind : '');
+    };
+
+    const kvItem = (key: string, value: string, copyKey?: string) => {
+      const safe = value === '' ? '<span style="color:var(--muted)">—</span>' : `<span class="v">${esc(value)}</span>`;
+      return `<div class="tu-kv-item"><div class="k">${esc(key)}</div>${safe}${copyKey && value ? `<button type="button" class="copy" data-copy="${copyKey}">Copy</button>` : ''}</div>`;
+    };
+
+    const copyValue = async (key: string) => {
+      if (!current) return;
+      const map: Record<string, string> = {
+        normalized: current.normalized, scheme: current.scheme, hostname: current.hostname, port: current.port,
+        origin: current.origin, pathname: current.pathname, query: current.query, hash: current.hash,
+      };
+      const text = map[key] ?? '';
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); setStatus(`Copied ${key}.`, 'ok'); }
+      catch { setStatus('Copy was blocked — select the value and copy it manually.', 'bad'); }
+    };
+
+    const syncEditor = (u: ParsedUrl) => {
+      es.value = u.scheme;
+      eh.value = u.hostname;
+      ep.value = u.port && u.port !== u.defaultPort ? u.port : '';
+      epath.value = u.pathname === '/' ? '/' : u.pathname;
+      eq.value = u.query;
+      ehash.value = u.hash.replace(/^#/, '');
+      updateRebuild();
+    };
+
+    const updateRebuild = () => {
+      const r = buildUrlFromParts({ scheme: es.value, hostname: eh.value, port: ep.value, pathname: epath.value, query: eq.value, hash: ehash.value });
+      if (r.ok) {
+        rebuiltValue = r.url;
+        rebuilt.textContent = r.url;
+        rebuildStatus.textContent = 'Rebuilt URL is valid.';
+        rebuildStatus.className = 'tu-status up-rebuild-status ok';
+      } else {
+        rebuiltValue = '';
+        rebuilt.textContent = '—';
+        rebuildStatus.textContent = r.error;
+        rebuildStatus.className = 'tu-status up-rebuild-status bad';
+      }
+    };
+
+    const render = (u: ParsedUrl) => {
+      empty.hidden = true;
+      body.hidden = false;
+      normalized.textContent = u.normalized;
+      badges.innerHTML = `<span class="tu-badge ok">${esc(u.scheme)}</span> <span class="tu-badge">${u.params.length} param${u.params.length === 1 ? '' : 's'}</span>${u.segments.length ? ` <span class="tu-badge">${u.segments.length} segment${u.segments.length === 1 ? '' : 's'}</span>` : ''}`;
+
+      kv.innerHTML = [
+        kvItem('Scheme', u.scheme, 'scheme'),
+        kvItem('Host name', u.hostname, 'hostname'),
+        kvItem('Port', u.port ? `${u.port}${u.isDefaultPort ? ' (default)' : ''}` : 'none', 'port'),
+        kvItem('Origin', u.origin, 'origin'),
+        kvItem('Path', u.pathname, 'pathname'),
+        u.hasCredentials ? kvItem('Username', u.username) : '',
+        u.hasCredentials ? kvItem('Password', u.password ? '••••••••' : '') : '',
+        kvItem('Query string', u.query ? '?' + u.query : '', 'query'),
+        kvItem('Fragment', u.hash || ''),
+      ].join('');
+
+      qmeta.textContent = u.params.length ? `${u.params.length} parameter${u.params.length === 1 ? '' : 's'} · repeated keys are kept in order` : '';
+      if (u.params.length) {
+        const rows = u.params.map((p) => `<tr>
+          <td class="idx">${p.index + 1}</td>
+          <td class="key">${esc(p.key)}</td>
+          <td>${p.value === '' ? '<span class="raw">(empty)</span>' : esc(p.value)}</td>
+          <td class="raw">${esc(p.rawKey)}${p.rawValue !== '' || u.query.includes(p.rawKey + '=') ? '=' + esc(p.rawValue) : ''}</td>
+          <td>${p.decodes ? '<span class="tu-badge ok">decoded</span>' : '<span class="tu-badge bad">raw — bad %</span>'}</td>
+        </tr>`).join('');
+        // A key without '=' should not show a trailing '=': simplify raw display using rawValue presence from key/value
+        qwrap.innerHTML = `<table class="up-qtable"><thead><tr><th>#</th><th>Key</th><th>Decoded value</th><th>As written</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+          <div class="tu-btns"><button type="button" class="up-copy-json tu-btn">Copy query as JSON</button></div>`;
+      } else {
+        qwrap.innerHTML = '<div class="tu-empty" style="padding:8px 0">No query parameters in this URL.</div>';
+      }
+
+      pathsMeta.textContent = u.segments.length ? `${u.segments.length} segment${u.segments.length === 1 ? '' : 's'}` : '';
+      segments.innerHTML = u.segments.length
+        ? u.segments.map((s, i) => `<span class="up-seg"><i>${i + 1}</i>${esc(s)}</span>`).join('')
+        : '<span class="tu-empty" style="padding:0">No path segments — the URL points at the root.</span>';
+
+      if (u.hash) {
+        hashwrap.hidden = false;
+        hashEl.textContent = u.hashDecoded !== u.hash.replace(/^#/, '') ? `${u.hash} → ${u.hashDecoded}` : u.hash;
+      } else {
+        hashwrap.hidden = true;
+      }
+
+      warns.innerHTML = u.warnings.map((w) => `<div class="up-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+    };
+
+    const clearAll = () => {
+      current = null;
+      empty.hidden = false; body.hidden = true;
+      badges.innerHTML = ''; warns.innerHTML = '';
+      normalized.textContent = ''; kv.innerHTML = ''; qwrap.innerHTML = ''; qmeta.textContent = '';
+      segments.innerHTML = ''; pathsMeta.textContent = ''; hashwrap.hidden = true;
+      setStatus('');
+    };
+
+    const run = () => {
+      const src = input.value;
+      if (!src.trim()) { clearAll(); return; }
+      const res = parseUrlInput(src);
+      if (!res.ok) {
+        current = null;
+        empty.hidden = false; body.hidden = true;
+        badges.innerHTML = ''; normalized.textContent = '';
+        warns.innerHTML = `<div class="up-err">${esc(res.error)}</div>`;
+        setStatus(res.error, 'bad');
+        return;
+      }
+      current = res.value;
+      render(res.value);
+      syncEditor(res.value);
+      setStatus(res.value.warnings.length ? `Parsed — ${res.value.warnings.length} thing${res.value.warnings.length === 1 ? '' : 's'} worth checking below.` : 'Parsed successfully.', res.value.warnings.length ? '' : 'ok');
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 160); };
+
+    input.addEventListener('input', debounced);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { window.clearTimeout(timer); run(); } });
+    q<HTMLButtonElement>('.up-sample').addEventListener('click', () => { input.value = SAMPLE; run(); });
+    q<HTMLButtonElement>('.up-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLButtonElement>('.up-copy-btn').addEventListener('click', () => { if (current) copyValue('normalized'); });
+    body.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const copyBtn = target.closest<HTMLElement>('[data-copy]');
+      if (copyBtn) { copyValue(copyBtn.dataset.copy!); return; }
+      if (target.closest('.up-copy-json') && current) {
+        const text = JSON.stringify(paramsToObject(current.params), null, 2);
+        navigator.clipboard.writeText(text).then(() => setStatus('Query parameters copied as JSON.', 'ok')).catch(() => setStatus('Copy was blocked — select the text and copy it manually.', 'bad'));
+      }
+    });
+    for (const el of [es, eh, ep, epath, eq, ehash]) el.addEventListener('input', updateRebuild);
+    q<HTMLButtonElement>('.up-rebuild-copy').addEventListener('click', async () => {
+      if (!rebuiltValue) { rebuildStatus.textContent = 'Fix the URL parts first — the rebuilt URL is not valid yet.'; rebuildStatus.className = 'tu-status up-rebuild-status bad'; return; }
+      try { await navigator.clipboard.writeText(rebuiltValue); rebuildStatus.textContent = 'Rebuilt URL copied.'; rebuildStatus.className = 'tu-status up-rebuild-status ok'; }
+      catch { rebuildStatus.textContent = 'Copy was blocked — select the URL and copy it manually.'; rebuildStatus.className = 'tu-status up-rebuild-status bad'; }
+    });
+  }
+</script>

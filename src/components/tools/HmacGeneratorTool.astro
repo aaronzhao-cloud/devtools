@@ -1,0 +1,268 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu hm">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Algorithm</span>
+      <span style="font-size:12px;color:var(--muted)">Computed locally — secrets never leave your browser</span>
+    </div>
+    <div class="hm-algs tu-chips" role="group" aria-label="HMAC algorithm"></div>
+    <p class="hm-algnote" style="font-size:12.5px;color:var(--muted);margin:8px 0 12px"></p>
+
+    <div class="tu-grid even">
+      <div class="tu-field" style="grid-column:1/-1">
+        <span style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+          <span>Message / payload</span>
+          <select class="hm-msg-enc" aria-label="Message input encoding" style="text-transform:none;letter-spacing:0;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg,#fff);color:var(--fg)">
+            <option value="utf8">Message as UTF-8 text</option>
+            <option value="hex">Message as hex bytes</option>
+            <option value="base64">Message as Base64</option>
+          </select>
+        </span>
+        <textarea class="hm-msg tu-ta mono" rows="5" spellcheck="false" placeholder='{"event":"invoice.paid","amount":4900}' style="min-height:110px;text-transform:none;letter-spacing:normal"></textarea>
+      </div>
+      <div class="tu-field" style="grid-column:1/-1">
+        <span style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+          <span>Secret key</span>
+          <select class="hm-key-enc" aria-label="Key input encoding" style="text-transform:none;letter-spacing:0;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg,#fff);color:var(--fg)">
+            <option value="utf8">Key as UTF-8 text</option>
+            <option value="hex">Key as hex bytes</option>
+            <option value="base64">Key as Base64</option>
+          </select>
+        </span>
+        <div style="display:flex;gap:8px">
+          <input class="hm-key tu-input mono" type="password" autocomplete="off" spellcheck="false" placeholder="whsec_…" style="flex:1;min-width:0;text-transform:none;letter-spacing:normal" />
+          <button class="hm-reveal tu-btn" type="button" style="min-height:44px;white-space:nowrap">Show</button>
+        </div>
+      </div>
+    </div>
+    <div class="tu-btns">
+      <button class="hm-sample tu-btn primary" type="button">Load sample</button>
+      <button class="hm-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status hm-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">HMAC signature</span>
+      <span class="hm-badges tu-chips"></span>
+    </div>
+    <div class="hm-rows">
+      <div class="hm-row">
+        <div class="k">Hex <label class="hm-uplabel"><input class="hm-upper" type="checkbox" /> uppercase</label></div>
+        <div class="hm-val"><input class="hm-hex tu-input mono" type="text" readonly spellcheck="false" placeholder="Signature appears here…" aria-label="HMAC hex output" /></div>
+        <button class="hm-copy tu-btn" type="button" data-target="hex">Copy</button>
+      </div>
+      <div class="hm-row">
+        <div class="k">Base64</div>
+        <div class="hm-val"><input class="hm-b64 tu-input mono" type="text" readonly spellcheck="false" aria-label="HMAC base64 output" /></div>
+        <button class="hm-copy tu-btn" type="button" data-target="b64">Copy</button>
+      </div>
+      <div class="hm-row">
+        <div class="k">Base64url</div>
+        <div class="hm-val"><input class="hm-b64url tu-input mono" type="text" readonly spellcheck="false" aria-label="HMAC base64url output" /></div>
+        <button class="hm-copy tu-btn" type="button" data-target="b64url">Copy</button>
+      </div>
+    </div>
+
+    <div class="hm-verifybox">
+      <div class="tu-outhead"><span class="tu-head">Verify a signature</span><span class="hm-verify-badge"></span></div>
+      <input class="hm-verify tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="Paste the signature you received to compare it with the computed one" />
+      <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">Paste the hex or Base64 signature from the webhook header or docs. Case, spaces and dashes are ignored. The comparison runs in constant time and never sends your signature anywhere.</p>
+    </div>
+
+    <div style="margin-top:16px">
+      <div class="tu-outhead">
+        <span class="tu-head">Code snippets</span>
+        <div class="hm-tabs tu-chips"></div>
+      </div>
+      <pre class="hm-code" style="margin:8px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--code-bg,#f8fafc);overflow-x:auto;font:12.5px/1.55 var(--mono,ui-monospace,Menlo,monospace)"></pre>
+      <div class="tu-btns">
+        <button class="hm-copy-code tu-btn" type="button">Copy snippet</button>
+      </div>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">HMAC signs a message with a shared secret so the receiver can prove it came from someone who knows the secret and was not changed in transit. Use HMAC-SHA256 unless an existing API requires another algorithm; HMAC-MD5 and HMAC-SHA1 are only here for legacy systems. Web Crypto computes SHA-1/256/384/512; HMAC-MD5 is computed with a built-in pure-JS implementation.</p>
+  </div>
+</div>
+
+<style is:global>
+  .hm-algs .tu-btn { padding: 7px 12px; font-size: 13px; }
+  .hm-rows { display: grid; gap: 10px; }
+  .hm-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  .hm-row .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .hm-uplabel { text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; margin-left: 4px; cursor: pointer; }
+  .hm-row input { width: 100%; font-size: 13px; }
+  .hm-verifybox { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .hm-verify-badge .tu-badge { font-size: 12px; }
+  .hm-tab { padding: 4px 9px; font-size: 12px; }
+  .hm-code { white-space: pre; }
+  @media (max-width: 640px) {
+    .hm-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .hm-row .k { grid-column: 1 / -1; }
+    .hm-row .hm-val { grid-column: 1; }
+  }
+</style>
+
+<script>
+  import { HMAC_ALGS, computeHmac, signaturesMatch, hmacSnippets, type HmacAlg, type InputEncoding } from '../../lib/hmac';
+
+  const SAMPLE = {
+    alg: 'SHA-256' as HmacAlg,
+    key: 'whsec_5Kd8fQ2mZ7xR9tLp',
+    message: '{"event":"invoice.paid","amount":4900,"currency":"usd"}',
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hm')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const algsBox = q<HTMLElement>('.hm-algs');
+    const algNote = q<HTMLElement>('.hm-algnote');
+    const msg = q<HTMLTextAreaElement>('.hm-msg');
+    const key = q<HTMLInputElement>('.hm-key');
+    const msgEnc = q<HTMLSelectElement>('.hm-msg-enc');
+    const keyEnc = q<HTMLSelectElement>('.hm-key-enc');
+    const reveal = q<HTMLButtonElement>('.hm-reveal');
+    const status = q<HTMLElement>('.hm-status');
+    const badges = q<HTMLElement>('.hm-badges');
+    const hexOut = q<HTMLInputElement>('.hm-hex');
+    const b64Out = q<HTMLInputElement>('.hm-b64');
+    const b64urlOut = q<HTMLInputElement>('.hm-b64url');
+    const upper = q<HTMLInputElement>('.hm-upper');
+    const verify = q<HTMLInputElement>('.hm-verify');
+    const verifyBadge = q<HTMLElement>('.hm-verify-badge');
+    const tabsBox = q<HTMLElement>('.hm-tabs');
+    const codeEl = q<HTMLElement>('.hm-code');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    let alg: HmacAlg = 'SHA-256';
+    let tab = 'node';
+    let latest = { hex: '', base64: '', base64url: '' };
+    let runId = 0;
+
+    algsBox.innerHTML = HMAC_ALGS.map((a) => `<button type="button" class="tu-btn hm-alg" data-alg="${a.id}">${a.label}</button>`).join('');
+    const algButtons = [...algsBox.querySelectorAll<HTMLButtonElement>('.hm-alg')];
+
+    const setStatus = (text: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = text;
+      status.className = 'tu-status hm-status' + (kind ? ' ' + kind : '');
+    };
+
+    const renderTabs = () => {
+      const snippets = hmacSnippets({ alg, keyEncoding: keyEnc.value as InputEncoding, messageEncoding: msgEnc.value as InputEncoding });
+      tabsBox.innerHTML = snippets.map((s) => `<button type="button" class="tu-btn hm-tab${s.id === tab ? ' primary' : ''}" data-tab="${s.id}">${s.label}</button>`).join('');
+      codeEl.textContent = snippets.find((s) => s.id === tab)?.code || '';
+    };
+
+    const renderVerify = () => {
+      const expected = verify.value.trim();
+      if (!expected) { verifyBadge.innerHTML = ''; return; }
+      if (!latest.hex) { verifyBadge.innerHTML = ''; return; }
+      const m = signaturesMatch(expected, latest.hex);
+      const mB64 = signaturesMatch(expected, latest.base64);
+      const mUrl = signaturesMatch(expected, latest.base64url);
+      const ok = m.match || mB64.match || mUrl.match;
+      verifyBadge.innerHTML = ok
+        ? '<span class="tu-badge ok">✓ Signature matches</span>'
+        : '<span class="tu-badge bad">✗ Does not match</span>';
+    };
+
+    const renderOutputs = () => {
+      const h = upper.checked ? latest.hex.toUpperCase() : latest.hex;
+      hexOut.value = h;
+      b64Out.value = latest.base64;
+      b64urlOut.value = latest.base64url;
+      renderVerify();
+    };
+
+    const compute = async () => {
+      const myRun = ++runId;
+      const k = key.value;
+      const m = msg.value;
+      if (!k || !m) {
+        latest = { hex: '', base64: '', base64url: '' };
+        renderOutputs();
+        badges.innerHTML = '';
+        setStatus(!k && !m ? 'Enter a message and a secret key (or load the sample).' : !k ? 'Enter a secret key.' : 'Enter the message to sign.');
+        return;
+      }
+      const res = await computeHmac({ alg, key: k, message: m, keyEncoding: keyEnc.value as InputEncoding, messageEncoding: msgEnc.value as InputEncoding });
+      if (myRun !== runId) return;
+      if (!res.ok) {
+        latest = { hex: '', base64: '', base64url: '' };
+        renderOutputs();
+        badges.innerHTML = '<span class="tu-badge bad">Error</span>';
+        setStatus(res.error, 'bad');
+        return;
+      }
+      latest = { hex: res.hex, base64: res.base64, base64url: res.base64url };
+      renderOutputs();
+      badges.innerHTML = `<span class="tu-badge ok">✓ ${HMAC_ALGS.find((a) => a.id === alg)?.label}</span> <span class="tu-badge">${res.bytes.length * 8}-bit</span>`;
+      setStatus(`${HMAC_ALGS.find((a) => a.id === alg)?.label} computed in your browser.`, 'ok');
+    };
+
+    const selectAlg = (next: HmacAlg) => {
+      alg = next;
+      for (const b of algButtons) b.classList.toggle('primary', b.dataset.alg === alg);
+      algNote.textContent = HMAC_ALGS.find((a) => a.id === alg)?.note || '';
+      renderTabs();
+      compute();
+    };
+
+    let timer: number | undefined;
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(compute, 120); };
+
+    algsBox.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('.hm-alg');
+      if (btn) selectAlg(btn.dataset.alg as HmacAlg);
+    });
+    tabsBox.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('.hm-tab');
+      if (!btn) return;
+      tab = btn.dataset.tab!;
+      renderTabs();
+    });
+    msg.addEventListener('input', debounced);
+    key.addEventListener('input', debounced);
+    msgEnc.addEventListener('change', compute);
+    keyEnc.addEventListener('change', () => { renderTabs(); compute(); });
+    upper.addEventListener('change', renderOutputs);
+    verify.addEventListener('input', renderVerify);
+    reveal.addEventListener('click', () => {
+      const show = key.type === 'password';
+      key.type = show ? 'text' : 'password';
+      reveal.textContent = show ? 'Hide' : 'Show';
+    });
+
+    root.addEventListener('click', async (e) => {
+      const target = e.target as HTMLElement;
+      const copyBtn = target.closest<HTMLElement>('.hm-copy');
+      if (copyBtn) {
+        const map: Record<string, string> = { hex: hexOut.value, b64: b64Out.value, b64url: b64urlOut.value };
+        const text = map[copyBtn.dataset.target || ''];
+        if (!text) { setStatus('Nothing to copy yet — enter a message and key first.', 'bad'); return; }
+        try { await navigator.clipboard.writeText(text); setStatus(`Copied ${copyBtn.dataset.target === 'hex' ? 'hex' : copyBtn.dataset.target === 'b64' ? 'Base64' : 'Base64url'} signature.`, 'ok'); }
+        catch { setStatus('Copy was blocked — select the output field and copy it manually.', 'bad'); }
+        return;
+      }
+      if (target.closest('.hm-copy-code')) {
+        try { await navigator.clipboard.writeText(codeEl.textContent || ''); setStatus('Code snippet copied.', 'ok'); }
+        catch { setStatus('Copy was blocked — select the snippet and copy it manually.', 'bad'); }
+      }
+    });
+
+    q<HTMLButtonElement>('.hm-sample').addEventListener('click', () => {
+      keyEnc.value = 'utf8'; msgEnc.value = 'utf8';
+      key.value = SAMPLE.key; msg.value = SAMPLE.message; verify.value = '';
+      key.type = 'password'; reveal.textContent = 'Show';
+      selectAlg(SAMPLE.alg);
+    });
+    q<HTMLButtonElement>('.hm-clear').addEventListener('click', () => {
+      key.value = ''; msg.value = ''; verify.value = '';
+      compute(); key.focus();
+    });
+
+    selectAlg('SHA-256');
+  }
+</script>

@@ -1,0 +1,159 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu jr">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Broken JSON</span>
+      <span style="font-size:12px;color:var(--muted)">Paste from logs, chat or an API response — repaired in your browser</span>
+    </div>
+    <textarea class="jr-in tu-ta mono" rows="15" spellcheck="false" placeholder="{&#10;  // trailing commas, single quotes, comments, missing brackets…&#10;  user: { name: 'Ada', active: True, roles: ['admin',], }&#10;}"></textarea>
+    <div class="tu-btns">
+      <button class="jr-sample tu-btn primary" type="button">Load broken sample</button>
+      <label class="tu-btn jr-upload" for="jr-file">Upload .json / .txt<input id="jr-file" class="jr-file" type="file" accept=".json,.txt,.log,.ndjson,application/json,text/plain" style="display:none" /></label>
+      <button class="jr-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status jr-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Repaired JSON</span>
+      <span class="jr-badges tu-chips"></span>
+    </div>
+    <textarea class="jr-out tu-ta mono" rows="15" readonly spellcheck="false" placeholder="Valid, formatted JSON appears here as soon as the input can be repaired."></textarea>
+    <div class="jr-fixes" style="margin-top:10px"></div>
+    <div class="jr-warn" style="margin-top:6px"></div>
+    <div class="tu-btns">
+      <button class="jr-copy tu-btn primary" type="button">Copy JSON</button>
+      <button class="jr-minify tu-btn" type="button">Copy minified</button>
+      <button class="jr-dl tu-btn" type="button">Download repaired.json</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Handles the mistakes people actually paste: trailing commas, single-quoted strings and keys, unquoted keys, <code>//</code> and <code>/* */</code> comments, Python <code>True</code>/<code>False</code>/<code>None</code>, smart quotes, raw newlines inside strings, missing commas, truncated responses that end mid-string or mid-object, and several JSON objects pasted one after another. Values it had to invent (like a dangling key or an unfinished number) are listed above so you can check them.</p>
+  </div>
+</div>
+
+<style is:global>
+  .jr-fix { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; padding:3px 9px; border-radius:999px; border:1px solid rgba(22,163,74,.35); background:rgba(22,163,74,.08); color:#15803d; }
+  .jr-fix b { font-weight:700; }
+  .jr-warn-line { font-size:13px; line-height:1.5; color:#b45309; }
+  .jr-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+</style>
+
+<script>
+  import { repairJson, jsonShapeSummary } from '../../lib/json-repair';
+
+  const SAMPLE = `{
+  // Response captured from the API log — pasted here as-is
+  user: {
+    id: 1042,
+    name: 'Ada Lovelace',
+    email: "ada@example.com",
+    active: True,
+    plan: None,
+    roles: ['admin', 'editor',],
+    meta: {
+      "lastLogin": "2026-12-20T09:14:00Z",
+      "note": "line one
+line two",
+    },
+  },
+  items: [
+    { sku: "A-100", qty: 2, price: 19.5 },
+    { sku: "B-220", qty: 1, price: 4.0 },
+  ],
+}`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jr')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.jr-in');
+    const out = q<HTMLTextAreaElement>('.jr-out');
+    const badges = q<HTMLElement>('.jr-badges');
+    const fixes = q<HTMLElement>('.jr-fixes');
+    const warns = q<HTMLElement>('.jr-warn');
+    const status = q<HTMLElement>('.jr-status');
+    const file = q<HTMLInputElement>('.jr-file');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+    let last: ReturnType<typeof repairJson> | null = null;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status jr-status' + (kind ? ' ' + kind : '');
+    };
+
+    const run = () => {
+      const src = input.value;
+      last = null;
+      if (!src.trim()) {
+        out.value = ''; badges.innerHTML = ''; fixes.innerHTML = ''; warns.innerHTML = '';
+        setStatus('');
+        return;
+      }
+      const res = repairJson(src);
+      last = res;
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = '';
+        badges.innerHTML = '<span class="tu-badge bad">✗ Could not repair</span>';
+        const fixChips = res.fixes.map((f) => `<span class="jr-fix"><b>${esc(f.label)}</b> ×${f.count}</span>`).join('');
+        fixes.innerHTML = fixChips;
+        warns.innerHTML = `<div class="jr-err">${esc(res.error)}</div>`;
+        setStatus('Could not turn this into valid JSON — see the error below.', 'bad');
+        return;
+      }
+      out.value = res.output;
+      const shape = jsonShapeSummary(res.value);
+      const shapeBadge = shape.type === 'array' ? `<span class="tu-badge">array · ${shape.items} items</span>` : shape.type === 'object' ? `<span class="tu-badge">object · ${shape.keys} keys</span>` : `<span class="tu-badge">${shape.type}</span>`;
+      if (res.fixes.length === 0) {
+        badges.innerHTML = `<span class="tu-badge ok">✓ Already valid JSON</span> ${shapeBadge}`;
+        setStatus('This is already valid JSON — formatted for readability, nothing needed repairing.', 'ok');
+      } else {
+        const total = res.fixes.reduce((n, f) => n + f.count, 0);
+        badges.innerHTML = `<span class="tu-badge ok">✓ Repaired automatically</span> <span class="tu-badge ok">${total} fix${total === 1 ? '' : 'es'}</span> ${shapeBadge}`;
+        setStatus('Valid JSON recovered — review the list of fixes before using it.', 'ok');
+      }
+      fixes.innerHTML = res.fixes.map((f) => `<span class="jr-fix"><b>${esc(f.label)}</b> ×${f.count}</span>`).join(' ');
+      warns.innerHTML = res.warnings.map((w) => `<div class="jr-warn-line">⚠ ${esc(w)}</div>`).join('');
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 180); };
+
+    const copy = async (text: string, okMsg: string) => {
+      try { await navigator.clipboard.writeText(text); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', 'bad'); }
+    };
+
+    q<HTMLButtonElement>('.jr-copy').addEventListener('click', () => {
+      if (!last || !last.ok) { setStatus('Nothing to copy yet — the JSON could not be repaired.', 'bad'); return; }
+      copy(out.value, 'Repaired JSON copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.jr-minify').addEventListener('click', () => {
+      if (!last || !last.ok) { setStatus('Nothing to copy yet — the JSON could not be repaired.', 'bad'); return; }
+      copy(JSON.stringify(last.value), 'Minified JSON copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.jr-dl').addEventListener('click', () => {
+      if (!last || !last.ok) { setStatus('Nothing to download yet — the JSON could not be repaired.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'repaired.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded repaired.json.', 'ok');
+    });
+    q<HTMLButtonElement>('.jr-sample').addEventListener('click', () => { input.value = SAMPLE; run(); setStatus('Broken sample loaded — edit it or paste your own.', 'ok'); });
+    q<HTMLButtonElement>('.jr-clear').addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    input.addEventListener('input', debounced);
+
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > 3_000_000) { file.value = ''; setStatus('That file is larger than 3 MB — trim it first.', 'bad'); return; }
+      try {
+        input.value = await f.text();
+        run();
+        setStatus(`Loaded ${f.name} (${(f.size / 1024).toFixed(1)} KB).`, 'ok');
+      } catch { setStatus('Could not read that file as text.', 'bad'); }
+      file.value = '';
+    });
+  }
+</script>

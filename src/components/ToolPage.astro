@@ -114,6 +114,12 @@ import OpenGraphGeneratorTool from './tools/OpenGraphGeneratorTool.astro';
 import CorsCheckerTool from './tools/CorsCheckerTool.astro';
 import SqlToErDiagramTool from './tools/SqlToErDiagramTool.astro';
 import PfxP12ToPemTool from './tools/PfxP12ToPemTool.astro';
+import JsonRepairTool from './tools/JsonRepairTool.astro';
+import XmlValidatorTool from './tools/XmlValidatorTool.astro';
+import DockerRunToComposeTool from './tools/DockerRunToComposeTool.astro';
+import UrlParserTool from './tools/UrlParserTool.astro';
+import HmacGeneratorTool from './tools/HmacGeneratorTool.astro';
+import OpenApiValidatorTool from './tools/OpenApiValidatorTool.astro';
 
 interface Props {
   tool: Tool;
@@ -234,6 +240,12 @@ const registry: Record<string, any> = {
   'cors-checker': CorsCheckerTool,
   'sql-to-er-diagram': SqlToErDiagramTool,
   'pfx-p12-to-pem': PfxP12ToPemTool,
+  'json-repair': JsonRepairTool,
+  'xml-validator': XmlValidatorTool,
+  'docker-run-to-compose': DockerRunToComposeTool,
+  'url-parser': UrlParserTool,
+  'hmac-generator': HmacGeneratorTool,
+  'openapi-validator': OpenApiValidatorTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
@@ -242,7 +254,7 @@ const clientOnlyNetwork = new Set([
   'robots-txt-generator', 'http-status-codes', 'user-agent-parser', 'csp-generator',
   'dkim-record-generator', 'spf-record-generator', 'dmarc-record-generator', 'email-header-analyzer',
   'csr-generator', 'x509-certificate-decoder', 'self-signed-certificate-generator',
-  'pfx-p12-to-pem',
+  'pfx-p12-to-pem', 'url-parser',
 ]);
 const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
 const catMeta = categoryById(tool.category);

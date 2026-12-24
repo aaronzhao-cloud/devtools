@@ -111,6 +111,12 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'cors-checker': ['http-headers-checker', 'csp-generator', 'http-status-codes', 'curl-to-code'],
   'sql-to-er-diagram': ['sql-formatter', 'mysql-to-postgresql', 'json-to-sql', 'csv-to-sql'],
   'pfx-p12-to-pem': ['x509-certificate-decoder', 'csr-generator', 'ssl-certificate-checker', 'self-signed-certificate-generator'],
+  'json-repair': ['json-formatter', 'json-viewer', 'json-diff', 'json-escape-unescape'],
+  'xml-validator': ['xml-formatter', 'xml-to-json', 'json-to-xml', 'xpath-tester'],
+  'docker-run-to-compose': ['kubernetes-yaml-validator', 'yaml-validator', 'cron-expression-generator', 'env-to-json'],
+  'url-parser': ['url-encode-decode', 'jwt-decoder', 'curl-to-code', 'http-headers-checker'],
+  'hmac-generator': ['hash-generator', 'jwt-encoder', 'aes-encrypt-decrypt', 'jwt-secret-generator'],
+  'openapi-validator': ['json-to-openapi', 'json-schema-validator', 'yaml-validator', 'yaml-to-json'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */

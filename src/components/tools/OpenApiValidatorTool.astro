@@ -1,0 +1,415 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ov">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">OpenAPI / Swagger document</span>
+      <span style="font-size:12px;color:var(--muted)">YAML or JSON · checked in your browser, nothing is uploaded</span>
+    </div>
+    <textarea class="ov-in tu-ta mono" rows="14" spellcheck="false" placeholder="openapi: 3.0.3&#10;info:&#10;  title: Orders API&#10;  version: 1.0.0&#10;paths:&#10;  /orders:&#10;    get:&#10;      responses:&#10;        '200':&#10;          description: OK"></textarea>
+    <div class="tu-btns">
+      <button class="ov-sample-ok tu-btn primary" type="button">Load valid sample</button>
+      <button class="ov-sample-bad tu-btn" type="button">Load sample with errors</button>
+      <label class="tu-btn" style="cursor:pointer">Upload .yaml / .json<input class="ov-file" type="file" accept=".yaml,.yml,.json,application/json,text/yaml,application/yaml" hidden /></label>
+      <button class="ov-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status ov-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Validation report</span>
+      <span class="ov-badges tu-chips"></span>
+    </div>
+    <div class="ov-empty tu-empty">Paste or upload an OpenAPI 3.x / Swagger 2.0 document to validate its structure, references and operations.</div>
+    <div class="ov-body" hidden>
+      <div class="tu-kv ov-stats"></div>
+
+      <div class="ov-errors-wrap" style="margin-top:14px" hidden>
+        <div class="tu-outhead"><span class="tu-head">Errors</span><span class="ov-err-count" style="font-size:12.5px;color:var(--muted)"></span></div>
+        <div class="ov-errors ov-issues"></div>
+      </div>
+
+      <div class="ov-warns-wrap" style="margin-top:14px" hidden>
+        <div class="tu-outhead"><span class="tu-head">Warnings</span><span class="ov-warn-count" style="font-size:12.5px;color:var(--muted)"></span></div>
+        <div class="ov-warnings ov-issues"></div>
+      </div>
+
+      <div class="ov-ok-note" style="margin-top:14px" hidden>
+        <div class="ov-okbox">✓ No blocking errors found. Your document follows the OpenAPI structure we can check statically — pair it with a linter or your gateway's own validator before publishing.</div>
+      </div>
+
+      <div class="ov-ops-wrap" style="margin-top:16px" hidden>
+        <div class="tu-outhead"><span class="tu-head">Operations</span><span class="ov-ops-count" style="font-size:12.5px;color:var(--muted)"></span></div>
+        <div class="tu-scroll ov-ops"></div>
+      </div>
+
+      <div class="tu-btns">
+        <button class="ov-copy tu-btn primary" type="button">Copy report</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <details class="ov-checks">
+      <summary style="cursor:pointer;font-weight:600;font-size:14px">What does this validator check?</summary>
+      <ul style="margin:10px 0 0;padding-left:20px;font-size:13px;line-height:1.75">
+        <li><strong>Format</strong> — YAML or JSON syntax errors with the line and column, plus Swagger 2.0 detection.</li>
+        <li><strong>Top level</strong> — <code>openapi</code> or <code>swagger</code> version (3.0.x, 3.1.x, 2.0), required <code>info.title</code> and <code>info.version</code>, valid <code>servers</code> entries, <code>security</code> referencing defined schemes.</li>
+        <li><strong>Paths &amp; operations</strong> — path must start with <code>/</code>, duplicate <code>operationId</code>, missing <code>responses</code>, response keys such as <code>200</code> / <code>404</code> / <code>default</code>, and <code>description</code> required on every response.</li>
+        <li><strong>Parameters</strong> — template variables like <code>&#123;id&#125;</code> must have a matching <code>in: path</code> parameter marked <code>required: true</code>; <code>path</code> parameters names must match the template exactly; parameters need <code>name</code> and <code>in</code> (<code>query</code>, <code>header</code>, <code>path</code>, <code>cookie</code>).</li>
+        <li><strong>Request bodies</strong> — <code>content</code> must contain at least one media type.</li>
+        <li><strong>Schemas</strong> — allowed <code>type</code> values, <code>required</code> must list existing property names, array schemas need <code>items</code>, <code>enum</code> must be an array.</li>
+        <li><strong>References</strong> — every local <code>$ref</code> (like <code>#/components/schemas/Order</code>) must resolve; external file references are reported as warnings because they cannot be checked without the other file.</li>
+        <li><strong>Stats</strong> — counts of paths, operations, schemas, references and security schemes, plus a readable operations table.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<style is:global>
+  .ov-issue { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line); margin-bottom: 6px; font-size: 13px; line-height: 1.5; }
+  .ov-issue.err { border-color: rgba(220,38,38,.3); background: rgba(220,38,38,.05); }
+  .ov-issue.warn { border-color: rgba(180,83,9,.3); background: rgba(180,83,9,.05); }
+  .ov-issue .ico { font-weight: 700; }
+  .ov-issue.err .ico { color: #dc2626; }
+  .ov-issue.warn .ico { color: #b45309; }
+  .ov-issue .ptr { grid-column: 2; font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 12px; color: var(--muted); word-break: break-all; }
+  .ov-okbox { font-size: 13.5px; line-height: 1.55; padding: 10px 13px; border-radius: 9px; border: 1px solid rgba(22,163,74,.3); background: rgba(22,163,74,.06); color: #15803d; }
+  .ov-optable { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ov-optable th, .ov-optable td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .ov-optable th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .ov-optable tr:last-child td { border-bottom: 0; }
+  .ov-method { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; letter-spacing: .03em; background: var(--code-bg, #eef2f7); }
+  .ov-method.get { color: #1d4ed8; background: rgba(29,78,216,.1); }
+  .ov-method.post { color: #15803d; background: rgba(21,128,61,.1); }
+  .ov-method.put { color: #b45309; background: rgba(180,83,9,.12); }
+  .ov-method.patch { color: #7c3aed; background: rgba(124,58,237,.1); }
+  .ov-method.delete { color: #dc2626; background: rgba(220,38,38,.1); }
+  .ov-optable .opid { font-size: 12px; color: var(--muted); font-family: var(--mono, ui-monospace, Menlo, monospace); }
+  .ov-optable .opdesc { color: var(--fg); }
+  .ov-checks summary { list-style: revert; }
+</style>
+
+<script>
+  import { validateOpenApi } from '../../lib/openapi-validate';
+
+  const GOOD_YAML = `openapi: 3.0.3
+info:
+  title: Orders API
+  version: 1.2.0
+  description: Create and read customer orders.
+servers:
+  - url: https://api.example.com/v1
+    description: Production
+tags:
+  - name: Orders
+    description: Order management
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List orders
+      tags: [Orders]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            maximum: 100
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, paid, shipped, cancelled]
+      responses:
+        '200':
+          description: A page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: createOrder
+      summary: Create an order
+      tags: [Orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderInput'
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Get one order
+      tags: [Orders]
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Order:
+      type: object
+      required: [id, status, total]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [pending, paid, shipped, cancelled]
+        total:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+    OrderInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [sku, quantity]
+            properties:
+              sku:
+                type: string
+              quantity:
+                type: integer
+                minimum: 1
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+security:
+  - bearerAuth: []
+`;
+
+  const BAD_YAML = `openapi: 3.0.3
+info:
+  title: Broken API
+paths:
+  orders:
+    get:
+      operationId: listOrders
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Missing'
+  /orders/{orderId}:
+    get:
+      operationId: listOrders
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+    post:
+      operationId: createOrder
+      responses:
+        '200':
+          description: Fine
+  /users:
+    delete:
+      responses:
+        '204':
+          description: Deleted
+components:
+  schemas:
+    Order:
+      type: object
+      required: [id, total]
+      properties:
+        id:
+          type: string
+        tags:
+          type: string
+          enum: nope
+`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ov')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.ov-in');
+    const status = q<HTMLElement>('.ov-status');
+    const badges = q<HTMLElement>('.ov-badges');
+    const empty = q<HTMLElement>('.ov-empty');
+    const body = q<HTMLElement>('.ov-body');
+    const stats = q<HTMLElement>('.ov-stats');
+    const errorsWrap = q<HTMLElement>('.ov-errors-wrap');
+    const errorsEl = q<HTMLElement>('.ov-errors');
+    const errCount = q<HTMLElement>('.ov-err-count');
+    const warnsWrap = q<HTMLElement>('.ov-warns-wrap');
+    const warnsEl = q<HTMLElement>('.ov-warnings');
+    const warnCount = q<HTMLElement>('.ov-warn-count');
+    const okNote = q<HTMLElement>('.ov-ok-note');
+    const opsWrap = q<HTMLElement>('.ov-ops-wrap');
+    const opsEl = q<HTMLElement>('.ov-ops');
+    const opsCount = q<HTMLElement>('.ov-ops-count');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+    let report = '';
+
+    const setStatus = (text: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = text;
+      status.className = 'tu-status ov-status' + (kind ? ' ' + kind : '');
+    };
+
+    const issueHtml = (level: 'error' | 'warning', i: { path: string; message: string }) => `<div class="ov-issue ${level === 'error' ? 'err' : 'warn'}"><span class="ico">${level === 'error' ? '✗' : '!'}</span><span>${esc(i.message)}</span>${i.path ? `<span class="ptr">${esc(i.path)}</span>` : '<span class="ptr"></span>'}</div>`;
+
+    const clearAll = () => {
+      report = '';
+      empty.hidden = false; body.hidden = true;
+      badges.innerHTML = '';
+      setStatus('');
+    };
+
+    const run = () => {
+      const src = input.value;
+      if (!src.trim()) { clearAll(); return; }
+      const r = validateOpenApi(src);
+      empty.hidden = true; body.hidden = false;
+
+      const s = r.stats;
+      stats.innerHTML = [
+        ['Format', r.parsed ? (r.format === 'json' ? 'JSON' : 'YAML') : 'Unreadable'],
+        ['Specification', r.specLabel],
+        ['Title', r.title || '—'],
+        ['API version', r.apiVersion || '—'],
+        ['Paths', String(s.paths)],
+        ['Operations', String(s.operations)],
+        ['Schemas', String(s.schemas)],
+        ['$refs', `${s.refs}${s.externalRefs ? ` (${s.externalRefs} external)` : ''}`],
+        ['Security schemes', String(s.securitySchemes)],
+      ].map(([k, v]) => `<div class="tu-kv-item"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
+
+      if (!r.parsed) {
+        badges.innerHTML = '<span class="tu-badge bad">✗ Cannot parse</span>';
+      } else if (r.errors.length) {
+        badges.innerHTML = `<span class="tu-badge bad">✗ ${r.errors.length} error${r.errors.length === 1 ? '' : 's'}</span> <span class="tu-badge">${esc(r.specLabel)}</span>${r.title ? ` <span class="tu-badge">${esc(r.title)}${r.apiVersion ? ' v' + esc(r.apiVersion) : ''}</span>` : ''}`;
+      } else {
+        badges.innerHTML = `<span class="tu-badge ok">✓ Valid ${esc(r.specLabel)}</span> <span class="tu-badge">${s.operations} operation${s.operations === 1 ? '' : 's'}</span>`;
+      }
+
+      errorsWrap.hidden = r.errors.length === 0;
+      errorsEl.innerHTML = r.errors.map((i) => issueHtml('error', i)).join('');
+      errCount.textContent = r.errors.length ? `${r.errors.length} found` : '';
+      warnsWrap.hidden = r.warnings.length === 0;
+      warnsEl.innerHTML = r.warnings.map((i) => issueHtml('warning', i)).join('');
+      warnCount.textContent = r.warnings.length ? `${r.warnings.length} found` : '';
+      okNote.hidden = !(r.parsed && r.errors.length === 0);
+
+      opsWrap.hidden = r.operations.length === 0;
+      if (r.operations.length) {
+        const rows = r.operations.map((o) => `<tr>
+          <td><span class="ov-method ${o.method}">${o.method.toUpperCase()}</span></td>
+          <td class="mono">${esc(o.path)}</td>
+          <td>${o.summary ? esc(o.summary) : '<span style="color:var(--muted)">—</span>'}${o.deprecated ? ' <span class="tu-badge warn">deprecated</span>' : ''}</td>
+          <td class="opid">${o.operationId ? esc(o.operationId) : '<span style="color:var(--muted)">(no operationId)</span>'}</td>
+          <td>${o.tags.length ? o.tags.map((t) => `<span class="tu-badge">${esc(t)}</span>`).join(' ') : '<span style="color:var(--muted)">—</span>'}</td>
+        </tr>`).join('');
+        opsEl.innerHTML = `<table class="ov-optable"><thead><tr><th>Method</th><th>Path</th><th>Summary</th><th>Operation ID</th><th>Tags</th></tr></thead><tbody>${rows}</tbody></table>`;
+        opsCount.textContent = `${r.operations.length} operation${r.operations.length === 1 ? '' : 's'}`;
+      }
+
+      report = [
+        `OpenAPI validation report`,
+        `Spec: ${r.specLabel}${r.title ? ` — ${r.title}${r.apiVersion ? ' v' + r.apiVersion : ''}` : ''}`,
+        `Status: ${!r.parsed ? 'could not parse' : r.errors.length ? `${r.errors.length} error(s), ${r.warnings.length} warning(s)` : `valid, ${r.warnings.length} warning(s)`}`,
+        `Stats: ${s.paths} paths, ${s.operations} operations, ${s.schemas} schemas, ${s.refs} refs`,
+        ...(r.errors.length ? ['', 'Errors:', ...r.errors.map((e) => `- [${e.path || '/'}] ${e.message}`)] : []),
+        ...(r.warnings.length ? ['', 'Warnings:', ...r.warnings.map((w) => `- [${w.path || '/'}] ${w.message}`)] : []),
+        ...(r.operations.length ? ['', 'Operations:', ...r.operations.map((o) => `- ${o.method.toUpperCase()} ${o.path}${o.operationId ? ` (${o.operationId})` : ''}`)] : []),
+      ].join('\n');
+
+      if (!r.parsed) setStatus(r.errors[0]?.message || 'The document could not be parsed.', 'bad');
+      else if (r.errors.length) setStatus(`Found ${r.errors.length} error${r.errors.length === 1 ? '' : 's'}${r.warnings.length ? ` and ${r.warnings.length} warning${r.warnings.length === 1 ? '' : 's'}` : ''}.`, 'bad');
+      else setStatus(`Valid ${r.specLabel} document${r.warnings.length ? ` with ${r.warnings.length} warning${r.warnings.length === 1 ? '' : 's'}` : ''}.`, 'ok');
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 220); };
+
+    input.addEventListener('input', debounced);
+    q<HTMLButtonElement>('.ov-sample-ok').addEventListener('click', () => { input.value = GOOD_YAML; run(); });
+    q<HTMLButtonElement>('.ov-sample-bad').addEventListener('click', () => { input.value = BAD_YAML; run(); });
+    q<HTMLButtonElement>('.ov-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLInputElement>('.ov-file').addEventListener('change', (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      if (file.size > 2_000_000) { setStatus('That file is larger than 2 MB — OpenAPI documents should be much smaller. Paste the relevant part instead.', 'bad'); return; }
+      const reader = new FileReader();
+      reader.onload = () => { input.value = String(reader.result || ''); run(); };
+      reader.onerror = () => setStatus('The file could not be read.', 'bad');
+      reader.readAsText(file);
+      (e.target as HTMLInputElement).value = '';
+    });
+    q<HTMLButtonElement>('.ov-copy').addEventListener('click', async () => {
+      if (!report) { setStatus('Nothing to copy yet.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(report); setStatus('Validation report copied.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the text and copy it manually.', 'bad'); }
+    });
+  }
+</script>

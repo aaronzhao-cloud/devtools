@@ -112,6 +112,12 @@ export const POPULAR_ORDER: string[] = [
   'cors-checker',
   'sql-to-er-diagram',
   'pfx-p12-to-pem',
+  'json-repair',
+  'xml-validator',
+  'docker-run-to-compose',
+  'url-parser',
+  'hmac-generator',
+  'openapi-validator',
 ];
 
 const RANK = new Map<string, number>(POPULAR_ORDER.map((slug, i) => [slug, i]));

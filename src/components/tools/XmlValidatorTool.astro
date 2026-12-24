@@ -1,0 +1,199 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu xv">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">XML input</span>
+      <span style="font-size:12px;color:var(--muted)">Sitemaps, RSS, SVG, configs — checked locally, nothing uploaded</span>
+    </div>
+    <textarea class="xv-in tu-ta mono" rows="14" spellcheck="false" placeholder="<?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?>&#10;<urlset xmlns=&quot;http://www.sitemaps.org/schemas/sitemap/0.9&quot;>&#10;  <url>&#10;    <loc>https://example.com/</loc>&#10;  </url>&#10;</urlset>"></textarea>
+    <div class="tu-btns">
+      <button class="xv-sample-ok tu-btn primary" type="button">Load valid sample</button>
+      <button class="xv-sample-bad tu-btn" type="button">Load broken sample</button>
+      <label class="tu-btn" for="xv-file">Upload .xml<input id="xv-file" class="xv-file" type="file" accept=".xml,.svg,.rss,.xsl,.xsd,.txt,application/xml,text/xml,image/svg+xml" style="display:none" /></label>
+      <button class="xv-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status xv-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Validation result</span>
+      <span class="xv-badges tu-chips"></span>
+    </div>
+    <div class="xv-issues" style="margin-top:6px"></div>
+    <div class="xv-stats tu-kv" style="margin-top:12px"></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Formatted output</span>
+      <div class="xv-tabs tu-chips">
+        <button class="xv-tab tu-btn primary" type="button" data-mode="pretty">Pretty</button>
+        <button class="xv-tab tu-btn" type="button" data-mode="minify">Minified</button>
+      </div>
+    </div>
+    <textarea class="xv-out tu-ta mono" rows="12" readonly spellcheck="false" placeholder="Valid XML is formatted here — invalid XML has to be fixed first."></textarea>
+    <div class="tu-btns">
+      <button class="xv-copy tu-btn primary" type="button">Copy output</button>
+      <button class="xv-dl tu-btn" type="button">Download formatted.xml</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Checks well-formedness (not an XSD schema validator): mismatched or unclosed tags, multiple roots, text outside the root, unquoted or duplicate attributes, raw <code>&amp;</code> and unknown entities, invalid character references, misplaced XML declarations, broken comments, CDATA and DOCTYPE placement. Each issue carries the exact line and column — click an issue to jump to it in the editor.</p>
+  </div>
+</div>
+
+<style is:global>
+  .xv-issue { display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; padding:8px 11px; border-radius:9px; margin-bottom:6px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); color:inherit; cursor:pointer; font:inherit; }
+  .xv-issue.warn { border-color:rgba(217,119,6,.35); background:rgba(217,119,6,.08); }
+  .xv-issue:hover { filter:brightness(.97); }
+  .xv-issue .loc { font: 12.5px/1.5 var(--mono, ui-monospace, Menlo, monospace); color:#dc2626; white-space:nowrap; padding-top:1px; }
+  .xv-issue.warn .loc { color:#b45309; }
+  .xv-issue .msg { font-size:13.5px; line-height:1.5; flex:1; }
+  .xv-okline { display:flex; gap:8px; align-items:center; padding:9px 12px; border-radius:9px; border:1px solid rgba(22,163,74,.3); background:rgba(22,163,74,.07); color:#15803d; font-size:13.5px; margin-bottom:6px; }
+</style>
+
+<script>
+  import { validateXml } from '../../lib/xml-validate';
+  import { formatXml, minifyXml } from '../../lib/markup';
+
+  const SAMPLE_OK = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://codetiny.org/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://codetiny.org/json-repair/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+  </url>
+</urlset>`;
+
+  const SAMPLE_BAD = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://codetiny.org/?a=1&b=2</loc>
+    <priority>1.0</priority>
+  <url>
+    <loc>https://codetiny.org/missing-close</loc>
+</urlset>`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.xv')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.xv-in');
+    const out = q<HTMLTextAreaElement>('.xv-out');
+    const badges = q<HTMLElement>('.xv-badges');
+    const issues = q<HTMLElement>('.xv-issues');
+    const stats = q<HTMLElement>('.xv-stats');
+    const status = q<HTMLElement>('.xv-status');
+    const file = q<HTMLInputElement>('.xv-file');
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.xv-tab')];
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+    let mode: 'pretty' | 'minify' = 'pretty';
+    let pretty = '';
+    let minified = '';
+    let hasValid = false;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status xv-status' + (kind ? ' ' + kind : '');
+    };
+
+    const jumpTo = (line: number, col: number) => {
+      const lines = input.value.split('\n');
+      let pos = 0;
+      for (let i = 0; i < line - 1 && i < lines.length; i++) pos += lines[i].length + 1;
+      pos += Math.max(0, col - 1);
+      input.focus();
+      input.setSelectionRange(pos, Math.min(input.value.length, pos + 1));
+      const lineHeight = parseFloat(getComputedStyle(input).lineHeight) || 20;
+      input.scrollTop = Math.max(0, (line - 3) * lineHeight);
+    };
+
+    const renderOutput = () => {
+      out.value = hasValid ? (mode === 'pretty' ? pretty : minified) : '';
+    };
+
+    const run = () => {
+      const src = input.value;
+      pretty = ''; minified = ''; hasValid = false;
+      if (!src.trim()) {
+        badges.innerHTML = ''; issues.innerHTML = ''; stats.innerHTML = ''; out.value = '';
+        setStatus('');
+        return;
+      }
+      const res = validateXml(src);
+      const fmt = res.ok ? formatXml(src, '  ') : null;
+      const min = res.ok ? minifyXml(src) : null;
+      pretty = fmt && fmt.ok ? fmt.value : '';
+      minified = min && min.ok ? min.value : '';
+      hasValid = res.ok && Boolean(pretty || minified);
+
+      if (res.ok) {
+        badges.innerHTML = `<span class="tu-badge ok">✓ Well-formed XML</span>${res.warnings.length ? ` <span class="tu-badge warn">${res.warnings.length} warning${res.warnings.length === 1 ? '' : 's'}</span>` : ''}`;
+        setStatus('Well-formed XML — ready to format, minify or ship.', 'ok');
+      } else {
+        badges.innerHTML = `<span class="tu-badge bad">✗ Not well-formed</span> <span class="tu-badge bad">${res.errors.length} error${res.errors.length === 1 ? '' : 's'}</span>${res.warnings.length ? ` <span class="tu-badge warn">${res.warnings.length} warning${res.warnings.length === 1 ? '' : 's'}</span>` : ''}`;
+        setStatus(`${res.errors.length} problem${res.errors.length === 1 ? '' : 's'} found — click an error to jump to it.`, 'bad');
+      }
+
+      const errHtml = res.errors.map((e) => `<button type="button" class="xv-issue" data-line="${e.line}" data-col="${e.col}"><span class="loc">L${e.line}:${e.col}</span><span class="msg">${esc(e.message)}</span></button>`).join('');
+      const warnHtml = res.warnings.map((w) => `<button type="button" class="xv-issue warn" data-line="${w.line}" data-col="${w.col}"><span class="loc">L${w.line}:${w.col} ⚠</span><span class="msg">${esc(w.message)}</span></button>`).join('');
+      issues.innerHTML = errHtml + warnHtml || `<div class="xv-okline">✓ No mismatched tags, bad attributes or entity problems found.</div>`;
+
+      const st = res.stats;
+      const size = st.size < 1024 ? `${st.size} B` : `${(st.size / 1024).toFixed(1)} KB`;
+      stats.innerHTML = [
+        ['Root element', st.root ? `<span class="mono">&lt;${esc(st.root)}&gt;</span>` : '—'],
+        ['Elements', String(st.elements)],
+        ['Attributes', String(st.attributes)],
+        ['Max depth', String(st.maxDepth)],
+        ['Namespaces', st.namespaces.length ? `${st.namespaces.length} declared` : 'None'],
+        ['Size', size],
+      ].map(([k, v]) => `<div class="tu-kv-item"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+
+      renderOutput();
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 220); };
+
+    issues.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('.xv-issue');
+      if (btn) jumpTo(Number(btn.dataset.line), Number(btn.dataset.col));
+    });
+    for (const tab of tabs) tab.addEventListener('click', () => {
+      mode = tab.dataset.mode as 'pretty' | 'minify';
+      for (const t of tabs) t.classList.toggle('primary', t === tab);
+      renderOutput();
+    });
+    q<HTMLButtonElement>('.xv-sample-ok').addEventListener('click', () => { input.value = SAMPLE_OK; run(); setStatus('Valid sitemap sample loaded.', 'ok'); });
+    q<HTMLButtonElement>('.xv-sample-bad').addEventListener('click', () => { input.value = SAMPLE_BAD; run(); });
+    q<HTMLButtonElement>('.xv-clear').addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    q<HTMLButtonElement>('.xv-copy').addEventListener('click', async () => {
+      if (!out.value) { setStatus('Nothing to copy yet — fix the XML errors first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus(mode === 'pretty' ? 'Formatted XML copied.' : 'Minified XML copied.', 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the output and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.xv-dl').addEventListener('click', () => {
+      if (!out.value) { setStatus('Nothing to download yet — fix the XML errors first.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'application/xml' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = mode === 'pretty' ? 'formatted.xml' : 'minified.xml'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded ${a.download}.`, 'ok');
+    });
+    input.addEventListener('input', debounced);
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      if (f.size > 3_000_000) { file.value = ''; setStatus('That file is larger than 3 MB — trim it first.', 'bad'); return; }
+      try { input.value = await f.text(); run(); setStatus(`Loaded ${f.name} (${(f.size / 1024).toFixed(1)} KB).`, 'ok'); }
+      catch { setStatus('Could not read that file as text.', 'bad'); }
+      file.value = '';
+    });
+  }
+</script>

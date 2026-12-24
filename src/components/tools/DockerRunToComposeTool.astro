@@ -1,0 +1,168 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu dc">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">docker run command</span>
+      <span style="font-size:12px;color:var(--muted)">Shell line continuations and $ prompts are fine — converted in your browser</span>
+    </div>
+    <textarea class="dc-in tu-ta mono" rows="12" spellcheck="false" placeholder="docker run -d \&#10;  --name web \&#10;  -p 8080:80 \&#10;  -v ./html:/usr/share/nginx/html:ro \&#10;  -e NGINX_HOST=example.com \&#10;  --restart unless-stopped \&#10;  nginx:1.27-alpine"></textarea>
+    <div class="tu-btns">
+      <button class="dc-sample-nginx tu-btn primary" type="button">Load nginx sample</button>
+      <button class="dc-sample-stack tu-btn" type="button">Load app + db sample</button>
+      <button class="dc-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status dc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">docker-compose.yml</span>
+      <span class="dc-badges tu-chips"></span>
+    </div>
+    <textarea class="dc-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="services:&#10;  web:&#10;    image: &quot;nginx:1.27-alpine&quot;&#10;    …"></textarea>
+    <div class="dc-notes" style="margin-top:8px"></div>
+    <div class="tu-btns">
+      <button class="dc-copy tu-btn primary" type="button">Copy YAML</button>
+      <button class="dc-dl tu-btn" type="button">Download docker-compose.yml</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Then run <code>docker compose up -d</code> in the folder containing this file. The file follows the Compose Specification: no obsolete <code>version:</code> key, lists keyed exactly as Compose expects, and quotes around every port, volume and environment string so YAML never turns <code>8080:80</code> into a number.</p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <details class="dc-map">
+      <summary style="cursor:pointer;font-weight:600;font-size:14px">Which docker run flags are converted?</summary>
+      <div class="tu-scroll" style="margin-top:10px">
+        <table class="tu-table">
+          <thead><tr><th>docker run flag</th><th>Compose field</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">--name</td><td class="mono">container_name</td><td>Also becomes the service name (sanitised to lowercase letters, digits, _ . -).</td></tr>
+            <tr><td class="mono">-p / --publish</td><td class="mono">ports</td><td>Repeatable; each mapping is quoted, e.g. <code>"127.0.0.1:3000:3000"</code>.</td></tr>
+            <tr><td class="mono">-e / --env, --env-file</td><td class="mono">environment, env_file</td><td><code>-e KEY</code> without a value stays a pass-through entry.</td></tr>
+            <tr><td class="mono">-v / --volume, --mount</td><td class="mono">volumes</td><td><code>--mount</code> becomes long syntax (type, source, target, read_only).</td></tr>
+            <tr><td class="mono">--network / --net</td><td class="mono">networks or network_mode</td><td><code>host</code>/<code>none</code> map to network_mode; custom networks are marked external.</td></tr>
+            <tr><td class="mono">--restart</td><td class="mono">restart</td><td>unless-stopped, always, on-failure, on-failure:N, no.</td></tr>
+            <tr><td class="mono">-m / --memory, --cpus, --cpu-shares</td><td class="mono">mem_limit, cpus, cpu_shares</td><td>Same units Compose accepts (512m, 1.5, 1024).</td></tr>
+            <tr><td class="mono">-u, -w, -h</td><td class="mono">user, working_dir, hostname</td><td>Copied as-is.</td></tr>
+            <tr><td class="mono">-l / --label</td><td class="mono">labels</td><td>Repeatable list.</td></tr>
+            <tr><td class="mono">--entrypoint, image COMMAND…</td><td class="mono">entrypoint, command</td><td>Arguments become a JSON-style list so quoting survives.</td></tr>
+            <tr><td class="mono">--cap-add / --cap-drop, --privileged, --read-only, --init</td><td class="mono">cap_add, cap_drop, privileged, read_only, init</td><td>Security-related flags kept explicitly.</td></tr>
+            <tr><td class="mono">--device, --tmpfs, --dns, --add-host, --security-opt, --sysctl, --ulimit, --devices</td><td class="mono">devices, tmpfs, dns, extra_hosts, security_opt, sysctls, ulimits</td><td><code>--ulimit n=soft:hard</code> becomes the soft/hard map.</td></tr>
+            <tr><td class="mono">--health-cmd, --log-driver / --log-opt, --stop-signal / --stop-timeout</td><td class="mono">healthcheck, logging, stop_signal, stop_grace_period</td><td>Health check uses CMD-SHELL; stop timeout gets an <code>s</code> suffix.</td></tr>
+            <tr><td class="mono">-i / -t, -d, --rm</td><td class="mono">stdin_open, tty</td><td><code>-d</code> is Compose's default; <code>--rm</code> has no field and is explained in the notes.</td></tr>
+            <tr><td class="mono">--publish-all, --link, --volumes-from, --pull, --gpus</td><td class="mono">links, volumes_from, pull_policy, deploy.resources</td><td>Legacy or risky flags are mapped when safe, otherwise listed in the notes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</div>
+
+<style is:global>
+  .dc-note { font-size:13px; line-height:1.5; color:#b45309; padding:2px 0; }
+  .dc-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .dc-sum { font-size:12.5px; color:var(--muted); }
+  .dc-map summary { list-style: revert; }
+</style>
+
+<script>
+  import { dockerRunToCompose } from '../../lib/docker-compose';
+
+  const SAMPLE_NGINX = `docker run -d \\
+  --name web \\
+  -p 8080:80 \\
+  -p 443:443 \\
+  -v ./html:/usr/share/nginx/html:ro \\
+  -v certs:/etc/nginx/certs \\
+  -e NGINX_HOST=example.com \\
+  -e TZ=UTC \\
+  --restart unless-stopped \\
+  nginx:1.27-alpine`;
+
+  const SAMPLE_STACK = `docker run -d --name redis -p 6379:6379 --restart unless-stopped redis:7-alpine
+
+docker run -d \\
+  --name api \\
+  --network appnet \\
+  -p 127.0.0.1:3000:3000 \\
+  -e NODE_ENV=production \\
+  -e DATABASE_URL=postgres://app:secret@db:5432/app \\
+  --env-file .env \\
+  -v ./uploads:/app/uploads \\
+  -m 512m --cpus 1.5 \\
+  --health-cmd 'wget -qO- http://localhost:3000/health || exit 1' \\
+  --restart unless-stopped \\
+  node:20-alpine node server.js`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.dc')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.dc-in');
+    const out = q<HTMLTextAreaElement>('.dc-out');
+    const badges = q<HTMLElement>('.dc-badges');
+    const notes = q<HTMLElement>('.dc-notes');
+    const status = q<HTMLElement>('.dc-status');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+    let hasYaml = false;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status dc-status' + (kind ? ' ' + kind : '');
+    };
+
+    const run = () => {
+      const src = input.value;
+      hasYaml = false;
+      if (!src.trim()) {
+        out.value = ''; badges.innerHTML = ''; notes.innerHTML = '';
+        setStatus('');
+        return;
+      }
+      const res = dockerRunToCompose(src);
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = '<span class="tu-badge bad">✗ Cannot convert</span>';
+        notes.innerHTML = `<div class="dc-err">${esc(res.error)}</div>`;
+        setStatus(res.error, 'bad');
+        return;
+      }
+      out.value = res.yaml; hasYaml = true;
+      const n = res.services.length;
+      const ports = res.services.reduce((a, s) => a + s.ports.length, 0);
+      const vols = res.services.reduce((a, s) => a + s.volumes.length, 0);
+      const env = res.services.reduce((a, s) => a + s.env.length, 0);
+      badges.innerHTML = [
+        `<span class="tu-badge ok">✓ docker-compose.yml</span>`,
+        `<span class="tu-badge">${n} service${n === 1 ? '' : 's'}</span>`,
+        ports ? `<span class="tu-badge">${ports} port${ports === 1 ? '' : 's'}</span>` : '',
+        vols ? `<span class="tu-badge">${vols} volume${vols === 1 ? '' : 's'}</span>` : '',
+        env ? `<span class="tu-badge">${env} env</span>` : '',
+      ].join(' ');
+      notes.innerHTML = res.notes.length
+        ? res.notes.map((note) => `<div class="dc-note">⚠ ${esc(note)}</div>`).join('')
+        : '';
+      setStatus(`Converted ${n} command${n === 1 ? '' : 's'} — review the notes, then copy or download the file.`, 'ok');
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 200); };
+
+    q<HTMLButtonElement>('.dc-sample-nginx').addEventListener('click', () => { input.value = SAMPLE_NGINX; run(); });
+    q<HTMLButtonElement>('.dc-sample-stack').addEventListener('click', () => { input.value = SAMPLE_STACK; run(); });
+    q<HTMLButtonElement>('.dc-clear').addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    q<HTMLButtonElement>('.dc-copy').addEventListener('click', async () => {
+      if (!hasYaml) { setStatus('Nothing to copy yet — paste a docker run command first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('docker-compose.yml copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the YAML and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.dc-dl').addEventListener('click', () => {
+      if (!hasYaml) { setStatus('Nothing to download yet — paste a docker run command first.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value], { type: 'text/yaml' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'docker-compose.yml'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded docker-compose.yml.', 'ok');
+    });
+    input.addEventListener('input', debounced);
+  }
+</script>
