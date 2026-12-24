@@ -1,0 +1,174 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu c2s">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">CSV input</span>
+      <span style="font-size:12px;color:var(--muted)">.csv / .tsv parsed in your browser — never uploaded</span>
+    </div>
+    <label class="c2s-drop" for="c2s-file" style="display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px dashed var(--line,#334155);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:center;margin-bottom:10px">
+      <span style="font-size:20px;line-height:1">📄</span>
+      <span><span class="c2s-filename" style="font-weight:600">Choose a CSV file</span><span style="font-size:12px;color:var(--muted)"> · or drop it here — or just paste below</span></span>
+      <input id="c2s-file" class="c2s-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" style="display:none" />
+    </label>
+    <textarea class="c2s-in tu-ta mono" rows="10" spellcheck="false" placeholder="id,name,email,active,balance
+1,&quot;Alice, Smith&quot;,alice@example.com,true,12.5
+2,Bob,bob@example.com,false,0
+"></textarea>
+
+    <div class="tu-grid even" style="margin-top:10px">
+      <label class="tu-field">Delimiter
+        <select class="c2s-delim tu-input">
+          <option value="auto">Auto-detect</option>
+          <option value=",">Comma ,</option>
+          <option value=";">Semicolon ;</option>
+          <option value="\t">Tab</option>
+          <option value="|">Pipe |</option>
+        </select>
+      </label>
+      <label class="tu-field">Database
+        <select class="c2s-dialect tu-input">
+          <option value="postgres">PostgreSQL</option>
+          <option value="mysql">MySQL / MariaDB</option>
+          <option value="sqlite">SQLite</option>
+        </select>
+      </label>
+      <label class="tu-field">Table name
+        <input class="c2s-table tu-input" type="text" value="items" spellcheck="false" placeholder="items" autocomplete="off" />
+      </label>
+      <label class="tu-field">INSERT style
+        <select class="c2s-mode tu-input">
+          <option value="batch">Multi-row INSERT (batched)</option>
+          <option value="single">One INSERT per row</option>
+          <option value="schema-only">CREATE TABLE only</option>
+        </select>
+      </label>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--muted)">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input class="c2s-header" type="checkbox" checked /> First row is header</label>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input class="c2s-infer" type="checkbox" checked /> Infer column types</label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="c2s-run tu-btn primary" type="button">Generate SQL</button>
+      <button class="c2s-sample tu-btn" type="button">Load sample</button>
+      <button class="c2s-copy tu-btn" type="button">Copy SQL</button>
+      <button class="c2s-dl tu-btn" type="button">Download .sql</button>
+      <button class="c2s-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status c2s-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">SQL output</span>
+      <span class="c2s-badges"></span>
+    </div>
+    <textarea class="c2s-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="CREATE TABLE + INSERT statements appear here."></textarea>
+    <div class="c2s-cols" style="margin-top:8px"></div>
+    <div class="c2s-warns" style="margin-top:8px"></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Quoted fields, escaped quotes, embedded commas and line breaks are handled. Leading-zero values such as ZIP codes stay TEXT; empty cells become NULL and make the column nullable. Review inferred types before running on production data.</p>
+  </div>
+</div>
+
+<script>
+  import { convertCsvToSql } from '../../lib/csv-sql';
+
+  const SAMPLE = `id,name,email,active,balance,zip,note
+1,"Alice, Smith",alice@example.com,true,12.50,00123,"line one
+line two"
+2,"Bob ""The Builder""",bob@example.com,FALSE,0,51800,
+3,张伟,zhang@example.com,true,-3.25,10001,"says ""hi"""
+4,O'Reilly,oreilly@example.com,false,99.99,60601,"VIP, priority"
+`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.c2s')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.c2s-in')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.c2s-file')!;
+    const drop = root.querySelector<HTMLElement>('.c2s-drop')!;
+    const fileName = root.querySelector<HTMLElement>('.c2s-filename')!;
+    const delim = root.querySelector<HTMLSelectElement>('.c2s-delim')!;
+    const dialect = root.querySelector<HTMLSelectElement>('.c2s-dialect')!;
+    const table = root.querySelector<HTMLInputElement>('.c2s-table')!;
+    const mode = root.querySelector<HTMLSelectElement>('.c2s-mode')!;
+    const header = root.querySelector<HTMLInputElement>('.c2s-header')!;
+    const infer = root.querySelector<HTMLInputElement>('.c2s-infer')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.c2s-out')!;
+    const status = root.querySelector<HTMLElement>('.c2s-status')!;
+    const badges = root.querySelector<HTMLElement>('.c2s-badges')!;
+    const colsBox = root.querySelector<HTMLElement>('.c2s-cols')!;
+    const warnsBox = root.querySelector<HTMLElement>('.c2s-warns')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+
+    const clear = () => { out.value = ''; badges.innerHTML = ''; colsBox.innerHTML = ''; warnsBox.innerHTML = ''; };
+
+    const run = () => {
+      if (!input.value.trim()) { clear(); status.textContent = ''; status.className = 'tu-status c2s-status'; return; }
+      const res = convertCsvToSql(input.value, {
+        delimiter: (delim.value === '\\t' ? '\t' : delim.value) as any,
+        headerRow: header.checked,
+        inferTypes: infer.checked,
+        dialect: dialect.value as any,
+        tableName: table.value,
+        insertMode: mode.value as any,
+      });
+      if (!res.ok) {
+        clear();
+        status.textContent = res.error || 'Could not generate SQL from this CSV.';
+        status.className = 'tu-status c2s-status bad';
+        return;
+      }
+      out.value = res.sql;
+      const stmts = res.sql.split(';').filter((s) => s.trim()).length;
+      badges.innerHTML = [
+        `<span class="tu-badge ok">${res.rowCount} row${res.rowCount === 1 ? '' : 's'}</span>`,
+        `<span class="tu-badge">${res.columns.length} column${res.columns.length === 1 ? '' : 's'}</span>`,
+        `<span class="tu-badge">delimiter ${esc(res.delimiter)}</span>`,
+        res.warnings.length ? `<span class="tu-badge warn">${res.warnings.length} note${res.warnings.length === 1 ? '' : 's'}</span>` : '',
+      ].join(' ');
+      colsBox.innerHTML = `<div class="tu-kv-label" style="margin-bottom:4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)">Inferred columns</div><div class="tu-chips">${res.columns.map((c) => `<span class="tu-badge">${esc(c.name)} · ${esc(c.type)}${c.nullable ? '' : ' NOT NULL'}</span>`).join(' ')}</div>`;
+      warnsBox.innerHTML = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309">⚠ ${esc(w)}</div>`).join('');
+      status.textContent = `Generated ${stmts} SQL statement${stmts === 1 ? '' : 's'} for ${dialect.options[dialect.selectedIndex].text}.`;
+      status.className = 'tu-status c2s-status ok';
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    const readFile = (file: File) => {
+      fileName.textContent = file.name;
+      file.text().then((txt) => { input.value = txt; run(); }).catch(() => {
+        status.textContent = 'Could not read that file — try pasting the CSV text instead.';
+        status.className = 'tu-status c2s-status bad';
+      });
+    };
+    fileIn.addEventListener('change', () => { if (fileIn.files && fileIn.files[0]) readFile(fileIn.files[0]); });
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.style.borderColor = 'var(--accent, #2563eb)'; });
+    drop.addEventListener('dragleave', () => { drop.style.borderColor = ''; });
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault(); drop.style.borderColor = '';
+      const f = e.dataTransfer?.files?.[0];
+      if (f) readFile(f);
+    });
+
+    root.querySelector('.c2s-run')!.addEventListener('click', run);
+    root.querySelector('.c2s-sample')!.addEventListener('click', () => { input.value = SAMPLE; fileName.textContent = 'Choose a CSV file'; delim.value = 'auto'; table.value = 'users'; run(); });
+    root.querySelector('.c2s-clear')!.addEventListener('click', () => { input.value = ''; fileName.textContent = 'Choose a CSV file'; fileIn.value = ''; run(); input.focus(); });
+    root.querySelector('.c2s-copy')!.addEventListener('click', async () => {
+      if (!out.value) { status.textContent = 'Generate SQL first.'; status.className = 'tu-status c2s-status bad'; return; }
+      try { await navigator.clipboard.writeText(out.value); status.textContent = 'SQL copied.'; status.className = 'tu-status c2s-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the SQL text and copy it manually.'; status.className = 'tu-status c2s-status bad'; }
+    });
+    root.querySelector('.c2s-dl')!.addEventListener('click', () => {
+      if (!out.value) { status.textContent = 'Generate SQL first.'; status.className = 'tu-status c2s-status bad'; return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'application/sql;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = (table.value.trim() || 'items').replace(/[^A-Za-z0-9_$-]/g, '_') + '.sql'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Downloaded .sql file.'; status.className = 'tu-status c2s-status ok';
+    });
+    for (const el of [input, table]) el.addEventListener('input', debounced);
+    for (const el of [delim, dialect, mode, header, infer]) el.addEventListener('change', run);
+  }
+</script>

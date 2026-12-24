@@ -1,0 +1,192 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu e2j">
+  <div class="tu-pane">
+    <div class="e2j-tabs tu-btns" style="margin-top:0" role="tablist" aria-label="Conversion direction">
+      <button class="e2j-tab tu-btn active" type="button" data-mode="env2json" role="tab" aria-selected="true">.env → JSON</button>
+      <button class="e2j-tab tu-btn" type="button" data-mode="json2env" role="tab" aria-selected="false">JSON → .env</button>
+      <button class="e2j-swap tu-btn" type="button" style="margin-left:auto" title="Move the output into the input and convert back">⇄ Swap direction</button>
+    </div>
+
+    <div class="tu-outhead" style="margin-top:12px">
+      <span class="e2j-inlabel tu-head">Paste .env content</span>
+      <span style="font-size:12px;color:var(--muted)">Parsed in your browser — secrets never leave this page</span>
+    </div>
+    <textarea class="e2j-in tu-ta mono" rows="12" spellcheck="false" placeholder="NODE_ENV=production
+PORT=3000 # server port
+DATABASE_URL=&quot;postgres://user:pass@localhost:5432/app&quot;
+FEATURE_FLAG=true
+"></textarea>
+
+    <div class="tu-btns" style="margin-top:8px">
+      <label class="tu-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px">Upload file<input class="e2j-file" type="file" accept=".env,.txt,.json,text/plain,application/json" style="display:none" /></label>
+      <button class="e2j-sample tu-btn primary" type="button">Load sample</button>
+      <button class="e2j-copy tu-btn" type="button">Copy output</button>
+      <button class="e2j-dl tu-btn" type="button">Download</button>
+      <button class="e2j-clear tu-btn" type="button">Clear</button>
+    </div>
+
+    <div class="e2j-opts" style="display:none;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--muted)">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input class="e2j-export" type="checkbox" /> Add <span class="mono">export</span> prefix</label>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input class="e2j-sort" type="checkbox" /> Sort keys A–Z</label>
+    </div>
+    <p class="tu-status e2j-status" role="status"></p>
+    <div class="e2j-warns" style="margin-top:6px"></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="e2j-outlabel tu-head">JSON output</span>
+      <span class="e2j-badges"></span>
+    </div>
+    <textarea class="e2j-out tu-ta mono" rows="14" readonly spellcheck="false" placeholder="Converted output appears here."></textarea>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Handles comments, blank lines, <span class="mono">export</span> prefixes, single/double/backtick quotes, escapes, inline comments, multiline quoted values and duplicate keys (last value wins, with a warning). JSON → .env quotes values that contain spaces, <span class="mono">#</span>, quotes or newlines so they survive a reload.</p>
+  </div>
+</div>
+
+<style>
+  .e2j-tab.active { background: var(--accent, #2563eb); border-color: transparent; color: #fff; }
+  .e2j-tab.active:hover { background: var(--accent-hover, #1d4ed8); }
+</style>
+
+<script>
+  import { envToJson, jsonToEnv } from '../../lib/env-json';
+
+  const SAMPLE_ENV = `# Production environment
+NODE_ENV=production
+PORT=3000 # HTTP port
+APP_NAME="Acme Dashboard"
+DATABASE_URL="postgres://app:S3cr3t@db.internal:5432/app?sslmode=require"
+JWT_SECRET=8f3a1c9e5b7d2f4a6c8e0b1d3f5a7c9e
+FEATURE_NEW_UI=true
+SUPPORT_EMAIL=support@acme.io
+GREETING="Hello, world!"
+MULTILINE="first line
+second line"
+EMPTY_VALUE=
+`;
+
+  const SAMPLE_JSON = JSON.stringify({
+    NODE_ENV: 'production',
+    PORT: 3000,
+    APP_NAME: 'Acme Dashboard',
+    DATABASE_URL: 'postgres://app:S3cr3t@db.internal:5432/app?sslmode=require',
+    JWT_SECRET: '8f3a1c9e5b7d2f4a6c8e0b1d3f5a7c9e',
+    FEATURE_NEW_UI: true,
+    EMPTY_VALUE: '',
+    NOTE: 'line1\nline2 "# quoted" \\ end',
+  }, null, 2);
+
+  for (const root of document.querySelectorAll<HTMLElement>('.e2j')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.e2j-tab')];
+    const input = root.querySelector<HTMLTextAreaElement>('.e2j-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.e2j-out')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.e2j-file')!;
+    const status = root.querySelector<HTMLElement>('.e2j-status')!;
+    const badges = root.querySelector<HTMLElement>('.e2j-badges')!;
+    const warns = root.querySelector<HTMLElement>('.e2j-warns')!;
+    const opts = root.querySelector<HTMLElement>('.e2j-opts')!;
+    const exportChk = root.querySelector<HTMLInputElement>('.e2j-export')!;
+    const sortChk = root.querySelector<HTMLInputElement>('.e2j-sort')!;
+    const inLabel = root.querySelector<HTMLElement>('.e2j-inlabel')!;
+    const outLabel = root.querySelector<HTMLElement>('.e2j-outlabel')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let mode: 'env2json' | 'json2env' = 'env2json';
+    let timer: number | undefined;
+    let lastError = false;
+
+    const syncMode = () => {
+      tabs.forEach((t) => { const on = t.dataset.mode === mode; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      inLabel.textContent = mode === 'env2json' ? 'Paste .env content' : 'Paste a JSON object';
+      outLabel.textContent = mode === 'env2json' ? 'JSON output' : '.env output';
+      input.placeholder = mode === 'env2json'
+        ? 'NODE_ENV=production\nPORT=3000 # server port\nDATABASE_URL="postgres://user:pass@localhost:5432/app"\nFEATURE_FLAG=true'
+        : '{\n  "NODE_ENV": "production",\n  "PORT": 3000,\n  "DATABASE_URL": "postgres://user:pass@localhost:5432/app"\n}';
+      opts.style.display = mode === 'json2env' ? 'flex' : 'none';
+      root.querySelector('.e2j-sample')!.textContent = mode === 'env2json' ? 'Load .env sample' : 'Load JSON sample';
+    };
+
+    const run = () => {
+      if (!input.value.trim()) {
+        out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+        status.textContent = ''; status.className = 'tu-status e2j-status'; lastError = false;
+        return;
+      }
+      if (mode === 'env2json') {
+        const res = envToJson(input.value);
+        if (!res.ok) {
+          out.value = ''; badges.innerHTML = '';
+          status.textContent = res.error || 'Could not parse this .env content.';
+          status.className = 'tu-status e2j-status bad'; lastError = true;
+          warns.innerHTML = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309">⚠ ${esc(w)}</div>`).join('');
+          return;
+        }
+        lastError = false;
+        out.value = res.json;
+        badges.innerHTML = `<span class="tu-badge ok">${res.count} variable${res.count === 1 ? '' : 's'}</span> <span class="tu-badge">JSON</span>`;
+        status.textContent = `Converted ${res.count} variable${res.count === 1 ? '' : 's'} to JSON.`;
+        status.className = 'tu-status e2j-status ok';
+        warns.innerHTML = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309">⚠ ${esc(w)}</div>`).join('');
+      } else {
+        const res = jsonToEnv(input.value, { exportPrefix: exportChk.checked, sortKeys: sortChk.checked });
+        if (!res.ok) {
+          out.value = ''; badges.innerHTML = '';
+          status.textContent = res.error || 'Could not convert this JSON to .env.';
+          status.className = 'tu-status e2j-status bad'; lastError = true;
+          warns.innerHTML = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309">⚠ ${esc(w)}</div>`).join('');
+          return;
+        }
+        lastError = false;
+        out.value = res.env;
+        badges.innerHTML = `<span class="tu-badge ok">${res.count} variable${res.count === 1 ? '' : 's'}</span> <span class="tu-badge">.env</span>`;
+        status.textContent = `Converted ${res.count} key${res.count === 1 ? '' : 's'} to .env lines.`;
+        status.className = 'tu-status e2j-status ok';
+        warns.innerHTML = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309">⚠ ${esc(w)}</div>`).join('');
+      }
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    tabs.forEach((t) => t.addEventListener('click', () => { if (mode === t.dataset.mode) return; mode = t.dataset.mode as any; syncMode(); run(); }));
+    root.querySelector('.e2j-swap')!.addEventListener('click', () => {
+      if (!out.value || lastError) { status.textContent = 'Convert something first — then swap to run it back the other way.'; status.className = 'tu-status e2j-status bad'; return; }
+      input.value = out.value;
+      mode = mode === 'env2json' ? 'json2env' : 'env2json';
+      syncMode(); run();
+    });
+    root.querySelector('.e2j-sample')!.addEventListener('click', () => {
+      input.value = mode === 'env2json' ? SAMPLE_ENV : SAMPLE_JSON;
+      exportChk.checked = false; sortChk.checked = false; run();
+    });
+    root.querySelector('.e2j-clear')!.addEventListener('click', () => { input.value = ''; fileIn.value = ''; run(); input.focus(); });
+    fileIn.addEventListener('change', () => {
+      const f = fileIn.files?.[0];
+      if (!f) return;
+      f.text().then((txt) => {
+        input.value = txt;
+        if (/\.json$/i.test(f.name)) { mode = 'json2env'; syncMode(); }
+        run();
+      }).catch(() => { status.textContent = 'Could not read that file — try pasting the text instead.'; status.className = 'tu-status e2j-status bad'; });
+    });
+    root.querySelector('.e2j-copy')!.addEventListener('click', async () => {
+      if (!out.value) { status.textContent = 'Nothing to copy yet.'; status.className = 'tu-status e2j-status bad'; return; }
+      try { await navigator.clipboard.writeText(out.value); status.textContent = 'Output copied.'; status.className = 'tu-status e2j-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the output text and copy it manually.'; status.className = 'tu-status e2j-status bad'; }
+    });
+    root.querySelector('.e2j-dl')!.addEventListener('click', () => {
+      if (!out.value) { status.textContent = 'Nothing to download yet.'; status.className = 'tu-status e2j-status bad'; return; }
+      const isJson = mode === 'env2json';
+      const url = URL.createObjectURL(new Blob([out.value], { type: isJson ? 'application/json' : 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = isJson ? 'env.json' : 'app.env'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = isJson ? 'Downloaded env.json.' : 'Downloaded app.env.';
+      status.className = 'tu-status e2j-status ok';
+    });
+    input.addEventListener('input', debounced);
+    exportChk.addEventListener('change', run);
+    sortChk.addEventListener('change', run);
+    syncMode();
+  }
+</script>

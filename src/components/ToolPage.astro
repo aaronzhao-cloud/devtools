@@ -98,6 +98,12 @@ import ExcelToJsonTool from './tools/ExcelToJsonTool.astro';
 import JsonToSqlTool from './tools/JsonToSqlTool.astro';
 import JsonToOpenApiTool from './tools/JsonToOpenApiTool.astro';
 import LlmsTxtGeneratorTool from './tools/LlmsTxtGeneratorTool.astro';
+import JsonSchemaValidatorTool from './tools/JsonSchemaValidatorTool.astro';
+import YamlValidatorTool from './tools/YamlValidatorTool.astro';
+import CsvToSqlTool from './tools/CsvToSqlTool.astro';
+import JwtSecretGeneratorTool from './tools/JwtSecretGeneratorTool.astro';
+import EnvToJsonTool from './tools/EnvToJsonTool.astro';
+import MetaTagGeneratorTool from './tools/MetaTagGeneratorTool.astro';
 
 interface Props {
   tool: Tool;
@@ -202,6 +208,12 @@ const registry: Record<string, any> = {
   'json-to-sql': JsonToSqlTool,
   'json-to-openapi': JsonToOpenApiTool,
   'llms-txt-generator': LlmsTxtGeneratorTool,
+  'json-schema-validator': JsonSchemaValidatorTool,
+  'yaml-validator': YamlValidatorTool,
+  'csv-to-sql': CsvToSqlTool,
+  'jwt-secret-generator': JwtSecretGeneratorTool,
+  'env-to-json': EnvToJsonTool,
+  'meta-tag-generator': MetaTagGeneratorTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];

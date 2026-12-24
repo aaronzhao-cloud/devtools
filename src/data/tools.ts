@@ -3172,6 +3172,168 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-24',
   },
+  {
+    slug: 'json-schema-validator',
+    category: 'dev',
+    emoji: '🧪',
+    name: 'JSON Schema Validator',
+    brand: 'JSON Schema',
+    brandHtml: 'JSON Schema<span>Validator</span>',
+    title: 'JSON Schema Validator — Check JSON Online (Draft-07 & 2020-12)',
+    description:
+      'Validate JSON against a JSON Schema in your browser. Supports Draft-07 and Draft 2020-12, shows the exact error path and explains each failed keyword.',
+    h1: 'JSON Schema validator — check JSON data against Draft-07 or Draft 2020-12 schemas',
+    intro:
+      'Paste a JSON Schema and the JSON you want to check: the validator compiles the schema with Ajv and lists every failure with its JSON Pointer path, the keyword that failed and a plain-English reason. Switch between Draft-07 and Draft 2020-12, or let the $schema field pick it automatically, and load the sample to see required fields, formats, patterns and nested objects in action. Everything runs locally in your browser.',
+    steps: [
+      'Paste your JSON Schema on the left and the JSON value to test on the right, or click Load sample to try a user-profile schema.',
+      'Pick Draft-07 or Draft 2020-12 — if the schema contains a $schema field the matching draft is selected automatically.',
+      'Click Validate or wait for the live check: valid data turns green, invalid data lists each error with its path, keyword and reason.',
+    ],
+    faq: [
+      { q: 'What is a JSON Schema validator?', a: 'A JSON Schema validator checks whether a JSON document follows the rules described in a schema — required keys, value types, string lengths, number ranges, patterns, formats and so on. It answers whether a payload is shaped the way the API expects without running the application itself.' },
+      { q: 'Which drafts are supported?', a: 'Draft-07 and Draft 2020-12, the two most widely used versions. If the schema has a $schema field it is used to detect the draft; otherwise use the dropdown. Some keywords differ between drafts (items vs prefixItems, definitions vs $defs), so pick the draft the schema was written for.' },
+      { q: 'What do the error paths mean?', a: 'Paths use JSON Pointer syntax: "" is the root value, /email is the email property and /items/0/name is the name of the first array element. The path points at the value that failed, while the message and keyword say why.' },
+      { q: 'Are format checks like email and date-time enforced?', a: 'Yes — ajv-formats is bundled, so format email, uri, date-time, uuid, ipv4 and friends are validated. Formats only apply when your schema includes the format keyword; schemas without it skip those checks.' },
+      { q: 'Is my schema or data uploaded?', a: 'No. Ajv compiles the schema and validates inside your browser tab; nothing is sent to a server. For batch validation or CI pipelines, run Ajv or a similar validator locally in your own build.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'yaml-validator',
+    category: 'dev',
+    emoji: '📋',
+    name: 'YAML Validator',
+    brand: 'YAML',
+    brandHtml: 'YAML<span>Validator</span>',
+    title: 'YAML Validator — Check Syntax, Format & Convert to JSON Online',
+    description:
+      'Validate YAML syntax online with exact line and column errors. Format with 2- or 4-space indentation, keep comments, handle multi-document files and convert to JSON.',
+    h1: 'YAML validator — check syntax errors, format indentation and convert YAML to JSON',
+    intro:
+      'Paste YAML (or several documents separated by ---) to validate it instantly: indentation mistakes, unclosed quotes or brackets, tabs, duplicate keys and other syntax errors are reported with the exact line and column. Valid input is also cleaned up into consistently indented YAML with comments preserved, or converted to JSON for APIs and config tools. Everything is parsed locally in your browser.',
+    steps: [
+      'Paste your YAML — one document or several separated by --- — or click Load sample to see a multi-document example.',
+      'Fix any red issue rows showing line and column; valid input is formatted automatically with your chosen 2- or 4-space indent.',
+      'Switch Output format to JSON to convert, then copy or download the result.',
+    ],
+    faq: [
+      { q: 'Why does YAML fail on a colon or indentation?', a: 'YAML is indentation-sensitive: nested blocks must line up under their parent key, and tabs are not allowed for indentation. A colon followed by a space starts a mapping, so unquoted values containing a colon and space need quotes. The validator points to the line and column where the parser got confused, which is often just after the real mistake.' },
+      { q: 'How are multiple documents handled?', a: 'Documents separated by --- are validated separately. Formatting outputs each document separated by ---, and switching to JSON returns an array with one entry per document (or a single object when there is only one).' },
+      { q: 'Are comments kept when formatting?', a: 'Yes. Formatting uses the yaml library’s document model, which keeps comments attached to their nodes and re-indents the rest. Comments that are syntactically invalid for the parsed structure can still be dropped by the library — review the formatted output before committing.' },
+      { q: 'Does it catch duplicate keys?', a: 'Yes. Duplicate keys in the same mapping are reported as errors, because most YAML loaders either reject them or silently keep the last value. Fixing duplicates avoids surprising production config behaviour.' },
+      { q: 'Is the YAML uploaded anywhere?', a: 'No. Validation, formatting and JSON conversion all run in your browser. Very large files of several MB may take a moment on mobile because parsing happens on your device.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'csv-to-sql',
+    category: 'convert',
+    emoji: '🗄️',
+    name: 'CSV to SQL',
+    brand: 'CSV',
+    brandHtml: 'CSV<span>to SQL</span>',
+    title: 'CSV to SQL Converter — Generate CREATE TABLE & INSERT Online',
+    description:
+      'Convert CSV or TSV into SQL for PostgreSQL, MySQL or SQLite. Detects delimiters, infers column types and handles quoted commas, escaped quotes and line breaks.',
+    h1: 'CSV to SQL converter — generate CREATE TABLE and INSERT statements from a spreadsheet',
+    intro:
+      'Paste a CSV or TSV file, or upload one from your computer, and get ready-to-run SQL for PostgreSQL, MySQL or SQLite. The converter auto-detects the delimiter, treats the first row as column names, infers integer, boolean and decimal types from your data and builds a CREATE TABLE plus INSERT statements with quoted identifiers. Quoted fields, doubled quotes, commas and line breaks inside values are handled properly.',
+    steps: [
+      'Upload a .csv/.tsv file or paste the text; the delimiter is auto-detected and the first row becomes your column names.',
+      'Choose the database, table name and INSERT style — or adjust the delimiter, header row and type inference options.',
+      'Click Generate SQL, check the inferred column types, then copy or download the .sql file.',
+    ],
+    faq: [
+      { q: 'How are column types decided?', a: 'Each column is scanned across all rows: whole numbers become integer (or bigint if they exceed 32-bit), decimals become double precision, true/false become boolean, and everything else stays text. Values with leading zeros such as ZIP codes stay text so 00123 is not turned into 123. Empty cells become NULL and make the column nullable. Turn off Infer column types to keep every column as text.' },
+      { q: 'Which databases are supported?', a: 'PostgreSQL, MySQL/MariaDB and SQLite. Identifiers are quoted with double quotes for PostgreSQL and SQLite and backticks for MySQL; boolean literals are TRUE/FALSE for PostgreSQL and MySQL and 1/0 for SQLite.' },
+      { q: 'How are commas, quotes and newlines in cells handled?', a: 'The parser follows CSV rules: a field wrapped in double quotes may contain the delimiter, newlines and doubled quotes (two double quotes become one). The generated INSERT escapes single quotes by doubling them, so names such as O’Reilly remain valid SQL.' },
+      { q: 'Can I change the table name or generate only the schema?', a: 'Yes. Edit the table name box and choose One INSERT per row or CREATE TABLE only from the INSERT style dropdown. Names with spaces or punctuation are normalised into safe identifiers.' },
+      { q: 'Is my CSV uploaded?', a: 'No. Files are read with the browser File API and parsed locally; the data never leaves your device. Very large exports of tens of thousands of rows can produce large SQL — consider chunking them or loading with COPY.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'jwt-secret-generator',
+    category: 'dev',
+    emoji: '🔐',
+    name: 'JWT Secret Generator',
+    brand: 'JWT',
+    brandHtml: 'JWT<span>Secret</span>',
+    title: 'JWT Secret Generator — Random HS256 / HS512 Keys Online',
+    description:
+      'Generate cryptographically random JWT secrets in base64, hex or alphanumeric formats for HS256, HS384 and HS512. Runs in your browser and includes setup snippets.',
+    h1: 'JWT secret generator — create strong random signing keys for HS256, HS384 and HS512',
+    intro:
+      'Generate a cryptographically random secret for signing JSON Web Tokens with HMAC algorithms: 256-bit for HS256, 384-bit for HS384 or 512-bit for HS512. Choose base64, base64url, hex or alphanumeric output, copy it straight into your .env file, and grab short examples for Node.js, Python and Java. A strength checker also estimates how many bits of entropy an existing secret has.',
+    steps: [
+      'Pick the key size that matches your signing algorithm — HS256 uses 256-bit, HS384 uses 384-bit, HS512 uses 512-bit.',
+      'Choose an output format and click Generate new secret; each click creates a fresh random value from your browser’s secure generator.',
+      'Copy the secret into your environment variables and use the ready snippets for .env, Node.js, Python or Java.',
+    ],
+    faq: [
+      { q: 'How long should a JWT secret be?', a: 'Match the hash size: at least 32 random bytes (256 bits) for HS256, 48 bytes for HS384 and 64 bytes for HS512. RFC 7518 requires a key at least as long as the hash output. Longer random keys are fine; short or human-chosen passwords are not, because attackers can brute-force offline against a captured token.' },
+      { q: 'Which output format should I use?', a: 'Base64 or base64url is the best default for environment variables: compact, URL-safe in the base64url variant, and easy to load in every language. Hex is longer but safe everywhere. Alphanumeric avoids special characters entirely if a config system mangles symbols. Whatever you pick, keep the same exact string on every server that verifies tokens.' },
+      { q: 'Is this random number generator safe?', a: 'Yes. The secret comes from the browser’s Web Crypto crypto.getRandomValues(), a cryptographically secure random number generator seeded by the operating system. The value is generated on your device and never sent over the network; generate a new one if you suspect it was exposed on screen.' },
+      { q: 'How do I use the secret in my app?', a: 'Store it as an environment variable such as JWT_SECRET in your deployment platform’s secret manager, then read it at runtime. The snippets show the standard pattern for jsonwebtoken (Node.js), PyJWT (Python) and jjwt (Java). Never hard-code the secret in front-end code or commit it to git.' },
+      { q: 'What if my secret leaks?', a: 'Rotate it immediately: issue a new secret, deploy it, and invalidate existing tokens (for example by changing a token version claim or rotating the signing key ID). Also check where it was exposed — logs, CI output, a public repository or client-side bundle — and remove it there before rotating.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'env-to-json',
+    category: 'convert',
+    emoji: '🔁',
+    name: 'ENV to JSON',
+    brand: '.env',
+    brandHtml: '.env<span>to JSON</span>',
+    title: 'ENV to JSON Converter — Convert .env Files Both Ways Online',
+    description:
+      'Convert .env files to JSON and JSON back to .env in your browser. Handles comments, quotes, export prefixes, multiline values, duplicate keys and escaping.',
+    h1: '.env to JSON converter — switch between dotenv files and JSON objects',
+    intro:
+      'Convert a .env file into a tidy JSON object, or take a JSON object and turn it back into dotenv lines with values quoted correctly. The parser understands comments, blank lines, export prefixes, single, double and backtick quotes, escape sequences, inline comments after values and multiline quoted values; duplicate keys produce a warning and the last value wins. In the other direction, values containing spaces, #, quotes or newlines are escaped so they survive a reload.',
+    steps: [
+      'Choose .env → JSON or JSON → .env, then paste your text or upload a file.',
+      'Click Load sample to try comments, quoted values, export prefixes and multiline strings — output updates as you type.',
+      'Use Swap direction to convert the result back, then copy or download the output.',
+    ],
+    faq: [
+      { q: 'Which .env syntax is supported?', a: 'KEY=value lines with optional spaces around =, # comments on their own lines, inline comments after a value, an optional export prefix, and values wrapped in single quotes (literal), double quotes (with backslash-n, backslash-t, escaped quote and backslash escapes) or backticks. Multiline values wrapped in quotes are joined into one string.' },
+      { q: 'How are comments and empty values handled?', a: 'Full-line comments are ignored, and an unquoted # only starts a comment when it follows whitespace, so URLs like https://x/#anchor keep their fragment. KEY= produces an empty string, which is preserved in JSON and written back as KEY=.' },
+      { q: 'Why does JSON → .env add quotes around some values?', a: 'dotenv parsers trim whitespace and treat # as a comment unless the value is quoted. Any value containing spaces, #, quotes, backslashes or newlines is therefore wrapped in double quotes with escapes. Simple values such as production, 3000 or https://example.com stay unquoted.' },
+      { q: 'What about nested JSON objects?', a: 'Environment variables are flat strings, so a nested object or array is serialised into a single-line JSON string and a note is shown. If your app needs structured config, consider keeping that part in a JSON file instead.' },
+      { q: 'Is my .env content sent anywhere?', a: 'No. Parsing, conversion and file reading happen entirely in your browser. Since .env files often hold secrets, be careful with browser extensions and shared screens; this tool does not store or log your input.' },
+    ],
+    updated: '2026-12-24',
+  },
+  {
+    slug: 'meta-tag-generator',
+    category: 'dev',
+    emoji: '🏷️',
+    name: 'Meta Tag Generator',
+    brand: 'Meta Tags',
+    brandHtml: 'Meta<span>Tags</span>',
+    title: 'Meta Tag Generator — SEO, Open Graph & Twitter Card Tags',
+    description:
+      'Generate SEO meta tags, Open Graph and Twitter Card markup with live Google and social previews, character counters and HTML escaping. Free, no signup.',
+    h1: 'Meta tag generator — SEO, Open Graph and Twitter Card tags with live previews',
+    intro:
+      'Fill in a page title, description, URL and image to get the full set of head tags: title, meta description, robots, viewport, canonical link, Open Graph tags and Twitter Card tags in the right order. Live previews show how the page will look in Google search results and in social share cards, while character counters and length hints keep titles around 50–60 characters and descriptions around 70–160. All attribute values are HTML-escaped.',
+    steps: [
+      'Enter your page title, description and canonical URL — optionally add a 1200 × 630 social image, site name and X handle.',
+      'Adjust Twitter card, robots and page type options while the Google result and social share card previews update live.',
+      'Fix any length or URL tips, then copy the generated tags or download them as meta-tags.html and paste them inside <head>.',
+    ],
+    faq: [
+      { q: 'Which tags does it generate?', a: 'A title element, meta description, robots and viewport, a canonical link when you enter a URL, Open Graph tags (og:type, og:site_name, og:title, og:description, og:url, og:image, og:locale) and Twitter Card tags (twitter:site, twitter:card, twitter:title, twitter:description, twitter:image). Empty optional fields are skipped.' },
+      { q: 'How long should the title and description be?', a: 'Aim for 50–60 characters for the title and 70–160 for the description. Google truncates by pixel width, so these are practical guidelines rather than hard limits; the tool warns when you go over 60 or 160 or when text is very short. Put the main keyword near the start of the title.' },
+      { q: 'What size should the og:image be?', a: 'Provide an absolute https URL to a 1200 × 630 px image with a 1.91:1 aspect ratio in JPG or PNG. That is the size X, Facebook, LinkedIn and Slack use for large summary cards. Relative paths cannot be read by social crawlers, so the tool requires a full URL.' },
+      { q: 'Why do my new tags not show up when I share the link?', a: 'Social platforms cache link previews. After deploying the tags, paste the URL into the platform’s sharing debugger, such as Facebook Sharing Debugger or LinkedIn Post Inspector, to force a fresh scrape. Google may take days to weeks to reflect changes depending on crawl frequency.' },
+      { q: 'Does it replace a full SEO audit?', a: 'No. Meta tags control how a page appears in results and shares, but rankings also depend on content, internal links, page speed and backlinks. Use this tool to get clean, valid tags and sensible lengths, then check the live page in a crawler or Rich Results test.' },
+    ],
+    updated: '2026-12-24',
+  },
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

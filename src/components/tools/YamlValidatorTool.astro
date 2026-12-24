@@ -1,0 +1,146 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu yv">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Paste YAML</span>
+      <span style="font-size:12px;color:var(--muted)">One or more documents separated by --- · checked locally</span>
+    </div>
+    <textarea class="yv-in tu-ta mono" rows="15" spellcheck="false" placeholder="services:
+  api:
+    image: nginx:1.27
+    ports:
+      - &quot;8080:80&quot;
+  worker:
+    image: redis:7
+"></textarea>
+    <div class="tu-grid even" style="margin-top:10px">
+      <label class="tu-field">Indent width
+        <select class="yv-indent tu-input">
+          <option value="2">2 spaces</option>
+          <option value="4">4 spaces</option>
+        </select>
+      </label>
+      <label class="tu-field">Output format
+        <select class="yv-format tu-input">
+          <option value="yaml">Formatted YAML (comments kept)</option>
+          <option value="json">JSON</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="yv-sample tu-btn primary" type="button">Load sample</button>
+      <button class="yv-copy tu-btn" type="button">Copy output</button>
+      <button class="yv-dl tu-btn" type="button">Download</button>
+      <button class="yv-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status yv-status" role="status"></p>
+    <div class="yv-issues" style="margin-top:10px"></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Formatted output</span>
+      <span class="yv-badges"></span>
+    </div>
+    <textarea class="yv-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="Valid YAML appears formatted here — switch output to JSON to convert it."></textarea>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Checks syntax with the yaml parser: bad indentation, unclosed quotes or brackets, duplicate keys and tabs report the exact line and column. Formatting normalises indentation and keeps comments. Validation and conversion happen in your browser; files over 1 MB may take a moment.</p>
+  </div>
+</div>
+
+<script>
+  import { checkYaml } from '../../lib/yaml-validate';
+
+  const SAMPLE = `# Deployment config
+name: api-gateway
+version: 1.4.0
+replicas: 3
+enabled: true
+upstreams:
+  - name: auth
+    url: https://auth.example.com
+    timeout: 5
+  - name: billing
+    url: https://billing.example.com
+    timeout: 10
+limits:
+  cpu: "500m"
+  memory: 512Mi
+notes: |
+  Rollout happens in waves.
+  Watch error rates after each wave.
+---
+# Second document: feature flags
+features:
+  newCheckout: true
+  darkMode: false
+`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.yv')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.yv-in')!;
+    const indent = root.querySelector<HTMLSelectElement>('.yv-indent')!;
+    const format = root.querySelector<HTMLSelectElement>('.yv-format')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.yv-out')!;
+    const status = root.querySelector<HTMLElement>('.yv-status')!;
+    const badges = root.querySelector<HTMLElement>('.yv-badges')!;
+    const issues = root.querySelector<HTMLElement>('.yv-issues')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+    let lastOutput = '';
+
+    const run = () => {
+      if (!input.value.trim()) {
+        out.value = ''; lastOutput = ''; badges.innerHTML = ''; issues.innerHTML = '';
+        status.textContent = ''; status.className = 'tu-status yv-status';
+        return;
+      }
+      const wantJson = format.value === 'json';
+      const res = checkYaml(input.value, { format: true, toJson: wantJson, indent: Number(indent.value) });
+      const lines = input.value.replace(/\r\n/g, '\n').split('\n').length;
+      if (!res.ok) {
+        lastOutput = '';
+        out.value = '';
+        status.textContent = `${res.errors.length} problem${res.errors.length === 1 ? '' : 's'} found — fix the highlighted line${res.errors.length === 1 ? '' : 's'}.`;
+        status.className = 'tu-status yv-status bad';
+        badges.innerHTML = `<span class="tu-badge bad">✗ Invalid</span> <span class="tu-badge">${lines} lines</span>`;
+        const errRows = res.errors.map((e) => `<div class="yv-issue" style="display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border:1px solid rgba(220,38,38,.3);background:rgba(220,38,38,.06);border-radius:8px;margin-bottom:6px"><span class="mono" style="color:#dc2626;white-space:nowrap">L${e.line}:${e.col}</span><span style="font-size:13px;flex:1">${esc(e.message)}</span></div>`).join('');
+        const warnRows = res.warnings.map((w) => `<div style="font-size:13px;color:#b45309;padding:2px 0">⚠ Line ${w.line}:${w.col} — ${esc(w.message)}</div>`).join('');
+        issues.innerHTML = errRows + warnRows;
+        return;
+      }
+      lastOutput = (wantJson ? res.json : res.formatted) || '';
+      out.value = lastOutput;
+      const docBadge = res.documents > 1 ? `<span class="tu-badge">${res.documents} documents</span>` : '<span class="tu-badge">1 document</span>';
+      badges.innerHTML = `<span class="tu-badge ok">✓ Valid YAML</span> ${docBadge} <span class="tu-badge">${lines} lines</span>`;
+      status.textContent = wantJson ? 'Valid YAML — converted to JSON.' : `Valid YAML — formatted with ${indent.value}-space indentation.`;
+      status.className = 'tu-status yv-status ok';
+      issues.innerHTML = res.warnings.length
+        ? res.warnings.map((w) => `<div style="font-size:13px;color:#b45309;padding:2px 0">⚠ Line ${w.line}:${w.col} — ${esc(w.message)}</div>`).join('')
+        : '';
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    root.querySelector('.yv-sample')!.addEventListener('click', () => { input.value = SAMPLE; format.value = 'yaml'; run(); });
+    root.querySelector('.yv-clear')!.addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    root.querySelector('.yv-copy')!.addEventListener('click', async () => {
+      if (!lastOutput) { status.textContent = 'Nothing to copy — paste valid YAML first.'; status.className = 'tu-status yv-status bad'; return; }
+      try { await navigator.clipboard.writeText(lastOutput); status.textContent = 'Output copied.'; status.className = 'tu-status yv-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the output text and copy it manually.'; status.className = 'tu-status yv-status bad'; }
+    });
+    root.querySelector('.yv-dl')!.addEventListener('click', () => {
+      if (!lastOutput) { status.textContent = 'Nothing to download — paste valid YAML first.'; status.className = 'tu-status yv-status bad'; return; }
+      const isJson = format.value === 'json';
+      const url = URL.createObjectURL(new Blob([lastOutput + '\n'], { type: isJson ? 'application/json' : 'text/yaml' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = isJson ? 'converted.json' : 'formatted.yaml'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = isJson ? 'Downloaded converted.json.' : 'Downloaded formatted.yaml.';
+      status.className = 'tu-status yv-status ok';
+    });
+    input.addEventListener('input', debounced);
+    indent.addEventListener('change', run);
+    format.addEventListener('change', run);
+  }
+</script>

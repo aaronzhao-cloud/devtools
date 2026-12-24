@@ -1,0 +1,265 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu mtg">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Page details</span>
+      <span style="font-size:12px;color:var(--muted)">Tags update live — nothing is uploaded</span>
+    </div>
+    <div class="tu-grid even">
+      <label class="tu-field" style="grid-column:1/-1">
+        <span style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">Page title <span class="mtg-tcount" style="letter-spacing:0;text-transform:none;font-size:12px">0 / 60</span></span>
+        <input class="mtg-title tu-input" type="text" autocomplete="off" placeholder="Free JSON Formatter — Format & Validate Online" />
+      </label>
+      <label class="tu-field" style="grid-column:1/-1">
+        <span style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">Meta description <span class="mtg-dcount" style="letter-spacing:0;text-transform:none;font-size:12px">0 / 160</span></span>
+        <textarea class="mtg-desc tu-ta mono" rows="3" style="min-height:84px;font-family:inherit;font-size:14px;letter-spacing:normal;text-transform:none" placeholder="Format, validate and beautify JSON in your browser. Free, fast and private — no data leaves your device."></textarea>
+      </label>
+      <label class="tu-field">Canonical URL
+        <input class="mtg-url tu-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/json-formatter" />
+      </label>
+      <label class="tu-field">Social image URL (og:image)
+        <input class="mtg-image tu-input" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/og-image.png" />
+      </label>
+      <label class="tu-field">Site name
+        <input class="mtg-site tu-input" type="text" autocomplete="off" placeholder="Example Tools" />
+      </label>
+      <label class="tu-field">X / Twitter handle
+        <input class="mtg-handle tu-input" type="text" autocomplete="off" placeholder="@yourhandle" />
+      </label>
+      <label class="tu-field">Twitter card
+        <select class="mtg-card tu-input">
+          <option value="summary_large_image">summary_large_image (big image)</option>
+          <option value="summary">summary (small square)</option>
+        </select>
+      </label>
+      <label class="tu-field">Robots
+        <select class="mtg-robots tu-input">
+          <option value="index, follow">index, follow (default)</option>
+          <option value="noindex, nofollow">noindex, nofollow</option>
+          <option value="index, nofollow">index, nofollow</option>
+          <option value="noindex, follow">noindex, follow</option>
+        </select>
+      </label>
+      <label class="tu-field">Page type (og:type)
+        <select class="mtg-type tu-input">
+          <option value="website">website</option>
+          <option value="article">article</option>
+          <option value="product">product</option>
+          <option value="profile">profile</option>
+        </select>
+      </label>
+      <label class="tu-field">Locale (og:locale, optional)
+        <input class="mtg-locale tu-input" type="text" autocomplete="off" placeholder="en_US" />
+      </label>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--muted)">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input class="mtg-viewport" type="checkbox" checked /> Include viewport meta</label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="mtg-sample tu-btn primary" type="button">Load sample</button>
+      <button class="mtg-copy tu-btn" type="button">Copy tags</button>
+      <button class="mtg-dl tu-btn" type="button">Download .html</button>
+      <button class="mtg-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status mtg-status" role="status"></p>
+    <div class="mtg-warns" style="margin-top:8px"></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Live previews</span>
+      <span class="mtg-badges"></span>
+    </div>
+    <div class="mtg-previews" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <div>
+        <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px">Google search result</div>
+        <div class="mtg-g" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;font-family:Arial,Helvetica,sans-serif;overflow:hidden">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+            <div class="mtg-g-fav" style="width:26px;height:26px;border-radius:50%;background:#f1f3f4;color:#202124;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none">E</div>
+            <div style="min-width:0">
+              <div class="mtg-g-site" style="font-size:13px;color:#202124;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">example.com</div>
+              <div class="mtg-g-url" style="font-size:12px;color:#4d5156;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">https://example.com</div>
+            </div>
+          </div>
+          <div class="mtg-g-title" style="font-size:19px;line-height:1.3;color:#1a0dab;margin-bottom:4px;overflow-wrap:anywhere">Your page title</div>
+          <div class="mtg-g-desc" style="font-size:14px;line-height:1.5;color:#4d5156;overflow-wrap:anywhere">Your meta description appears here. Aim for 70–160 characters so Google shows the full sentence.</div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px">Social share card (X / Facebook / Slack)</div>
+        <div class="mtg-s" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif">
+          <div class="mtg-s-imgwrap" style="position:relative;aspect-ratio:1.91/1;background:#e2e8f0;display:flex;align-items:center;justify-content:center">
+            <img class="mtg-s-img" alt="Social preview" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none" />
+            <span class="mtg-s-placeholder" style="font-size:12.5px;color:#64748b;text-align:center;padding:0 16px">Add an image URL (1200 × 630 px works best)</span>
+          </div>
+          <div style="padding:10px 12px 12px;color:#0f172a">
+            <div class="mtg-s-domain" style="font-size:11.5px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">example.com</div>
+            <div class="mtg-s-title" style="font-size:15px;font-weight:700;line-height:1.35;margin-bottom:3px;overflow-wrap:anywhere">Your page title</div>
+            <div class="mtg-s-desc" style="font-size:13.5px;color:#475569;line-height:1.45;overflow-wrap:anywhere">Your meta description appears here.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tu-outhead" style="margin-top:14px">
+      <span class="tu-head">Generated HTML tags</span>
+      <span style="font-size:12px;color:var(--muted)">Paste inside &lt;head&gt;</span>
+    </div>
+    <textarea class="mtg-out tu-ta mono" rows="12" readonly spellcheck="false" placeholder="<title>…</title>&#10;<meta name=&quot;description&quot; content=&quot;…&quot;>&#10;…"></textarea>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Includes title, description, robots, viewport, canonical, Open Graph and Twitter Card tags in the order crawlers expect. Attribute values are HTML-escaped. Length hints are guidance, not hard limits — Google truncates by pixel width.</p>
+  </div>
+</div>
+
+<script>
+  import { generateMetaTags } from '../../lib/meta-tags';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.mtg')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const title = q<HTMLInputElement>('.mtg-title');
+    const desc = q<HTMLTextAreaElement>('.mtg-desc');
+    const url = q<HTMLInputElement>('.mtg-url');
+    const image = q<HTMLInputElement>('.mtg-image');
+    const site = q<HTMLInputElement>('.mtg-site');
+    const handle = q<HTMLInputElement>('.mtg-handle');
+    const card = q<HTMLSelectElement>('.mtg-card');
+    const robots = q<HTMLSelectElement>('.mtg-robots');
+    const type = q<HTMLSelectElement>('.mtg-type');
+    const locale = q<HTMLInputElement>('.mtg-locale');
+    const viewport = q<HTMLInputElement>('.mtg-viewport');
+    const out = q<HTMLTextAreaElement>('.mtg-out');
+    const status = q<HTMLElement>('.mtg-status');
+    const badges = q<HTMLElement>('.mtg-badges');
+    const warns = q<HTMLElement>('.mtg-warns');
+    const tcount = q<HTMLElement>('.mtg-tcount');
+    const dcount = q<HTMLElement>('.mtg-dcount');
+    const gFav = q<HTMLElement>('.mtg-g-fav');
+    const gSite = q<HTMLElement>('.mtg-g-site');
+    const gUrl = q<HTMLElement>('.mtg-g-url');
+    const gTitle = q<HTMLElement>('.mtg-g-title');
+    const gDesc = q<HTMLElement>('.mtg-g-desc');
+    const sImg = q<HTMLImageElement>('.mtg-s-img');
+    const sPlaceholder = q<HTMLElement>('.mtg-s-placeholder');
+    const sDomain = q<HTMLElement>('.mtg-s-domain');
+    const sTitle = q<HTMLElement>('.mtg-s-title');
+    const sDesc = q<HTMLElement>('.mtg-s-desc');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const trunc = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+    let timer: number | undefined;
+
+    const hostOf = (raw: string) => {
+      try { return new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : 'https://' + raw).hostname.replace(/^www\./, ''); } catch { return ''; }
+    };
+    const updateCounts = () => {
+      const tl = title.value.trim().replace(/\s+/g, ' ').length;
+      const dl = desc.value.trim().replace(/\s+/g, ' ').length;
+      tcount.textContent = `${tl} / 60`;
+      tcount.style.color = tl > 60 ? '#dc2626' : (tl > 0 && tl < 20 ? '#b45309' : '');
+      dcount.textContent = `${dl} / 160`;
+      dcount.style.color = dl > 160 ? '#dc2626' : (dl > 0 && dl < 70 ? '#b45309' : '');
+    };
+
+    const renderPreview = (pTitle: string, pDesc: string, pUrl: string, pImage: string, pSite: string) => {
+      const host = hostOf(pUrl) || 'example.com';
+      const shownTitle = trunc(pTitle || 'Your page title', 60);
+      const shownDesc = trunc(pDesc || 'Your meta description appears here. Aim for 70–160 characters so Google shows the full sentence.', 160);
+      const initial = (pSite || host || 'E').trim().charAt(0).toUpperCase() || 'E';
+      gFav.textContent = initial;
+      gSite.textContent = pSite || host;
+      gUrl.textContent = pUrl || ('https://' + host);
+      gTitle.textContent = shownTitle;
+      gDesc.textContent = shownDesc;
+      sDomain.textContent = host;
+      sTitle.textContent = shownTitle;
+      sDesc.textContent = shownDesc || 'Your meta description appears here.';
+      const imgSrc = pImage.trim();
+      if (imgSrc) {
+        sImg.style.display = 'block';
+        sPlaceholder.style.display = 'none';
+        sImg.onerror = () => { sImg.style.display = 'none'; sPlaceholder.style.display = 'block'; sPlaceholder.textContent = 'Image could not be loaded — check the URL is public'; };
+        if (sImg.dataset.src !== imgSrc) { sImg.dataset.src = imgSrc; sImg.src = imgSrc; }
+      } else {
+        sImg.style.display = 'none';
+        sImg.removeAttribute('src'); sImg.dataset.src = '';
+        sImg.onerror = null;
+        sPlaceholder.style.display = 'block';
+        sPlaceholder.textContent = 'Add an image URL (1200 × 630 px works best)';
+      }
+    };
+
+    const run = () => {
+      updateCounts();
+      const res = generateMetaTags({
+        title: title.value, description: desc.value, url: url.value, image: image.value, siteName: site.value,
+        twitterHandle: handle.value, twitterCard: card.value as any, robots: robots.value as any, type: type.value, locale: locale.value,
+        includeViewport: viewport.checked,
+      });
+      if (!res.ok) {
+        out.value = '';
+        badges.innerHTML = '';
+        warns.innerHTML = '';
+        status.textContent = res.error || 'Check the form fields.';
+        status.className = 'tu-status mtg-status bad';
+        renderPreview(title.value.trim(), desc.value.trim(), url.value.trim(), image.value.trim(), site.value.trim());
+        return;
+      }
+      out.value = res.html;
+      badges.innerHTML = `<span class="tu-badge ok">${res.tags.length} tag${res.tags.length === 1 ? '' : 's'}</span>${res.warnings.length ? ` <span class="tu-badge warn">${res.warnings.length} tip${res.warnings.length === 1 ? '' : 's'}</span>` : ''}`;
+      const errs = res.warnings.filter((w) => /characters|No |had no protocol|has no file/.test(w));
+      const tips = res.warnings.filter((w) => !errs.includes(w));
+      status.textContent = res.warnings.length ? `Tags generated — review ${res.warnings.length} tip${res.warnings.length === 1 ? '' : 's'} below.` : 'Tags generated — all length and URL checks look good.';
+      status.className = res.warnings.length ? 'tu-status mtg-status' : 'tu-status mtg-status ok';
+      warns.innerHTML = [...errs, ...tips].map((w) => `<div style="font-size:13px;color:#b45309;line-height:1.5">⚠ ${esc(w)}</div>`).join('');
+      renderPreview(res.preview.title, res.preview.description, res.preview.url || url.value.trim(), image.value.trim(), site.value.trim());
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 180); };
+    const inputs = [title, desc, url, image, site, handle, locale];
+    for (const el of inputs) el.addEventListener('input', debounced);
+    for (const el of [card, robots, type, viewport]) el.addEventListener('change', run);
+
+    q<HTMLButtonElement>('.mtg-sample').addEventListener('click', () => {
+      title.value = 'Free JSON Formatter — Format & Validate Online';
+      desc.value = 'Format, validate and beautify JSON in your browser. Free, fast and private — your data never leaves your device.';
+      url.value = 'https://codetiny.org/json-formatter/';
+      image.value = 'https://codetiny.org/og/json-formatter.png';
+      site.value = 'Code Tiny';
+      handle.value = '@codetiny';
+      card.value = 'summary_large_image';
+      robots.value = 'index, follow';
+      type.value = 'website';
+      locale.value = 'en_US';
+      viewport.checked = true;
+      run();
+      status.textContent = 'Sample loaded — edit any field to see the tags and previews update.';
+      status.className = 'tu-status mtg-status ok';
+    });
+    q<HTMLButtonElement>('.mtg-clear').addEventListener('click', () => {
+      for (const el of inputs) el.value = '';
+      handle.value = ''; locale.value = '';
+      card.value = 'summary_large_image'; robots.value = 'index, follow'; type.value = 'website'; viewport.checked = true;
+      out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+      updateCounts();
+      status.textContent = ''; status.className = 'tu-status mtg-status';
+      renderPreview('', '', '', '', '');
+      title.focus();
+    });
+    q<HTMLButtonElement>('.mtg-copy').addEventListener('click', async () => {
+      if (!out.value) { status.textContent = 'Nothing to copy — fill in a page title first.'; status.className = 'tu-status mtg-status bad'; return; }
+      try { await navigator.clipboard.writeText(out.value); status.textContent = 'Tags copied — paste them inside <head>.'; status.className = 'tu-status mtg-status ok'; }
+      catch { status.textContent = 'Copy blocked — select the tags and copy them manually.'; status.className = 'tu-status mtg-status bad'; }
+    });
+    q<HTMLButtonElement>('.mtg-dl').addEventListener('click', () => {
+      if (!out.value) { status.textContent = 'Nothing to download — fill in a page title first.'; status.className = 'tu-status mtg-status bad'; return; }
+      const url = URL.createObjectURL(new Blob(['<!-- Generated by codetiny.org meta tag generator -->\n' + out.value + '\n'], { type: 'text/html;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'meta-tags.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = 'Downloaded meta-tags.html.'; status.className = 'tu-status mtg-status ok';
+    });
+    updateCounts();
+  }
+</script>

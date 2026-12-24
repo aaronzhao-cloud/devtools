@@ -1,0 +1,160 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu jsv">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">JSON Schema</span>
+      <span style="font-size:12px;color:var(--muted)">Draft-07 or 2020-12 · validated in your browser</span>
+    </div>
+    <textarea class="jsv-schema tu-ta mono" rows="10" spellcheck="false" placeholder='{
+  "type": "object",
+  "required": ["name", "email"],
+  "properties": {
+    "name": { "type": "string", "minLength": 2 },
+    "email": { "type": "string", "format": "email" },
+    "age": { "type": "integer", "minimum": 18 }
+  }
+}'></textarea>
+  </div>
+
+  <div class="tu-pane" style="margin-top:12px">
+    <div class="tu-outhead">
+      <span class="tu-head">JSON data to validate</span>
+      <span style="font-size:12px;color:var(--muted)">Paste one value or an array</span>
+    </div>
+    <textarea class="jsv-data tu-ta mono" rows="10" spellcheck="false" placeholder='{
+  "name": "Alice",
+  "email": "alice@example.com",
+  "age": 29
+}'></textarea>
+  </div>
+
+  <div class="tu-grid even" style="margin-top:10px">
+    <label class="tu-field">Schema draft
+      <select class="jsv-draft tu-input">
+        <option value="draft-07">Draft-07 (JSON Schema 7)</option>
+        <option value="2020-12">Draft 2020-12</option>
+      </select>
+    </label>
+    <div class="tu-field" style="justify-content:flex-end">
+      <span style="font-size:12px;text-transform:none;letter-spacing:0">If the schema declares $schema, the matching draft is selected automatically.</span>
+    </div>
+  </div>
+
+  <div class="tu-btns">
+    <button class="jsv-run tu-btn primary" type="button">Validate</button>
+    <button class="jsv-sample tu-btn" type="button">Load sample</button>
+    <button class="jsv-format tu-btn" type="button">Format both</button>
+    <button class="jsv-clear tu-btn" type="button">Clear</button>
+  </div>
+  <p class="tu-status jsv-status" role="status"></p>
+
+  <div class="tu-pane" style="margin-top:14px">
+    <div class="tu-outhead">
+      <span class="tu-head">Validation result</span>
+      <span class="jsv-badges"></span>
+    </div>
+    <div class="jsv-result"><div class="tu-empty">Paste a schema and some JSON, then click Validate — results update as you type.</div></div>
+  </div>
+  <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Uses Ajv and ajv-formats locally — nothing is uploaded. Format checks (email, uri, date-time, uuid, ipv4…) run only when the schema uses "format". Error paths use JSON Pointer, where "" is the root value.</p>
+</div>
+
+<script>
+  import { validateJsonSchema } from '../../lib/json-schema-validate';
+
+  const SAMPLE_SCHEMA = JSON.stringify({
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    title: 'User profile',
+    type: 'object',
+    required: ['name', 'email'],
+    additionalProperties: false,
+    properties: {
+      name: { type: 'string', minLength: 2 },
+      email: { type: 'string', format: 'email' },
+      age: { type: 'integer', minimum: 18 },
+      role: { type: 'string', enum: ['admin', 'editor', 'viewer'] },
+      tags: { type: 'array', items: { type: 'string' }, maxItems: 5 },
+      address: {
+        type: 'object',
+        required: ['city'],
+        properties: { city: { type: 'string' }, zip: { type: 'string', pattern: '^[0-9]{5}$' } },
+      },
+    },
+  }, null, 2);
+
+  const SAMPLE_DATA = JSON.stringify({
+    name: 'Alice Chen',
+    email: 'alice@example.com',
+    age: 29,
+    role: 'editor',
+    tags: ['frontend', 'api'],
+    address: { city: 'Shenzhen', zip: '51800' },
+  }, null, 2);
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jsv')) {
+    const schema = root.querySelector<HTMLTextAreaElement>('.jsv-schema')!;
+    const data = root.querySelector<HTMLTextAreaElement>('.jsv-data')!;
+    const draft = root.querySelector<HTMLSelectElement>('.jsv-draft')!;
+    const status = root.querySelector<HTMLElement>('.jsv-status')!;
+    const badges = root.querySelector<HTMLElement>('.jsv-badges')!;
+    const result = root.querySelector<HTMLElement>('.jsv-result')!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+
+    const setBad = (msg: string) => {
+      badges.innerHTML = '';
+      result.innerHTML = `<div class="tu-empty" style="color:#dc2626">${esc(msg)}</div>`;
+    };
+
+    const run = () => {
+      if (!schema.value.trim() && !data.value.trim()) {
+        status.textContent = ''; status.className = 'tu-status jsv-status';
+        badges.innerHTML = '';
+        result.innerHTML = '<div class="tu-empty">Paste a schema and some JSON, then click Validate — results update as you type.</div>';
+        return;
+      }
+      const res = validateJsonSchema(schema.value, data.value, draft.value as any);
+      if (res.draft && res.draft !== draft.value) draft.value = res.draft;
+      if (res.schemaError) { status.textContent = res.schemaError; status.className = 'tu-status jsv-status bad'; setBad(res.schemaError); return; }
+      if (res.dataError) { status.textContent = res.dataError; status.className = 'tu-status jsv-status bad'; setBad(res.dataError); return; }
+      const draftLabel = res.draft === '2020-12' ? 'Draft 2020-12' : 'Draft-07';
+      if (res.valid) {
+        status.textContent = `Valid — the JSON matches the ${draftLabel} schema.`;
+        status.className = 'tu-status jsv-status ok';
+        badges.innerHTML = `<span class="tu-badge ok">✓ Valid</span> <span class="tu-badge">${draftLabel}</span>${res.schemaInfo?.title ? ` <span class="tu-badge">${esc(res.schemaInfo.title)}</span>` : ''}`;
+        result.innerHTML = `<div class="tu-kv"><div class="tu-kv-item"><div class="k">Status</div><div class="v" style="color:#16a34a;font-weight:600">✓ No validation errors</div></div><div class="tu-kv-item"><div class="k">Draft</div><div class="v">${draftLabel}</div></div><div class="tu-kv-item"><div class="k">Root type</div><div class="v">${esc(res.schemaInfo?.type || 'any')}</div></div></div>`;
+        return;
+      }
+      const n = res.errors.length;
+      status.textContent = `Invalid — ${n} validation error${n === 1 ? '' : 's'} found.`;
+      status.className = 'tu-status jsv-status bad';
+      badges.innerHTML = `<span class="tu-badge bad">✗ ${n} error${n === 1 ? '' : 's'}</span> <span class="tu-badge">${draftLabel}</span>`;
+      const rows = res.errors.map((e, i) => `<tr><td>${i + 1}</td><td class="mono">${esc(e.path || '/')}</td><td>${esc(e.message)}</td><td><span class="tu-badge bad">${esc(e.keyword)}</span></td></tr>`).join('');
+      result.innerHTML = `<div class="tu-scroll"><table class="tu-table"><thead><tr><th>#</th><th>Path</th><th>Problem</th><th>Keyword</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    root.querySelector('.jsv-run')!.addEventListener('click', run);
+    root.querySelector('.jsv-sample')!.addEventListener('click', () => {
+      schema.value = SAMPLE_SCHEMA; data.value = SAMPLE_DATA; draft.value = 'draft-07'; run();
+    });
+    root.querySelector('.jsv-format')!.addEventListener('click', () => {
+      let ok = 0, bad = 0;
+      for (const el of [schema, data]) {
+        if (!el.value.trim()) continue;
+        try { el.value = JSON.stringify(JSON.parse(el.value), null, 2); ok++; }
+        catch { bad++; }
+      }
+      run();
+      if (bad) { status.textContent = 'Could not format — one of the boxes is not valid JSON yet.'; status.className = 'tu-status jsv-status bad'; }
+      else if (ok) { status.textContent = 'Formatted both boxes with 2-space indentation.'; status.className = 'tu-status jsv-status ok'; }
+    });
+    root.querySelector('.jsv-clear')!.addEventListener('click', () => {
+      schema.value = ''; data.value = ''; run(); schema.focus();
+    });
+    for (const el of [schema, data]) el.addEventListener('input', debounced);
+    draft.addEventListener('change', run);
+  }
+</script>

@@ -95,6 +95,12 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'json-to-sql': ['json-to-openapi', 'sql-formatter', 'mysql-to-postgresql', 'excel-to-json'],
   'json-to-openapi': ['json-schema-generator', 'json-to-sql', 'json-to-typescript-interface'],
   'llms-txt-generator': ['robots-txt-generator', 'markdown-editor', 'json-to-yaml'],
+  'json-schema-validator': ['json-schema-generator', 'json-to-openapi', 'json-formatter', 'json-to-typescript-interface'],
+  'yaml-validator': ['yaml-to-json', 'json-to-yaml', 'markdown-editor'],
+  'csv-to-sql': ['json-to-sql', 'csv-to-json', 'excel-to-json', 'sql-formatter'],
+  'jwt-secret-generator': ['hash-generator', 'password-generator', 'base64-encode-decode', 'uuid-generator'],
+  'env-to-json': ['json-to-yaml', 'yaml-to-json', 'base64-encode-decode', 'json-formatter'],
+  'meta-tag-generator': ['robots-txt-generator', 'html-escape-unescape', 'url-encode-decode', 'llms-txt-generator'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */
