@@ -273,6 +273,22 @@ const catCount = tools.filter((x) => x.category === tool.category).length;
   </p>
 </section>
 
+{tool.troubleshoot && tool.troubleshoot.length > 0 && (
+  <section data-track-section="troubleshoot">
+    <h2>Troubleshooting: symptom → cause → fix</h2>
+    <p class="lead">If the test above shows a problem, match the symptom here to find the likely cause and what to try next.</p>
+    <div class="ts-table">
+      {tool.troubleshoot.map((row) => (
+        <div class="ts-row">
+          <div class="ts-symptom"><b>{row.symptom}</b></div>
+          <div class="ts-cause">{row.cause}</div>
+          <div class="ts-fix">{row.fix}</div>
+        </div>
+      ))}
+    </div>
+  </section>
+)}
+
 <section data-track-section="faq">
   <h2>{d.faqTitle}</h2>
   {tool.faq.map((f) => (

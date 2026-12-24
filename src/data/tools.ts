@@ -15,6 +15,8 @@ export type Tool = {
   intro: string;
   steps: string[];
   faq: { q: string; a: string }[];
+  /** 故障排查表：症状 → 可能原因 → 怎么办（可选，长尾排错词用） */
+  troubleshoot?: { symptom: string; cause: string; fix: string }[];
   updated: string;
 };
 
@@ -2098,8 +2100,55 @@ export const tools: Tool[] = [
         q: 'Why do some keys on my keyboard not light up?',
         a: 'The board covers a standard ANSI layout. Numpad keys, media keys or keys remapped by the keyboard firmware may still show their details in the panel but have no matching key on the board.',
       },
+      {
+        q: 'How do I test keyboard ghosting?',
+        a: 'Press and hold three or more keys at the same time and watch which ones light up. If a key you are holding never registers, the keyboard matrix is ghosting. Ghosting happens on keyboards without anti-ghosting diodes and is most common on cheap membrane boards when you press keys that share a row and column.',
+      },
+      {
+        q: 'How do I test key rollover (2KRO / 6KRO / NKRO)?',
+        a: 'Hold down more and more keys at once and see how many register simultaneously. Rollover is the number of keys a keyboard can report at the same time: 2KRO and 6KRO keyboards drop extra keys beyond that limit, while N-key rollover (NKRO) reports every key held. The panel above lists each key individually, so you can count them.',
+      },
+      {
+        q: 'How do I test keyboard chatter or a double-typing key?',
+        a: 'Press a key once and release it — if it produces two or more keydown events, or the same character repeats without you pressing again, the switch is chattering (bouncing contacts). Tap each key slowly a few times and watch the event log. Cleaning with compressed air sometimes helps; a worn switch on a mechanical keyboard needs replacing.',
+      },
+      {
+        q: 'How do I tell if a keyboard key is broken?',
+        a: 'Press the key here: if neither the on-screen board lights up nor any event appears, the key is not sending a signal. Try another USB port or computer to rule out the port, and check that the keyboard is in the right mode (some wireless boards switch between Bluetooth and 2.4 GHz). If it stays silent everywhere, the switch or membrane is faulty.',
+      },
+      {
+        q: 'Does this work for laptop keyboards and 60% / TKL / full-size layouts?',
+        a: 'Yes. Laptop keyboards send the same events; keys that exist on the laptop (for example the Fn row) still show their event.key and event.code in the panel even if the on-screen ANSI board has no matching key. 60% and TKL keyboards are a subset of the same layout, so every key they have is covered by the full-size board above.',
+      },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      {
+        symptom: 'One key does nothing when pressed',
+        cause: 'Dust or debris under the keycap, a worn switch or a break in a membrane contact.',
+        fix: 'Unplug and reconnect, try another USB port, then test the same key on another computer. If it still never registers, the switch or membrane is faulty — clean a mechanical switch with compressed air, or have a laptop keyboard replaced.',
+      },
+      {
+        symptom: 'A key types twice or repeats on its own (keyboard chatter)',
+        cause: 'The switch contact is bouncing — it makes and breaks contact twice on one press.',
+        fix: 'Tap each key slowly once and check the event log for repeated keydown events. Blow out the switch with compressed air; if chatter continues, replace the switch or use the laptop maker’s warranty service.',
+      },
+      {
+        symptom: 'Some keys are missed when several are held together (ghosting)',
+        cause: 'A keyboard matrix without anti-ghosting diodes cannot detect certain 3+ key combinations.',
+        fix: 'Press the same keys on another keyboard or use an NKRO / anti-ghosting model for gaming and shortcuts. The panel above shows exactly which keys were registered.',
+      },
+      {
+        symptom: 'A key looks stuck, or Ctrl / Alt / Shift acts held down',
+        cause: 'A stuck modifier, liquid spill, debris, or the OS Sticky Keys / Filter Keys feature.',
+        fix: 'Tap every modifier key, unplug the keyboard for 10 seconds, check the OS sticky-keys setting, and let the keyboard dry fully if anything was spilled on it before testing again.',
+      },
+      {
+        symptom: 'The key lights up but the wrong character appears',
+        cause: 'The OS keyboard layout (e.g. US vs UK), an input method editor, or firmware remapping.',
+        fix: 'Compare event.key with event.code: right code but wrong key means the OS layout is set differently; wrong code means the keyboard firmware has remapped the key.',
+      },
+    ],
+    updated: '2026-12-24',
   },
   {
     slug: 'xpath-tester',
