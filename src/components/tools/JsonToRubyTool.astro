@@ -1,0 +1,174 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu rb">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">JSON</span>
+      <span style="font-size:12px;color:var(--muted)">Converted to Ruby in your browser — nothing is uploaded</span>
+    </div>
+    <textarea class="rb-in tu-ta mono" rows="13" spellcheck="false" placeholder='&#123;&#10;  "id": 1042,&#10;  "full_name": "Ada Lovelace",&#10;  "active": true,&#10;  "address": &#123; "city": "Shenzhen", "zip": null &#125;,&#10;  "orders": [&#123; "order_id": "A-100", "total": 42.9, "paid": true &#125;]&#10;&#125;'></textarea>
+    <div class="tu-grid rb-opts">
+      <label class="tu-field">Ruby output
+        <select class="rb-style tu-input">
+          <option value="hash">Hash literal — ready-to-paste Ruby hash</option>
+          <option value="class">Classes — attr_accessor, initialize(attrs), to_h</option>
+        </select>
+      </label>
+      <label class="tu-field rb-only-hash">Variable name
+        <input class="rb-var tu-input mono" type="text" autocomplete="off" spellcheck="false" value="data" placeholder="data" />
+      </label>
+      <label class="tu-field rb-only-class">Root class name
+        <input class="rb-root tu-input mono" type="text" autocomplete="off" spellcheck="false" value="Data" placeholder="Data" />
+      </label>
+      <label class="tu-field rb-only-class">Module (optional)
+        <input class="rb-module tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="Models" />
+      </label>
+    </div>
+    <div class="rb-checks">
+      <label class="rb-check rb-only-hash"><input class="rb-symbols" type="checkbox" /> Symbol keys instead of string keys</label>
+    </div>
+    <div class="tu-btns">
+      <button class="rb-run tu-btn primary" type="button">Convert to Ruby</button>
+      <button class="rb-sample tu-btn" type="button">Load sample</button>
+      <button class="rb-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status rb-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Ruby code</span>
+      <span class="rb-badges tu-chips"></span>
+    </div>
+    <textarea class="rb-out tu-ta mono" rows="18" readonly spellcheck="false" placeholder="The generated Ruby appears here."></textarea>
+    <div class="rb-warns" style="margin-top:6px"></div>
+    <div class="tu-btns">
+      <button class="rb-copy tu-btn primary" type="button">Copy Ruby</button>
+      <button class="rb-dl tu-btn" type="button">Download .rb</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Hash mode gives a ready Ruby literal with the same structure and types as your JSON — <code>nil</code>, <code>true</code>/<code>false</code>, nested hashes and arrays — with string keys or symbol keys, and escapes <code>&#35;&#123;…&#125;</code> so interpolation never fires by accident. Class mode generates one class per object with <code>attr_accessor</code>, an <code>initialize(attrs)</code> that reads a parsed JSON hash (string keys, nested objects and arrays of objects converted automatically) and a <code>to_h</code> that gives the JSON shape back. Keys become snake_case attributes, Ruby keywords like <code>class</code> get a trailing underscore, and the original key is kept for reading and writing.</p>
+  </div>
+</div>
+
+<style is:global>
+  .rb-opts { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin-top:12px; }
+  .rb-checks { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .rb-check { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; cursor:pointer; }
+  .rb-check input { margin-top:2px; }
+  .rb-check code { font-size:12px; }
+  .rb-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .rb-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .rb [hidden] { display:none !important; }
+</style>
+
+<script>
+  import { convertJsonToRuby, type JsonToRubyResult } from '../../lib/json-to-ruby';
+
+  const SAMPLE = JSON.stringify({
+    id: 1042,
+    full_name: 'Ada Lovelace',
+    email: 'ada@example.com',
+    active: true,
+    balance: 19.5,
+    class: 'vip',
+    tags: ['admin', 'editor'],
+    address: { city: 'Shenzhen', zip: null },
+    orders: [
+      { order_id: 'A-100', total: 42.9, paid: true },
+      { order_id: 'B-220', total: 7.5, paid: false },
+    ],
+  }, null, 2);
+
+  for (const root of document.querySelectorAll<HTMLElement>('.rb')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.rb-in');
+    const out = q<HTMLTextAreaElement>('.rb-out');
+    const style = q<HTMLSelectElement>('.rb-style');
+    const varName = q<HTMLInputElement>('.rb-var');
+    const rootName = q<HTMLInputElement>('.rb-root');
+    const moduleName = q<HTMLInputElement>('.rb-module');
+    const symbols = q<HTMLInputElement>('.rb-symbols');
+    const status = q<HTMLElement>('.rb-status');
+    const badges = q<HTMLElement>('.rb-badges');
+    const warns = q<HTMLElement>('.rb-warns');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let last: JsonToRubyResult | null = null;
+    let downloadName = 'data.rb';
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status rb-status' + (kind ? ' ' + kind : '');
+    };
+
+    const isClass = () => style.value === 'class';
+    const syncOpts = () => {
+      const cls = isClass();
+      for (const el of root.querySelectorAll<HTMLElement>('.rb-only-class')) el.hidden = !cls;
+      for (const el of root.querySelectorAll<HTMLElement>('.rb-only-hash')) el.hidden = cls;
+    };
+
+    const clearAll = () => {
+      last = null;
+      out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+      setStatus('');
+    };
+
+    const run = () => {
+      if (!input.value.trim()) { clearAll(); return; }
+      const cls = isClass();
+      const res = convertJsonToRuby(input.value, {
+        style: cls ? 'class' : 'hash',
+        rootName: cls ? (rootName.value.trim() || 'Data') : (varName.value.trim() || 'data'),
+        moduleName: cls ? (moduleName.value.trim() || undefined) : undefined,
+        symbolKeys: symbols.checked,
+      });
+      last = res;
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = '<span class="tu-badge bad">✗ Could not convert</span>';
+        warns.innerHTML = `<div class="rb-err">${esc(res.error)}</div>`;
+        setStatus(res.error, 'bad');
+        return;
+      }
+      out.value = res.code;
+      badges.innerHTML = res.style === 'class'
+        ? `<span class="tu-badge ok">classes</span> <span class="tu-badge">${res.stats.classes} class${res.stats.classes === 1 ? '' : 'es'}</span> <span class="tu-badge">${res.stats.fields} field${res.stats.fields === 1 ? '' : 's'}</span> <span class="tu-badge">${res.stats.lines} lines</span>`
+        : `<span class="tu-badge ok">hash</span> <span class="tu-badge">${res.stats.lines} lines</span>`;
+      warns.innerHTML = res.warnings.map((w) => `<div class="rb-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      downloadName = res.style === 'class'
+        ? (res.classes[0] || 'Data').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase() + '.rb'
+        : (varName.value.trim() || 'data') + '.rb';
+      setStatus(res.style === 'class'
+        ? `Converted — ${res.stats.classes} class${res.stats.classes === 1 ? '' : 'es'} (${res.classes.join(', ')}).`
+        : `Converted — Ruby hash ready to paste.`, 'ok');
+    };
+
+    let timer = 0;
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    input.addEventListener('input', debounced);
+    style.addEventListener('change', () => { syncOpts(); if (input.value.trim()) run(); });
+    for (const el of [varName, rootName, moduleName]) el.addEventListener('input', () => { if (input.value.trim()) run(); });
+    symbols.addEventListener('change', () => { if (input.value.trim()) run(); });
+    q<HTMLButtonElement>('.rb-run').addEventListener('click', run);
+    q<HTMLButtonElement>('.rb-sample').addEventListener('click', () => { input.value = SAMPLE; run(); });
+    q<HTMLButtonElement>('.rb-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLButtonElement>('.rb-copy').addEventListener('click', async () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to copy yet — convert some JSON first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('Ruby code copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the code and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.rb-dl').addEventListener('click', () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to download yet — convert some JSON first.', 'bad'); return; }
+      const blob = new Blob([out.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = downloadName;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setStatus(`Downloaded ${downloadName}.`, 'ok');
+    });
+
+    syncOpts();
+  }
+</script>

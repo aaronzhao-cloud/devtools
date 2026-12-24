@@ -130,6 +130,10 @@ export const POPULAR_ORDER: string[] = [
   'postman-to-curl',
   'graphql-formatter',
   'gitignore-generator',
+  'json-to-java',
+  'json-to-rust',
+  'json-to-ruby',
+  'px-to-rem',
 ];
 
 const RANK = new Map<string, number>(POPULAR_ORDER.map((slug, i) => [slug, i]));

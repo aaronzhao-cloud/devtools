@@ -132,6 +132,10 @@ import HreflangGeneratorTool from './tools/HreflangGeneratorTool.astro';
 import PostmanToCurlTool from './tools/PostmanToCurlTool.astro';
 import GraphqlFormatterTool from './tools/GraphqlFormatterTool.astro';
 import GitignoreGeneratorTool from './tools/GitignoreGeneratorTool.astro';
+import JsonToJavaTool from './tools/JsonToJavaTool.astro';
+import JsonToRustTool from './tools/JsonToRustTool.astro';
+import JsonToRubyTool from './tools/JsonToRubyTool.astro';
+import PxToRemTool from './tools/PxToRemTool.astro';
 
 interface Props {
   tool: Tool;
@@ -270,6 +274,10 @@ const registry: Record<string, any> = {
   'postman-to-curl': PostmanToCurlTool,
   'graphql-formatter': GraphqlFormatterTool,
   'gitignore-generator': GitignoreGeneratorTool,
+  'json-to-java': JsonToJavaTool,
+  'json-to-rust': JsonToRustTool,
+  'json-to-ruby': JsonToRubyTool,
+  'px-to-rem': PxToRemTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];

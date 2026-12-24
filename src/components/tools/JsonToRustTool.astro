@@ -1,0 +1,147 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu rs">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">JSON</span>
+      <span style="font-size:12px;color:var(--muted)">Converted to Rust in your browser — nothing is uploaded</span>
+    </div>
+    <textarea class="rs-in tu-ta mono" rows="13" spellcheck="false" placeholder='&#123;&#10;  "id": 1042,&#10;  "fullName": "Ada Lovelace",&#10;  "active": true,&#10;  "address": &#123; "city": "Shenzhen", "zip": null &#125;,&#10;  "orders": [&#123; "orderId": "A-100", "total": 42.9, "paid": true &#125;]&#10;&#125;'></textarea>
+    <div class="tu-grid rs-opts">
+      <label class="tu-field">Root struct name
+        <input class="rs-root tu-input mono" type="text" autocomplete="off" spellcheck="false" value="Root" placeholder="Root" />
+      </label>
+    </div>
+    <div class="rs-checks">
+      <label class="rs-check"><input class="rs-rename" type="checkbox" checked /> <code>#[serde(rename_all = "camelCase")]</code> for camelCase keys</label>
+      <label class="rs-check"><input class="rs-pub" type="checkbox" checked /> <code>pub</code> structs and fields</label>
+      <label class="rs-check"><input class="rs-skipnone" type="checkbox" /> <code>skip_serializing_if = "Option::is_none"</code> on <code>Option</code> fields</label>
+      <label class="rs-check"><input class="rs-partialeq" type="checkbox" /> Also derive <code>PartialEq</code></label>
+    </div>
+    <div class="tu-btns">
+      <button class="rs-run tu-btn primary" type="button">Convert to Rust</button>
+      <button class="rs-sample tu-btn" type="button">Load sample</button>
+      <button class="rs-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status rs-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Rust structs</span>
+      <span class="rs-badges tu-chips"></span>
+    </div>
+    <textarea class="rs-out tu-ta mono" rows="18" readonly spellcheck="false" placeholder="The generated serde structs appear here."></textarea>
+    <div class="rs-warns" style="margin-top:6px"></div>
+    <div class="tu-btns">
+      <button class="rs-copy tu-btn primary" type="button">Copy Rust</button>
+      <button class="rs-dl tu-btn" type="button">Download models.rs</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Every object becomes a <code>#[derive(Debug, Clone, Serialize, Deserialize)]</code> struct with <code>pub</code> fields, <code>i64</code> for whole numbers, <code>f64</code> for decimals and <code>Option&lt;T&gt;</code> whenever a value is ever <code>null</code>. Keys become snake_case fields; camelCase keys are mapped back with <code>rename_all = "camelCase"</code>, while keys with dashes, spaces or Rust keywords such as <code>type</code> get a per-field <code>#[serde(rename = "…")]</code>. Empty and mixed arrays fall back to <code>Vec&lt;serde_json::Value&gt;</code> so the struct still compiles — the warnings tell you which fields to tighten by hand. Needs <code>serde</code> with the <code>derive</code> feature and <code>serde_json</code> in Cargo.toml.</p>
+  </div>
+</div>
+
+<style is:global>
+  .rs-opts { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin-top:12px; }
+  .rs-checks { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .rs-check { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; cursor:pointer; }
+  .rs-check input { margin-top:2px; }
+  .rs-check code { font-size:12px; }
+  .rs-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .rs-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .rs [hidden] { display:none !important; }
+</style>
+
+<script>
+  import { convertJsonToRust, type JsonToRustResult } from '../../lib/json-to-rust';
+
+  const SAMPLE = JSON.stringify({
+    id: 1042,
+    fullName: 'Ada Lovelace',
+    'e-mail': 'ada@example.com',
+    active: true,
+    balance: 19.5,
+    type: 'vip',
+    tags: ['admin', 'editor'],
+    address: { city: 'Shenzhen', zip: null },
+    orders: [
+      { orderId: 'A-100', total: 42.9, paid: true },
+      { orderId: 'B-220', total: 7.5, paid: false },
+    ],
+  }, null, 2);
+
+  for (const root of document.querySelectorAll<HTMLElement>('.rs')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.rs-in');
+    const out = q<HTMLTextAreaElement>('.rs-out');
+    const rootName = q<HTMLInputElement>('.rs-root');
+    const rename = q<HTMLInputElement>('.rs-rename');
+    const pub = q<HTMLInputElement>('.rs-pub');
+    const skipNone = q<HTMLInputElement>('.rs-skipnone');
+    const partialEq = q<HTMLInputElement>('.rs-partialeq');
+    const status = q<HTMLElement>('.rs-status');
+    const badges = q<HTMLElement>('.rs-badges');
+    const warns = q<HTMLElement>('.rs-warns');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let last: JsonToRustResult | null = null;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status rs-status' + (kind ? ' ' + kind : '');
+    };
+
+    const clearAll = () => {
+      last = null;
+      out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+      setStatus('');
+    };
+
+    const run = () => {
+      if (!input.value.trim()) { clearAll(); return; }
+      const res = convertJsonToRust(input.value, {
+        rootName: rootName.value.trim() || 'Root',
+        renameAll: rename.checked,
+        makePub: pub.checked,
+        skipNone: skipNone.checked,
+        partialEq: partialEq.checked,
+      });
+      last = res;
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = '<span class="tu-badge bad">✗ Invalid JSON</span>';
+        warns.innerHTML = `<div class="rs-err">${esc(res.error)}</div>`;
+        setStatus(res.error, 'bad');
+        return;
+      }
+      out.value = res.code;
+      badges.innerHTML = `<span class="tu-badge ok">serde</span> <span class="tu-badge">${res.stats.structs} struct${res.stats.structs === 1 ? '' : 's'}</span> <span class="tu-badge">${res.stats.fields} field${res.stats.fields === 1 ? '' : 's'}</span> <span class="tu-badge">${res.stats.lines} lines</span>`;
+      warns.innerHTML = res.warnings.map((w) => `<div class="rs-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      setStatus(`Converted — ${res.stats.structs} struct${res.stats.structs === 1 ? '' : 's'} (${res.structs.join(', ')}).`, 'ok');
+    };
+
+    let timer = 0;
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    input.addEventListener('input', debounced);
+    rootName.addEventListener('input', () => { if (input.value.trim()) run(); });
+    for (const el of [rename, pub, skipNone, partialEq]) el.addEventListener('change', () => { if (input.value.trim()) run(); });
+    q<HTMLButtonElement>('.rs-run').addEventListener('click', run);
+    q<HTMLButtonElement>('.rs-sample').addEventListener('click', () => { input.value = SAMPLE; run(); });
+    q<HTMLButtonElement>('.rs-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLButtonElement>('.rs-copy').addEventListener('click', async () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to copy yet — convert some JSON first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('Rust code copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the code and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.rs-dl').addEventListener('click', () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to download yet — convert some JSON first.', 'bad'); return; }
+      const blob = new Blob([out.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'models.rs';
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setStatus('Downloaded models.rs.', 'ok');
+    });
+  }
+</script>

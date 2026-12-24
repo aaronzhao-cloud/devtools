@@ -1,0 +1,231 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu pxr">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">CSS or values</span>
+      <span style="font-size:12px;color:var(--muted)">Converted in your browser — nothing is uploaded</span>
+    </div>
+    <div class="pxr-bar">
+      <div class="pxr-dirs" role="group" aria-label="Conversion direction">
+        <button class="pxr-dir active" data-dir="px2rem" type="button" aria-pressed="true">px → rem</button>
+        <button class="pxr-dir" data-dir="rem2px" type="button" aria-pressed="false">rem → px</button>
+      </div>
+      <button class="pxr-swap tu-btn" type="button" title="Swap direction and convert the current output back">⇄ Swap</button>
+    </div>
+    <div class="pxr-settings">
+      <label class="tu-field">Root font size
+        <span class="pxr-rootwrap"><input class="pxr-root tu-input mono" type="number" min="1" max="100" step="1" value="16" inputmode="decimal" /><span class="pxr-unit">px</span></span>
+      </label>
+      <label class="tu-field">Decimals
+        <select class="pxr-prec tu-input">
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4" selected>4</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+    </div>
+    <textarea class="pxr-in tu-ta mono" rows="12" spellcheck="false" placeholder=".card &#123;&#10;  padding: 24px 16px;&#10;  font-size: 15px;&#10;  border-radius: 8px;&#10;&#125;"></textarea>
+    <div class="tu-btns">
+      <button class="pxr-run tu-btn primary" type="button">Convert</button>
+      <button class="pxr-sample tu-btn" type="button">Load sample</button>
+      <button class="pxr-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status pxr-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head pxr-outlabel">REM output</span>
+      <span class="pxr-badges tu-chips"></span>
+    </div>
+    <textarea class="pxr-out tu-ta mono" rows="12" readonly spellcheck="false" placeholder="Converted CSS appears here as you type."></textarea>
+    <div class="pxr-warns" style="margin-top:6px"></div>
+    <div class="tu-btns">
+      <button class="pxr-copy tu-btn primary" type="button">Copy output</button>
+      <button class="pxr-dl tu-btn" type="button">Download .css</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">px → rem divides each value by the root font size (16px by default, the browser default — set 10 for the 62.5% trick, or your own <code>html &#123; font-size &#125;</code>); rem → px multiplies it back. Whole stylesheets work: selectors, properties, <code>calc()</code> and negative values are kept, <code>0px</code> becomes <code>0</code>, and anything inside <code>url(...)</code>, quoted strings or comments is left untouched so <code>"16px"</code> content strings and file names never get rewritten. Values are rounded to the chosen number of decimals with trailing zeros trimmed.</p>
+  </div>
+
+  <div class="tu-pane pxr-ref" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Common px → rem</span>
+      <span class="pxr-refnote" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <div class="pxr-table" role="list"></div>
+    <p class="pxr-refhint">Click any row to copy its rem value.</p>
+  </div>
+</div>
+
+<style is:global>
+  .pxr-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .pxr-dirs { display:inline-flex; border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; background:var(--code-bg); }
+  .pxr-dir { font:inherit; font-size:13.5px; font-weight:600; padding:6px 14px; border-radius:8px; border:0; background:transparent; color:var(--muted); cursor:pointer; }
+  .pxr-dir.active { background:var(--accent, #2563eb); color:#fff; }
+  .pxr-dir:focus-visible { outline:2px solid var(--accent, #2563eb); outline-offset:2px; }
+  .pxr-swap { padding:6px 12px; font-size:13px; min-height:36px; }
+  .pxr-settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }
+  .pxr-rootwrap { display:flex; align-items:center; gap:8px; }
+  .pxr-rootwrap input { flex:1; min-width:0; min-height:42px; }
+  .pxr-unit { font-size:13px; color:var(--muted); text-transform:none; letter-spacing:0; }
+  .pxr-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .pxr-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .pxr-table { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
+  .pxr-cell { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border:1px solid var(--line); border-radius:9px; background:var(--code-bg); font:13px/1.4 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); color:inherit; cursor:pointer; text-align:left; transition:border-color .15s, background .15s; }
+  .pxr-cell:hover { border-color:var(--accent, #2563eb); }
+  .pxr-cell .px { color:var(--muted); }
+  .pxr-cell .rem { font-weight:600; }
+  .pxr-refhint { font-size:12.5px; color:var(--muted); margin:10px 0 0; }
+  .pxr [hidden] { display:none !important; }
+</style>
+
+<script>
+  import { convertUnits, commonConversionTable, explainConversion, formatConverted, type PxRemDirection } from '../../lib/px-to-rem';
+
+  const SAMPLE = `.card {
+  padding: 24px 16px;
+  margin: -8px 0 0 0;
+  font-size: 15px;
+  line-height: 24px;
+  border-radius: 8px;
+  max-width: 720px;
+  gap: 12px;
+  border: 1px solid #e5e7eb;
+}`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.pxr')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.pxr-in');
+    const out = q<HTMLTextAreaElement>('.pxr-out');
+    const rootInput = q<HTMLInputElement>('.pxr-root');
+    const precSelect = q<HTMLSelectElement>('.pxr-prec');
+    const dirBtns = [...root.querySelectorAll<HTMLButtonElement>('.pxr-dir')];
+    const outLabel = q<HTMLElement>('.pxr-outlabel');
+    const status = q<HTMLElement>('.pxr-status');
+    const badges = q<HTMLElement>('.pxr-badges');
+    const warns = q<HTMLElement>('.pxr-warns');
+    const table = q<HTMLElement>('.pxr-table');
+    const refNote = q<HTMLElement>('.pxr-refnote');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let direction: PxRemDirection = 'px2rem';
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status pxr-status' + (kind ? ' ' + kind : '');
+    };
+
+    const rootValue = () => Number(rootInput.value);
+    const precision = () => Number(precSelect.value) || 4;
+
+    const clearOut = () => {
+      out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+    };
+
+    const syncLabels = () => {
+      const px2rem = direction === 'px2rem';
+      outLabel.textContent = px2rem ? 'REM output' : 'PX output';
+      for (const b of dirBtns) {
+        const on = b.dataset.dir === direction;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+      input.placeholder = px2rem
+        ? '.card {\n  padding: 24px 16px;\n  font-size: 15px;\n  border-radius: 8px;\n}'
+        : '.card {\n  padding: 1.5rem 1rem;\n  font-size: 0.9375rem;\n  border-radius: 0.5rem;\n}';
+      renderTable();
+    };
+
+    const renderTable = () => {
+      const r = rootValue();
+      const rows = commonConversionTable(Number.isFinite(r) && r > 0 ? r : 16, precision());
+      const valid = Number.isFinite(r) && r > 0;
+      refNote.textContent = valid ? `at ${formatConverted(r, 4)}px root · ${precision()} decimals` : 'showing the 16px default';
+      table.innerHTML = rows.map((row) =>
+        `<button class="pxr-cell" type="button" role="listitem" data-rem="${row.rem}" title="Copy ${row.rem}rem"><span class="px">${row.px}px</span><span class="rem">${row.rem}rem</span></button>`
+      ).join('');
+    };
+
+    const run = () => {
+      if (!input.value.trim()) { clearOut(); setStatus(''); return; }
+      const res = convertUnits(input.value, direction, { root: rootValue(), precision: precision() });
+      if (!res.ok) {
+        clearOut();
+        warns.innerHTML = `<div class="pxr-err">${esc(res.error)}</div>`;
+        setStatus(res.error, 'bad');
+        return;
+      }
+      out.value = res.output;
+      const label = direction === 'px2rem' ? 'px → rem' : 'rem → px';
+      badges.innerHTML = `<span class="tu-badge ${res.count ? 'ok' : 'warn'}">${res.count} value${res.count === 1 ? '' : 's'} converted</span> <span class="tu-badge">${label}</span> <span class="tu-badge">root ${formatConverted(res.root, 4)}px</span>`;
+      warns.innerHTML = res.warnings.map((w) => `<div class="pxr-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      if (!res.count) {
+        setStatus('Nothing to convert — no matching px or rem values were found.', '');
+        return;
+      }
+      const single = input.value.trim().match(/^(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(px|rem)$/i);
+      if (single) {
+        const val = Number(single[1]);
+        const unit = single[2].toLowerCase();
+        if ((direction === 'px2rem' && unit === 'px') || (direction === 'rem2px' && unit === 'rem')) {
+          setStatus(`${explainConversion(val, direction, res.root, res.precision)} — copied to the output box.`, 'ok');
+          return;
+        }
+      }
+      setStatus(`Converted ${res.count} value${res.count === 1 ? '' : 's'} (${label}) at a ${formatConverted(res.root, 4)}px root.`, 'ok');
+    };
+
+    const setDirection = (dir: PxRemDirection) => {
+      if (dir === direction) return;
+      direction = dir;
+      syncLabels();
+      run();
+    };
+
+    for (const b of dirBtns) b.addEventListener('click', () => setDirection(b.dataset.dir === 'rem2px' ? 'rem2px' : 'px2rem'));
+    q<HTMLButtonElement>('.pxr-swap').addEventListener('click', () => {
+      const hadOutput = out.value && out.value.trim();
+      direction = direction === 'px2rem' ? 'rem2px' : 'px2rem';
+      if (hadOutput) { input.value = out.value; out.value = ''; }
+      syncLabels();
+      if (input.value.trim()) run();
+      setStatus(hadOutput ? 'Direction swapped and the converted output moved back into the input — converted it back.' : `Direction set to ${direction === 'px2rem' ? 'px → rem' : 'rem → px'}.`, 'ok');
+    });
+    input.addEventListener('input', run);
+    rootInput.addEventListener('input', () => { renderTable(); run(); });
+    precSelect.addEventListener('change', () => { renderTable(); run(); });
+    q<HTMLButtonElement>('.pxr-run').addEventListener('click', run);
+    q<HTMLButtonElement>('.pxr-sample').addEventListener('click', () => {
+      if (direction === 'rem2px') { direction = 'px2rem'; syncLabels(); }
+      input.value = SAMPLE; run();
+    });
+    q<HTMLButtonElement>('.pxr-clear').addEventListener('click', () => { input.value = ''; clearOut(); setStatus(''); input.focus(); });
+    table.addEventListener('click', async (e) => {
+      const cell = (e.target as HTMLElement).closest<HTMLElement>('.pxr-cell');
+      if (!cell) return;
+      const val = `${cell.dataset.rem}rem`;
+      try { await navigator.clipboard.writeText(val); setStatus(`Copied ${val} to the clipboard.`, 'ok'); }
+      catch { setStatus(`Copy was blocked — the value is ${val}.`, 'bad'); }
+    });
+    q<HTMLButtonElement>('.pxr-copy').addEventListener('click', async () => {
+      if (!out.value) { setStatus('Nothing to copy yet — convert something first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('Converted output copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the output and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.pxr-dl').addEventListener('click', () => {
+      if (!out.value) { setStatus('Nothing to download yet — convert something first.', 'bad'); return; }
+      const blob = new Blob([out.value], { type: 'text/css;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = direction === 'px2rem' ? 'converted-rem.css' : 'converted-px.css';
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setStatus(`Downloaded ${a.download}.`, 'ok');
+    });
+
+    syncLabels();
+  }
+</script>

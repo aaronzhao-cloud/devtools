@@ -4087,7 +4087,7 @@ export const tools: Tool[] = [
     brand: "Gitignore & Dockerfile",
     brandHtml: "Gitignore<span>&amp; Dockerfile</span>",
     title: "Gitignore & Dockerfile Generator — Templates for Any Stack",
-    description: "Generate .gitignore files for 28 stacks, tools and editors, plus multi-stage Dockerfile and .dockerignore templates for Node, Next.js, Python, Go, Java and more.",
+    description: "Generate .gitignore files for 31 stacks, tools and editors, plus multi-stage Dockerfile and .dockerignore templates for Node, Next.js, Python, Go, Java and more.",
     h1: "Gitignore and Dockerfile generator — sensible templates for your next project",
     intro: "Start a repository with a clean .gitignore and a production-shaped Dockerfile instead of copying stale snippets from blog posts. The .gitignore builder groups 31 templates — Node.js, Next.js, Astro, Vite, Python, Django, Go, Rust, Java, Gradle, Kotlin, Ruby, Rails, PHP, Laravel, .NET, C/C++, Dart and Flutter, Swift and Xcode, Unity, Terraform, environment and secrets, logs, Docker overrides, VS Code, JetBrains, Vim, Neovim, Sublime, macOS, Windows and Linux — and merges the ones you select into one file with headers, removing duplicate patterns so the result stays tidy. The Dockerfile tab generates multi-stage templates for Node.js apps, Next.js standalone output, Astro or static sites on nginx, Python with pip, Go on distroless, Maven-built Java jars, Rust release binaries and PHP with Apache, with ports, node version, npm/pnpm/yarn or binary name configurable, a non-root runtime user and a matching .dockerignore that keeps node_modules, .git and env files out of the build context.",
     steps: [
@@ -4105,6 +4105,182 @@ export const tools: Tool[] = [
     ],
     updated: '2026-12-24',
   },
+    {
+    "slug": "json-to-java",
+    "category": "json",
+    "emoji": "☕",
+    "name": "JSON to Java",
+    "brand": "JSON to Java",
+    "brandHtml": "JSON<span>→Java</span>",
+    "title": "JSON to Java POJO Generator — Records, Classes & Lombok",
+    "description": "Convert JSON to Java records, POJO classes with getters and setters, or Lombok @Data classes. Handles nested objects, lists, nulls and Jackson annotations.",
+    "h1": "JSON to Java converter — records, POJOs and Lombok classes",
+    "intro": "Turn a JSON sample into Java classes you can paste into a Spring controller, a DTO package or a plain project. Choose the output style: a compact Java 16+ record per object, a plain class with a no-arg constructor plus getters and setters, or a Lombok class annotated with @Data, @NoArgsConstructor, @AllArgsConstructor and optionally @Builder. Type inference maps whole numbers to Integer or int, larger ones to Long, decimals to Double or BigDecimal, strings to String, arrays to List<T>, and nested objects to their own class named after the key (orders → Order, addresses → Address). Null-only and mixed-type fields fall back to Object and are listed as warnings. Keys become camelCase fields, Java keywords get a trailing underscore, and the Jackson option adds @JsonProperty(\"original_key\") wherever the JSON key differs so deserialization still works. Set an optional package and class name; only the root class is public, so the file compiles as RootName.java.",
+    "steps": [
+      "Paste a JSON object or an array of objects, or press Load sample.",
+      "Pick the Java style — record, plain class with getters and setters, or Lombok @Data — and set the root class name and optional package.",
+      "Toggle wrapper types, BigDecimal or Jackson annotations, then copy the code or download RootName.java."
+    ],
+    "faq": [
+      {
+        "q": "Should I choose a record, a plain class or Lombok?",
+        "a": "Records are the shortest option for Java 16+ and are immutable, ideal for DTOs and JSON mapping. Plain classes give you a no-arg constructor and getters/setters for frameworks that need mutable beans or Java 8–11. Lombok classes keep the fields only and generate the boilerplate at compile time with @Data, @NoArgsConstructor and @AllArgsConstructor."
+      },
+      {
+        "q": "How are Java types chosen from JSON values?",
+        "a": "Whole numbers become Integer (or Long when they exceed the 32-bit range), decimals become Double, true/false become Boolean and strings become String. Arrays become List<T> and nested objects become their own class. Null-only fields and arrays with mixed value types fall back to Object and are flagged in the warnings so you can set the real type."
+      },
+      {
+        "q": "Why are primitive types used only when wrapper types are off?",
+        "a": "With wrapper types on, every number and boolean is Integer, Long, Double or Boolean so a null in the JSON never breaks deserialization. Untick the option to get int, long, double and boolean where the value is never null; fields that are nullable keep their wrapper type automatically."
+      },
+      {
+        "q": "How are snake_case, keywords and odd keys handled?",
+        "a": "JSON keys like full_name or order_id become camelCase fields (fullName, orderId). Keys that are Java keywords such as class get a trailing underscore, and keys with dashes or spaces are cleaned into valid identifiers. With Jackson annotations on, @JsonProperty(\"original\") is added so Jackson still maps the original key."
+      },
+      {
+        "q": "What does the BigDecimal option change?",
+        "a": "Decimal numbers are typed as BigDecimal instead of Double, which avoids floating-point rounding for money and prices. You then map them with Jackson or your ORM as usual; whole numbers keep their integer types."
+      },
+      {
+        "q": "Is my JSON uploaded anywhere?",
+        "a": "No. Parsing, type inference and code generation run entirely in your browser tab. Private payloads, customer data and API responses stay on your device."
+      }
+    ],
+    "updated": "2026-12-24"
+  },
+  {
+    "slug": "json-to-rust",
+    "category": "json",
+    "emoji": "🦀",
+    "name": "JSON to Rust",
+    "brand": "JSON to Rust",
+    "brandHtml": "JSON<span>→Rust</span>",
+    "title": "JSON to Rust Struct Generator — serde Serialize & Deserialize",
+    "description": "Generate Rust serde structs from JSON: snake_case fields, Option for nulls, Vec for arrays, rename attributes for camelCase or dashed keys, i64 and f64 types.",
+    "h1": "JSON to Rust struct generator — serde-ready structs from any JSON sample",
+    "intro": "Turn a JSON sample into Rust structs ready for serde_json. Every object becomes a struct with #[derive(Debug, Clone, Serialize, Deserialize)], pub fields, i64 for whole numbers, f64 for decimals, bool, String, Vec<T> for arrays and Option<T> whenever a value is ever null. Keys are converted to snake_case; camelCase keys are mapped back automatically with #[serde(rename_all = \"camelCase\")], while keys with dashes, spaces, dots or Rust keywords such as type get their own #[serde(rename = \"…\")]. Nested objects and arrays of objects become extra structs named after the key (orders → Order). Empty and mixed-type arrays fall back to Vec<serde_json::Value> so the code still compiles, with a warning pointing at the field to tighten. Options add skip_serializing_if for Option fields, drop pub for private models, or derive PartialEq.",
+    "steps": [
+      "Paste a JSON object or an array of objects, or press Load sample.",
+      "Set the root struct name and choose whether to emit pub fields, rename_all camelCase, skip_serializing_if and PartialEq.",
+      "Copy the structs or download models.rs, and make sure serde with the derive feature plus serde_json are in Cargo.toml."
+    ],
+    "faq": [
+      {
+        "q": "Which crates does the generated code need?",
+        "a": "serde with the derive feature (serde = { version = \"1\", features = [\"derive\"] }) for Serialize and Deserialize, and serde_json for parsing and for the serde_json::Value fallback used by empty or mixed arrays."
+      },
+      {
+        "q": "How are null and optional fields represented?",
+        "a": "A field that is null in the sample, or null in some array items, becomes Option<T>. Tick skip_serializing_if to add #[serde(default, skip_serializing_if = \"Option::is_none\")] so None fields are left out when serializing. Null-only fields are typed Option<serde_json::Value> with a warning until you pick the real type."
+      },
+      {
+        "q": "How are camelCase, dashed and keyword keys mapped?",
+        "a": "Keys are turned into snake_case field names. With rename_all enabled, camelCase keys are matched back by #[serde(rename_all = \"camelCase\")]; any key that does not follow that rule — a dash, space, dot or a Rust keyword like type — gets an explicit #[serde(rename = \"…\")] on that field so deserialization still works."
+      },
+      {
+        "q": "What happens with arrays of different value types?",
+        "a": "Integer and decimal numbers in the same array widen to f64. Arrays mixing unrelated types, or empty arrays where there is nothing to infer, become Vec<serde_json::Value> and a warning names the field so you can replace it with a concrete type such as Vec<String> or an enum."
+      },
+      {
+        "q": "Are numbers always i64 and f64?",
+        "a": "Whole numbers become i64 and decimals f64, which covers almost all JSON APIs. Integers larger than i64 become f64 with a warning — use String or i128 in that case if the exact digits matter, such as 64-bit IDs."
+      },
+      {
+        "q": "Is my JSON sent anywhere?",
+        "a": "No. Parsing, struct naming and code generation happen in your browser tab. Internal schemas and payloads never leave your machine."
+      }
+    ],
+    "updated": "2026-12-24"
+  },
+  {
+    "slug": "json-to-ruby",
+    "category": "json",
+    "emoji": "💎",
+    "name": "JSON to Ruby",
+    "brand": "JSON to Ruby",
+    "brandHtml": "JSON<span>→Ruby</span>",
+    "title": "JSON to Ruby Converter — Hash Literals & Class Definitions",
+    "description": "Convert JSON to Ruby hash literals with string or symbol keys, or to classes with attr_accessor, initialize(attrs) and to_h. Handles nested objects, arrays and nil.",
+    "h1": "JSON to Ruby converter — hash literals and plain classes with to_h",
+    "intro": "Turn a JSON sample into Ruby you can paste into a script, a Rails helper or a service object. Hash mode prints a ready literal — nested hashes, arrays, nil, true/false and strings with #{…} escaped — using string keys by default or symbol keys (:id => …) if you tick the option, wrapped as data = { … } under any variable name. Class mode generates one class per object with attr_accessor, an initialize(attrs) that takes a parsed JSON hash (string keys, nested objects and arrays of objects converted automatically into their classes) and a to_h that returns the JSON shape again, optionally wrapped in a module such as Models. Keys become snake_case methods, Ruby keywords such as class get a trailing underscore, and the original JSON key is used when reading and writing.",
+    "steps": [
+      "Paste a JSON object, or press Load sample.",
+      "Choose Hash literal or Classes, then name the variable or root class (and an optional module).",
+      "Copy the Ruby or download the .rb file — tick Symbol keys if your code prefers :id => values."
+    ],
+    "faq": [
+      {
+        "q": "When should I use hash mode versus class mode?",
+        "a": "Hash mode is quickest for scripts, configs, tests and passing data to JSON.generate or a template. Class mode is easier to pass around in application code: you get named objects with methods, nested objects are real instances of their classes, and to_h converts the whole tree back to plain hashes and arrays."
+      },
+      {
+        "q": "How does initialize read the JSON?",
+        "a": "Pass a parsed hash with string keys — JSON.parse gives exactly that — and the constructor reads attrs[\"key\"]. It normalises symbol keys with transform_keys(&:to_s), builds nested objects with their class, maps arrays of objects into arrays of instances, and leaves nil values as nil."
+      },
+      {
+        "q": "Are symbol keys supported?",
+        "a": "Yes. Tick Symbol keys in hash mode to get :id => 1 style hashes; keys that are Ruby keywords or contain unusual characters are quoted as :\"class\" so the literal stays valid Ruby. Class mode always reads and writes the original JSON string keys."
+      },
+      {
+        "q": "How are Ruby keywords and tricky keys handled?",
+        "a": "Attributes and hash keys are converted to snake_case. A key that is a Ruby keyword such as class, end or def gets a trailing underscore (class_), and keys with dashes or spaces become valid method names — while the original JSON key is preserved for reading from the hash and writing back in to_h."
+      },
+      {
+        "q": "Does the generated Ruby handle strings with interpolation?",
+        "a": "Yes. Strings are double-quoted with escapes for quotes, newlines, control characters and #{…}, #$ or #@ sequences, so values that look like Ruby interpolation are emitted literally and never evaluated."
+      },
+      {
+        "q": "Is my JSON uploaded anywhere?",
+        "a": "No. Parsing and code generation run entirely in your browser tab; nothing is sent to a server."
+      }
+    ],
+    "updated": "2026-12-24"
+  },
+  {
+    "slug": "px-to-rem",
+    "category": "dev",
+    "emoji": "📐",
+    "name": "PX to REM Converter",
+    "brand": "PX to REM",
+    "brandHtml": "PX<span>↔ REM</span>",
+    "title": "PX to REM Converter — px and rem with Any Root Font Size",
+    "description": "Convert px to rem and rem to px instantly. Set any root font size, batch-convert whole CSS blocks, pick decimal places and copy a common px-to-rem table.",
+    "h1": "PX to REM converter — convert values or whole CSS blocks in both directions",
+    "intro": "Convert px to rem and rem to px as you type, for a single value or a whole stylesheet. Set the root font size to match your html { font-size } — 16 is the browser default, 10 is the common 62.5% trick — and every value is divided (px → rem) or multiplied (rem → px) by it. Paste CSS with selectors, calc(), negative margins and several values per property: px → rem turns 24px 16px into 1.5rem 1rem, 0px becomes 0, and text inside url(...), quoted content and comments is left alone. Choose 2, 3, 4 or 6 decimals (trailing zeros trimmed), use Swap to convert the output straight back, and click any row in the common px table to copy its rem value.",
+    "steps": [
+      "Choose px → rem or rem → px, then set the root font size (16px by default) and the number of decimals.",
+      "Paste a single value like 24px or a whole CSS block — the converted output updates as you type.",
+      "Copy or download the result, or click a row in the common px → rem table to copy that rem value."
+    ],
+    "faq": [
+      {
+        "q": "What root font size should I use?",
+        "a": "16px unless your site sets html { font-size } to something else — that is the browser default and what most design systems assume. Some projects set html { font-size: 62.5% } so 1rem equals 10px, which makes mental maths easy; enter 10 here to match. Whatever value you use, keep it the same as your CSS so the converted rem values render at the intended pixel size."
+      },
+      {
+        "q": "How does the maths work?",
+        "a": "px → rem: value ÷ root font size, so 24px at a 16px root is 24 ÷ 16 = 1.5rem. rem → px: value × root font size, so 1.5rem × 16 = 24px. The tool runs the same formula on every value in the text and rounds to the number of decimals you choose."
+      },
+      {
+        "q": "Can I paste a whole stylesheet?",
+        "a": "Yes. Selectors, property names, calc() expressions, negative values and multi-value shorthands are preserved; only numbers followed by px (or rem) are rewritten. 0px and 0rem become 0, numbers inside url(...), quoted strings and comments are skipped so file names like icon-16px.png and content: \"16px\" stay intact, and values inside custom property names such as --gap-16px are not touched."
+      },
+      {
+        "q": "Why does 0px turn into 0 without a unit?",
+        "a": "Zero is zero in every unit, and unitless 0 is the conventional CSS style — it works in margins, padding, borders and calc() alike. No other value changes its unit."
+      },
+      {
+        "q": "What does Swap do?",
+        "a": "Swap flips the direction (px → rem becomes rem → px or the reverse) and, if there is already converted output, moves that output back into the input and converts it the other way — a quick way to check a round trip or to undo the conversion."
+      },
+      {
+        "q": "Is my CSS uploaded anywhere?",
+        "a": "No. Conversion happens in your browser as you type; your stylesheets never leave your device."
+      }
+    ],
+    "updated": "2026-12-24"
+  }
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);

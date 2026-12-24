@@ -1,0 +1,173 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu jj">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">JSON</span>
+      <span style="font-size:12px;color:var(--muted)">Converted to Java in your browser — nothing is uploaded</span>
+    </div>
+    <textarea class="jj-in tu-ta mono" rows="13" spellcheck="false" placeholder='&#123;&#10;  "id": 1042,&#10;  "full_name": "Ada Lovelace",&#10;  "active": true,&#10;  "address": { "city": "Shenzhen", "zip": null },&#10;  "orders": [&#123; "order_id": "A-100", "total": 42.9, "paid": true &#125;]&#10;&#125;'></textarea>
+    <div class="tu-grid jj-opts">
+      <label class="tu-field">Java style
+        <select class="jj-style tu-input">
+          <option value="record">Record (Java 16+) — public record User(…)</option>
+          <option value="class">Plain class — fields, constructor, getters &amp; setters</option>
+          <option value="lombok">Lombok class — @Data, @Builder</option>
+        </select>
+      </label>
+      <label class="tu-field">Root class name
+        <input class="jj-root tu-input mono" type="text" autocomplete="off" spellcheck="false" value="Root" placeholder="Root" />
+      </label>
+      <label class="tu-field">Package (optional)
+        <input class="jj-pkg tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="com.example.model" />
+      </label>
+    </div>
+    <div class="jj-checks">
+      <label class="jj-check"><input class="jj-boxed" type="checkbox" checked /> Wrapper types <code>Integer</code> <code>Long</code> <code>Double</code> <code>Boolean</code> — null-safe</label>
+      <label class="jj-check"><input class="jj-bigdec" type="checkbox" /> Use <code>BigDecimal</code> for decimal numbers</label>
+      <label class="jj-check"><input class="jj-jackson" type="checkbox" checked /> Jackson <code>@JsonProperty</code> when a JSON key differs from the field name</label>
+      <label class="jj-check jj-only-lombok"><input class="jj-builder" type="checkbox" checked /> Add Lombok <code>@Builder</code></label>
+    </div>
+    <div class="tu-btns">
+      <button class="jj-run tu-btn primary" type="button">Convert to Java</button>
+      <button class="jj-sample tu-btn" type="button">Load sample</button>
+      <button class="jj-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status jj-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Java code</span>
+      <span class="jj-badges tu-chips"></span>
+    </div>
+    <textarea class="jj-out tu-ta mono" rows="18" readonly spellcheck="false" placeholder="The generated Java classes appear here."></textarea>
+    <div class="jj-warns" style="margin-top:6px"></div>
+    <div class="tu-btns">
+      <button class="jj-copy tu-btn primary" type="button">Copy Java</button>
+      <button class="jj-dl tu-btn" type="button">Download .java</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Record mode gives a compact <code>record</code> per object; plain class mode adds a no-arg constructor plus getters and setters; Lombok mode drops the boilerplate behind <code>@Data</code>. Nested objects and arrays of objects become extra classes in the same file (only the root class is <code>public</code>, so save it as <code>RootName.java</code> and compile as-is). Snake_case and odd keys become camelCase fields, keywords get a trailing underscore, and Jackson annotations keep the original JSON key. Whole and decimal numbers, <code>long</code>, null-only fields and mixed-type arrays are all handled with warnings where the type has to be guessed.</p>
+  </div>
+</div>
+
+<style is:global>
+  .jj-opts { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin-top:12px; }
+  .jj-checks { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .jj-check { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; cursor:pointer; }
+  .jj-check input { margin-top:2px; }
+  .jj-check code { font-size:12px; }
+  .jj-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .jj-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .jj [hidden] { display:none !important; }
+</style>
+
+<script>
+  import { convertJsonToJava, type JsonToJavaResult } from '../../lib/json-to-java';
+
+  const SAMPLE = JSON.stringify({
+    id: 1042,
+    full_name: 'Ada Lovelace',
+    email: 'ada@example.com',
+    active: true,
+    balance: 19.5,
+    class: 'vip',
+    tags: ['admin', 'editor'],
+    address: { city: 'Shenzhen', zip: null },
+    orders: [
+      { order_id: 'A-100', total: 42.9, paid: true },
+      { order_id: 'B-220', total: 7.5, paid: false },
+    ],
+  }, null, 2);
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jj')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.jj-in');
+    const out = q<HTMLTextAreaElement>('.jj-out');
+    const style = q<HTMLSelectElement>('.jj-style');
+    const rootName = q<HTMLInputElement>('.jj-root');
+    const pkg = q<HTMLInputElement>('.jj-pkg');
+    const boxed = q<HTMLInputElement>('.jj-boxed');
+    const bigdec = q<HTMLInputElement>('.jj-bigdec');
+    const jackson = q<HTMLInputElement>('.jj-jackson');
+    const builder = q<HTMLInputElement>('.jj-builder');
+    const status = q<HTMLElement>('.jj-status');
+    const badges = q<HTMLElement>('.jj-badges');
+    const warns = q<HTMLElement>('.jj-warns');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let last: JsonToJavaResult | null = null;
+    let downloadName = 'Root.java';
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status jj-status' + (kind ? ' ' + kind : '');
+    };
+
+    const syncOpts = () => {
+      const isLombok = style.value === 'lombok';
+      for (const el of root.querySelectorAll<HTMLElement>('.jj-only-lombok')) el.hidden = !isLombok;
+      bigdec.disabled = false;
+    };
+
+    const clearAll = () => {
+      last = null;
+      out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+      setStatus('');
+    };
+
+    const run = () => {
+      if (!input.value.trim()) { clearAll(); return; }
+      const res = convertJsonToJava(input.value, {
+        style: style.value === 'class' || style.value === 'lombok' ? style.value : 'record',
+        rootName: rootName.value.trim() || 'Root',
+        packageName: pkg.value.trim() || undefined,
+        boxed: boxed.checked,
+        bigDecimal: bigdec.checked,
+        jackson: jackson.checked,
+        builder: builder.checked,
+      });
+      last = res;
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = '<span class="tu-badge bad">✗ Invalid JSON</span>';
+        warns.innerHTML = `<div class="jj-err">${esc(res.error)}</div>`;
+        setStatus(res.error, 'bad');
+        return;
+      }
+      out.value = res.code;
+      const label = res.style === 'record' ? 'record' : res.style === 'lombok' ? 'lombok' : 'pojo';
+      badges.innerHTML = `<span class="tu-badge ok">${label}</span> <span class="tu-badge">${res.stats.classes} class${res.stats.classes === 1 ? '' : 'es'}</span> <span class="tu-badge">${res.stats.fields} field${res.stats.fields === 1 ? '' : 's'}</span> <span class="tu-badge">${res.stats.lines} lines</span>`;
+      warns.innerHTML = res.warnings.map((w) => `<div class="jj-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      downloadName = (res.classes[0] || 'Root') + '.java';
+      setStatus(`Converted — ${res.stats.classes} class${res.stats.classes === 1 ? '' : 'es'} (${res.classes.join(', ')}).`, 'ok');
+    };
+
+    let timer = 0;
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+    input.addEventListener('input', debounced);
+    style.addEventListener('change', () => { syncOpts(); if (input.value.trim()) run(); });
+    for (const el of [rootName, pkg]) el.addEventListener('input', () => { if (input.value.trim()) run(); });
+    for (const el of [boxed, bigdec, jackson, builder]) el.addEventListener('change', () => { if (input.value.trim()) run(); });
+    q<HTMLButtonElement>('.jj-run').addEventListener('click', run);
+    q<HTMLButtonElement>('.jj-sample').addEventListener('click', () => { input.value = SAMPLE; run(); });
+    q<HTMLButtonElement>('.jj-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLButtonElement>('.jj-copy').addEventListener('click', async () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to copy yet — convert some JSON first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('Java code copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the code and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.jj-dl').addEventListener('click', () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to download yet — convert some JSON first.', 'bad'); return; }
+      const blob = new Blob([out.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = downloadName;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setStatus(`Downloaded ${downloadName}.`, 'ok');
+    });
+
+    syncOpts();
+  }
+</script>

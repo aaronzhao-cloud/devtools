@@ -129,6 +129,10 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'postman-to-curl': ['curl-to-code', 'http-headers-checker', 'url-parser', 'cors-checker'],
   'graphql-formatter': ['json-formatter', 'json-repair', 'yaml-validator', 'xml-validator'],
   'gitignore-generator': ['docker-run-to-compose', 'kubernetes-yaml-validator', 'env-to-json', 'nginx-config-generator'],
+  'json-to-java': ['json-to-java-record', 'json-to-php', 'json-to-kotlin', 'json-to-typescript-interface'],
+  'json-to-rust': ['json-to-go', 'json-to-php', 'json-to-python', 'json-to-typescript-interface'],
+  'json-to-ruby': ['json-to-php', 'json-to-python', 'json-to-rust', 'json-to-java'],
+  'px-to-rem': ['css-formatter', 'css-to-tailwind', 'unit-converter', 'html-minifier'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */
