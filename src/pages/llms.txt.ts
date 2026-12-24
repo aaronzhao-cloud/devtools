@@ -37,6 +37,7 @@ export const GET: APIRoute = () => {
     `- [llms-full.txt](${site.domain}/llms-full.txt): complete text of every tool page — descriptions, how-to steps and FAQs`,
     '',
     '## Pages',
+    `- [How it works](${site.domain}/how-it-works/): how the tools run, real tool screens, full tool index and site FAQ`,
     `- [About](${site.domain}/about/): what ${site.name} is and how it handles your data`,
     `- [Privacy](${site.domain}/privacy/)`,
     `- [Terms](${site.domain}/terms/)`,

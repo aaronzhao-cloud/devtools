@@ -38,7 +38,8 @@ export const toolHref = (slug: string, _locale = 'en') => `/${slug}/`;
 export const nav = [
   { label: 'All tools', href: '/' },
   ...CATEGORIES.map((c) => ({ label: c.navLabel, href: c.href })),
-  { label: 'About', href: '/about/' },
+  // About 留在页脚/手机胶囊条；桌面导航 10 项刚好放满 1280，别再加
+  { label: 'Guide', href: '/how-it-works/' },
 ];
 
 export type Site = typeof site;
