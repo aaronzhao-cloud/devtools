@@ -120,6 +120,12 @@ import DockerRunToComposeTool from './tools/DockerRunToComposeTool.astro';
 import UrlParserTool from './tools/UrlParserTool.astro';
 import HmacGeneratorTool from './tools/HmacGeneratorTool.astro';
 import OpenApiValidatorTool from './tools/OpenApiValidatorTool.astro';
+import CssToTailwindTool from './tools/CssToTailwindTool.astro';
+import NginxConfigGeneratorTool from './tools/NginxConfigGeneratorTool.astro';
+import HtmlMinifierTool from './tools/HtmlMinifierTool.astro';
+import JsonToPhpTool from './tools/JsonToPhpTool.astro';
+import UtmBuilderTool from './tools/UtmBuilderTool.astro';
+import HtmlToJsxTool from './tools/HtmlToJsxTool.astro';
 
 interface Props {
   tool: Tool;
@@ -246,6 +252,12 @@ const registry: Record<string, any> = {
   'url-parser': UrlParserTool,
   'hmac-generator': HmacGeneratorTool,
   'openapi-validator': OpenApiValidatorTool,
+  'css-to-tailwind': CssToTailwindTool,
+  'nginx-config-generator': NginxConfigGeneratorTool,
+  'html-minifier': HtmlMinifierTool,
+  'json-to-php': JsonToPhpTool,
+  'utm-builder': UtmBuilderTool,
+  'html-to-jsx': HtmlToJsxTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];
@@ -254,7 +266,7 @@ const clientOnlyNetwork = new Set([
   'robots-txt-generator', 'http-status-codes', 'user-agent-parser', 'csp-generator',
   'dkim-record-generator', 'spf-record-generator', 'dmarc-record-generator', 'email-header-analyzer',
   'csr-generator', 'x509-certificate-decoder', 'self-signed-certificate-generator',
-  'pfx-p12-to-pem', 'url-parser',
+  'pfx-p12-to-pem', 'url-parser', 'utm-builder',
 ]);
 const usesServer = tool.category === 'network' && !clientOnlyNetwork.has(tool.slug);
 const catMeta = categoryById(tool.category);

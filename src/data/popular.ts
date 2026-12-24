@@ -118,6 +118,12 @@ export const POPULAR_ORDER: string[] = [
   'url-parser',
   'hmac-generator',
   'openapi-validator',
+  'css-to-tailwind',
+  'nginx-config-generator',
+  'html-minifier',
+  'json-to-php',
+  'utm-builder',
+  'html-to-jsx',
 ];
 
 const RANK = new Map<string, number>(POPULAR_ORDER.map((slug, i) => [slug, i]));

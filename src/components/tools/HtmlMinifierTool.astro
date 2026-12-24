@@ -1,0 +1,223 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu hm">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Input</span>
+      <span style="font-size:12px;color:var(--muted)">Minify or beautify HTML, CSS and JS in your browser — nothing is uploaded</span>
+    </div>
+    <div class="tu-grid hm-top">
+      <label class="tu-field">What do you want to do?
+        <select class="hm-mode tu-input">
+          <option value="html-min">Minify HTML (also trims inline CSS &amp; JS)</option>
+          <option value="html-fmt">Format / beautify HTML</option>
+          <option value="css-min">Minify CSS</option>
+          <option value="js-min">Minify JavaScript</option>
+          <option value="js-fmt">Format / beautify JavaScript</option>
+        </select>
+      </label>
+    </div>
+    <textarea class="hm-in tu-ta mono" rows="14" spellcheck="false" placeholder="Paste HTML, CSS or JavaScript here…"></textarea>
+    <div class="hm-opts">
+      <label class="hm-check hm-only-html"><input class="hm-comments" type="checkbox" checked /> Remove HTML comments (keeps IE conditional comments)</label>
+      <label class="hm-check hm-only-html"><input class="hm-quotes" type="checkbox" /> Remove unnecessary attribute quotes</label>
+      <label class="hm-check hm-only-html"><input class="hm-inline" type="checkbox" checked /> Also minify inline &lt;style&gt;, &lt;script&gt; and JSON-LD</label>
+    </div>
+    <div class="tu-btns">
+      <button class="hm-run tu-btn primary" type="button">Run</button>
+      <button class="hm-sample tu-btn" type="button">Load sample</button>
+      <button class="hm-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status hm-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Result</span>
+      <span class="hm-badges tu-chips"></span>
+    </div>
+    <textarea class="hm-out tu-ta mono" rows="14" readonly spellcheck="false" placeholder="The processed output appears here."></textarea>
+    <div class="hm-warns" style="margin-top:6px"></div>
+    <div class="tu-btns">
+      <button class="hm-copy tu-btn primary" type="button">Copy result</button>
+      <button class="hm-dl tu-btn" type="button">Download file</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">The HTML minifier keeps <code>&lt;pre&gt;</code>, <code>&lt;textarea&gt;</code> and raw script content intact, protects strings, template literals and regex literals in JavaScript, and keeps line breaks that matter for automatic semicolon insertion. Inline JSON-LD blocks are re-serialised as compact JSON when they parse cleanly.</p>
+  </div>
+</div>
+
+<style is:global>
+  .hm-top { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+  .hm-opts { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .hm-check { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; cursor:pointer; }
+  .hm-check input { margin-top:2px; }
+  .hm-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .hm-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .hm [hidden] { display:none !important; }
+</style>
+
+<script>
+  import { minifyHtml, formatHtml, minifyJs, formatJs, minifyCssText } from '../../lib/html-minifier';
+
+  const SAMPLES: Record<string, string> = {
+    'html-min': `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <!-- page metadata -->
+    <title>  Acme Tools   — Home  </title>
+    <style>
+      /* critical css */
+      body { margin : 0;  font-family: system-ui, sans-serif; }
+      .hero { padding: 24px  32px;  color: #0f172a; }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <h1>  Fast, local <span>developer tools</span>  </h1>
+      <p>No sign-up. No uploads. Everything runs in your browser.</p>
+    </header>
+    <pre>  keep
+    this spacing  </pre>
+    <script>
+      // toggle the menu
+      const btn = document.querySelector('.menu-btn');
+      btn?.addEventListener('click', () => {
+        document.body.classList.toggle('open');
+      });
+    <\/script>
+  </body>
+</html>`,
+    'html-fmt': '<!DOCTYPE html><html><head><title>Acme</title></head><body><div class="hero"><h1>Fast, local tools</h1><p>No sign-up needed.</p><pre>keep\n  spacing</pre></div></body></html>',
+    'css-min': `/* layout */
+.card {
+  display: flex;
+  gap: 12px;
+  padding: 16px 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.card:hover {
+  border-color: #94a3b8;
+}`,
+    'js-min': `// Toggle a CSS class and remember the choice
+function setupMenu(button) {
+  const KEY = "menu-open";
+  let open = localStorage.getItem(KEY) === "true";
+  const render = () => {
+    document.body.classList.toggle("open", open);
+    button?.setAttribute("aria-expanded", String(open));
+  };
+  button?.addEventListener("click", () => {
+    open = !open;
+    localStorage.setItem(KEY, String(open));
+    render();
+  });
+  render();
+}`,
+    'js-fmt': 'function add(a,b){if(a>1){return`sum:${a+b}`;}else{return a+b;}}const list=[1,2,3].map(n=>n*2);console.log(list);',
+  };
+  const EXTS: Record<string, string> = { 'html-min': 'min.html', 'html-fmt': 'formatted.html', 'css-min': 'min.css', 'js-min': 'min.js', 'js-fmt': 'formatted.js' };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hm')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const mode = q<HTMLSelectElement>('.hm-mode');
+    const input = q<HTMLTextAreaElement>('.hm-in');
+    const out = q<HTMLTextAreaElement>('.hm-out');
+    const status = q<HTMLElement>('.hm-status');
+    const badges = q<HTMLElement>('.hm-badges');
+    const warns = q<HTMLElement>('.hm-warns');
+    const comments = q<HTMLInputElement>('.hm-comments');
+    const quotes = q<HTMLInputElement>('.hm-quotes');
+    const inline = q<HTMLInputElement>('.hm-inline');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const fmtBytes = (n: number) => n >= 1024 ? (n / 1024).toFixed(1) + ' KB' : n + ' B';
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status hm-status' + (kind ? ' ' + kind : '');
+    };
+
+    const syncOpts = () => {
+      const isHtmlMin = mode.value === 'html-min';
+      for (const el of root.querySelectorAll<HTMLElement>('.hm-only-html')) el.hidden = !isHtmlMin;
+      input.placeholder = mode.value.startsWith('html') ? 'Paste HTML here…' : mode.value.startsWith('css') ? 'Paste CSS here…' : 'Paste JavaScript here…';
+    };
+
+    const clearAll = () => {
+      out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+      setStatus('');
+    };
+
+    const run = () => {
+      const src = input.value;
+      if (!src.trim()) { clearAll(); return; }
+      const m = mode.value;
+      let value = '';
+      let messages: string[] = [];
+      let err = '';
+      let before = src.length;
+      let after = 0;
+      let ok = true;
+      if (m === 'html-min') {
+        const r = minifyHtml(src, { removeComments: comments.checked, removeAttributeQuotes: quotes.checked, minifyInline: inline.checked });
+        if (r.ok) { value = r.value; before = r.before; after = r.after; } else { ok = false; err = r.error; }
+      } else if (m === 'html-fmt') {
+        const r = formatHtml(src);
+        if (r.ok) { value = r.value; after = value.length; } else { ok = false; err = r.error; }
+      } else if (m === 'css-min') {
+        const r = minifyCssText(src);
+        if (r.ok) { value = r.value; after = value.length; } else { ok = false; err = r.error; }
+      } else if (m === 'js-min') {
+        const r = minifyJs(src, { removeComments: true, keepLicense: true });
+        if (r.ok) { value = r.value; before = r.before; after = r.after; } else { ok = false; err = r.error; }
+      } else {
+        const r = formatJs(src);
+        if (r.ok) { value = r.value; after = value.length; } else { ok = false; err = r.error; }
+      }
+      if (!ok) {
+        out.value = ''; badges.innerHTML = '<span class="tu-badge bad">✗ Failed</span>';
+        warns.innerHTML = `<div class="hm-err">${esc(err)}</div>`;
+        setStatus(err, 'bad');
+        return;
+      }
+      out.value = value;
+      warns.innerHTML = messages.map((w) => `<div class="hm-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      const savedPct = before > 0 ? Math.round((1 - after / before) * 100) : 0;
+      if (m === 'html-min' || m === 'css-min' || m === 'js-min') {
+        badges.innerHTML = `<span class="tu-badge ok">${fmtBytes(before)} → ${fmtBytes(after)}</span>${savedPct > 0 ? ` <span class="tu-badge ok">${savedPct}% smaller</span>` : savedPct < 0 ? ` <span class="tu-badge warn">${Math.abs(savedPct)}% larger</span>` : ''}`;
+        setStatus(savedPct > 0 ? `Done — ${savedPct}% smaller (${fmtBytes(before)} → ${fmtBytes(after)}).` : `Done — output is ${fmtBytes(after)}.`, 'ok');
+      } else {
+        badges.innerHTML = `<span class="tu-badge ok">${value.split('\n').length} lines</span> <span class="tu-badge">${fmtBytes(after)}</span>`;
+        setStatus(`Formatted — ${value.split('\n').length} lines.`, 'ok');
+      }
+    };
+
+    mode.addEventListener('change', () => { syncOpts(); clearAll(); input.value = SAMPLES[mode.value] || ''; run(); });
+    q<HTMLButtonElement>('.hm-run').addEventListener('click', run);
+    q<HTMLButtonElement>('.hm-sample').addEventListener('click', () => { input.value = SAMPLES[mode.value] || ''; run(); });
+    q<HTMLButtonElement>('.hm-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLButtonElement>('.hm-copy').addEventListener('click', async () => {
+      if (!out.value) { setStatus('Nothing to copy yet — run a minify or format first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('Result copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the result and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.hm-dl').addEventListener('click', () => {
+      if (!out.value) { setStatus('Nothing to download yet — run a minify or format first.', 'bad'); return; }
+      const blob = new Blob([out.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = EXTS[mode.value] || 'output.txt';
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setStatus(`Downloaded ${a.download}.`, 'ok');
+    });
+
+    syncOpts();
+    input.value = SAMPLES[mode.value] || '';
+    run();
+  }
+</script>

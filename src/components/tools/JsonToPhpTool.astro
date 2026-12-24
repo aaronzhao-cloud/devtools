@@ -1,0 +1,165 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu jp">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">JSON</span>
+      <span style="font-size:12px;color:var(--muted)">Converted to PHP in your browser — nothing is uploaded</span>
+    </div>
+    <textarea class="jp-in tu-ta mono" rows="14" spellcheck="false" placeholder='{&#10;  "id": 1042,&#10;  "name": "Ada Lovelace",&#10;  "active": true,&#10;  "tags": ["admin", "editor"],&#10;  "address": { "city": "Shenzhen", "zip": null }&#10;}'></textarea>
+    <div class="tu-grid jp-opts">
+      <label class="tu-field">PHP output style
+        <select class="jp-style tu-input">
+          <option value="array">Associative array — $data = [ … ]</option>
+          <option value="class">Typed DTO classes with fromArray() / toArray()</option>
+        </select>
+      </label>
+      <label class="tu-field jp-only-class">Root class name
+        <input class="jp-root tu-input mono" type="text" autocomplete="off" spellcheck="false" value="Data" placeholder="Data" />
+      </label>
+      <label class="tu-field jp-only-class">Namespace (optional)
+        <input class="jp-ns tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="App\\Dto" />
+      </label>
+    </div>
+    <div class="jp-checks">
+      <label class="jp-check jp-only-array"><input class="jp-short" type="checkbox" checked /> Short array syntax <code>[]</code> (uncheck for legacy <code>array()</code>)</label>
+      <label class="jp-check jp-only-class"><input class="jp-strict" type="checkbox" checked /> Add <code>declare(strict_types=1);</code></label>
+    </div>
+    <div class="tu-btns">
+      <button class="jp-run tu-btn primary" type="button">Convert to PHP</button>
+      <button class="jp-sample tu-btn" type="button">Load sample</button>
+      <button class="jp-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status jp-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">PHP code</span>
+      <span class="jp-badges tu-chips"></span>
+    </div>
+    <textarea class="jp-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="The generated PHP appears here."></textarea>
+    <div class="jp-warns" style="margin-top:6px"></div>
+    <div class="tu-btns">
+      <button class="jp-copy tu-btn primary" type="button">Copy PHP</button>
+      <button class="jp-dl tu-btn" type="button">Download .php</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Array mode gives you a ready <code>$data</code> literal with keys preserved. Class mode infers property types (<code>int</code>, <code>float</code>, <code>string</code>, <code>bool</code>, <code>array</code>, <code>mixed</code>), creates a class for each nested object and adds <code>fromArray()</code> / <code>toArray()</code> helpers, so you can paste the result into Laravel, Symfony or plain PHP. Null values become <code>mixed</code> with a <code>null</code> default because JSON has no type for an empty value.</p>
+  </div>
+</div>
+
+<style is:global>
+  .jp-opts { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin-top:12px; }
+  .jp-checks { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .jp-check { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; cursor:pointer; }
+  .jp-check input { margin-top:2px; }
+  .jp-check code { font-size:12px; }
+  .jp-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .jp-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .jp [hidden] { display:none !important; }
+</style>
+
+<script>
+  import { convertJsonToPhp, type JsonToPhpResult } from '../../lib/json-to-php';
+
+  const SAMPLE = JSON.stringify({
+    id: 1042,
+    name: 'Ada Lovelace',
+    email: 'ada@example.com',
+    active: true,
+    balance: 19.5,
+    tags: ['admin', 'editor'],
+    address: { city: 'Shenzhen', zip: null },
+    orders: [
+      { orderId: 'A-100', total: 42.9, paid: true },
+      { orderId: 'B-220', total: 7.5, paid: false },
+    ],
+  }, null, 2);
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jp')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.jp-in');
+    const out = q<HTMLTextAreaElement>('.jp-out');
+    const style = q<HTMLSelectElement>('.jp-style');
+    const rootName = q<HTMLInputElement>('.jp-root');
+    const ns = q<HTMLInputElement>('.jp-ns');
+    const short = q<HTMLInputElement>('.jp-short');
+    const strict = q<HTMLInputElement>('.jp-strict');
+    const status = q<HTMLElement>('.jp-status');
+    const badges = q<HTMLElement>('.jp-badges');
+    const warns = q<HTMLElement>('.jp-warns');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let last: JsonToPhpResult | null = null;
+    let downloadName = 'data.php';
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status jp-status' + (kind ? ' ' + kind : '');
+    };
+
+    const syncOpts = () => {
+      const isClass = style.value === 'class';
+      for (const el of root.querySelectorAll<HTMLElement>('.jp-only-class')) el.hidden = !isClass;
+      for (const el of root.querySelectorAll<HTMLElement>('.jp-only-array')) el.hidden = isClass;
+    };
+
+    const clearAll = () => {
+      last = null;
+      out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+      setStatus('');
+    };
+
+    const run = () => {
+      const src = input.value;
+      if (!src.trim()) { clearAll(); return; }
+      const res = convertJsonToPhp(src, {
+        style: style.value === 'class' ? 'class' : 'array',
+        rootName: rootName.value.trim() || 'Data',
+        namespace: ns.value.trim() || undefined,
+        shortArray: short.checked,
+        strictTypes: strict.checked,
+      });
+      last = res;
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = '<span class="tu-badge bad">✗ Invalid JSON</span>';
+        warns.innerHTML = `<div class="jp-err">${esc(res.error || 'The input is not valid JSON.')}</div>`;
+        setStatus(res.error || 'The input is not valid JSON.', 'bad');
+        return;
+      }
+      out.value = res.code;
+      const lines = res.stats.lines;
+      badges.innerHTML = `<span class="tu-badge ok">${res.style === 'class' ? 'classes' : 'array'}</span> <span class="tu-badge">${lines} line${lines === 1 ? '' : 's'}</span>${res.stats.properties ? ` <span class="tu-badge">${res.stats.properties} propert${res.stats.properties === 1 ? 'y' : 'ies'}</span>` : ''}${res.stats.classes ? ` <span class="tu-badge">${res.stats.classes} class${res.stats.classes === 1 ? '' : 'es'}</span>` : ''}`;
+      warns.innerHTML = res.warnings.map((w) => `<div class="jp-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      const base = (rootName.value.trim() || 'Data').replace(/[^A-Za-z0-9_]/g, '');
+      downloadName = res.style === 'class' ? `${base || 'Data'}.php` : 'data.php';
+      setStatus(`Converted — ${res.code.split('\n').length} lines of PHP${res.stats.classes ? ` (${res.stats.classes} class${res.stats.classes === 1 ? '' : 'es'})` : ''}.`, 'ok');
+    };
+
+    style.addEventListener('change', () => { syncOpts(); if (input.value.trim()) run(); });
+    for (const el of [rootName, ns]) el.addEventListener('input', () => { if (input.value.trim()) run(); });
+    short.addEventListener('change', () => { if (input.value.trim()) run(); });
+    strict.addEventListener('change', () => { if (input.value.trim()) run(); });
+    q<HTMLButtonElement>('.jp-run').addEventListener('click', run);
+    q<HTMLButtonElement>('.jp-sample').addEventListener('click', () => { input.value = SAMPLE; run(); });
+    q<HTMLButtonElement>('.jp-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLButtonElement>('.jp-copy').addEventListener('click', async () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to copy yet — convert some JSON first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('PHP code copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the code and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.jp-dl').addEventListener('click', () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to download yet — convert some JSON first.', 'bad'); return; }
+      const blob = new Blob([out.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = downloadName;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setStatus(`Downloaded ${downloadName}.`, 'ok');
+    });
+
+    syncOpts();
+  }
+</script>

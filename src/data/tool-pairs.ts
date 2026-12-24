@@ -117,6 +117,12 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'url-parser': ['url-encode-decode', 'jwt-decoder', 'curl-to-code', 'http-headers-checker'],
   'hmac-generator': ['hash-generator', 'jwt-encoder', 'aes-encrypt-decrypt', 'jwt-secret-generator'],
   'openapi-validator': ['json-to-openapi', 'json-schema-validator', 'yaml-validator', 'yaml-to-json'],
+  'css-to-tailwind': ['css-formatter', 'html-to-jsx', 'html-minifier', 'html-to-markdown'],
+  'nginx-config-generator': ['docker-run-to-compose', 'cors-checker', 'http-headers-checker', 'curl-to-code'],
+  'html-minifier': ['css-formatter', 'html-escape-unescape', 'html-to-jsx', 'html-to-markdown'],
+  'json-to-php': ['json-to-python', 'json-to-java-record', 'json-formatter', 'json-to-typescript-interface'],
+  'utm-builder': ['url-parser', 'url-encode-decode', 'qr-code-generator', 'meta-tag-generator'],
+  'html-to-jsx': ['html-to-markdown', 'html-minifier', 'css-to-tailwind', 'html-escape-unescape'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */

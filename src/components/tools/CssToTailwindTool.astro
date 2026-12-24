@@ -1,0 +1,163 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ct">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">CSS</span>
+      <span style="font-size:12px;color:var(--muted)">Converted locally in your browser — nothing is uploaded</span>
+    </div>
+    <textarea class="ct-in tu-ta mono" rows="14" spellcheck="false" placeholder=".card {&#10;  display: flex;&#10;  gap: 12px;&#10;  padding: 16px 24px;&#10;  border-radius: 8px;&#10;  background-color: #ffffff;&#10;}&#10;&#10;@media (min-width: 768px) {&#10;  .card { padding: 24px 32px; }&#10;}"></textarea>
+    <div class="ct-opts">
+      <label class="tu-field">!important output
+        <select class="ct-imp tu-input">
+          <option value="prefix">Prefix — !mt-4 (Tailwind v3)</option>
+          <option value="suffix">Suffix — mt-4! (Tailwind v4)</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="ct-run tu-btn primary" type="button">Convert to Tailwind</button>
+      <button class="ct-sample tu-btn" type="button">Load sample</button>
+      <button class="ct-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status ct-status" role="status"></p>
+    <div class="ct-warns"></div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Tailwind classes</span>
+      <span class="ct-badges tu-chips"></span>
+    </div>
+    <div class="ct-empty tu-empty">Paste CSS rules above and press Convert to see the matching Tailwind utility classes for each selector.</div>
+    <div class="ct-body" hidden>
+      <pre class="ct-out mono" style="margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--code-bg,#f8fafc);font-size:13px;line-height:1.65;overflow-x:auto;white-space:pre-wrap;word-break:break-word"></pre>
+      <div class="ct-rules" style="margin-top:12px"></div>
+    </div>
+    <div class="tu-btns">
+      <button class="ct-copy tu-btn primary" type="button">Copy all classes</button>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .ct-opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-top:12px; }
+  .ct-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .ct-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .ct-rule { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:8px; background:var(--code-bg,#f8fafc); }
+  .ct-rule-top { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; }
+  .ct-sel { font-family:var(--mono,ui-monospace,Menlo,monospace); font-size:12.5px; font-weight:600; }
+  .ct-code { font-family:var(--mono,ui-monospace,Menlo,monospace); font-size:13px; line-height:1.65; word-break:break-word; }
+  .ct-keep { font-size:12.5px; color:#b45309; margin-top:6px; line-height:1.5; }
+  .ct-keep code { font-size:12.5px; }
+</style>
+
+<script>
+  import { cssToTailwind, type CssToTailwindResult } from '../../lib/css-to-tailwind';
+
+  const SAMPLE = `.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 24px;
+  margin: 0 auto;
+  max-width: 640px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.card:hover {
+  border-color: #94a3b8;
+}
+
+.card .title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+@media (min-width: 768px) {
+  .card {
+    padding: 24px 32px;
+  }
+}
+
+@media (max-width: 639px) {
+  .card {
+    display: none;
+  }
+}`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ct')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.ct-in');
+    const imp = q<HTMLSelectElement>('.ct-imp');
+    const status = q<HTMLElement>('.ct-status');
+    const warns = q<HTMLElement>('.ct-warns');
+    const badges = q<HTMLElement>('.ct-badges');
+    const empty = q<HTMLElement>('.ct-empty');
+    const body = q<HTMLElement>('.ct-body');
+    const out = q<HTMLElement>('.ct-out');
+    const rulesEl = q<HTMLElement>('.ct-rules');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let last: CssToTailwindResult | null = null;
+    let timer: number | undefined;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status ct-status' + (kind ? ' ' + kind : '');
+    };
+
+    const clearAll = () => {
+      last = null;
+      empty.hidden = false; body.hidden = true;
+      badges.innerHTML = ''; warns.innerHTML = ''; out.textContent = ''; rulesEl.innerHTML = '';
+      setStatus('');
+    };
+
+    const run = () => {
+      const src = input.value;
+      if (!src.trim()) { clearAll(); return; }
+      const res = cssToTailwind(src, { important: imp.value === 'suffix' ? 'suffix' : 'prefix' });
+      last = res;
+      if (!res.ok) {
+        empty.hidden = false; body.hidden = true;
+        badges.innerHTML = '<span class="tu-badge bad">✗ Could not convert</span>';
+        out.textContent = ''; rulesEl.innerHTML = '';
+        warns.innerHTML = `<div class="ct-err">${esc(res.error || 'Could not parse this CSS.')}</div>`;
+        setStatus(res.error || 'Could not parse this CSS.', 'bad');
+        return;
+      }
+      empty.hidden = true; body.hidden = false;
+      out.textContent = res.output;
+      badges.innerHTML = `<span class="tu-badge ok">${res.rules.length} rule${res.rules.length === 1 ? '' : 's'}</span> <span class="tu-badge">${res.classCount} class${res.classCount === 1 ? '' : 'es'}</span>${res.unmatchedCount ? ` <span class="tu-badge warn">${res.unmatchedCount} kept as-is</span>` : ''}`;
+      rulesEl.innerHTML = res.rules.map((r) => {
+        const variant = r.variants.length ? `<span class="tu-badge">${esc(r.variants.join(' / '))}</span>` : '';
+        const cls = r.classes.length
+          ? `<div class="ct-code">${r.classes.map((c) => esc(r.variants.length ? r.variants.map((v) => v + ':').join('') + c : c)).join(' ')}</div>`
+          : '<div class="ct-keep">No direct utility mapping for this rule.</div>';
+        const keep = r.leftover.length
+          ? `<div class="ct-keep">Kept as-is: ${r.leftover.map((d) => `<code>${esc(d.prop)}: ${esc(d.value)}${d.important ? ' !important' : ''}</code>`).join(', ')}</div>`
+          : '';
+        return `<div class="ct-rule"><div class="ct-rule-top"><span class="ct-sel">${esc(r.selector)}</span>${variant}${r.unsupportedSelector ? '<span class="tu-badge warn">kept as-is</span>' : ''}</div>${cls}${keep}</div>`;
+      }).join('');
+      warns.innerHTML = res.warnings.map((w) => `<div class="ct-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      setStatus(`Converted ${res.rules.length} rule${res.rules.length === 1 ? '' : 's'} — ${res.classCount} class${res.classCount === 1 ? '' : 'es'} generated${res.unmatchedCount ? `, ${res.unmatchedCount} declaration${res.unmatchedCount === 1 ? '' : 's'} kept as-is` : ''}.`, res.unmatchedCount || res.warnings.length ? '' : 'ok');
+    };
+
+    input.addEventListener('input', () => { window.clearTimeout(timer); timer = window.setTimeout(run, 180); });
+    q<HTMLButtonElement>('.ct-run').addEventListener('click', () => { window.clearTimeout(timer); run(); });
+    imp.addEventListener('change', run);
+    q<HTMLButtonElement>('.ct-sample').addEventListener('click', () => { input.value = SAMPLE; run(); });
+    q<HTMLButtonElement>('.ct-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLButtonElement>('.ct-copy').addEventListener('click', async () => {
+      if (!last || !last.ok || !last.output) { setStatus('Nothing to copy yet — convert some CSS first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(last.output); setStatus('Tailwind classes copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the output above and copy it manually.', 'bad'); }
+    });
+  }
+</script>

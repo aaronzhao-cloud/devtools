@@ -1,0 +1,261 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu ng">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Server setup</span>
+      <span style="font-size:12px;color:var(--muted)">Builds an nginx server block in your browser — nothing is sent anywhere</span>
+    </div>
+
+    <div class="tu-chips ng-presets" style="margin-bottom:12px">
+      <button class="ng-preset tu-btn" type="button" data-preset="proxy">Reverse proxy + HTTPS</button>
+      <button class="ng-preset tu-btn" type="button" data-preset="static">Static site</button>
+      <button class="ng-preset tu-btn" type="button" data-preset="spa">Single-page app</button>
+    </div>
+
+    <div class="tu-grid ng-grid">
+      <label class="tu-field">What should nginx do?
+        <select class="ng-mode tu-input">
+          <option value="proxy">Reverse proxy to an app server</option>
+          <option value="static">Serve static files</option>
+          <option value="spa">Serve a single-page app (SPA fallback)</option>
+        </select>
+      </label>
+      <label class="tu-field">Domain name(s)
+        <input class="ng-name tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="app.example.com" value="app.example.com" />
+      </label>
+      <label class="tu-field ng-only-proxy">Upstream (where nginx forwards traffic)
+        <input class="ng-upstream tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:3000" value="http://127.0.0.1:3000" />
+      </label>
+      <label class="tu-field">HTTP port
+        <input class="ng-port tu-input mono" type="text" inputmode="numeric" autocomplete="off" placeholder="80" value="80" />
+      </label>
+      <label class="tu-field ng-only-static">Document root (static / SPA)
+        <input class="ng-root tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="/var/www/site" value="/var/www/site" />
+      </label>
+      <label class="tu-field ng-only-static">Index file(s)
+        <input class="ng-index tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="index.html index.htm" value="index.html index.htm" />
+      </label>
+      <label class="tu-field">Max upload size (client_max_body_size)
+        <input class="ng-body tu-input mono" type="text" autocomplete="off" placeholder="10m — leave empty to omit" value="10m" />
+      </label>
+      <label class="tu-field ng-only-proxy">Proxy timeout (read / send)
+        <input class="ng-timeout tu-input mono" type="text" autocomplete="off" placeholder="60s" value="60s" />
+      </label>
+    </div>
+
+    <div class="ng-checks">
+      <label class="ng-check"><input class="ng-ssl" type="checkbox" checked /> Enable HTTPS (TLS on port 443)</label>
+      <label class="ng-check"><input class="ng-h2" type="checkbox" checked /> Modern HTTP/2 syntax (<code>http2 on;</code>, nginx 1.25+)</label>
+      <label class="ng-check"><input class="ng-force" type="checkbox" checked /> Redirect HTTP → HTTPS</label>
+      <label class="ng-check"><input class="ng-gzip" type="checkbox" checked /> Gzip text assets</label>
+      <label class="ng-check ng-only-proxy"><input class="ng-ws" type="checkbox" checked /> WebSocket support (Upgrade / Connection headers)</label>
+      <label class="ng-check ng-only-proxy"><input class="ng-headers" type="checkbox" checked /> Forward proxy headers (Host, X-Real-IP, X-Forwarded-For, X-Forwarded-Proto)</label>
+      <label class="ng-check"><input class="ng-cache" type="checkbox" checked /> Long cache headers for static assets</label>
+      <label class="ng-check"><input class="ng-sec" type="checkbox" checked /> Add security headers</label>
+    </div>
+
+    <div class="tu-grid ng-grid ng-ssl-rows">
+      <label class="tu-field">SSL certificate path
+        <input class="ng-cert tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="/etc/letsencrypt/live/app.example.com/fullchain.pem" value="/etc/letsencrypt/live/app.example.com/fullchain.pem" />
+      </label>
+      <label class="tu-field">SSL certificate key path
+        <input class="ng-key tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="/etc/letsencrypt/live/app.example.com/privkey.pem" value="/etc/letsencrypt/live/app.example.com/privkey.pem" />
+      </label>
+    </div>
+
+    <div class="tu-btns">
+      <button class="ng-run tu-btn primary" type="button">Generate config</button>
+      <button class="ng-reset tu-btn" type="button">Reset</button>
+    </div>
+    <p class="tu-status ng-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">nginx config</span>
+      <span class="ng-filename" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+    <div class="ng-empty tu-empty">Pick a preset above or fill in your domain and upstream, then press Generate config.</div>
+    <div class="ng-body" hidden>
+      <pre class="ng-out mono" style="margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--code-bg,#f8fafc);font-size:13px;line-height:1.6;overflow-x:auto;white-space:pre"></pre>
+      <div class="ng-notes" style="margin-top:10px"></div>
+      <div class="ng-warns" style="margin-top:6px"></div>
+    </div>
+    <div class="tu-btns">
+      <button class="ng-copy tu-btn primary" type="button" disabled>Copy config</button>
+      <button class="ng-dl tu-btn" type="button" disabled>Download .conf</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">The generated file is a complete server block: save it as <code>/etc/nginx/sites-available/your-site.conf</code>, link it into <code>sites-enabled</code>, run <code>sudo nginx -t</code>, then reload nginx. Certificate paths assume the Let’s Encrypt / certbot layout — change them if your certificates live elsewhere.</p>
+  </div>
+</div>
+
+<style is:global>
+  .ng-grid { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+  .ng-checks { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:6px 16px; margin-top:12px; }
+  .ng-check { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; cursor:pointer; }
+  .ng-check input { margin-top:2px; }
+  .ng-check code { font-size:12px; }
+  .ng-ssl-rows { margin-top:12px; }
+  .ng-note { font-size:13px; line-height:1.55; color:var(--muted); padding:3px 0; }
+  .ng-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .ng-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .ng [hidden] { display:none !important; }
+</style>
+
+<script>
+  import { generateNginxConfig, type NginxOptions } from '../../lib/nginx-config';
+
+  type Preset = { mode: 'proxy' | 'static' | 'spa'; name: string; upstream?: string; root: string; index: string; ssl: boolean };
+  const PRESETS: Record<string, Preset> = {
+    proxy: { mode: 'proxy', name: 'app.example.com', upstream: 'http://127.0.0.1:3000', root: '/var/www/site', index: 'index.html index.htm', ssl: true },
+    static: { mode: 'static', name: 'site.example.com', upstream: 'http://127.0.0.1:3000', root: '/var/www/site', index: 'index.html index.htm', ssl: false },
+    spa: { mode: 'spa', name: 'app.example.com', upstream: 'http://127.0.0.1:3000', root: '/var/www/app', index: 'index.html', ssl: false },
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ng')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const mode = q<HTMLSelectElement>('.ng-mode');
+    const name = q<HTMLInputElement>('.ng-name');
+    const upstream = q<HTMLInputElement>('.ng-upstream');
+    const port = q<HTMLInputElement>('.ng-port');
+    const rootDir = q<HTMLInputElement>('.ng-root');
+    const index = q<HTMLInputElement>('.ng-index');
+    const bodySize = q<HTMLInputElement>('.ng-body');
+    const timeout = q<HTMLInputElement>('.ng-timeout');
+    const ssl = q<HTMLInputElement>('.ng-ssl');
+    const h2 = q<HTMLInputElement>('.ng-h2');
+    const force = q<HTMLInputElement>('.ng-force');
+    const gzip = q<HTMLInputElement>('.ng-gzip');
+    const ws = q<HTMLInputElement>('.ng-ws');
+    const headers = q<HTMLInputElement>('.ng-headers');
+    const cache = q<HTMLInputElement>('.ng-cache');
+    const sec = q<HTMLInputElement>('.ng-sec');
+    const cert = q<HTMLInputElement>('.ng-cert');
+    const key = q<HTMLInputElement>('.ng-key');
+    const status = q<HTMLElement>('.ng-status');
+    const empty = q<HTMLElement>('.ng-empty');
+    const body = q<HTMLElement>('.ng-body');
+    const out = q<HTMLElement>('.ng-out');
+    const notes = q<HTMLElement>('.ng-notes');
+    const warns = q<HTMLElement>('.ng-warns');
+    const filename = q<HTMLElement>('.ng-filename');
+    const copyBtn = q<HTMLButtonElement>('.ng-copy');
+    const dlBtn = q<HTMLButtonElement>('.ng-dl');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let current = '';
+    let currentName = 'nginx.conf';
+    let timer: number | undefined;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status ng-status' + (kind ? ' ' + kind : '');
+    };
+
+    const syncVisibility = () => {
+      const m = mode.value;
+      for (const el of root.querySelectorAll<HTMLElement>('.ng-only-proxy')) el.hidden = m !== 'proxy';
+      for (const el of root.querySelectorAll<HTMLElement>('.ng-only-static')) el.hidden = m === 'proxy';
+      const sslOn = ssl.checked;
+      for (const el of root.querySelectorAll<HTMLElement>('.ng-ssl-rows')) el.hidden = !sslOn;
+      force.disabled = !sslOn;
+      h2.disabled = !sslOn;
+      const wsWrap = root.querySelector<HTMLElement>('.ng-ws')?.closest<HTMLElement>('.ng-check');
+      if (wsWrap) wsWrap.hidden = m !== 'proxy';
+    };
+
+    const read = (): NginxOptions => ({
+      mode: mode.value as NginxOptions['mode'],
+      serverName: name.value.trim(),
+      httpPort: port.value.trim() || undefined,
+      upstream: upstream.value.trim(),
+      root: rootDir.value.trim(),
+      index: index.value.trim() || undefined,
+      ssl: ssl.checked,
+      sslCert: cert.value.trim(),
+      sslKey: key.value.trim(),
+      modernHttp2: h2.checked,
+      forceHttps: ssl.checked && force.checked,
+      gzip: gzip.checked,
+      websocket: ws.checked,
+      proxyHeaders: headers.checked,
+      cacheStatic: cache.checked,
+      securityHeaders: sec.checked,
+      clientMaxBodySize: bodySize.value.trim() || undefined,
+      proxyTimeout: timeout.value.trim() || undefined,
+    });
+
+    const run = () => {
+      syncVisibility();
+      if (!name.value.trim()) { setStatus('Enter the domain name nginx should answer for.', 'bad'); return; }
+      const res = generateNginxConfig(read());
+      if (!res.ok) {
+        current = '';
+        copyBtn.disabled = true; dlBtn.disabled = true;
+        empty.hidden = false; body.hidden = true;
+        out.textContent = ''; notes.innerHTML = ''; filename.textContent = '';
+        warns.innerHTML = `<div class="ng-err">${esc(res.error)}</div>`;
+        setStatus(res.error, 'bad');
+        return;
+      }
+      current = res.config;
+      currentName = res.filename;
+      empty.hidden = true; body.hidden = false;
+      out.textContent = res.config;
+      filename.textContent = res.filename;
+      notes.innerHTML = res.notes.map((n) => `<div class="ng-note">• ${esc(n)}</div>`).join('');
+      warns.innerHTML = res.warnings.map((w) => `<div class="ng-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      copyBtn.disabled = false; dlBtn.disabled = false;
+      setStatus(`Config generated for ${name.value.trim()} — ${res.config.split('\n').length} lines.`, res.warnings.length ? '' : 'ok');
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 200); };
+    for (const el of [mode, name, upstream, port, rootDir, index, bodySize, timeout, ssl, h2, force, gzip, ws, headers, cache, sec, cert, key]) {
+      el.addEventListener('input', debounced);
+      el.addEventListener('change', debounced);
+    }
+    q<HTMLButtonElement>('.ng-run').addEventListener('click', () => { window.clearTimeout(timer); run(); });
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('.ng-preset')) {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset!];
+        if (!p) return;
+        mode.value = p.mode;
+        name.value = p.name;
+        if (p.upstream) upstream.value = p.upstream;
+        rootDir.value = p.root;
+        index.value = p.index;
+        ssl.checked = p.ssl;
+        if (p.ssl) { cert.value = `/etc/letsencrypt/live/${p.name}/fullchain.pem`; key.value = `/etc/letsencrypt/live/${p.name}/privkey.pem`; }
+        run();
+      });
+    }
+    q<HTMLButtonElement>('.ng-reset').addEventListener('click', () => {
+      const p = PRESETS.proxy;
+      mode.value = p.mode; name.value = p.name; upstream.value = p.upstream || ''; rootDir.value = p.root; index.value = p.index;
+      ssl.checked = true; h2.checked = true; force.checked = true; gzip.checked = true; ws.checked = true; headers.checked = true; cache.checked = true; sec.checked = true;
+      bodySize.value = '10m'; timeout.value = '60s'; port.value = '80';
+      cert.value = `/etc/letsencrypt/live/${p.name}/fullchain.pem`; key.value = `/etc/letsencrypt/live/${p.name}/privkey.pem`;
+      run();
+    });
+    copyBtn.addEventListener('click', async () => {
+      if (!current) return;
+      try { await navigator.clipboard.writeText(current); setStatus('nginx config copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the config and copy it manually.', 'bad'); }
+    });
+    dlBtn.addEventListener('click', () => {
+      if (!current) return;
+      const blob = new Blob([current], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = currentName;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setStatus(`Downloaded ${currentName}.`, 'ok');
+    });
+
+    syncVisibility();
+    run();
+  }
+</script>

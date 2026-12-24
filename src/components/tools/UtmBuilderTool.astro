@@ -1,0 +1,262 @@
+---
+import '../../styles/tool-ui.css';
+import { UTM_SOURCE_SUGGESTIONS, UTM_MEDIUM_SUGGESTIONS } from '../../lib/utm-builder';
+---
+
+<div class="tu ut">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Campaign link builder</span>
+      <span style="font-size:12px;color:var(--muted)">Builds GA4-ready UTM links in your browser — nothing is uploaded</span>
+    </div>
+
+    <label class="tu-field" style="margin-top:4px">Destination URL
+      <input class="ut-url tu-input mono" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/pricing?plan=pro" />
+    </label>
+    <div class="tu-btns">
+      <button class="ut-sample tu-btn" type="button">Load sample</button>
+      <button class="ut-clear tu-btn" type="button">Clear</button>
+    </div>
+
+    <div class="tu-grid ut-grid" style="margin-top:6px">
+      <label class="tu-field">utm_source — where the traffic comes from
+        <input class="ut-source tu-input mono" type="text" list="ut-source-list" autocomplete="off" spellcheck="false" placeholder="newsletter" />
+      </label>
+      <label class="tu-field">utm_medium — channel type
+        <input class="ut-medium tu-input mono" type="text" list="ut-medium-list" autocomplete="off" spellcheck="false" placeholder="email" />
+      </label>
+      <label class="tu-field">utm_campaign — campaign name
+        <input class="ut-campaign tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="spring_sale" />
+      </label>
+      <label class="tu-field">utm_term — paid keyword (optional)
+        <input class="ut-term tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="dev tools" />
+      </label>
+      <label class="tu-field ut-span">utm_content — link or creative (optional)
+        <input class="ut-content tu-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="hero_button" />
+      </label>
+    </div>
+
+    <datalist id="ut-source-list">
+      {UTM_SOURCE_SUGGESTIONS.map((s) => <option value={s} />)}
+    </datalist>
+    <datalist id="ut-medium-list">
+      {UTM_MEDIUM_SUGGESTIONS.map((m) => <option value={m} />)}
+    </datalist>
+
+    <div class="ut-checks">
+      <label class="ut-check"><input class="ut-lower" type="checkbox" /> Lowercase all values (GA4 treats “Google” and “google” as different sources)</label>
+      <label class="ut-check"><input class="ut-preserve" type="checkbox" checked /> Keep existing non-UTM query parameters on the URL</label>
+    </div>
+
+    <div class="ut-presets">
+      <div class="ut-preset-row">
+        <input class="ut-preset-name tu-input" type="text" autocomplete="off" placeholder="Preset name (e.g. Newsletter weekly)" aria-label="Preset name" />
+        <button class="ut-preset-save tu-btn" type="button">Save preset</button>
+      </div>
+      <div class="ut-preset-row">
+        <select class="ut-preset-list tu-input" aria-label="Saved presets">
+          <option value="">No saved presets yet</option>
+        </select>
+        <button class="ut-preset-load tu-btn" type="button">Load</button>
+        <button class="ut-preset-del tu-btn" type="button">Delete</button>
+      </div>
+    </div>
+
+    <p class="tu-status ut-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Tagged URL</span>
+      <span class="ut-badges tu-chips"></span>
+    </div>
+    <div class="ut-empty tu-empty">Fill in the destination URL and at least utm_source, utm_medium and utm_campaign to get your campaign link.</div>
+    <div class="ut-body" hidden>
+      <textarea class="ut-out tu-ta mono" rows="4" readonly spellcheck="false" style="word-break:break-all"></textarea>
+      <div class="ut-actions">
+        <button class="ut-copy tu-btn primary" type="button">Copy link</button>
+        <a class="ut-open tu-btn" target="_blank" rel="noopener noreferrer">Open link ↗</a>
+      </div>
+      <div class="ut-warns" style="margin-top:8px"></div>
+      <div style="margin-top:12px">
+        <div class="tu-outhead"><span class="tu-head">Parameter check</span><span style="font-size:12px;color:var(--muted)">What each UTM parameter means</span></div>
+        <div class="ut-report"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .ut-grid { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin-top:12px; }
+  .ut-span { grid-column:1/-1; }
+  .ut-checks { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
+  .ut-check { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.45; cursor:pointer; }
+  .ut-check input { margin-top:2px; }
+  .ut-presets { margin-top:14px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--code-bg,#f8fafc); }
+  .ut-preset-row { display:flex; gap:8px; flex-wrap:wrap; }
+  .ut-preset-row + .ut-preset-row { margin-top:8px; }
+  .ut-preset-row .tu-input { flex:1 1 180px; min-width:0; }
+  .ut-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .ut-open { text-decoration:none; display:inline-flex; align-items:center; }
+  .ut-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .ut-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .ut-rtable { width:100%; border-collapse:collapse; font-size:13px; }
+  .ut-rtable th, .ut-rtable td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top; word-break:break-word; }
+  .ut-rtable th { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600; white-space:nowrap; }
+  .ut-rtable tr:last-child td { border-bottom:0; }
+  .ut-rtable td.k { font-family:var(--mono,ui-monospace,Menlo,monospace); font-weight:600; white-space:nowrap; }
+  .ut-rtable td.v { font-family:var(--mono,ui-monospace,Menlo,monospace); word-break:break-all; }
+  .ut-rtable td.h { color:var(--muted); }
+  .ut-rtable .miss { color:#b45309; }
+</style>
+
+<script>
+  import { buildUtmUrl, UTM_HELP, UTM_SOURCE_SUGGESTIONS, UTM_MEDIUM_SUGGESTIONS, type UtmField, type UtmKey } from '../../lib/utm-builder';
+
+  const STORE_KEY = 'codetiny.utm.presets.v1';
+  type Preset = { name: string; url: string; params: UtmField[]; lowercase: boolean; preserve: boolean };
+  const SAMPLE_URL = 'https://example.com/pricing?plan=pro';
+  const SAMPLE_FIELDS: Record<string, string> = { source: 'newsletter', medium: 'email', campaign: 'spring_sale', term: '', content: 'hero_button' };
+
+  const loadPresets = (): Preset[] => {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((p) => p && typeof p.name === 'string' && typeof p.url === 'string') : [];
+    } catch { return []; }
+  };
+  const savePresets = (list: Preset[]) => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch { /* private mode — presets simply won't persist */ }
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ut')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const url = q<HTMLInputElement>('.ut-url');
+    const fields: Record<string, HTMLInputElement> = {
+      utm_source: q<HTMLInputElement>('.ut-source'),
+      utm_medium: q<HTMLInputElement>('.ut-medium'),
+      utm_campaign: q<HTMLInputElement>('.ut-campaign'),
+      utm_term: q<HTMLInputElement>('.ut-term'),
+      utm_content: q<HTMLInputElement>('.ut-content'),
+    };
+    const lower = q<HTMLInputElement>('.ut-lower');
+    const preserve = q<HTMLInputElement>('.ut-preserve');
+    const status = q<HTMLElement>('.ut-status');
+    const badges = q<HTMLElement>('.ut-badges');
+    const empty = q<HTMLElement>('.ut-empty');
+    const body = q<HTMLElement>('.ut-body');
+    const out = q<HTMLTextAreaElement>('.ut-out');
+    const openLink = q<HTMLAnchorElement>('.ut-open');
+    const warns = q<HTMLElement>('.ut-warns');
+    const report = q<HTMLElement>('.ut-report');
+    const presetName = q<HTMLInputElement>('.ut-preset-name');
+    const presetList = q<HTMLSelectElement>('.ut-preset-list');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let currentUrl = '';
+    let presets: Preset[] = loadPresets();
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status ut-status' + (kind ? ' ' + kind : '');
+    };
+
+    const renderPresets = (selectName?: string) => {
+      presetList.innerHTML = presets.length
+        ? presets.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('')
+        : '<option value="">No saved presets yet</option>';
+      if (selectName) {
+        const idx = presets.findIndex((p) => p.name === selectName);
+        if (idx >= 0) presetList.value = String(idx);
+      }
+    };
+
+    const readFields = (): UtmField[] => Object.entries(fields).map(([key, el]) => ({ key, value: el.value.trim() }));
+
+    const run = () => {
+      const src = url.value.trim();
+      if (!src) {
+        currentUrl = '';
+        empty.hidden = false; body.hidden = true;
+        badges.innerHTML = ''; warns.innerHTML = ''; report.innerHTML = ''; out.value = '';
+        setStatus('');
+        return;
+      }
+      const res = buildUtmUrl({ url: src, params: readFields(), lowercase: lower.checked, preserveExisting: preserve.checked });
+      if (!res.ok) {
+        currentUrl = '';
+        empty.hidden = false; body.hidden = true;
+        badges.innerHTML = '<span class="tu-badge bad">✗ Invalid URL</span>';
+        warns.innerHTML = `<div class="ut-err">${esc(res.error)}</div>`;
+        setStatus(res.error, 'bad');
+        return;
+      }
+      currentUrl = res.url;
+      empty.hidden = true; body.hidden = false;
+      out.value = res.url;
+      openLink.href = res.url;
+      badges.innerHTML = `<span class="tu-badge ok">${res.params.length} UTM param${res.params.length === 1 ? '' : 's'}</span>${res.added.length ? ` <span class="tu-badge">${res.added.length} added</span>` : ''}${res.replaced.length ? ` <span class="tu-badge warn">${res.replaced.length} replaced</span>` : ''}`;
+      warns.innerHTML = res.warnings.map((w) => `<div class="ut-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      const rows = (Object.keys(fields) as UtmKey[]).map((key) => {
+        const val = fields[key].value.trim();
+        const shown = res.params.find((p) => p.key === key)?.value ?? '';
+        return `<tr><td class="k">${esc(key)}</td><td class="v">${shown ? esc(shown) : '<span class="miss">—</span>'}</td><td class="h">${esc(UTM_HELP[key] ?? '')}</td></tr>`;
+      }).join('');
+      report.innerHTML = `<div class="tu-scroll"><table class="ut-rtable"><thead><tr><th>Parameter</th><th>Value in URL</th><th>What it means</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      const missingCore = (['utm_source', 'utm_medium', 'utm_campaign'] as const).filter((k) => !fields[k].value.trim()).length;
+      setStatus(missingCore ? `Link built — ${missingCore} of the 3 required parameters (source, medium, campaign) ${missingCore === 1 ? 'is' : 'are'} still empty.` : 'Campaign link ready.', missingCore ? '' : 'ok');
+    };
+
+    for (const el of [url, ...Object.values(fields)]) el.addEventListener('input', run);
+    lower.addEventListener('change', run);
+    preserve.addEventListener('change', run);
+    q<HTMLButtonElement>('.ut-sample').addEventListener('click', () => {
+      url.value = SAMPLE_URL;
+      for (const [k, el] of Object.entries(fields)) el.value = SAMPLE_FIELDS[k.replace('utm_', '')] ?? '';
+      lower.checked = false; preserve.checked = true;
+      run();
+    });
+    q<HTMLButtonElement>('.ut-clear').addEventListener('click', () => {
+      url.value = '';
+      for (const el of Object.values(fields)) el.value = '';
+      run(); url.focus();
+    });
+    q<HTMLButtonElement>('.ut-copy').addEventListener('click', async () => {
+      if (!currentUrl) { setStatus('Nothing to copy yet — build the link first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(currentUrl); setStatus('Campaign link copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the link and copy it manually.', 'bad'); }
+    });
+
+    // Saved presets (stored only in this browser via localStorage)
+    renderPresets();
+    q<HTMLButtonElement>('.ut-preset-save').addEventListener('click', () => {
+      const name = presetName.value.trim() || fields.utm_campaign.value.trim() || 'Untitled preset';
+      const preset: Preset = { name, url: url.value.trim(), params: readFields(), lowercase: lower.checked, preserve: preserve.checked };
+      const idx = presets.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) presets[idx] = preset; else presets.push(preset);
+      savePresets(presets);
+      renderPresets(name);
+      presetName.value = '';
+      setStatus(`Preset “${name}” saved in this browser.`, 'ok');
+    });
+    q<HTMLButtonElement>('.ut-preset-load').addEventListener('click', () => {
+      const idx = Number(presetList.value);
+      const p = presetList.value !== '' && presets[idx];
+      if (!p) { setStatus('No preset selected — save one first.', 'bad'); return; }
+      url.value = p.url || '';
+      for (const [key, el] of Object.entries(fields)) el.value = p.params?.find((x) => x.key === key)?.value ?? '';
+      lower.checked = Boolean(p.lowercase);
+      preserve.checked = p.preserve !== false;
+      run();
+      setStatus(`Preset “${p.name}” loaded.`, 'ok');
+    });
+    q<HTMLButtonElement>('.ut-preset-del').addEventListener('click', () => {
+      const idx = Number(presetList.value);
+      const p = presetList.value !== '' && presets[idx];
+      if (!p) { setStatus('No preset selected — nothing to delete.', 'bad'); return; }
+      presets.splice(idx, 1);
+      savePresets(presets);
+      renderPresets();
+      setStatus(`Preset “${p.name}” deleted.`, 'ok');
+    });
+  }
+</script>

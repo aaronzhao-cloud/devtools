@@ -1,0 +1,144 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu hj">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">HTML</span>
+      <span style="font-size:12px;color:var(--muted)">Converts to React JSX in your browser — nothing is uploaded</span>
+    </div>
+    <textarea class="hj-in tu-ta mono" rows="14" spellcheck="false" placeholder='<div class="card" style="padding: 16px; color: #0f172a">&#10;  <!-- header -->&#10;  <label for="email">Email</label>&#10;  <input id="email" type="email" required maxlength="80">&#10;  <button onclick="submitForm()">Subscribe</button>&#10;</div>'></textarea>
+    <div class="tu-grid hj-opts">
+      <label class="hj-check"><input class="hj-wrap" type="checkbox" checked /> Wrap in a function component</label>
+      <label class="tu-field">Component name
+        <input class="hj-name tu-input mono" type="text" autocomplete="off" spellcheck="false" value="Component" placeholder="Component" />
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="hj-run tu-btn primary" type="button">Convert to JSX</button>
+      <button class="hj-sample tu-btn" type="button">Load sample</button>
+      <button class="hj-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status hj-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">JSX</span>
+      <span class="hj-badges tu-chips"></span>
+    </div>
+    <textarea class="hj-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="The JSX output appears here."></textarea>
+    <div class="hj-warns" style="margin-top:6px"></div>
+    <div class="tu-btns">
+      <button class="hj-copy tu-btn primary" type="button">Copy JSX</button>
+      <button class="hj-dl tu-btn" type="button">Download .jsx</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Renames <code>class</code> → <code>className</code>, <code>for</code> → <code>htmlFor</code>, <code>tabindex</code> → <code>tabIndex</code> and other HTML attributes (keeping <code>data-*</code> and <code>aria-*</code>), turns inline <code>style</code> strings into objects, wraps inline event handlers like <code>onclick</code> in arrow functions, self-closes void elements, escapes stray <code>&#123;</code> and <code>&#125;</code> in text, and moves inline <code>&lt;script&gt;</code> / <code>&lt;style&gt;</code> content into <code>dangerouslySetInnerHTML</code>. <code>&lt;input value&gt;</code> without a change handler is renamed to <code>defaultValue</code> so React does not warn about a read-only field.</p>
+  </div>
+</div>
+
+<style is:global>
+  .hj-opts { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); align-items:end; margin-top:12px; }
+  .hj-check { display:flex; gap:8px; align-items:center; font-size:13px; line-height:1.45; cursor:pointer; padding:8px 0; }
+  .hj-warn { display:flex; gap:8px; align-items:flex-start; font-size:13px; line-height:1.5; color:#b45309; padding:4px 0; }
+  .hj-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+  .hj [hidden] { display:none !important; }
+</style>
+
+<script>
+  import { htmlToJsx, type HtmlToJsxResult } from '../../lib/html-to-jsx';
+
+  const SAMPLE = `<!DOCTYPE html>
+<article class="pricing-card" style="border-radius: 12px; padding: 24px; -webkit-box-shadow: none">
+  <!-- plan header -->
+  <header class="card-head">
+    <h2 class="plan-name">Pro plan</h2>
+    <p class="price">$19 <span>per month</span></p>
+  </header>
+  <ul class="features">
+    <li>Unlimited projects</li>
+    <li>Priority support</li>
+  </ul>
+  <form action="/checkout" method="post" onsubmit="return validate()">
+    <label for="email">Work email</label>
+    <input id="email" name="email" type="email" required maxlength="120" placeholder="you@company.com">
+    <select name="billing" autofocus>
+      <option value="monthly" selected>Monthly</option>
+      <option value="yearly">Yearly — save 20%</option>
+    </select>
+    <button type="submit" disabled>Start trial</button>
+  </form>
+  <p class="fine-print">No card required. Cancel anytime &mdash; { no questions asked }.</p>
+</article>`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hj')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.hj-in');
+    const out = q<HTMLTextAreaElement>('.hj-out');
+    const wrap = q<HTMLInputElement>('.hj-wrap');
+    const name = q<HTMLInputElement>('.hj-name');
+    const status = q<HTMLElement>('.hj-status');
+    const badges = q<HTMLElement>('.hj-badges');
+    const warns = q<HTMLElement>('.hj-warns');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let last: HtmlToJsxResult | null = null;
+    let downloadName = 'Component.jsx';
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status hj-status' + (kind ? ' ' + kind : '');
+    };
+
+    const syncOpts = () => { name.disabled = !wrap.checked; };
+
+    const clearAll = () => {
+      last = null;
+      out.value = ''; badges.innerHTML = ''; warns.innerHTML = '';
+      setStatus('');
+    };
+
+    const run = () => {
+      const src = input.value;
+      if (!src.trim()) { clearAll(); return; }
+      const res = htmlToJsx(src, { wrapper: wrap.checked, componentName: name.value.trim() || 'Component' });
+      last = res;
+      if (!res.ok) {
+        out.value = ''; badges.innerHTML = '<span class="tu-badge bad">✗ Could not convert</span>';
+        warns.innerHTML = `<div class="hj-err">${esc(res.error || 'Could not convert this HTML.')}</div>`;
+        setStatus(res.error || 'Could not convert this HTML.', 'bad');
+        return;
+      }
+      out.value = res.code;
+      const s = res.stats;
+      badges.innerHTML = `<span class="tu-badge ok">${s.elements} element${s.elements === 1 ? '' : 's'}</span> <span class="tu-badge">${s.attributes} attribute${s.attributes === 1 ? '' : 's'}</span>${s.renamed ? ` <span class="tu-badge">${s.renamed} renamed</span>` : ''}${s.events ? ` <span class="tu-badge">${s.events} event${s.events === 1 ? '' : 's'}</span>` : ''}${s.styles ? ` <span class="tu-badge">${s.styles} style${s.styles === 1 ? '' : 's'}</span>` : ''}`;
+      warns.innerHTML = res.warnings.map((w) => `<div class="hj-warn"><span>⚠</span><span>${esc(w)}</span></div>`).join('');
+      downloadName = (wrap.checked ? (name.value.trim() || 'Component') : 'Component').replace(/[^A-Za-z0-9_]/g, '') || 'Component';
+      downloadName += '.jsx';
+      setStatus(`Converted ${s.elements} element${s.elements === 1 ? '' : 's'} — ${res.code.split('\n').length} lines of JSX.`, res.warnings.length ? '' : 'ok');
+    };
+
+    wrap.addEventListener('change', () => { syncOpts(); if (input.value.trim()) run(); });
+    name.addEventListener('input', () => { if (input.value.trim()) run(); });
+    q<HTMLButtonElement>('.hj-run').addEventListener('click', run);
+    q<HTMLButtonElement>('.hj-sample').addEventListener('click', () => { input.value = SAMPLE; run(); });
+    q<HTMLButtonElement>('.hj-clear').addEventListener('click', () => { input.value = ''; clearAll(); input.focus(); });
+    q<HTMLButtonElement>('.hj-copy').addEventListener('click', async () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to copy yet — convert some HTML first.', 'bad'); return; }
+      try { await navigator.clipboard.writeText(out.value); setStatus('JSX copied to the clipboard.', 'ok'); }
+      catch { setStatus('Copy was blocked — select the code and copy it manually.', 'bad'); }
+    });
+    q<HTMLButtonElement>('.hj-dl').addEventListener('click', () => {
+      if (!last || !last.ok || !out.value) { setStatus('Nothing to download yet — convert some HTML first.', 'bad'); return; }
+      const blob = new Blob([out.value], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = downloadName;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      setStatus(`Downloaded ${downloadName}.`, 'ok');
+    });
+
+    syncOpts();
+  }
+</script>
