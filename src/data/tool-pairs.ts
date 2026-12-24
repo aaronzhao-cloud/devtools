@@ -123,6 +123,12 @@ export const TOOL_PAIRS: Record<string, string[]> = {
   'json-to-php': ['json-to-python', 'json-to-java-record', 'json-formatter', 'json-to-typescript-interface'],
   'utm-builder': ['url-parser', 'url-encode-decode', 'qr-code-generator', 'meta-tag-generator'],
   'html-to-jsx': ['html-to-markdown', 'html-minifier', 'css-to-tailwind', 'html-escape-unescape'],
+  'sql-to-json': ['sql-formatter', 'sql-to-er-diagram', 'csv-to-sql', 'json-to-sql'],
+  'iam-policy-generator': ['json-formatter', 'jwt-decoder', 'hmac-generator', 'base64-encode-decode'],
+  'hreflang-generator': ['meta-tag-generator', 'robots-txt-generator', 'llms-txt-generator', 'schema-markup-generator'],
+  'postman-to-curl': ['curl-to-code', 'http-headers-checker', 'url-parser', 'cors-checker'],
+  'graphql-formatter': ['json-formatter', 'json-repair', 'yaml-validator', 'xml-validator'],
+  'gitignore-generator': ['docker-run-to-compose', 'kubernetes-yaml-validator', 'env-to-json', 'nginx-config-generator'],
 };
 
 /** Slugs paired with `slug`: its own picks first, then tools that list it as a pair. */

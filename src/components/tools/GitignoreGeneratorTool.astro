@@ -1,0 +1,311 @@
+---
+import '../../styles/tool-ui.css';
+import { GITIGNORE_TEMPLATES, GITIGNORE_GROUPS, DOCKER_STACKS } from '../../lib/project-templates';
+---
+
+<div class="tu pt">
+  <div class="pt-tabs" role="tablist">
+    <button class="pt-tab tu-btn primary" type="button" data-tab="gitignore" aria-pressed="true">.gitignore generator</button>
+    <button class="pt-tab tu-btn" type="button" data-tab="dockerfile" aria-pressed="false">Dockerfile + .dockerignore</button>
+  </div>
+
+  <div class="pt-panel" data-panel="gitignore">
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Pick your stack, tools and OS</span>
+        <span style="font-size:12px;color:var(--muted)">Templates are merged and duplicate patterns removed</span>
+      </div>
+      <div class="pt-groups">
+        {GITIGNORE_GROUPS.map((g) => (
+          <div class="pt-group">
+            <div class="pt-group-name">{g}</div>
+            <div class="pt-chips">
+              {GITIGNORE_TEMPLATES.filter((t) => t.group === g).map((t) => (
+                <button class="pt-chip tu-btn" type="button" data-id={t.id} aria-pressed="false">{t.name}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div class="tu-btns">
+        <button class="gi-sample tu-btn primary" type="button">Load common sample</button>
+        <button class="gi-all tu-btn" type="button">Select all</button>
+        <button class="gi-none tu-btn" type="button">Clear selection</button>
+      </div>
+      <p class="tu-status gi-status" role="status"></p>
+    </div>
+
+    <div class="tu-pane" style="margin-top:16px">
+      <div class="tu-outhead">
+        <span class="tu-head">.gitignore</span>
+        <span class="gi-badges tu-chips"></span>
+      </div>
+      <textarea class="gi-out tu-ta mono" rows="15" readonly spellcheck="false" placeholder="# Node.js&#10;node_modules/&#10;..."></textarea>
+      <div class="pt-issues gi-warn" style="margin-top:8px"></div>
+      <div class="tu-btns">
+        <button class="gi-copy tu-btn primary" type="button">Copy .gitignore</button>
+        <button class="gi-dl tu-btn" type="button">Download .gitignore</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pt-panel" data-panel="dockerfile" hidden>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head">Dockerfile</span>
+        <span style="font-size:12px;color:var(--muted)">Multi-stage templates with a non-root runtime user</span>
+      </div>
+      <div class="pt-form">
+        <label class="pt-opt pt-opt-wide">Stack
+          <select class="dk-stack">
+            {DOCKER_STACKS.map((s) => <option value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+        <label class="pt-opt">Exposed port
+          <input class="dk-port tu-input" type="number" min="1" max="65535" placeholder="auto (3000 / 8080 / 80)" />
+        </label>
+        <label class="pt-opt">Package manager
+          <select class="dk-pm">
+            <option value="npm">npm</option>
+            <option value="pnpm">pnpm</option>
+            <option value="yarn">yarn</option>
+          </select>
+        </label>
+        <label class="pt-opt">Node version tag
+          <input class="dk-node tu-input mono" type="text" value="22-alpine" spellcheck="false" />
+        </label>
+        <label class="pt-opt">Binary / app name
+          <input class="dk-app tu-input mono" type="text" value="app" spellcheck="false" />
+        </label>
+      </div>
+      <p class="dk-note" style="font-size:12.5px;color:var(--muted);margin:8px 0 0"></p>
+      <div class="tu-btns">
+        <button class="dk-sample tu-btn primary" type="button">Load Next.js sample</button>
+        <button class="dk-reset tu-btn" type="button">Reset options</button>
+      </div>
+      <p class="tu-status dk-status" role="status"></p>
+    </div>
+
+    <div class="tu-pane" style="margin-top:16px">
+      <div class="tu-outhead">
+        <span class="tu-head">Dockerfile output</span>
+        <span class="dk-badges tu-chips"></span>
+      </div>
+      <textarea class="dk-out tu-ta mono" rows="18" readonly spellcheck="false"></textarea>
+      <div class="pt-issues dk-warn" style="margin-top:8px"></div>
+      <div class="tu-btns">
+        <button class="dk-copy tu-btn primary" type="button">Copy Dockerfile</button>
+        <button class="dk-dl tu-btn" type="button">Download Dockerfile</button>
+      </div>
+    </div>
+
+    <div class="tu-pane" style="margin-top:16px">
+      <div class="tu-outhead">
+        <span class="tu-head">.dockerignore</span>
+        <span style="font-size:12px;color:var(--muted)">Keeps node_modules, .git, env files and build output out of the build context</span>
+      </div>
+      <textarea class="di-out tu-ta mono" rows="10" readonly spellcheck="false"></textarea>
+      <div class="tu-btns">
+        <button class="di-copy tu-btn primary" type="button">Copy .dockerignore</button>
+        <button class="di-dl tu-btn" type="button">Download .dockerignore</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Templates are starting points — review them before committing. For Next.js, enable <code>output: "standalone"</code> in <code>next.config.js</code> so the runtime stage has a <code>server.js</code>. For Node.js apps, adjust the final <code>CMD</code> if your entry file is not <code>server.js</code>. Pin exact base-image versions or digests for reproducible production builds, and never bake secrets into image layers (<code>.env</code> is ignored in <code>.dockerignore</code>).</p>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .pt-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .pt-groups { display:flex; flex-direction:column; gap:12px; }
+  .pt-group-name { font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .pt-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .pt-chip { font-size:12.5px; padding:5px 11px; border-radius:999px; }
+  .pt-chip.active { border-color:var(--accent, #2563eb); background:rgba(79,140,255,.16); color:inherit; font-weight:600; }
+  .pt-form { display:flex; flex-wrap:wrap; gap:10px 14px; }
+  .pt-opt { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--muted); flex:1 1 150px; }
+  .pt-opt-wide { flex:1 1 100%; }
+  .pt-opt select, .pt-opt input { font:inherit; font-size:13.5px; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; }
+  .pt-opt[hidden] { display:none !important; }
+  .pt-issue { font-size:13px; line-height:1.5; padding:6px 10px; border-radius:8px; margin-bottom:6px; }
+  .pt-issue.err { color:#dc2626; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); }
+  .pt-issue.warn { color:#b45309; border:1px solid rgba(217,119,6,.3); background:rgba(217,119,6,.06); }
+</style>
+
+<script>
+  import { generateGitignore, generateDockerfile, generateDockerignore, DOCKER_STACKS } from '../../lib/project-templates';
+
+  for (const root of document.querySelectorAll<HTMLElement>('.pt')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+    // tabs
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.pt-tab')];
+    const panels = [...root.querySelectorAll<HTMLElement>('.pt-panel')];
+    const setTab = (name: string) => {
+      tabs.forEach((t) => { const on = t.dataset.tab === name; t.classList.toggle('primary', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      panels.forEach((p) => { p.hidden = p.dataset.panel !== name; });
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => setTab(t.dataset.tab!)));
+
+    // ---- .gitignore ----
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('.pt-chip')];
+    const giOut = q<HTMLTextAreaElement>('.gi-out');
+    const giBadges = q<HTMLElement>('.gi-badges');
+    const giWarn = q<HTMLElement>('.gi-warn');
+    const giStatus = q<HTMLElement>('.gi-status');
+    const selected = new Set<string>();
+    let giOk = false;
+
+    const setGiStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      giStatus.textContent = msg;
+      giStatus.className = 'tu-status gi-status' + (kind ? ' ' + kind : '');
+    };
+
+    const runGitignore = () => {
+      giOk = false;
+      chips.forEach((c) => { const on = selected.has(c.dataset.id!); c.classList.toggle('active', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      if (!selected.size) {
+        giOut.value = ''; giBadges.innerHTML = ''; giWarn.innerHTML = '';
+        setGiStatus('Pick at least one stack or tool to build a .gitignore.', '');
+        return;
+      }
+      const res = generateGitignore([...selected]);
+      if (!res.ok) {
+        giOut.value = ''; giBadges.innerHTML = '<span class="tu-badge bad">✗ Nothing selected</span>';
+        giWarn.innerHTML = res.warnings.map((w) => `<div class="pt-issue err">${esc(w)}</div>`).join('');
+        setGiStatus(res.warnings[0] || 'Nothing selected.', 'bad');
+        return;
+      }
+      giOk = true;
+      giOut.value = res.text;
+      giBadges.innerHTML = `<span class="tu-badge ok">✓ ${res.patternCount} pattern${res.patternCount === 1 ? '' : 's'}</span><span class="tu-badge">${res.sections.length} template${res.sections.length === 1 ? '' : 's'}</span><span class="tu-badge">${res.text.split('\n').length} lines</span>`;
+      giWarn.innerHTML = res.warnings.map((w) => `<div class="pt-issue warn">⚠ ${esc(w)}</div>`).join('');
+      setGiStatus(`.gitignore generated from ${res.sections.length} template${res.sections.length === 1 ? '' : 's'} — review it, then drop it in your repo root.`, 'ok');
+    };
+
+    chips.forEach((c) => c.addEventListener('click', () => {
+      const id = c.dataset.id!;
+      if (selected.has(id)) selected.delete(id); else selected.add(id);
+      runGitignore();
+    }));
+    q<HTMLButtonElement>('.gi-sample').addEventListener('click', () => {
+      selected.clear();
+      for (const id of ['node', 'macos', 'vscode', 'env']) selected.add(id);
+      runGitignore();
+      setGiStatus('Common sample loaded: Node.js + macOS + VS Code + environment & secrets.', 'ok');
+    });
+    q<HTMLButtonElement>('.gi-all').addEventListener('click', () => { chips.forEach((c) => selected.add(c.dataset.id!)); runGitignore(); });
+    q<HTMLButtonElement>('.gi-none').addEventListener('click', () => { selected.clear(); runGitignore(); });
+
+    const copyTo = async (text: string, setStatus: (m: string, k?: '' | 'ok' | 'bad') => void, okMsg: string) => {
+      try { await navigator.clipboard.writeText(text); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', 'bad'); }
+    };
+    const download = (name: string, text: string, setStatus: (m: string, k?: '' | 'ok' | 'bad') => void) => {
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded ${name}.`, 'ok');
+    };
+
+    q<HTMLButtonElement>('.gi-copy').addEventListener('click', () => {
+      if (!giOk) { setGiStatus('Nothing to copy yet — pick a template first.', 'bad'); return; }
+      copyTo(giOut.value, setGiStatus, '.gitignore copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.gi-dl').addEventListener('click', () => {
+      if (!giOk) { setGiStatus('Nothing to download yet — pick a template first.', 'bad'); return; }
+      download('.gitignore', giOut.value, setGiStatus);
+    });
+
+    // ---- Dockerfile ----
+    const stackSel = q<HTMLSelectElement>('.dk-stack');
+    const portIn = q<HTMLInputElement>('.dk-port');
+    const pmSel = q<HTMLSelectElement>('.dk-pm');
+    const nodeIn = q<HTMLInputElement>('.dk-node');
+    const appIn = q<HTMLInputElement>('.dk-app');
+    const dkOut = q<HTMLTextAreaElement>('.dk-out');
+    const dkBadges = q<HTMLElement>('.dk-badges');
+    const dkWarn = q<HTMLElement>('.dk-warn');
+    const dkStatus = q<HTMLElement>('.dk-status');
+    const dkNote = q<HTMLElement>('.dk-note');
+    const diOut = q<HTMLTextAreaElement>('.di-out');
+    let dkOk = false;
+
+    const setDkStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      dkStatus.textContent = msg;
+      dkStatus.className = 'tu-status dk-status' + (kind ? ' ' + kind : '');
+    };
+
+    const syncOptionVisibility = () => {
+      const s = stackSel.value;
+      const nodeBased = s === 'node' || s === 'nextjs' || s === 'astro';
+      (pmSel.closest('.pt-opt') as HTMLElement).hidden = !nodeBased;
+      (nodeIn.closest('.pt-opt') as HTMLElement).hidden = !nodeBased;
+      (appIn.closest('.pt-opt') as HTMLElement).hidden = s !== 'rust';
+      const info = DOCKER_STACKS.find((x) => x.id === s);
+      dkNote.textContent = info ? info.note : '';
+    };
+
+    const runDockerfile = () => {
+      dkOk = false;
+      syncOptionVisibility();
+      const stack = stackSel.value as any;
+      const portNum = Number(portIn.value);
+      const res = generateDockerfile(stack, {
+        port: Number.isFinite(portNum) && portNum > 0 ? portNum : undefined,
+        packageManager: pmSel.value as any,
+        nodeVersion: nodeIn.value.trim() || undefined,
+        appName: appIn.value.trim() || undefined,
+      });
+      if (!res.ok) {
+        dkOut.value = ''; dkBadges.innerHTML = '<span class="tu-badge bad">✗ Nothing generated</span>';
+        dkWarn.innerHTML = res.warnings.map((w) => `<div class="pt-issue err">${esc(w)}</div>`).join('');
+        setDkStatus(res.warnings[0] || 'Pick a stack.', 'bad');
+        return;
+      }
+      dkOk = true;
+      dkOut.value = res.text;
+      diOut.value = generateDockerignore(stack);
+      const expose = /EXPOSE (\d+)/.exec(res.text)?.[1] || '';
+      dkBadges.innerHTML = `<span class="tu-badge ok">✓ ${esc(stack)}</span>${expose ? `<span class="tu-badge">port ${esc(expose)}</span>` : ''}<span class="tu-badge">${res.text.split('\n').length} lines</span>${res.warnings.length ? `<span class="tu-badge warn">⚠ ${res.warnings.length} note${res.warnings.length === 1 ? '' : 's'}</span>` : ''}`;
+      dkWarn.innerHTML = res.warnings.map((w) => `<div class="pt-issue warn">⚠ ${esc(w)}</div>`).join('');
+      setDkStatus('Dockerfile generated — read the notes above, then adjust build args, CMD and ports for your app.', 'ok');
+    };
+
+    stackSel.addEventListener('change', runDockerfile);
+    [portIn, nodeIn, appIn].forEach((el) => el.addEventListener('input', runDockerfile));
+    pmSel.addEventListener('change', runDockerfile);
+    q<HTMLButtonElement>('.dk-sample').addEventListener('click', () => {
+      stackSel.value = 'nextjs'; portIn.value = ''; pmSel.value = 'npm'; nodeIn.value = '22-alpine'; appIn.value = 'app';
+      runDockerfile();
+      setDkStatus('Next.js sample loaded — standalone multi-stage build on port 3000.', 'ok');
+    });
+    q<HTMLButtonElement>('.dk-reset').addEventListener('click', () => {
+      stackSel.value = 'node'; portIn.value = ''; pmSel.value = 'npm'; nodeIn.value = '22-alpine'; appIn.value = 'app';
+      runDockerfile();
+    });
+    q<HTMLButtonElement>('.dk-copy').addEventListener('click', () => {
+      if (!dkOk) { setDkStatus('Nothing to copy yet.', 'bad'); return; }
+      copyTo(dkOut.value, setDkStatus, 'Dockerfile copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.dk-dl').addEventListener('click', () => {
+      if (!dkOk) { setDkStatus('Nothing to download yet.', 'bad'); return; }
+      download('Dockerfile', dkOut.value, setDkStatus);
+    });
+    q<HTMLButtonElement>('.di-copy').addEventListener('click', () => {
+      if (!diOut.value) { setDkStatus('Nothing to copy yet.', 'bad'); return; }
+      copyTo(diOut.value, setDkStatus, '.dockerignore copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.di-dl').addEventListener('click', () => {
+      if (!diOut.value) { setDkStatus('Nothing to download yet.', 'bad'); return; }
+      download('.dockerignore', diOut.value, setDkStatus);
+    });
+
+    // initial state
+    for (const id of ['node', 'macos', 'vscode']) selected.add(id);
+    runGitignore();
+    setGiStatus('Three common templates pre-selected (Node.js, macOS, VS Code) — toggle chips to add or remove more.', '');
+    runDockerfile();
+  }
+</script>

@@ -124,6 +124,12 @@ export const POPULAR_ORDER: string[] = [
   'json-to-php',
   'utm-builder',
   'html-to-jsx',
+  'sql-to-json',
+  'iam-policy-generator',
+  'hreflang-generator',
+  'postman-to-curl',
+  'graphql-formatter',
+  'gitignore-generator',
 ];
 
 const RANK = new Map<string, number>(POPULAR_ORDER.map((slug, i) => [slug, i]));

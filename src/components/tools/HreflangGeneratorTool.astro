@@ -1,0 +1,243 @@
+---
+import '../../styles/tool-ui.css';
+import { HREFLANG_CODES } from '../../lib/hreflang';
+---
+
+<div class="tu hl">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Languages & URLs</span>
+      <span style="font-size:12px;color:var(--muted)">One row per language version — every URL must be absolute</span>
+    </div>
+    <div class="hl-rows"></div>
+    <div class="tu-btns">
+      <button class="hl-add tu-btn primary" type="button">+ Add language</button>
+      <button class="hl-sample tu-btn" type="button">Load sample</button>
+      <button class="hl-clear tu-btn" type="button">Clear</button>
+    </div>
+    <div class="hl-opts">
+      <label class="hl-opt">x-default points to
+        <select class="hl-default"></select>
+      </label>
+      <label class="hl-opt">This page URL (optional, checks self-reference)
+        <input class="hl-page tu-input mono" type="url" placeholder="https://example.com/ja/" spellcheck="false" />
+      </label>
+      <label class="hl-opt">Output
+        <select class="hl-format">
+          <option value="html">HTML link tags</option>
+          <option value="xml">Sitemap xhtml:link block</option>
+        </select>
+      </label>
+    </div>
+    <p class="tu-status hl-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Generated hreflang</span>
+      <span class="hl-badges tu-chips"></span>
+    </div>
+    <textarea class="hl-out tu-ta mono" rows="10" readonly spellcheck="false" placeholder="&lt;link rel=&quot;alternate&quot; hreflang=&quot;en&quot; href=&quot;https://example.com/&quot; /&gt; …"></textarea>
+    <div class="hl-issues" style="margin-top:8px"></div>
+    <div class="tu-btns">
+      <button class="hl-copy tu-btn primary" type="button">Copy output</button>
+      <button class="hl-dl tu-btn" type="button">Download</button>
+    </div>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Check existing hreflang tags</span>
+      <span style="font-size:12px;color:var(--muted)">Paste the &lt;link rel="alternate" hreflang="…"&gt; tags from a live page</span>
+    </div>
+    <textarea class="hl-check-in tu-ta mono" rows="6" spellcheck="false" placeholder='&lt;link rel="alternate" hreflang="en" href="https://example.com/" /&gt;&#10;&lt;link rel="alternate" hreflang="de" href="/de/" /&gt;'></textarea>
+    <div class="tu-btns">
+      <button class="hl-check-btn tu-btn primary" type="button">Check tags</button>
+      <button class="hl-check-sample tu-btn" type="button">Load broken sample</button>
+    </div>
+    <div class="hl-check-result" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<datalist id="hl-codes">
+  {HREFLANG_CODES.map((c) => <option value={c.code}>{c.label}</option>)}
+</datalist>
+
+<style is:global>
+  .hl-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .hl-row input { font:inherit; font-size:13.5px; padding:7px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; }
+  .hl-lang { width:110px; flex:0 0 110px; }
+  .hl-url { flex:1; min-width:0; }
+  .hl-rm { flex:0 0 auto; }
+  .hl-opts { display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:12px; }
+  .hl-opt { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--muted); flex:1; min-width:170px; }
+  .hl-opt select, .hl-opt input { font:inherit; font-size:13.5px; padding:6px 9px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; }
+  .hl-issue { font-size:13px; line-height:1.5; padding:6px 10px; border-radius:8px; margin-bottom:6px; }
+  .hl-issue.err { color:#dc2626; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); }
+  .hl-issue.warn { color:#b45309; border:1px solid rgba(217,119,6,.3); background:rgba(217,119,6,.06); }
+  .hl-issue.ok { color:#15803d; border:1px solid rgba(22,163,74,.3); background:rgba(22,163,74,.06); }
+  .hl-issue code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; }
+  .hl-tagrow { font-size:12.5px; line-height:1.6; color:var(--muted); }
+  .hl-tagrow b { color:var(--fg); font-weight:600; }
+  @media (max-width:520px) {
+    .hl-row { flex-wrap:wrap; }
+    .hl-lang { flex:1 1 90px; width:auto; }
+    .hl-url { flex:1 1 100%; order:2; }
+    .hl-rm { order:1; margin-left:auto; }
+  }
+</style>
+
+<script>
+  import { generateHreflang, checkHreflangHtml } from '../../lib/hreflang';
+
+  const SAMPLE = [
+    { lang: 'en', url: 'https://example.com/' },
+    { lang: 'es', url: 'https://example.com/es/' },
+    { lang: 'de', url: 'https://example.com/de/' },
+    { lang: 'ja', url: 'https://example.com/ja/' },
+  ];
+  const BROKEN = `<link rel="alternate" hreflang="en" href="https://example.com/" />
+<link rel="alternate" hreflang="en" href="https://example.com/en/" />
+<link rel="alternate" hreflang="de" href="/de/" />
+<link rel="alternate" hreflang="French" href="http://example.com/fr/" />`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hl')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const rowsBox = q<HTMLElement>('.hl-rows');
+    const out = q<HTMLTextAreaElement>('.hl-out');
+    const badges = q<HTMLElement>('.hl-badges');
+    const issues = q<HTMLElement>('.hl-issues');
+    const status = q<HTMLElement>('.hl-status');
+    const defaultSel = q<HTMLSelectElement>('.hl-default');
+    const pageInput = q<HTMLInputElement>('.hl-page');
+    const formatSel = q<HTMLSelectElement>('.hl-format');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    type Row = { lang: string; url: string };
+    let rows: Row[] = [];
+    let lastHtml = '';
+    let lastXml = '';
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status hl-status' + (kind ? ' ' + kind : '');
+    };
+
+    const refreshDefaultOptions = () => {
+      const prev = defaultSel.value;
+      const opts = rows.map((r, i) => `<option value="${i}">${esc(r.lang || 'row ' + (i + 1))} (${esc(r.url || 'no URL')})</option>`).join('');
+      defaultSel.innerHTML = `<option value="first">First language row</option><option value="none">Don’t add x-default</option>${opts}`;
+      if ([...defaultSel.options].some((o) => o.value === prev)) defaultSel.value = prev;
+    };
+
+    const renderRows = () => {
+      rowsBox.innerHTML = '';
+      rows.forEach((r, i) => {
+        const el = document.createElement('div');
+        el.className = 'hl-row';
+        el.innerHTML = `<input class="hl-lang mono" list="hl-codes" placeholder="en / en-US / x-default" value="${esc(r.lang)}" spellcheck="false" aria-label="Language code" />
+          <input class="hl-url mono" type="url" placeholder="https://example.com/es/" value="${esc(r.url)}" spellcheck="false" aria-label="URL for ${esc(r.lang)}" />
+          <button type="button" class="hl-rm tu-btn" title="Remove row">Remove</button>`;
+        el.querySelector<HTMLInputElement>('.hl-lang')!.addEventListener('input', (e) => { r.lang = (e.target as HTMLInputElement).value; refreshDefaultOptions(); update(); });
+        el.querySelector<HTMLInputElement>('.hl-url')!.addEventListener('input', (e) => { r.url = (e.target as HTMLInputElement).value; refreshDefaultOptions(); update(); });
+        el.querySelector<HTMLButtonElement>('.hl-rm')!.addEventListener('click', () => { rows.splice(i, 1); renderRows(); update(); });
+        rowsBox.appendChild(el);
+      });
+    };
+
+    const setOutputs = (html: string, xml: string) => {
+      lastHtml = html; lastXml = xml;
+      out.value = formatSel.value === 'xml' ? xml : html;
+    };
+
+    const update = () => {
+      if (!rows.length) {
+        setOutputs('', '');
+        badges.innerHTML = '';
+        issues.innerHTML = '';
+        setStatus('Add at least one language row to generate hreflang tags.', '');
+        return;
+      }
+      const dv = defaultSel.value;
+      const defaultRow = dv === 'none' ? 'none' as const : dv === 'first' ? 'first' as const : Number(dv);
+      const res = generateHreflang(rows, { defaultRow: Number.isNaN(defaultRow as number) ? 'first' : defaultRow, pageUrl: pageInput.value.trim() || undefined });
+      setOutputs(res.html, res.sitemapXml);
+      const chips: string[] = [];
+      if (res.ok) chips.push(`<span class="tu-badge ok">✓ ${res.tags.length} tag${res.tags.length === 1 ? '' : 's'}</span>`);
+      else chips.push(`<span class="tu-badge bad">✗ ${res.errors.length} error${res.errors.length === 1 ? '' : 's'}</span>`);
+      if (res.ok && formatSel.value === 'xml') chips.push(`<span class="tu-badge">${res.sitemapPages} page${res.sitemapPages === 1 ? '' : 's'} in sitemap</span>`);
+      if (res.warnings.length) chips.push(`<span class="tu-badge warn">⚠ ${res.warnings.length} warning${res.warnings.length === 1 ? '' : 's'}</span>`);
+      badges.innerHTML = chips.join(' ');
+      issues.innerHTML =
+        res.errors.map((e) => `<div class="hl-issue err">✗ ${esc(e)}</div>`).join('') +
+        res.warnings.map((w) => `<div class="hl-issue warn">⚠ ${esc(w)}</div>`).join('');
+      if (res.ok) setStatus(res.warnings.length ? 'Tags generated — review the warnings before deploying.' : 'Tags generated and pass all checks — copy them into the <head> of every language page.', res.warnings.length ? '' : 'ok');
+      else setStatus('Fix the errors above to generate valid hreflang tags.', 'bad');
+    };
+
+    const copy = async (text: string, okMsg: string) => {
+      try { await navigator.clipboard.writeText(text); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', 'bad'); }
+    };
+
+    renderRows();
+    refreshDefaultOptions();
+    root.querySelectorAll<HTMLButtonElement>('.hl-add, .hl-rm').forEach((b) => { if (b.classList.contains('hl-add')) return; });
+
+    const addBtn = q<HTMLButtonElement>('.hl-add');
+    addBtn.addEventListener('click', () => {
+      const used = new Set(rows.map((r) => r.lang.trim().toLowerCase()));
+      const next = ['en', 'es', 'de', 'fr', 'ja', 'zh-CN', 'pt-BR', 'x-default'].find((c) => !used.has(c.toLowerCase())) || '';
+      rows.push({ lang: next, url: '' });
+      renderRows();
+      refreshDefaultOptions();
+      update();
+      const inputs = rowsBox.querySelectorAll<HTMLInputElement>('.hl-url');
+      inputs[inputs.length - 1]?.focus();
+    });
+    q<HTMLButtonElement>('.hl-sample').addEventListener('click', () => {
+      rows = SAMPLE.map((r) => ({ ...r }));
+      renderRows(); refreshDefaultOptions(); update();
+      setStatus('Sample loaded — 4 languages with x-default pointing at English.', 'ok');
+    });
+    q<HTMLButtonElement>('.hl-clear').addEventListener('click', () => {
+      rows = []; renderRows(); refreshDefaultOptions(); update();
+      setStatus('Cleared.', '');
+    });
+    defaultSel.addEventListener('change', update);
+    formatSel.addEventListener('change', update);
+    let timer: number | undefined;
+    pageInput.addEventListener('input', () => { window.clearTimeout(timer); timer = window.setTimeout(update, 200); });
+
+    q<HTMLButtonElement>('.hl-copy').addEventListener('click', () => {
+      if (!out.value.trim()) { setStatus('Nothing to copy yet — fix the errors first.', 'bad'); return; }
+      copy(out.value, formatSel.value === 'xml' ? 'Sitemap hreflang block copied.' : 'hreflang tags copied.');
+    });
+    q<HTMLButtonElement>('.hl-dl').addEventListener('click', () => {
+      if (!out.value.trim()) { setStatus('Nothing to download yet — fix the errors first.', 'bad'); return; }
+      const isXml = formatSel.value === 'xml';
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: isXml ? 'application/xml' : 'text/html' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = isXml ? 'sitemap-hreflang.xml' : 'hreflang-tags.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded ${a.download}.`, 'ok');
+    });
+
+    // ---- checker ----
+    const checkIn = q<HTMLTextAreaElement>('.hl-check-in');
+    const checkResult = q<HTMLElement>('.hl-check-result');
+    const runCheck = () => {
+      const html = checkIn.value;
+      if (!html.trim()) { checkResult.innerHTML = '<div class="hl-issue warn">Paste some &lt;link rel="alternate" hreflang&gt; tags first.</div>'; return; }
+      const res = checkHreflangHtml(html, pageInput.value.trim() || undefined);
+      const rowsHtml = res.rows.map((r) => `<div class="hl-tagrow"><b>${esc(r.lang || '—')}</b> → <code>${esc(r.url || '—')}</code></div>`).join('');
+      const head = res.errors.length === 0 && res.warnings.length === 0
+        ? `<div class="hl-issue ok">✓ ${res.found} tag${res.found === 1 ? '' : 's'} found — no problems detected${pageInput.value.trim() ? ' (self-reference checked)' : ''}.</div>`
+        : '';
+      checkResult.innerHTML = head + rowsHtml +
+        res.errors.map((e) => `<div class="hl-issue err">✗ ${esc(e)}</div>`).join('') +
+        res.warnings.map((w) => `<div class="hl-issue warn">⚠ ${esc(w)}</div>`).join('');
+    };
+    q<HTMLButtonElement>('.hl-check-btn').addEventListener('click', runCheck);
+    q<HTMLButtonElement>('.hl-check-sample').addEventListener('click', () => { checkIn.value = BROKEN; runCheck(); });
+  }
+</script>

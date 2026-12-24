@@ -1,0 +1,175 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu gql">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">GraphQL query</span>
+      <span class="gql-modes tu-chips" role="tablist">
+        <button class="gql-mode tu-btn primary" type="button" data-mode="format" aria-pressed="true">Format</button>
+        <button class="gql-mode tu-btn" type="button" data-mode="minify" aria-pressed="false">Minify</button>
+      </span>
+    </div>
+    <textarea class="gql-in tu-ta mono" rows="15" spellcheck="false" placeholder="query GetUser($id: ID!) {&#10;  user(id: $id) { id name }&#10;}"></textarea>
+    <div class="gql-opts">
+      <label class="gql-opt">Indent
+        <select class="gql-indent">
+          <option value="2">2 spaces</option>
+          <option value="4">4 spaces</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="gql-sample tu-btn primary" type="button">Load sample</button>
+      <button class="gql-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status gql-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Formatted GraphQL</span>
+      <span class="gql-badges tu-chips"></span>
+    </div>
+    <textarea class="gql-out tu-ta mono" rows="15" readonly spellcheck="false" placeholder="Your formatted query appears here — selections indented, arguments, aliases, directives, variables and fragments kept intact."></textarea>
+    <div class="gql-issues" style="margin-top:8px"></div>
+    <div class="tu-btns">
+      <button class="gql-copy tu-btn primary" type="button">Copy query</button>
+      <button class="gql-dl tu-btn" type="button">Download query.graphql</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Paste a query, mutation, subscription or fragment — minified or messy one-liners included. The formatter puts one field per line with consistent indentation, keeps aliases (<code>viewer: user</code>), arguments, directives (<code>@include</code>, <code>@skip</code>), inline fragments (<code>... on Admin</code>), fragment spreads, variable defaults and nested input objects readable, wraps long argument lists one per line, drops optional commas in selection sets and keeps comments. Before formatting it checks the syntax and points to the exact line and column for the usual mistakes: missing selection set, unbalanced braces, empty selection set <code>{}</code>, unterminated strings, missing values after <code>:</code>, bad <code>$</code> or <code>@</code>, unknown fragments and duplicate operation names. Minify turns the same query into one line for URLs or logs.</p>
+  </div>
+</div>
+
+<style is:global>
+  .gql-modes { display:inline-flex; gap:6px; }
+  .gql-mode { font-size:12.5px; padding:4px 12px; }
+  .gql-opts { margin-top:10px; }
+  .gql-opt { display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+  .gql-opt select { font:inherit; padding:5px 8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; }
+  .gql-issue { font-size:13px; line-height:1.5; padding:6px 10px; border-radius:8px; margin-bottom:6px; }
+  .gql-issue.err { color:#dc2626; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); }
+  .gql-issue.warn { color:#b45309; border:1px solid rgba(217,119,6,.3); background:rgba(217,119,6,.06); }
+</style>
+
+<script>
+  import { formatGraphql, minifyGraphql } from '../../lib/graphql-format';
+
+  const SAMPLE = `# Fetch a user with their latest posts
+query GetUser($id: ID!, $withPosts: Boolean = true, $first: Int = 5) {
+  user(id: $id) @include(if: true) {
+    id
+    name
+    avatarUrl(size: 128)
+    profile { bio website { url title } }
+    posts(first: $first, orderBy: {field: CREATED_AT, direction: DESC}, where: {published: true}) @include(if: $withPosts) {
+      edges { node { id title excerpt tags } cursor }
+      pageInfo { hasNextPage endCursor }
+    }
+    ... on Admin { permissions lastLoginAt }
+    ...UserBadges
+  }
+}
+
+fragment UserBadges on User {
+  badges { id label color }
+}`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.gql')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.gql-in');
+    const out = q<HTMLTextAreaElement>('.gql-out');
+    const badges = q<HTMLElement>('.gql-badges');
+    const issues = q<HTMLElement>('.gql-issues');
+    const status = q<HTMLElement>('.gql-status');
+    const indentSel = q<HTMLSelectElement>('.gql-indent');
+    const modeBtns = [...root.querySelectorAll<HTMLButtonElement>('.gql-mode')];
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let mode = 'format';
+    let timer: number | undefined;
+    let lastOk = false;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status gql-status' + (kind ? ' ' + kind : '');
+    };
+
+    const run = () => {
+      lastOk = false;
+      const src = input.value;
+      if (!src.trim()) { out.value = ''; badges.innerHTML = ''; issues.innerHTML = ''; setStatus(''); return; }
+      if (mode === 'minify') {
+        const res = minifyGraphql(src);
+        if (!res.ok) {
+          out.value = '';
+          badges.innerHTML = '<span class="tu-badge bad">✗ Syntax error</span>';
+          issues.innerHTML = `<div class="gql-issue err">✗ ${esc(res.error)}</div>`;
+          setStatus('Could not minify — fix the syntax error above.', 'bad');
+          return;
+        }
+        lastOk = true;
+        out.value = res.code;
+        badges.innerHTML = `<span class="tu-badge ok">✓ Minified</span><span class="tu-badge">${res.code.length} chars</span><span class="tu-badge">${src.trim().split(/\s+/).length} → ${res.code.split(/\s+/).length} tokens</span>`;
+        issues.innerHTML = '';
+        setStatus('Minified into a single line — commas, comments and extra whitespace removed.', 'ok');
+        return;
+      }
+      const res = formatGraphql(src, { indent: Number(indentSel.value) || 2 });
+      if (!res.ok) {
+        out.value = '';
+        badges.innerHTML = `<span class="tu-badge bad">✗ ${res.errors.length || 1} syntax error${(res.errors.length || 1) === 1 ? '' : 's'}</span>`;
+        issues.innerHTML = res.errors.map((e) => `<div class="gql-issue err">✗ Line ${e.line}, col ${e.col}: ${esc(e.message)}</div>`).join('');
+        setStatus('Syntax error — fix it and the formatted query appears automatically.', 'bad');
+        return;
+      }
+      lastOk = true;
+      out.value = res.code;
+      badges.innerHTML = [
+        '<span class="tu-badge ok">✓ Valid GraphQL</span>',
+        `<span class="tu-badge">${res.stats.operations} operation${res.stats.operations === 1 ? '' : 's'}</span>`,
+        res.stats.fragments ? `<span class="tu-badge">${res.stats.fragments} fragment${res.stats.fragments === 1 ? '' : 's'}</span>` : '',
+        `<span class="tu-badge">${res.stats.fields} field${res.stats.fields === 1 ? '' : 's'}</span>`,
+        `<span class="tu-badge">depth ${res.stats.depth}</span>`,
+      ].filter(Boolean).join(' ');
+      issues.innerHTML = res.warnings.map((w) => `<div class="gql-issue warn">⚠ ${esc(w)}</div>`).join('');
+      setStatus(res.warnings.length ? 'Formatted — review the warnings above.' : 'Formatted and valid — paste it back into GraphiQL, Apollo Explorer or your app.', res.warnings.length ? '' : 'ok');
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 200); };
+    const copy = async (text: string, okMsg: string) => {
+      try { await navigator.clipboard.writeText(text); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', 'bad'); }
+    };
+
+    const setMode = (m: string) => {
+      mode = m;
+      modeBtns.forEach((b) => {
+        const on = b.dataset.mode === m;
+        b.classList.toggle('primary', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      indentSel.disabled = m === 'minify';
+      run();
+    };
+    modeBtns.forEach((b) => b.addEventListener('click', () => { if (b.dataset.mode !== mode) setMode(b.dataset.mode!); }));
+
+    q<HTMLButtonElement>('.gql-sample').addEventListener('click', () => { input.value = SAMPLE; run(); setStatus('Sample loaded — a query with variables, arguments, directives and a fragment.', 'ok'); });
+    q<HTMLButtonElement>('.gql-clear').addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    input.addEventListener('input', debounced);
+    indentSel.addEventListener('change', run);
+
+    q<HTMLButtonElement>('.gql-copy').addEventListener('click', () => {
+      if (!lastOk) { setStatus('Nothing to copy yet — fix syntax errors first.', 'bad'); return; }
+      copy(out.value, mode === 'minify' ? 'Minified query copied.' : 'Formatted GraphQL copied.');
+    });
+    q<HTMLButtonElement>('.gql-dl').addEventListener('click', () => {
+      if (!lastOk) { setStatus('Nothing to download yet — fix syntax errors first.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'query.graphql'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded query.graphql.', 'ok');
+    });
+  }
+</script>

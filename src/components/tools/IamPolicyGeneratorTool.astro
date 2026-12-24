@@ -1,0 +1,331 @@
+---
+import '../../styles/tool-ui.css';
+import { IAM_SERVICES, IAM_PRESETS, IAM_CONDITION_OPERATORS, IAM_CONDITION_KEYS } from '../../lib/iam-policy';
+---
+
+<div class="tu iam">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Policy statements</span>
+      <span style="font-size:12px;color:var(--muted)">Pick a service, tick only the actions you need, scope the resource ARNs</span>
+    </div>
+    <div class="iam-presets" aria-label="Presets">
+      <span class="iam-presets-label">Start from a preset:</span>
+      {IAM_PRESETS.map((p) => <button class="iam-preset tu-btn" type="button" data-preset={p.id}>{p.name}</button>)}
+    </div>
+    <div class="iam-list"></div>
+    <div class="tu-btns">
+      <button class="iam-add tu-btn primary" type="button">+ Add statement</button>
+      <button class="iam-clear tu-btn" type="button">Clear all</button>
+    </div>
+    <p class="tu-status iam-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">IAM policy JSON</span>
+      <span class="iam-badges tu-chips"></span>
+    </div>
+    <textarea class="iam-out tu-ta mono" rows="18" readonly spellcheck="false" placeholder="Your policy document appears here — Version 2012-10-17 with Effect, Action, Resource and optional Condition."></textarea>
+    <div class="iam-issues" style="margin-top:8px"></div>
+    <div class="tu-btns">
+      <button class="iam-copy tu-btn primary" type="button">Copy policy</button>
+      <button class="iam-dl tu-btn" type="button">Download iam-policy.json</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Paste the result into the JSON tab of the IAM policy editor, or attach it to a role / user / bucket policy. The builder adds least-privilege warnings for wildcard actions (<code>s3:*</code>), <code>Resource: "*"</code>, placeholder account IDs and duplicate statements, so you can tighten a policy before saving it. Everything runs in your browser — nothing is sent to AWS or any server.</p>
+  </div>
+</div>
+
+<datalist id="iam-cond-keys">
+  {IAM_CONDITION_KEYS.map((k) => <option value={k}></option>)}
+</datalist>
+<datalist id="iam-cond-ops">
+  {IAM_CONDITION_OPERATORS.map((o) => <option value={o}></option>)}
+</datalist>
+
+<style is:global>
+  .iam-presets { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+  .iam-presets-label { font-size:12.5px; color:var(--muted); margin-right:2px; }
+  .iam-card { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px; background:var(--bg); }
+  .iam-card-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .iam-card-head strong { font-size:14px; }
+  .iam-card-head select, .iam-cond-fields select { font:inherit; font-size:13px; padding:5px 8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; }
+  .iam-rm { margin-left:auto; }
+  .iam-svc-row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:flex-end; margin-bottom:8px; }
+  .iam-svc-row label { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--muted); }
+  .iam-svc-row select { font:inherit; font-size:13.5px; padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; min-width:180px; }
+  .iam-hint { font-size:12px; color:var(--muted); line-height:1.45; flex:1; min-width:200px; }
+  .iam-actions-label { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); margin:6px 0; }
+  .iam-allchip { font:inherit; font-size:12px; padding:3px 10px; border-radius:999px; border:1px dashed #d97706; color:inherit; background:rgba(217,119,6,.12); cursor:pointer; }
+  .iam-allchip.active { background:#d97706; color:#fff; border-style:solid; }
+  .iam-actions { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .iam-chip { font:inherit; font-size:12.5px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:transparent; color:inherit; cursor:pointer; line-height:1.35; text-align:left; }
+  .iam-chip small { display:block; font-size:11px; color:var(--muted); }
+  .iam-chip.active { border-color:var(--accent, #2563eb); background:rgba(79,140,255,.16); color:inherit; }
+  .iam-chip.active small { color:inherit; opacity:.75; }
+  .iam-field { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--muted); margin-bottom:8px; }
+  .iam-res-row { display:flex; gap:8px; align-items:flex-start; }
+  .iam-res-row textarea { flex:1; }
+  .iam-cond { margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; }
+  .iam-check { display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; }
+  .iam-cond-fields { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .iam-cond-fields input { font:inherit; font-size:13px; padding:5px 8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; flex:1; min-width:150px; }
+  .iam-cond-fields[hidden] { display:none !important; }
+  .iam-issue { font-size:13px; line-height:1.5; padding:7px 10px; border-radius:8px; margin-bottom:6px; }
+  .iam-issue.err { color:#dc2626; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); }
+  .iam-issue.warn { color:#b45309; border:1px solid rgba(217,119,6,.3); background:rgba(217,119,6,.06); }
+  @media (max-width:640px) { .iam-res-row { flex-direction:column; } .iam-card-head { flex-wrap:wrap; } }
+</style>
+
+<script>
+  import { generateIamPolicy, groupActionsByService, IAM_SERVICES as services, IAM_PRESETS as presets, IAM_CONDITION_OPERATORS as operators } from '../../lib/iam-policy';
+
+  type St = {
+    effect: 'Allow' | 'Deny';
+    svc: string;
+    selected: Set<string>;
+    all: boolean;
+    custom: string;
+    res: string;
+    condOn: boolean;
+    op: string;
+    key: string;
+    vals: string;
+    el?: HTMLElement;
+  };
+
+  const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+  for (const root of document.querySelectorAll<HTMLElement>('.iam')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const list = q<HTMLElement>('.iam-list');
+    const out = q<HTMLTextAreaElement>('.iam-out');
+    const badges = q<HTMLElement>('.iam-badges');
+    const issues = q<HTMLElement>('.iam-issues');
+    const status = q<HTMLElement>('.iam-status');
+    const states: St[] = [];
+    let last: ReturnType<typeof generateIamPolicy> | null = null;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status iam-status' + (kind ? ' ' + kind : '');
+    };
+
+    const serviceOptions = (current: string) => services.map((s: any) => `<option value="${esc(s.prefix)}"${s.prefix === current ? ' selected' : ''}>${esc(s.name)} (${esc(s.prefix)})</option>`).join('');
+
+    const renderChips = (st: St) => {
+      const svc = services.find((s: any) => s.prefix === st.svc) || services[0];
+      const chips = svc.actions.map((a: any) => `<button type="button" class="iam-chip${st.selected.has(a.action) ? ' active' : ''}" data-action="${esc(a.action)}" title="${esc(a.action)}">${esc(a.action)}<small>${esc(a.label)}</small></button>`).join('');
+      const wrap = st.el!.querySelector<HTMLElement>('.iam-actions')!;
+      wrap.innerHTML = `${chips}<button type="button" class="iam-chip iam-chip-all${st.all ? ' active' : ''}" data-action="__all">All actions<small>${esc(st.svc)}:*</small></button>`;
+      wrap.querySelectorAll<HTMLButtonElement>('.iam-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.action!;
+          if (act === '__all') { st.all = !st.all; }
+          else {
+            if (st.selected.has(act)) st.selected.delete(act); else st.selected.add(act);
+          }
+          const isAll = act === '__all';
+          btn.classList.toggle('active', isAll ? st.all : st.selected.has(act));
+          update();
+        });
+      });
+      const allBtn = st.el!.querySelector<HTMLButtonElement>('.iam-allchip');
+      if (allBtn) allBtn.classList.toggle('active', st.all);
+      const hint = st.el!.querySelector<HTMLElement>('.iam-hint');
+      if (hint) hint.textContent = svc.resourceHint;
+      const tplBtn = st.el!.querySelector<HTMLButtonElement>('.iam-tpl');
+      if (tplBtn) tplBtn.onclick = () => { st.res = svc.resourceTemplate; const ta = st.el!.querySelector<HTMLTextAreaElement>('.iam-res')!; ta.value = st.res; update(); };
+    };
+
+    const buildCard = (st: St): HTMLElement => {
+      const card = document.createElement('div');
+      card.className = 'iam-card';
+      card.innerHTML = `
+        <div class="iam-card-head">
+          <strong class="iam-num">Statement</strong>
+          <select class="iam-effect" aria-label="Effect">
+            <option value="Allow"${st.effect === 'Allow' ? ' selected' : ''}>Allow</option>
+            <option value="Deny"${st.effect === 'Deny' ? ' selected' : ''}>Deny</option>
+          </select>
+          <button type="button" class="iam-rm tu-btn">Remove</button>
+        </div>
+        <div class="iam-svc-row">
+          <label>Service
+            <select class="iam-svc">${serviceOptions(st.svc)}</select>
+          </label>
+          <div class="iam-hint"></div>
+        </div>
+        <div class="iam-actions-label">Actions — tick only what the task needs:</div>
+        <div class="iam-actions"></div>
+        <label class="iam-field">Resource ARNs (one per line; use * only when the action has no resource-level permissions)
+          <div class="iam-res-row">
+            <textarea class="iam-res tu-ta mono" rows="2" spellcheck="false" placeholder="arn:aws:s3:::my-bucket/*">${esc(st.res)}</textarea>
+            <button type="button" class="iam-tpl tu-btn">Insert ARN template</button>
+          </div>
+        </label>
+        <label class="iam-field">Extra actions (comma separated, optional — e.g. s3:PutBucketPolicy)
+          <input class="iam-custom tu-input mono" type="text" spellcheck="false" value="${esc(st.custom)}" placeholder="service:Action, service:Action" />
+        </label>
+        <div class="iam-cond">
+          <label class="iam-check"><input type="checkbox" class="iam-cond-on"${st.condOn ? ' checked' : ''} /> Add a condition (optional)</label>
+          <div class="iam-cond-fields"${st.condOn ? '' : ' hidden'}>
+            <select class="iam-op" aria-label="Condition operator">
+              ${operators.map((o: string) => `<option value="${esc(o)}"${o === st.op ? ' selected' : ''}>${esc(o)}</option>`).join('')}
+            </select>
+            <input class="iam-key tu-input mono" list="iam-cond-keys" placeholder="Condition key — e.g. aws:SecureTransport" value="${esc(st.key)}" spellcheck="false" />
+            <input class="iam-vals tu-input mono" placeholder="Value(s), comma separated — e.g. false" value="${esc(st.vals)}" spellcheck="false" />
+          </div>
+        </div>`;
+      st.el = card;
+      card.querySelector<HTMLSelectElement>('.iam-effect')!.addEventListener('change', (e) => { st.effect = (e.target as HTMLSelectElement).value === 'Deny' ? 'Deny' : 'Allow'; update(); });
+      card.querySelector<HTMLSelectElement>('.iam-svc')!.addEventListener('change', (e) => {
+        st.svc = (e.target as HTMLSelectElement).value;
+        st.selected = new Set();
+        st.all = false;
+        renderChips(st);
+        update();
+      });
+      card.querySelector<HTMLTextAreaElement>('.iam-res')!.addEventListener('input', (e) => { st.res = (e.target as HTMLTextAreaElement).value; update(); });
+      card.querySelector<HTMLInputElement>('.iam-custom')!.addEventListener('input', (e) => { st.custom = (e.target as HTMLInputElement).value; update(); });
+      card.querySelector<HTMLInputElement>('.iam-cond-on')!.addEventListener('change', (e) => {
+        st.condOn = (e.target as HTMLInputElement).checked;
+        card.querySelector<HTMLElement>('.iam-cond-fields')!.hidden = !st.condOn;
+        update();
+      });
+      card.querySelector<HTMLSelectElement>('.iam-op')!.addEventListener('change', (e) => { st.op = (e.target as HTMLSelectElement).value; update(); });
+      card.querySelector<HTMLInputElement>('.iam-key')!.addEventListener('input', (e) => { st.key = (e.target as HTMLInputElement).value; update(); });
+      card.querySelector<HTMLInputElement>('.iam-vals')!.addEventListener('input', (e) => { st.vals = (e.target as HTMLInputElement).value; update(); });
+      card.querySelector<HTMLButtonElement>('.iam-rm')!.addEventListener('click', () => {
+        const i = states.indexOf(st);
+        if (i >= 0) states.splice(i, 1);
+        card.remove();
+        renumber();
+        update();
+      });
+      renderChips(st);
+      return card;
+    };
+
+    const renumber = () => {
+      states.forEach((st, i) => {
+        const n = st.el?.querySelector('.iam-num');
+        if (n) n.textContent = `Statement ${i + 1}`;
+      });
+    };
+
+    const defaultRes = (svc: string) => (services.find((s: any) => s.prefix === svc) || services[0]).resourceTemplate;
+
+    const addStatement = (init: Partial<St> = {}) => {
+      const svc = init.svc || 's3';
+      const st: St = {
+        effect: init.effect === 'Deny' ? 'Deny' : 'Allow',
+        svc,
+        selected: init.selected ? new Set(init.selected) : new Set(['GetObject']),
+        all: !!init.all,
+        custom: init.custom || '',
+        res: init.res ?? defaultRes(svc),
+        condOn: !!init.condOn,
+        op: init.op || 'Bool',
+        key: init.key || '',
+        vals: init.vals || '',
+      };
+      states.push(st);
+      const card = buildCard(st);
+      list.appendChild(card);
+      renumber();
+    };
+
+    const update = () => {
+      if (!states.length) {
+        last = null;
+        out.value = '';
+        badges.innerHTML = '';
+        issues.innerHTML = '';
+        setStatus('Add a statement to build a policy — or start from a preset above.', '');
+        return;
+      }
+      const inputs = states.map((st) => {
+        const actions: string[] = [];
+        if (st.all) actions.push(`${st.svc}:*`);
+        for (const a of st.selected) actions.push(`${st.svc}:${a}`);
+        for (const raw of st.custom.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean)) actions.push(raw.includes(':') ? raw : `${st.svc}:${raw}`);
+        const resources = st.res.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+        const condition = st.condOn && st.key.trim() && st.vals.trim()
+          ? { operator: st.op, key: st.key.trim(), values: st.vals.split(',').map((v) => v.trim()).filter(Boolean) }
+          : null;
+        return { effect: st.effect, actions, resources, condition };
+      });
+      const res = generateIamPolicy(inputs as any);
+      last = res;
+      if (!res.ok) {
+        out.value = '';
+        badges.innerHTML = `<span class="tu-badge bad">✗ ${res.errors.length} problem${res.errors.length === 1 ? '' : 's'}</span>`;
+        issues.innerHTML = res.errors.map((e) => `<div class="iam-issue err">✗ ${esc(e)}</div>`).join('') + res.warnings.map((w) => `<div class="iam-issue warn">⚠ ${esc(w)}</div>`).join('');
+        setStatus('Fix the errors below to get a valid policy.', 'bad');
+        return;
+      }
+      out.value = res.json;
+      const chips = [`<span class="tu-badge ok">✓ Valid policy</span>`, `<span class="tu-badge">${res.statementCount} statement${res.statementCount === 1 ? '' : 's'}</span>`, `<span class="tu-badge">${res.json.split('\n').length} lines</span>`];
+      if (res.warnings.length) chips.push(`<span class="tu-badge warn">⚠ ${res.warnings.length} warning${res.warnings.length === 1 ? '' : 's'}</span>`);
+      badges.innerHTML = chips.join(' ');
+      issues.innerHTML = res.warnings.map((w) => `<div class="iam-issue warn">⚠ ${esc(w)}</div>`).join('');
+      setStatus(res.warnings.length ? 'Policy generated — check the least-privilege warnings before saving.' : 'Policy generated and looks tight — copy it into IAM.', 'ok');
+    };
+
+    const clearAll = () => {
+      states.length = 0;
+      list.innerHTML = '';
+      update();
+    };
+
+    const applyPreset = (id: string) => {
+      const preset = presets.find((p: any) => p.id === id);
+      if (!preset) return;
+      clearAll();
+      for (const stmt of preset.statements) {
+        const groups = groupActionsByService(stmt.actions);
+        for (const [prefix, acts] of Object.entries(groups)) {
+          const all = acts.includes('*');
+          const selected = new Set(acts.filter((a) => a !== '*'));
+          addStatement({
+            effect: stmt.effect || 'Allow',
+            svc: prefix,
+            selected: [...selected],
+            all,
+            res: stmt.resources.join('\n'),
+            condOn: !!stmt.condition,
+            op: stmt.condition?.operator || 'Bool',
+            key: stmt.condition?.key || '',
+            vals: (stmt.condition?.values || []).join(', '),
+          });
+        }
+      }
+      update();
+      setStatus(`Preset “${preset.name}” loaded — edit the actions or resources, then copy the policy.`, 'ok');
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('.iam-preset').forEach((btn) => btn.addEventListener('click', () => applyPreset(btn.dataset.preset!)));
+    q<HTMLButtonElement>('.iam-add').addEventListener('click', () => { addStatement({ res: defaultRes('s3') }); update(); });
+    q<HTMLButtonElement>('.iam-clear').addEventListener('click', () => { clearAll(); setStatus('Cleared.', ''); });
+
+    const copy = async (text: string, okMsg: string) => {
+      try { await navigator.clipboard.writeText(text); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', 'bad'); }
+    };
+    q<HTMLButtonElement>('.iam-copy').addEventListener('click', () => {
+      if (!last || !last.ok) { setStatus('Nothing valid to copy yet — fix the errors first.', 'bad'); return; }
+      copy(out.value, 'IAM policy copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.iam-dl').addEventListener('click', () => {
+      if (!last || !last.ok) { setStatus('Nothing valid to download yet — fix the errors first.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'iam-policy.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded iam-policy.json.', 'ok');
+    });
+
+    applyPreset('s3-read');
+  }
+</script>

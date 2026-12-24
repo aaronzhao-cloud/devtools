@@ -126,6 +126,12 @@ import HtmlMinifierTool from './tools/HtmlMinifierTool.astro';
 import JsonToPhpTool from './tools/JsonToPhpTool.astro';
 import UtmBuilderTool from './tools/UtmBuilderTool.astro';
 import HtmlToJsxTool from './tools/HtmlToJsxTool.astro';
+import SqlToJsonTool from './tools/SqlToJsonTool.astro';
+import IamPolicyGeneratorTool from './tools/IamPolicyGeneratorTool.astro';
+import HreflangGeneratorTool from './tools/HreflangGeneratorTool.astro';
+import PostmanToCurlTool from './tools/PostmanToCurlTool.astro';
+import GraphqlFormatterTool from './tools/GraphqlFormatterTool.astro';
+import GitignoreGeneratorTool from './tools/GitignoreGeneratorTool.astro';
 
 interface Props {
   tool: Tool;
@@ -258,6 +264,12 @@ const registry: Record<string, any> = {
   'json-to-php': JsonToPhpTool,
   'utm-builder': UtmBuilderTool,
   'html-to-jsx': HtmlToJsxTool,
+  'sql-to-json': SqlToJsonTool,
+  'iam-policy-generator': IamPolicyGeneratorTool,
+  'hreflang-generator': HreflangGeneratorTool,
+  'postman-to-curl': PostmanToCurlTool,
+  'graphql-formatter': GraphqlFormatterTool,
+  'gitignore-generator': GitignoreGeneratorTool,
 };
 const modeMap: Record<string, string> = { 'xml-to-json': 'xml2json', 'json-to-xml': 'json2xml' };
 const ToolUi = registry[tool.slug];

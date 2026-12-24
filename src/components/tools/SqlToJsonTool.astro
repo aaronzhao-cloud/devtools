@@ -1,0 +1,153 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu sqlj">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">SQL — CREATE TABLE + INSERT</span>
+      <span style="font-size:12px;color:var(--muted)">Parsed in your browser — no database connection</span>
+    </div>
+    <textarea class="sqlj-in tu-ta mono" rows="16" spellcheck="false" placeholder="CREATE TABLE users (&#10;  id INT PRIMARY KEY,&#10;  name VARCHAR(100),&#10;  active BOOLEAN&#10;);&#10;INSERT INTO users (id, name, active) VALUES&#10;  (1, 'Ada', TRUE),&#10;  (2, 'Linus', FALSE);"></textarea>
+    <div class="sqlj-opts">
+      <label class="sqlj-check"><input type="checkbox" class="sqlj-pretty" checked /> Pretty-print JSON</label>
+      <label class="sqlj-sel">Output
+        <select class="sqlj-mode">
+          <option value="records">Array of objects (key → value)</option>
+          <option value="values">Array of value arrays</option>
+        </select>
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="sqlj-sample tu-btn primary" type="button">Load sample</button>
+      <button class="sqlj-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status sqlj-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">JSON</span>
+      <span class="sqlj-badges tu-chips"></span>
+    </div>
+    <textarea class="sqlj-out tu-ta mono" rows="16" readonly spellcheck="false" placeholder="JSON rows appear here as soon as the SQL contains INSERT statements."></textarea>
+    <div class="sqlj-warn" style="margin-top:8px"></div>
+    <div class="tu-btns">
+      <button class="sqlj-copy tu-btn primary" type="button">Copy JSON</button>
+      <button class="sqlj-dl tu-btn" type="button">Download data.json</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Paste <code>CREATE TABLE</code> for real column names and one or more <code>INSERT INTO … VALUES</code> statements (multi-row inserts work). Column names come from the INSERT column list first, then from <code>CREATE TABLE</code>; without either it falls back to <code>column1, column2…</code> and tells you. Numbers, booleans, <code>NULL</code>, escaped quotes (<code>''</code> or <code>\'</code>), <code>\\n</code> escapes, comments, backtick / double-quote identifiers, <code>ON CONFLICT</code> / <code>ON DUPLICATE KEY</code> tails and multiple tables (returned as one object keyed by table name) are all handled. Commas inside <code>DECIMAL(5,2)</code>, <code>CONSTRAINT</code>, <code>UNIQUE KEY</code> and other non-column lines are ignored.</p>
+  </div>
+</div>
+
+<style is:global>
+  .sqlj-opts { display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin-top:10px; font-size:13px; color:var(--fg); }
+  .sqlj-check { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .sqlj-sel { display:inline-flex; align-items:center; gap:6px; }
+  .sqlj-sel select { font:inherit; padding:4px 8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; }
+  .sqlj-warn-line { font-size:13px; line-height:1.5; color:#b45309; }
+  .sqlj-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+</style>
+
+<script>
+  import { parseSqlToJson } from '../../lib/sql-to-json';
+
+  const SAMPLE = `-- Example: e-commerce orders exported from a staging database
+CREATE TABLE customers (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(255) UNIQUE,
+  is_active BOOLEAN DEFAULT TRUE,
+  CONSTRAINT fk_orders FOREIGN KEY (id) REFERENCES orders(customer_id)
+);
+
+CREATE TABLE orders (
+  id INT PRIMARY KEY,
+  customer_id INT NOT NULL,
+  total DECIMAL(10,2),
+  note TEXT,
+  paid BOOLEAN,
+  created_at TIMESTAMP
+);
+
+INSERT INTO customers (id, full_name, email, is_active) VALUES
+  (1, 'Ada Lovelace', 'ada@example.com', TRUE),
+  (2, 'O''Brien, Pat', 'pat@example.org', FALSE),
+  (3, 'Grace Hopper', NULL, TRUE);
+
+INSERT INTO orders (id, customer_id, total, note, paid, created_at) VALUES
+  (101, 1, 49.90, 'gift wrap\\nleave at door', TRUE, '2026-12-01 10:15:00'),
+  (102, 1, 12.5, NULL, FALSE, '2026-12-02 08:00:00'),
+  (103, 3, 129.99, 'rush order', TRUE, '2026-12-03 17:45:00')
+  ON DUPLICATE KEY UPDATE paid = TRUE;`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.sqlj')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.sqlj-in');
+    const out = q<HTMLTextAreaElement>('.sqlj-out');
+    const badges = q<HTMLElement>('.sqlj-badges');
+    const warn = q<HTMLElement>('.sqlj-warn');
+    const status = q<HTMLElement>('.sqlj-status');
+    const pretty = q<HTMLInputElement>('.sqlj-pretty');
+    const mode = q<HTMLSelectElement>('.sqlj-mode');
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let timer: number | undefined;
+    let last: ReturnType<typeof parseSqlToJson> | null = null;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status sqlj-status' + (kind ? ' ' + kind : '');
+    };
+
+    const run = () => {
+      last = null;
+      const src = input.value;
+      if (!src.trim()) { out.value = ''; badges.innerHTML = ''; warn.innerHTML = ''; setStatus(''); return; }
+      const res = parseSqlToJson(src, { pretty: pretty.checked, mode: mode.value === 'values' ? 'values' : 'records' });
+      last = res;
+      if (!res.ok) {
+        out.value = '';
+        badges.innerHTML = '<span class="tu-badge bad">✗ Could not convert</span>';
+        warn.innerHTML = `<div class="sqlj-err">${esc(res.error)}</div>`;
+        setStatus('No JSON rows produced — see the message above.', 'bad');
+        return;
+      }
+      out.value = res.json;
+      const chips = [
+        `<span class="tu-badge ok">✓ ${res.stats.rows} row${res.stats.rows === 1 ? '' : 's'}</span>`,
+        `<span class="tu-badge">${res.stats.tables} table${res.stats.tables === 1 ? '' : 's'}</span>`,
+        `<span class="tu-badge">${res.stats.inserts} INSERT${res.stats.inserts === 1 ? '' : 's'}</span>`,
+      ];
+      for (const t of res.tables) {
+        if (t.columns.length) chips.push(`<span class="tu-badge">${esc(t.name)}: ${t.columns.map(esc).join(', ')}</span>`);
+      }
+      badges.innerHTML = chips.join(' ');
+      warn.innerHTML = res.warnings.map((w) => `<div class="sqlj-warn-line">⚠ ${esc(w)}</div>`).join('');
+      setStatus(`Converted ${res.stats.rows} row${res.stats.rows === 1 ? '' : 's'} from ${res.stats.tables} table${res.stats.tables === 1 ? '' : 's'}.`, 'ok');
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 200); };
+    const copy = async (text: string, okMsg: string) => {
+      try { await navigator.clipboard.writeText(text); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', 'bad'); }
+    };
+
+    q<HTMLButtonElement>('.sqlj-copy').addEventListener('click', () => {
+      if (!last || !last.ok) { setStatus('Nothing to copy yet — add INSERT statements first.', 'bad'); return; }
+      copy(out.value, 'JSON copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.sqlj-dl').addEventListener('click', () => {
+      if (!last || !last.ok) { setStatus('Nothing to download yet — add INSERT statements first.', 'bad'); return; }
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'data.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded data.json.', 'ok');
+    });
+    q<HTMLButtonElement>('.sqlj-sample').addEventListener('click', () => { input.value = SAMPLE; run(); setStatus('Sample loaded — two tables converted from CREATE TABLE + INSERT.', 'ok'); });
+    q<HTMLButtonElement>('.sqlj-clear').addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    input.addEventListener('input', debounced);
+    pretty.addEventListener('change', run);
+    mode.addEventListener('change', run);
+  }
+</script>

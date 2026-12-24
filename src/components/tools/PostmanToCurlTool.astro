@@ -1,0 +1,195 @@
+---
+import '../../styles/tool-ui.css';
+---
+
+<div class="tu pmc">
+  <div class="tu-pane">
+    <div class="tu-outhead">
+      <span class="tu-head">Request input</span>
+      <span class="pmc-modes tu-chips" role="tablist">
+        <button class="pmc-mode tu-btn primary" type="button" data-mode="postman" aria-pressed="true">Postman JSON</button>
+        <button class="pmc-mode tu-btn" type="button" data-mode="raw" aria-pressed="false">Raw HTTP request</button>
+      </span>
+    </div>
+    <textarea class="pmc-in tu-ta mono" rows="14" spellcheck="false" placeholder='Paste a Postman collection JSON (Collection → … → Export) or a single request object with "method", "url", "header", "body".'></textarea>
+    <div class="pmc-opts">
+      <label class="pmc-opt">Shell
+        <select class="pmc-shell">
+          <option value="bash">bash / zsh / curl on macOS &amp; Linux</option>
+          <option value="cmd">Windows cmd</option>
+        </select>
+      </label>
+      <label class="pmc-opt pmc-check"><input type="checkbox" class="pmc-multiline" checked /> Line continuations (readable multi-line command)</label>
+    </div>
+    <div class="tu-btns">
+      <button class="pmc-sample tu-btn primary" type="button">Load sample</button>
+      <button class="pmc-clear tu-btn" type="button">Clear</button>
+    </div>
+    <p class="tu-status pmc-status" role="status"></p>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">curl command</span>
+      <span class="pmc-badges tu-chips"></span>
+    </div>
+    <textarea class="pmc-out tu-ta mono" rows="14" readonly spellcheck="false" placeholder="curl -X POST 'https://api.example.com/v1/users' -H 'Content-Type: application/json' --data-raw '{...}'"></textarea>
+    <div class="pmc-warn" style="margin-top:8px"></div>
+    <div class="tu-btns">
+      <button class="pmc-copy tu-btn primary" type="button">Copy curl</button>
+      <button class="pmc-dl tu-btn" type="button">Download script</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Accepts exported Postman collections (v2.1 / v2.0) with folders, collection variables (<code>&#123;&#123;baseUrl&#125;&#125;</code> is substituted from the collection’s variables; anything still unresolved is listed in the warnings), inherited / folder-level auth (Bearer, Basic, API key in header or query), raw JSON bodies, <code>x-www-form-urlencoded</code>, <code>form-data</code> (files become <code>-F key=@path</code>), GraphQL bodies and query strings built from Postman’s URL object. Raw HTTP input like <code>POST /api/login HTTP/1.1</code> plus <code>Host:</code> and headers is converted too — quoted values use POSIX single quotes for bash or double quotes for cmd.</p>
+  </div>
+</div>
+
+<style is:global>
+  .pmc-modes { display:inline-flex; gap:6px; }
+  .pmc-mode { font-size:12.5px; padding:4px 12px; }
+  .pmc-opts { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin-top:10px; }
+  .pmc-opt { display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+  .pmc-opt select { font:inherit; padding:5px 8px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:inherit; }
+  .pmc-check { cursor:pointer; }
+  .pmc-warn-line { font-size:13px; line-height:1.5; color:#b45309; }
+  .pmc-err { font-size:13.5px; line-height:1.55; color:#dc2626; padding:9px 12px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.06); border-radius:8px; }
+</style>
+
+<script>
+  import { postmanToCurl, rawHttpToCurl } from '../../lib/postman-curl';
+
+  const SAMPLES: Record<string, string> = {
+    postman: JSON.stringify({
+      info: { name: 'Payments API', schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json' },
+      auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{apiToken}}' }] },
+      variable: [{ key: 'baseUrl', value: 'https://api.example.com/v1' }, { key: 'apiToken', value: 'sk_live_demo' }],
+      item: [
+        {
+          name: 'Users',
+          item: [
+            { name: 'List users', request: { method: 'GET', header: [], url: { raw: '{{baseUrl}}/users?limit=20&role=admin' } } },
+            {
+              name: 'Create user',
+              request: {
+                method: 'POST',
+                header: [{ key: 'Content-Type', value: 'application/json' }, { key: 'Accept', value: 'application/json' }],
+                body: { mode: 'raw', raw: '{\n  "name": "Ada Lovelace",\n  "email": "ada@example.com",\n  "roles": ["admin"]\n}', options: { raw: { language: 'json' } } },
+                url: { raw: '{{baseUrl}}/users' },
+              },
+            },
+          ],
+        },
+        {
+          name: 'Update avatar',
+          request: {
+            method: 'PATCH',
+            header: [],
+            auth: { type: 'noauth' },
+            body: { mode: 'formdata', formdata: [{ key: 'file', type: 'file', src: '/tmp/avatar.png' }, { key: 'caption', value: 'new', type: 'text' }] },
+            url: { raw: '{{baseUrl}}/me/avatar' },
+          },
+        },
+      ],
+    }, null, 2),
+    raw: `POST /api/login HTTP/1.1
+Host: api.example.com
+Content-Type: application/json
+Accept: application/json
+X-Request-Id: 7f3a-demo
+
+{"email":"ada@example.com","password":"s3cret","remember":true}`,
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.pmc')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLTextAreaElement>('.pmc-in');
+    const out = q<HTMLTextAreaElement>('.pmc-out');
+    const badges = q<HTMLElement>('.pmc-badges');
+    const warn = q<HTMLElement>('.pmc-warn');
+    const status = q<HTMLElement>('.pmc-status');
+    const shell = q<HTMLSelectElement>('.pmc-shell');
+    const multiline = q<HTMLInputElement>('.pmc-multiline');
+    const modeBtns = [...root.querySelectorAll<HTMLButtonElement>('.pmc-mode')];
+    const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    let mode = 'postman';
+    let timer: number | undefined;
+    let lastOk = false;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status pmc-status' + (kind ? ' ' + kind : '');
+    };
+
+    const setMode = (m: string) => {
+      mode = m;
+      modeBtns.forEach((b) => {
+        const on = b.dataset.mode === m;
+        b.classList.toggle('primary', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      input.placeholder = m === 'raw'
+        ? 'POST /api/login HTTP/1.1\nHost: api.example.com\nContent-Type: application/json\n\n{"email":"ada@example.com"}'
+        : 'Paste a Postman collection JSON (Collection → … → Export) or a single request object with "method", "url", "header", "body".';
+      run();
+    };
+
+    const run = () => {
+      lastOk = false;
+      const src = input.value;
+      if (!src.trim()) { out.value = ''; badges.innerHTML = ''; warn.innerHTML = ''; setStatus(''); return; }
+      const opts = { shell: shell.value === 'cmd' ? 'cmd' as const : 'bash' as const, multiline: multiline.checked };
+      const res = mode === 'raw' ? rawHttpToCurl(src, opts) : postmanToCurl(src, opts);
+      if (!res.ok) {
+        out.value = '';
+        badges.innerHTML = '<span class="tu-badge bad">✗ Could not convert</span>';
+        warn.innerHTML = `<div class="pmc-err">${esc(res.error || 'Conversion failed.')}</div>`;
+        setStatus('Could not build a curl command — see the message above.', 'bad');
+        return;
+      }
+      lastOk = true;
+      out.value = res.curl;
+      badges.innerHTML = [
+        `<span class="tu-badge ok">✓ ${res.count} command${res.count === 1 ? '' : 's'}</span>`,
+        `<span class="tu-badge">${shell.value === 'cmd' ? 'Windows cmd' : 'bash / zsh'}</span>`,
+        res.warnings.length ? `<span class="tu-badge warn">⚠ ${res.warnings.length} warning${res.warnings.length === 1 ? '' : 's'}</span>` : '',
+      ].filter(Boolean).join(' ');
+      warn.innerHTML = res.warnings.map((w) => `<div class="pmc-warn-line">⚠ ${esc(w)}</div>`).join('');
+      setStatus(res.count === 1 ? 'curl command ready — copy it and run it in your terminal.' : `${res.count} curl commands generated, one per request.`, 'ok');
+    };
+
+    const debounced = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 200); };
+    const copy = async (text: string, okMsg: string) => {
+      try { await navigator.clipboard.writeText(text); setStatus(okMsg, 'ok'); }
+      catch { setStatus('Copy was blocked by the browser — select the text and copy it manually.', 'bad'); }
+    };
+
+    modeBtns.forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.mode === mode) return;
+      setMode(b.dataset.mode!);
+      input.value = '';
+      setStatus('', '');
+    }));
+    q<HTMLButtonElement>('.pmc-sample').addEventListener('click', () => {
+      input.value = SAMPLES[mode] || SAMPLES.postman;
+      run();
+      setStatus(mode === 'raw' ? 'Raw HTTP sample loaded.' : 'Postman collection sample loaded — 3 requests in 2 folders.', 'ok');
+    });
+    q<HTMLButtonElement>('.pmc-clear').addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    input.addEventListener('input', debounced);
+    shell.addEventListener('change', run);
+    multiline.addEventListener('change', run);
+
+    q<HTMLButtonElement>('.pmc-copy').addEventListener('click', () => {
+      if (!lastOk) { setStatus('Nothing to copy yet — paste a request first.', 'bad'); return; }
+      copy(out.value, 'curl command copied to the clipboard.');
+    });
+    q<HTMLButtonElement>('.pmc-dl').addEventListener('click', () => {
+      if (!lastOk) { setStatus('Nothing to download yet — paste a request first.', 'bad'); return; }
+      const isCmd = shell.value === 'cmd';
+      const url = URL.createObjectURL(new Blob([out.value + '\n'], { type: 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = isCmd ? 'requests.bat' : 'requests.sh'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Downloaded ${a.download}.`, 'ok');
+    });
+  }
+</script>
