@@ -1,138 +1,516 @@
 ---
 import '../../styles/tool-ui.css';
+import { TIME_ZONES } from '../../lib/time-tools';
+
+const sampleTs = '1767225600';
 ---
 
-<div class="tu ts">
-  <div class="tu-pane">
-    <span class="tu-head">Unix timestamp or date string</span>
-    <textarea class="tu-ta ts-in" spellcheck="false" rows="3" placeholder="e.g. 1766093600, 1766093600000, or 2026-12-19T12:00:00Z"></textarea>
-    <div class="tu-btns">
-      <button class="tu-btn primary ts-run" type="button">Convert</button>
-      <button class="tu-btn ts-now" type="button">Use current time</button>
-      <button class="tu-btn ts-clear" type="button">Clear</button>
+<div class="tsw" data-sample={sampleTs}>
+  <div class="tsw-nowcard">
+    <div class="tsw-nowleft">
+      <div class="tsw-nowlabel">Current Unix timestamp</div>
+      <div class="tsw-nowrow">
+        <button class="tsw-nowtime" data-copynow type="button" title="Click to copy the current timestamp in seconds">
+          <b data-nowsec>—</b>
+          <span data-nowms></span>
+        </button>
+        <span class="tsw-nowhint" data-nowhint>click to copy</span>
+      </div>
     </div>
-    <p class="tu-status ts-status" role="status"></p>
+    <div class="tsw-nowright">
+      <div class="tsw-nowdate" data-nowdate>—</div>
+      <div class="tsw-nowutc" data-nowutc>—</div>
+    </div>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Result</span>
-      <div class="tu-actions"><button class="tu-btn ts-copy" type="button">Copy all</button></div>
+  <div class="tsw-card">
+    <div class="tsw-head">
+      <div class="tsw-headtitle">
+        <span class="tsw-dot" aria-hidden="true"></span>
+        <span>Timestamp or date</span>
+      </div>
+      <div class="tsw-headtools">
+        <span class="tsw-badge empty" data-badge>Empty</span>
+      </div>
     </div>
-    <div class="tu-rows ts-rows"></div>
+
+    <div class="tsw-opts">
+      <label class="tsw-selwrap">
+        <span>Number unit</span>
+        <select class="tsw-select" data-unit aria-label="How to read a numeric timestamp">
+          <option value="auto" selected>Auto-detect (10 digits = s, 13 = ms)</option>
+          <option value="s">Seconds (10 digits)</option>
+          <option value="ms">Milliseconds (13 digits)</option>
+          <option value="us">Microseconds (16 digits)</option>
+          <option value="ns">Nanoseconds (19 digits)</option>
+        </select>
+      </label>
+      <label class="tsw-selwrap">
+        <span>Time zone</span>
+        <select class="tsw-select" data-tz aria-label="Time zone for dates without an offset and for the zoned rows">
+          {TIME_ZONES.map((z) => (
+            <option value={z.id}>{z.id === 'UTC' ? 'UTC — Coordinated Universal Time' : z.label}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <div class="tsw-editor">
+      <textarea
+        class="tsw-in"
+        data-input
+        spellcheck="false"
+        wrap="off"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        rows="2"
+        aria-label="Timestamp or date"
+        placeholder="Paste a Unix timestamp (e.g. 1767225600), or a date like 2026-12-26T12:00:00Z or 2026-12-26 20:00"
+        set:text={sampleTs}></textarea>
+    </div>
+
+    <div class="tsw-foot">
+      <span class="tsw-meta" data-inmeta></span>
+      <span class="tsw-errmsg" data-inputerr role="alert"></span>
+    </div>
+  </div>
+
+  <div class="tsw-bar">
+    <div class="tsw-barleft">
+      <button class="tsw-btn" data-usenow type="button" title="Put the current Unix timestamp into the input">Use current time</button>
+      <button class="tsw-linkbtn" data-sample-btn type="button">Load sample</button>
+      <button class="tsw-linkbtn" data-clear type="button">Clear</button>
+    </div>
+    <span class="tsw-hint">Live · 10 digits = seconds · 13 = milliseconds · ⌘/Ctrl + Enter re-runs</span>
+  </div>
+
+  <div class="tsw-result">
+    <div class="tsw-resbar">
+      <div class="tsw-reslabel" data-outlabel>Converted</div>
+      <div class="tsw-stats" data-stats></div>
+      <div class="tsw-actions">
+        <button class="tsw-act" data-copy type="button" disabled>Copy all</button>
+        <button class="tsw-act" data-download type="button" disabled>Download</button>
+      </div>
+    </div>
+    <div class="tsw-out" data-out aria-live="polite"></div>
+    <div class="tsw-status" data-status role="status"></div>
   </div>
 </div>
 
 <script>
-  import { formatLocalDate, pad2 } from '../../lib/encoders';
+  import {
+    parseTimestamp,
+    describeInstant,
+    timestampRows,
+    relativeTime,
+    offsetMinutes,
+    offsetLabel,
+    isValidTimeZone,
+    type OutRow,
+    type TsUnit,
+  } from '../../lib/timestamp-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.ts')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.ts-in')!;
-    const rowsEl = root.querySelector<HTMLElement>('.ts-rows')!;
-    const status = root.querySelector<HTMLElement>('.ts-status')!;
-    let rows: Array<{ k: string; v: string }> = [];
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const UNIT_NAMES: Record<string, string> = {
+    s: 'seconds',
+    ms: 'milliseconds',
+    us: 'microseconds',
+    ns: 'nanoseconds',
+  };
 
-    const render = () => {
-      rowsEl.innerHTML = '';
+  for (const root of document.querySelectorAll<HTMLElement>('.tsw')) {
+    const sample = root.dataset.sample || '1767225600';
+    const input = root.querySelector<HTMLTextAreaElement>('[data-input]')!;
+    const unitSel = root.querySelector<HTMLSelectElement>('[data-unit]')!;
+    const tzSel = root.querySelector<HTMLSelectElement>('[data-tz]')!;
+    const badge = root.querySelector<HTMLElement>('[data-badge]')!;
+    const inMeta = root.querySelector<HTMLElement>('[data-inmeta]')!;
+    const inputErr = root.querySelector<HTMLElement>('[data-inputerr]')!;
+    const statsEl = root.querySelector<HTMLElement>('[data-stats]')!;
+    const outEl = root.querySelector<HTMLElement>('[data-out]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-status]')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('[data-download]')!;
+    const nowSec = root.querySelector<HTMLElement>('[data-nowsec]')!;
+    const nowMs = root.querySelector<HTMLElement>('[data-nowms]')!;
+    const nowDate = root.querySelector<HTMLElement>('[data-nowdate]')!;
+    const nowUtc = root.querySelector<HTMLElement>('[data-nowutc]')!;
+    const nowHint = root.querySelector<HTMLElement>('[data-nowhint]')!;
+
+    const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    // Make sure the browser's own zone is selectable and selected by default.
+    if (![...tzSel.options].some((o) => o.value === localTz)) {
+      const localOpt = document.createElement('option');
+      localOpt.value = localTz;
+      tzSel.prepend(localOpt);
+    }
+    const localOpt = [...tzSel.options].find((o) => o.value === localTz)!;
+    localOpt.textContent = `Local — ${localTz} (${offsetLabel(offsetMinutes(Date.now(), localTz))})`;
+    tzSel.value = localTz;
+
+    let rows: OutRow[] = [];
+    let rowsMs: number | null = null;
+    let copyTimer: number | undefined;
+
+    function setBadge(text: string, kind: 'ok' | 'bad' | 'empty') {
+      badge.textContent = text;
+      badge.className = 'tsw-badge ' + kind;
+    }
+
+    function flash(msg: string, bad = false) {
+      statusEl.textContent = msg;
+      statusEl.className = 'tsw-status' + (bad ? ' bad' : ' ok');
+    }
+
+    async function copyText(text: string, okMsg: string) {
+      try {
+        await navigator.clipboard.writeText(text);
+        flash(okMsg);
+      } catch {
+        flash('Clipboard is blocked here — select the value and copy it manually.', true);
+      }
+    }
+
+    function renderRows() {
+      outEl.innerHTML = '';
       for (const r of rows) {
         const row = document.createElement('div');
-        row.className = 'tu-row';
-        const left = document.createElement('div');
+        row.className = 'tsw-row';
+        row.dataset.key = r.key;
         const k = document.createElement('div');
-        k.className = 'k';
-        k.textContent = r.k;
+        k.className = 'tsw-k';
+        k.textContent = r.label;
         const v = document.createElement('div');
-        v.className = 'v';
-        v.textContent = r.v;
-        left.append(k, v);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tu-btn';
-        btn.textContent = 'Copy';
-        btn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(r.v);
-            status.textContent = `Copied ${r.k}.`;
-            status.className = 'tu-status ts-status ok';
-          } catch {
-            status.textContent = 'Copy blocked — select the text manually.';
-            status.className = 'tu-status ts-status bad';
-          }
-        });
-        row.append(left, btn);
-        rowsEl.append(row);
+        v.className = 'tsw-v';
+        v.textContent = r.value;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tsw-rowcopy';
+        b.textContent = 'Copy';
+        b.setAttribute('aria-label', 'Copy ' + r.label);
+        const val = r.value;
+        b.addEventListener('click', () => copyText(val, `Copied ${r.label}.`));
+        row.append(k, v, b);
+        outEl.append(row);
       }
-    };
+    }
 
-    const run = () => {
-      const raw = input.value.trim();
-      if (!raw) {
+    function renderError(msg: string) {
+      rows = [];
+      rowsMs = null;
+      outEl.innerHTML = `<div class="tsw-error"><b>Can’t convert that input</b><p>${esc(msg)}</p></div>`;
+    }
+
+    function run() {
+      const raw = input.value;
+      const unit = unitSel.value as TsUnit;
+      const tz = isValidTimeZone(tzSel.value) ? tzSel.value : 'UTC';
+      copyBtn.disabled = true;
+      dlBtn.disabled = true;
+      inputErr.textContent = '';
+
+      if (!raw.trim()) {
+        setBadge('Empty', 'empty');
+        inMeta.textContent = '';
+        statsEl.innerHTML = '';
         rows = [];
-        render();
-        status.textContent = 'Paste a timestamp or a date first.';
-        status.className = 'tu-status ts-status bad';
+        rowsMs = null;
+        outEl.innerHTML = '<div class="tsw-empty">Paste a Unix timestamp or a date above — the conversion appears here as you type.</div>';
+        statusEl.textContent = '';
+        statusEl.className = 'tsw-status';
         return;
       }
-      let d: Date;
-      if (/^-?\d+(\.\d+)?$/.test(raw)) {
-        let n = Number(raw);
-        // < 1e11 → seconds; otherwise milliseconds
-        if (Math.abs(n) < 1e11) n *= 1000;
-        d = new Date(n);
+
+      const parsed = parseTimestamp(raw, unit, tz);
+      if (!parsed.ok) {
+        setBadge('Invalid', 'bad');
+        inMeta.textContent = '';
+        inputErr.textContent = 'Could not convert this input.';
+        statsEl.innerHTML = '';
+        renderError(parsed.message);
+        flash('Fix the input above to see the conversion.', true);
+        return;
+      }
+
+      // Input meta line: what did we read it as?
+      if (parsed.kind === 'timestamp') {
+        const u = UNIT_NAMES[parsed.unit || 's'];
+        inMeta.textContent =
+          `${parsed.digits} digit${parsed.digits === 1 ? '' : 's'} → read as ${u}` +
+          (unit === 'auto' ? '' : ' (forced by Number unit)');
       } else {
-        d = new Date(raw);
+        inMeta.textContent = parsed.hadZone
+          ? 'Date string — time zone found in the input'
+          : `Date string — no time zone in input, read as ${tz}`;
       }
-      if (isNaN(d.getTime())) {
-        rows = [];
-        render();
-        status.textContent = 'Could not recognise that timestamp or date.';
-        status.className = 'tu-status ts-status bad';
-        return;
-      }
-      const seconds = Math.floor(d.getTime() / 1000);
-      const ms = d.getTime();
-      const iso = d.toISOString();
-      const local = formatLocalDate(d);
-      const utc = d.toUTCString();
-      const tzOffsetMin = -d.getTimezoneOffset();
-      const sign = tzOffsetMin >= 0 ? '+' : '-';
-      const tz = `UTC${sign}${pad2(Math.floor(Math.abs(tzOffsetMin) / 60))}:${pad2(Math.abs(tzOffsetMin) % 60)}`;
-      rows = [
-        { k: 'Unix seconds', v: String(seconds) },
-        { k: 'Unix milliseconds', v: String(ms) },
-        { k: 'ISO 8601 (UTC)', v: iso },
-        { k: 'Local time', v: local },
-        { k: 'Timezone', v: `${Intl.DateTimeFormat().resolvedOptions().timeZone} (${tz})` },
-        { k: 'UTC string', v: utc },
-      ];
-      render();
-      status.textContent = 'Converted — nothing left your browser.';
-      status.className = 'tu-status ts-status ok';
-    };
+      setBadge(parsed.kind === 'timestamp' ? 'Timestamp' : 'Date', 'ok');
 
-    root.querySelector('.ts-run')!.addEventListener('click', run);
-    root.querySelector('.ts-now')!.addEventListener('click', () => {
+      const now = Date.now();
+      rowsMs = parsed.ms;
+      rows = timestampRows(parsed.ms, tz, now);
+      const info = describeInstant(parsed.ms, tz, now);
+
+      statsEl.innerHTML =
+        `<span class="tsw-chip">${esc(info.weekday)}</span>` +
+        `<span class="tsw-chip">day ${info.dayOfYear} of ${info.daysInYear}</span>` +
+        `<span class="tsw-chip" data-rel>${esc(info.relative)}</span>` +
+        `<span class="tsw-chip">${esc(info.offsetLabel)}</span>`;
+      renderRows();
+      copyBtn.disabled = false;
+      dlBtn.disabled = false;
+      flash('Converted locally in your browser — nothing was uploaded.');
+    }
+
+    // ---- toolbar ----
+    root.querySelector('[data-usenow]')!.addEventListener('click', () => {
       input.value = String(Math.floor(Date.now() / 1000));
       run();
+      input.focus();
     });
-    root.querySelector('.ts-clear')!.addEventListener('click', () => {
+    root.querySelector('[data-sample-btn]')!.addEventListener('click', () => {
+      input.value = sample;
+      unitSel.value = 'auto';
+      run();
+    });
+    root.querySelector('[data-clear]')!.addEventListener('click', () => {
       input.value = '';
-      rows = [];
-      render();
-      status.textContent = '';
+      run();
+      input.focus();
     });
-    root.querySelector('.ts-copy')!.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(rows.map((r) => `${r.k}: ${r.v}`).join('\n'));
-        status.textContent = 'Copied all.';
-        status.className = 'tu-status ts-status ok';
-      } catch {
-        status.textContent = 'Copy blocked — select the text manually.';
-        status.className = 'tu-status ts-status bad';
-      }
+    copyBtn.addEventListener('click', () => {
+      if (!rows.length) return;
+      copyText(rows.map((r) => `${r.label}: ${r.value}`).join('\n'), `Copied all ${rows.length} values.`);
+    });
+    dlBtn.addEventListener('click', () => {
+      if (!rows.length) return;
+      const name = `timestamp-${rows[0].value}.txt`;
+      const body = rows.map((r) => `${r.label}: ${r.value}`).join('\n') + '\n';
+      const url = URL.createObjectURL(new Blob([body], { type: 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      flash(`Downloaded ${name}.`);
+    });
+
+    let debounce: number | undefined;
+    input.addEventListener('input', () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(run, 80);
     });
     input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        run();
+      }
     });
+    unitSel.addEventListener('change', run);
+    tzSel.addEventListener('change', run);
+
+    // ---- live "current timestamp" strip ----
+    function tick() {
+      const now = Date.now();
+      nowSec.textContent = String(Math.floor(now / 1000));
+      nowMs.textContent = ` · ${now} ms`;
+      const info = describeInstant(now, localTz, now);
+      nowDate.textContent = `${info.weekday}, ${info.zonedText} (${localTz})`;
+      nowUtc.textContent = `UTC ${info.utcText.replace(' UTC', '')}`;
+      if (rowsMs !== null) {
+        const rel = outEl.querySelector<HTMLElement>('[data-key="relative"] .tsw-v');
+        if (rel) rel.textContent = relativeTime(rowsMs, now);
+        const chip = statsEl.querySelector<HTMLElement>('[data-rel]');
+        if (chip) chip.textContent = relativeTime(rowsMs, now);
+      }
+    }
+
+    root.querySelector('[data-copynow]')!.addEventListener('click', async () => {
+      const sec = String(Math.floor(Date.now() / 1000));
+      await copyText(sec, `Copied current timestamp ${sec}.`);
+      nowHint.textContent = 'copied!';
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => (nowHint.textContent = 'click to copy'), 1600);
+    });
+
+    tick();
+    window.setInterval(tick, 1000);
+    run();
   }
 </script>
+
+<style is:global>
+  .workspace:has(> .tsw) > .ws-status { display: none; }
+  .workspace:has(> .tsw) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .tsw {
+    --tsw-ok: #15803d;
+    --tsw-ok-bg: #ecfdf3;
+    --tsw-ok-border: #bbf7d0;
+    --tsw-bad: #b91c1c;
+    --tsw-bad-bg: #fef2f2;
+    --tsw-bad-border: #fecaca;
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .tsw {
+    --tsw-ok: #4ade80;
+    --tsw-ok-bg: rgba(34, 197, 94, 0.1);
+    --tsw-ok-border: rgba(34, 197, 94, 0.28);
+    --tsw-bad: #fca5a5;
+    --tsw-bad-bg: rgba(239, 68, 68, 0.1);
+    --tsw-bad-border: rgba(239, 68, 68, 0.3);
+  }
+  .tsw *, .tsw *::before, .tsw *::after { box-sizing: border-box; }
+  .tsw [hidden] { display: none !important; }
+  .tsw button, .tsw input, .tsw textarea, .tsw select { font: inherit; }
+
+  /* live current-timestamp strip */
+  .tsw-nowcard {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px;
+    margin-bottom: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--bg-soft);
+  }
+  .tsw-nowleft { min-width: 0; }
+  .tsw-nowlabel { font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .tsw-nowrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; min-width: 0; }
+  .tsw-nowtime {
+    display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px; padding: 0; border: 0; background: none;
+    color: var(--fg); cursor: pointer; text-align: left; min-width: 0;
+  }
+  .tsw-nowtime b { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--accent); }
+  .tsw-nowtime span { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--muted); }
+  .tsw-nowhint { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .tsw-nowright { text-align: right; min-width: 0; }
+  .tsw-nowdate { font-size: 13px; font-weight: 600; color: var(--fg); }
+  .tsw-nowutc { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin-top: 2px; }
+
+  .tsw-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tsw-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .tsw-headtitle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); white-space: nowrap;
+  }
+  .tsw-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .tsw-headtools { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .tsw-badge {
+    display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid transparent; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .tsw-badge.ok { color: var(--tsw-ok); background: var(--tsw-ok-bg); border-color: var(--tsw-ok-border); }
+  .tsw-badge.bad { color: var(--tsw-bad); background: var(--tsw-bad-bg); border-color: var(--tsw-bad-border); }
+  .tsw-badge.empty { color: var(--muted); background: var(--bg-hover); border-color: var(--line); }
+
+  .tsw-opts {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    padding: 9px 14px; border-bottom: 1px solid var(--line);
+  }
+  .tsw-selwrap { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); white-space: nowrap; max-width: 100%; min-width: 0; }
+  .tsw-select {
+    height: 30px; max-width: 100%; min-width: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12.5px; cursor: pointer;
+  }
+  .tsw-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .tsw-editor { position: relative; background: var(--card); }
+  .tsw-in {
+    display: block; width: 100%; min-height: 70px; padding: 12px 14px; border: 0; outline: none; resize: vertical;
+    background: transparent; color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 14px; line-height: 1.6;
+  }
+  .tsw-in::placeholder { color: var(--muted); opacity: 0.75; font-size: 12.5px; }
+
+  .tsw-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 14px; border-top: 1px solid var(--line); background: var(--bg-soft);
+    font-size: 12px; color: var(--muted); min-height: 31px;
+  }
+  .tsw-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsw-errmsg { color: var(--tsw-bad); font-weight: 500; white-space: nowrap; }
+
+  .tsw-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 4px 0; }
+  .tsw-barleft { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tsw-btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .tsw-btn:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-hover); }
+  .tsw-linkbtn { padding: 4px 5px; border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  .tsw-linkbtn:hover { color: var(--accent); }
+  .tsw-hint { font-size: 12px; color: var(--muted); }
+
+  .tsw-result { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .tsw-resbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .tsw-reslabel { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .tsw-stats { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .tsw-chip {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg-soft); color: var(--muted); font-size: 11.5px; white-space: nowrap;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tsw-actions { display: inline-flex; gap: 6px; margin-left: auto; }
+  .tsw-act {
+    height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .tsw-act:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-hover); }
+  .tsw-act:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .tsw-out { overflow: hidden; }
+  .tsw-row {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tsw-row:last-child { border-bottom: 0; }
+  .tsw-k { flex: 0 0 190px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+  .tsw-v {
+    flex: 1 1 auto; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13.5px; font-weight: 600; color: var(--fg); word-break: break-all; line-height: 1.45;
+  }
+  .tsw-row[data-key="seconds"] .tsw-v { color: var(--accent); font-size: 14.5px; }
+  .tsw-rowcopy {
+    flex: 0 0 auto; height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--card); color: var(--muted); font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .tsw-rowcopy:hover { color: var(--fg); border-color: var(--line-strong); background: var(--bg-hover); }
+
+  .tsw-empty { padding: 26px 14px; text-align: center; color: var(--muted); font-size: 13px; }
+  .tsw-error { padding: 14px; }
+  .tsw-error b { display: block; color: var(--tsw-bad); font-size: 13.5px; margin-bottom: 4px; }
+  .tsw-error p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--fg); overflow-wrap: anywhere; }
+
+  .tsw-status { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--bg-soft); font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .tsw-status.ok { color: var(--muted); }
+  .tsw-status.bad { color: var(--tsw-bad); }
+
+  @media (max-width: 640px) {
+    .tsw-nowcard { padding: 11px 12px; }
+    .tsw-nowright { text-align: left; }
+    .tsw-nowtime b { font-size: 20px; }
+    .tsw-opts { padding: 9px 12px; gap: 8px; }
+    .tsw-selwrap { flex-basis: 100%; }
+    .tsw-select { flex: 1; }
+    .tsw-head { padding: 9px 12px; }
+    .tsw-in { padding: 11px 12px; font-size: 13.5px; }
+    .tsw-foot { padding: 7px 12px; }
+    .tsw-bar { padding: 10px 0 0; }
+    .tsw-hint { display: none; }
+    .tsw-resbar { padding: 9px 12px; }
+    .tsw-actions { margin-left: 0; }
+    .tsw-row { flex-wrap: wrap; gap: 3px 8px; padding: 9px 12px; }
+    .tsw-k { flex: 1 1 100%; }
+    .tsw-v { flex: 1 1 0; font-size: 13px; }
+    .tsw-rowcopy { height: 28px; padding: 0 10px; }
+    .tsw-status { padding: 8px 12px; }
+  }
+</style>

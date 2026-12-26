@@ -456,32 +456,40 @@ export const tools: Tool[] = [
     name: 'Unix Timestamp Converter',
     brand: 'Timestamp',
     brandHtml: 'Time<span>stamp</span>',
-    title: 'Unix Timestamp Converter — Seconds, Milliseconds, ISO, UTC',
+    title: 'Unix Timestamp Converter — Epoch to Date & Date to Epoch, Free',
     description:
-      'Convert Unix timestamps to dates and dates to timestamps in your browser. See seconds, milliseconds, ISO 8601, local time and UTC at a glance.',
-    h1: 'Unix timestamp to date, and back',
+      'Convert Unix timestamps in seconds or milliseconds to dates and dates to epoch time. See ISO 8601, UTC, any time zone, RFC 2822 and relative time.',
+    h1: 'Unix timestamp to date, and date to timestamp',
     intro:
-      'Paste a Unix timestamp in seconds or milliseconds, or a date string like 2026-12-19T12:00:00Z, and get every common representation at once: seconds, milliseconds, ISO 8601, local time, timezone and UTC. Runs entirely in your browser, so log timestamps from production stay private.',
+      'Paste a Unix timestamp in seconds or milliseconds — or a date like 2026-12-26T12:00:00Z — and get every representation at once: epoch in seconds, milliseconds, microseconds and nanoseconds, ISO 8601, UTC, a time zone you pick, RFC 2822, weekday, day of year and how long ago that was. Ten-digit numbers are read as seconds and 13-digit as milliseconds automatically, and nothing leaves your browser.',
     steps: [
-      'Paste a timestamp (10 digits for seconds, 13 for milliseconds) or a date string.',
-      'Press Convert — or hit Use current time to fill in now.',
-      'Copy any row with its Copy button.',
+      'Paste a Unix timestamp (10 digits = seconds, 13 = milliseconds, 16 = µs, 19 = ns) or a date string like 2026-12-26T12:00:00Z.',
+      'Pick the time zone for dates without an offset — the result updates live, and every row has its own Copy button.',
+      'Use the live strip at the top to copy the current timestamp, or Use current time to convert now.',
     ],
     faq: [
       {
         q: 'How does it tell seconds from milliseconds?',
-        a: 'Numbers with an absolute value below 100,000,000,000 are treated as seconds and multiplied by 1000; larger numbers are treated as milliseconds. That covers dates from 1973 to the year 5138.',
+        a: 'By digit count: up to 11 digits are read as seconds, 12–14 as milliseconds, 15–17 as microseconds and 18+ as nanoseconds. If your number is unusual, set the Number unit dropdown to seconds, milliseconds, microseconds or nanoseconds to force it.',
       },
       {
-        q: 'Is the local time in my timezone?',
-        a: 'Yes. Local time uses your browser’s timezone, and the Timezone row shows the detected zone name and UTC offset. ISO 8601 is always output in UTC.',
+        q: 'Which time zones can I convert to?',
+        a: 'The default is your browser’s local time zone; the dropdown also lists UTC and about 40 common IANA zones such as America/New_York, Europe/London, Asia/Shanghai and Asia/Tokyo. Each output shows its UTC offset. A date pasted without an offset (like 2026-12-26 20:00) is read in the selected zone.',
       },
       {
-        q: 'Does it work offline?',
-        a: 'Yes — after the page loads, conversions need no network request.',
+        q: 'What date formats can I paste?',
+        a: 'ISO 8601 (2026-12-26, 2026-12-26T12:00:00Z, 2026-12-26T20:00:00+08:00), space-separated dates (2026-12-26 20:00), slash dates (2026/12/26 20:00) and RFC 2822 / HTTP dates (Sat, 26 Dec 2026 12:00:00 GMT). Impossible dates like 2026-02-30 are rejected with a clear reason instead of silently rolling over.',
+      },
+      {
+        q: 'What does it output?',
+        a: 'Unix time in seconds, milliseconds, microseconds and nanoseconds; ISO 8601 in UTC and in the chosen zone; RFC 2822 / HTTP date; weekday, day of year and ISO week; and a relative time such as “3 hours ago” or “in 2 days”. Copy any row, Copy all, or download everything as a .txt file.',
+      },
+      {
+        q: 'Does it work offline and keep my data private?',
+        a: 'Yes. All parsing and time zone maths run in your browser tab using the built-in Intl data, so log timestamps you paste are never uploaded.',
       },
     ],
-    updated: '2026-12-19',
+    updated: '2026-12-26',
   },
   {
     slug: 'regex-tester',
