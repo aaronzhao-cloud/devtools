@@ -1,127 +1,951 @@
 ---
 import '../../styles/tool-ui.css';
+import { EXAMPLES, CHEATSHEET, FLAG_INFO } from '../../lib/regex-tool';
+
+const ex = EXAMPLES[0];
 ---
 
-<div class="tu rx">
-  <div class="tu-pane">
-    <span class="tu-head">Pattern & flags</span>
-    <div class="rx-pattern-row">
-      <span class="rx-slash">/</span>
-      <input class="tu-input rx-pattern" type="text" spellcheck="false" value="\b\w+@\w+\.\w{2,}\b" aria-label="Regular expression" />
-      <span class="rx-slash">/</span>
-      <input class="tu-input rx-flags" type="text" spellcheck="false" value="gi" aria-label="Flags" />
-    </div>
-  </div>
-
-  <div class="tu-grid even" style="margin-top:16px">
-    <label class="tu-pane">
-      <span class="tu-head">Test string</span>
-      <textarea class="tu-ta rx-text" spellcheck="false" rows="10">Contact ada@example.com or grace@navy.mil for details.
-Not an email: hello@localhost.</textarea>
-    </label>
-    <div class="tu-pane">
-      <div class="tu-outhead">
-        <span class="tu-head">Matches</span>
-        <div class="tu-actions"><button class="tu-btn primary rx-run" type="button">Test</button></div>
+<div class="rxw" data-sample-pattern={ex.pattern} data-sample-flags={ex.flags} data-sample-text={ex.text}>
+  <div class="rxw-card">
+    <div class="rxw-head rxw-phead">
+      <div class="rxw-headtitle">
+        <span class="rxw-dot" aria-hidden="true"></span>
+        <span>Regular expression</span>
       </div>
-      <div class="tu-out rx-highlight" aria-live="polite"></div>
-      <p class="tu-status rx-status" role="status"></p>
+      <div class="rxw-headtools">
+        <label class="rxw-exwrap">
+          <span class="rxw-sr">Examples</span>
+          <select class="rxw-select" data-example aria-label="Load an example pattern">
+            <option value="">Examples…</option>
+            {EXAMPLES.map((e, i) => (
+              <option value={i} data-ex-pattern={e.pattern} data-ex-flags={e.flags} data-ex-text={e.text}>{e.name}</option>
+            ))}
+          </select>
+        </label>
+        <span class="rxw-badge empty" data-badge>—</span>
+      </div>
+    </div>
+
+    <div class="rxw-patrow">
+      <span class="rxw-slash" aria-hidden="true">/</span>
+      <input
+        class="rxw-pat"
+        data-pattern
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        value={ex.pattern}
+        placeholder="Enter a pattern, e.g. \b\w+@\w+\.\w{2,}\b"
+        aria-label="Regular expression"
+      />
+      <span class="rxw-slash" aria-hidden="true">/</span>
+      <input
+        class="rxw-flg"
+        data-flags
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        value={ex.flags}
+        aria-label="Regex flags"
+        placeholder="flags"
+      />
+    </div>
+
+    <div class="rxw-flagrow">
+      <div class="rxw-flagbtns" data-flagbtns>
+        {FLAG_INFO.map((f) => (
+          <button class="rxw-flagbtn" data-flag={f.flag} type="button" title={`${f.name} — ${f.desc}`} aria-label={`${f.flag}: ${f.name} — ${f.desc}`} aria-pressed="false">
+            {f.flag}
+          </button>
+        ))}
+      </div>
+      <span class="rxw-flagnote" data-flagnote></span>
+    </div>
+
+    <div class="rxw-paterr" data-paterr role="alert" hidden></div>
+    <div class="rxw-patfoot"><span class="rxw-status" data-status role="status"></span></div>
+  </div>
+
+  <div class="rxw-grid">
+    <div class="rxw-card rxw-left">
+      <div class="rxw-head">
+        <div class="rxw-headtitle">
+          <span class="rxw-dot" aria-hidden="true"></span>
+          <span>Test string</span>
+        </div>
+        <div class="rxw-headtools">
+          <span class="rxw-meta" data-textmeta></span>
+        </div>
+      </div>
+      <textarea class="rxw-text" data-text spellcheck="false" rows="7" aria-label="Test string" placeholder="Paste or type the text you want to test…" set:text={ex.text}></textarea>
+      <div class="rxw-hlbar">
+        <span class="rxw-hltitle">Highlighted matches</span>
+        <span class="rxw-hlhelp">click a match to pin it</span>
+      </div>
+      <div class="rxw-hl" data-hl aria-live="polite"></div>
+    </div>
+
+    <div class="rxw-card rxw-right">
+      <div class="rxw-tabs" role="tablist" aria-label="Regex details">
+        <button class="rxw-tab active" data-tab="matches" type="button" role="tab" aria-selected="true">Matches <span class="rxw-tabn" data-mcount>0</span></button>
+        <button class="rxw-tab" data-tab="explain" type="button" role="tab" aria-selected="false">Explain</button>
+        <button class="rxw-tab" data-tab="replace" type="button" role="tab" aria-selected="false">Replace</button>
+        <button class="rxw-tab" data-tab="code" type="button" role="tab" aria-selected="false">Code</button>
+        <button class="rxw-tab" data-tab="cheat" type="button" role="tab" aria-selected="false">Cheat sheet</button>
+      </div>
+
+      <div class="rxw-pane" data-pane="matches" role="tabpanel">
+        <div class="rxw-panebar">
+          <span class="rxw-panesum" data-matchsum></span>
+          <button class="rxw-act" data-copymatches type="button" disabled>Copy matches</button>
+        </div>
+        <div class="rxw-matches" data-matches></div>
+      </div>
+
+      <div class="rxw-pane" data-pane="explain" role="tabpanel" hidden>
+        <div class="rxw-risk" data-risk hidden></div>
+        <div class="rxw-tokens" data-tokens></div>
+      </div>
+
+      <div class="rxw-pane" data-pane="replace" role="tabpanel" hidden>
+        <label class="rxw-replrow">
+          <span>Replace with</span>
+          <input class="rxw-replin" data-repl type="text" spellcheck="false" autocomplete="off" placeholder="$1, $&amp;, $&lt;name&gt;, $$ — leave empty to delete matches" aria-label="Replacement text" />
+        </label>
+        <div class="rxw-panebar">
+          <span class="rxw-panesum" data-replsum></span>
+          <span class="rxw-actgrp">
+            <button class="rxw-act" data-copyrepl type="button" disabled>Copy</button>
+            <button class="rxw-act" data-dlrepl type="button" disabled>Download</button>
+          </span>
+        </div>
+        <pre class="rxw-replout" data-replout aria-live="polite"></pre>
+      </div>
+
+      <div class="rxw-pane" data-pane="code" role="tabpanel" hidden>
+        <div class="rxw-codes" data-codes></div>
+      </div>
+
+      <div class="rxw-pane" data-pane="cheat" role="tabpanel" hidden>
+        <div class="rxw-cheatnote">Click any token to insert it into the pattern at the cursor.</div>
+        <div class="rxw-cheat" data-cheat>
+          {CHEATSHEET.map((g) => (
+            <div class="rxw-chgroup">
+              <div class="rxw-chtitle">{g.title}</div>
+              <div class="rxw-chitems">
+                {g.items.map((it) => (
+                  <button class="rxw-chitem" data-insert={it.token} type="button" title={`Insert ${it.token}`}>
+                    <code>{it.token}</code>
+                    <span>{it.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Match list</span>
-    <pre class="tu-out rx-list"></pre>
+  <div class="rxw-bar">
+    <div class="rxw-barleft">
+      <button class="rxw-btn" data-sample-btn type="button">Load sample</button>
+      <button class="rxw-linkbtn" data-clear type="button">Clear</button>
+      <button class="rxw-linkbtn" data-share type="button">Copy link</button>
+    </div>
+    <span class="rxw-hint">Live · nothing leaves your browser · ⌘/Ctrl + Enter re-runs</span>
   </div>
 </div>
 
 <script>
-  for (const root of document.querySelectorAll<HTMLElement>('.rx')) {
-    const pattern = root.querySelector<HTMLInputElement>('.rx-pattern')!;
-    const flags = root.querySelector<HTMLInputElement>('.rx-flags')!;
-    const text = root.querySelector<HTMLTextAreaElement>('.rx-text')!;
-    const highlight = root.querySelector<HTMLElement>('.rx-highlight')!;
-    const list = root.querySelector<HTMLElement>('.rx-list')!;
-    const status = root.querySelector<HTMLElement>('.rx-status')!;
+  import {
+    normalizeFlags,
+    findMatches,
+    highlightSegments,
+    replaceMatches,
+    explainPattern,
+    backtrackingRisk,
+    codeSnippets,
+    encodeShare,
+    decodeShare,
+    FLAG_INFO,
+    MAX_TEXT_LENGTH,
+    MAX_MATCHES,
+    type MatchInfo,
+    type ReplaceResult,
+    type CodeSnippet,
+  } from '../../lib/regex-tool';
 
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const MAX_RENDERED_MATCHES = 300;
 
-    const run = () => {
-      const src = pattern.value;
-      let fl = flags.value.replace(/[^dgimsuvy]/g, '');
-      // Always need g to find every match in the list; the highlight is built from matches.
-      if (!fl.includes('g')) fl += 'g';
-      let re: RegExp;
-      try {
-        re = new RegExp(src, fl);
-      } catch (e) {
-        highlight.textContent = '';
-        list.textContent = '';
-        status.textContent = 'Invalid regex: ' + (e as Error).message;
-        status.className = 'tu-status rx-status bad';
-        return;
-      }
-      const s = text.value;
-      if (s.length > 200000) {
-        status.textContent = 'Test string is too long for safe highlighting (max 200k characters).';
-        status.className = 'tu-status rx-status bad';
-        return;
-      }
-      const matches: RegExpExecArray[] = [];
-      let m: RegExpExecArray | null;
-      let guard = 0;
-      re.lastIndex = 0;
-      while ((m = re.exec(s)) !== null) {
-        matches.push(m);
-        if (m[0] === '') re.lastIndex++;
-        if (++guard > 5000) break;
-      }
-      // Build highlighted HTML safely (escape everything first).
-      let html = '';
-      let last = 0;
-      for (const mm of matches) {
-        const start = mm.index;
-        const end = start + mm[0].length;
-        if (start < last) continue;
-        html += esc(s.slice(last, start));
-        html += `<mark class="rm">${esc(mm[0])}</mark>`;
-        last = end;
-      }
-      html += esc(s.slice(last));
-      highlight.innerHTML = html || '<span style="color:var(--muted)">(empty)</span>';
-      list.textContent = matches.length
-        ? matches
-            .map((mm, i) => {
-              const groups = mm
-                .slice(1)
-                .map((g, gi) => `  $${gi + 1}${mm.indices ? '' : ''}: ${g === undefined ? '(no match)' : JSON.stringify(g)}`)
-                .join('\n');
-              return `#${i + 1} at index ${mm.index}: ${JSON.stringify(mm[0])}${groups ? '\n' + groups : ''}`;
-            })
-            .join('\n')
-        : '(no matches)';
-      status.textContent = matches.length
-        ? `${matches.length} match${matches.length === 1 ? '' : 'es'} — nothing left your browser.`
-        : 'No matches.';
-      status.className = 'tu-status rx-status ' + (matches.length ? 'ok' : '');
+  for (const root of document.querySelectorAll<HTMLElement>('.rxw')) {
+    const sample = {
+      pattern: root.dataset.samplePattern || '',
+      flags: root.dataset.sampleFlags || '',
+      text: root.dataset.sampleText || '',
     };
+    const patInput = root.querySelector<HTMLInputElement>('[data-pattern]')!;
+    const flagsInput = root.querySelector<HTMLInputElement>('[data-flags]')!;
+    const textInput = root.querySelector<HTMLTextAreaElement>('[data-text]')!;
+    const exSel = root.querySelector<HTMLSelectElement>('[data-example]')!;
+    const badge = root.querySelector<HTMLElement>('[data-badge]')!;
+    const flagBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-flag]'));
+    const flagnote = root.querySelector<HTMLElement>('[data-flagnote]')!;
+    const paterr = root.querySelector<HTMLElement>('[data-paterr]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-status]')!;
+    const textMeta = root.querySelector<HTMLElement>('[data-textmeta]')!;
+    const hlEl = root.querySelector<HTMLElement>('[data-hl]')!;
+    const mcount = root.querySelector<HTMLElement>('[data-mcount]')!;
+    const matchSum = root.querySelector<HTMLElement>('[data-matchsum]')!;
+    const matchesEl = root.querySelector<HTMLElement>('[data-matches]')!;
+    const copyMatchesBtn = root.querySelector<HTMLButtonElement>('[data-copymatches]')!;
+    const riskEl = root.querySelector<HTMLElement>('[data-risk]')!;
+    const tokensEl = root.querySelector<HTMLElement>('[data-tokens]')!;
+    const replInput = root.querySelector<HTMLInputElement>('[data-repl]')!;
+    const replSum = root.querySelector<HTMLElement>('[data-replsum]')!;
+    const replOut = root.querySelector<HTMLElement>('[data-replout]')!;
+    const copyReplBtn = root.querySelector<HTMLButtonElement>('[data-copyrepl]')!;
+    const dlReplBtn = root.querySelector<HTMLButtonElement>('[data-dlrepl]')!;
+    const codesEl = root.querySelector<HTMLElement>('[data-codes]')!;
+    const tabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-tab]'));
+    const panes = Array.from(root.querySelectorAll<HTMLElement>('[data-pane]'));
 
-    root.querySelector('.rx-run')!.addEventListener('click', run);
-    pattern.addEventListener('input', run);
-    flags.addEventListener('input', run);
-    text.addEventListener('input', run);
-    text.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    let matches: MatchInfo[] = [];
+    let active = -1;
+    let replValue = '';
+
+    function setBadge(text: string, kind: 'ok' | 'bad' | 'empty') {
+      badge.textContent = text;
+      badge.className = 'rxw-badge ' + kind;
+    }
+
+    function flash(msg: string) {
+      statusEl.textContent = msg;
+    }
+
+    async function copyText(text: string, okMsg: string) {
+      try {
+        await navigator.clipboard.writeText(text);
+        flash(okMsg);
+      } catch {
+        flash('Clipboard is blocked here — select the text and copy it manually.');
+      }
+    }
+
+    function syncFlagsUi(flags: string) {
+      for (const b of flagBtns) {
+        const on = flags.includes(b.dataset.flag || '');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      const names = flags
+        .split('')
+        .map((f) => FLAG_INFO.find((x) => x.flag === f))
+        .filter(Boolean)
+        .map((x) => `${x!.flag} ${x!.name}`);
+      flagnote.textContent = names.length ? names.join(' · ') : 'No flags — stops at the first match';
+    }
+
+    function syncHash() {
+      const state = { pattern: patInput.value, flags: normalizeFlags(flagsInput.value), text: textInput.value };
+      const hash = encodeShare(state);
+      try {
+        if (hash.length < 4000) history.replaceState(null, '', hash);
+        else history.replaceState(null, '', location.pathname + location.search);
+      } catch {
+        /* history is not available in some embeds */
+      }
+    }
+
+    /* ---------- highlight ---------- */
+    function renderHighlight(text: string, ok: boolean, tooLong: boolean) {
+      if (!text) {
+        hlEl.innerHTML = '<span class="rxw-muted">(empty test string)</span>';
+        return;
+      }
+      if (tooLong) {
+        hlEl.innerHTML = `<span class="rxw-muted">Test string is longer than ${MAX_TEXT_LENGTH.toLocaleString()} characters — highlighting is off to keep the page responsive.</span>`;
+        return;
+      }
+      if (!ok || matches.length === 0) {
+        hlEl.innerHTML = `<span class="rxw-plain">${esc(text)}</span>`;
+        return;
+      }
+      const segs = highlightSegments(text, matches);
+      let html = '';
+      let hasSpan = false;
+      for (const seg of segs) {
+        if (seg.match === null) html += esc(seg.text);
+        else {
+          hasSpan = true;
+          html += `<mark class="rxw-mark" data-m="${seg.match}">${esc(seg.text)}</mark>`;
+        }
+      }
+      if (!hasSpan) html = esc(text);
+      hlEl.innerHTML = html;
+    }
+
+    function setActive(idx: number) {
+      active = active === idx ? -1 : idx;
+      hlEl.querySelectorAll<HTMLElement>('.rxw-mark').forEach((el) => {
+        el.classList.toggle('active', Number(el.dataset.m) === active);
+      });
+      matchesEl.querySelectorAll<HTMLElement>('.rxw-match').forEach((el) => {
+        el.classList.toggle('active', Number(el.dataset.m) === active);
+      });
+      if (active >= 0) {
+        const mk = hlEl.querySelector<HTMLElement>(`.rxw-mark[data-m="${active}"]`);
+        if (mk) mk.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const card = matchesEl.querySelector<HTMLElement>(`.rxw-match[data-m="${active}"]`);
+        if (card) card.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    /* ---------- matches list ---------- */
+    function groupHtml(m: MatchInfo): string {
+      if (!m.groups.length) return '';
+      const rows = m.groups
+        .map((g) => {
+          const key = g.name ? `$${g.n} ${g.name}` : `$${g.n}`;
+          const range = g.start !== null && g.end !== null ? `${g.start}–${g.end}` : '';
+          if (g.value === undefined) {
+            return `<div class="rxw-grp unmatched"><span class="rxw-gkey">${esc(key)}</span><span class="rxw-gval">(not matched)</span><span class="rxw-gridx"></span></div>`;
+          }
+          return `<div class="rxw-grp"><span class="rxw-gkey">${esc(key)}</span><span class="rxw-gval">${g.value === '' ? '<i class="rxw-muted">(empty)</i>' : esc(g.value)}</span><span class="rxw-gridx">${esc(range)}</span></div>`;
+        })
+        .join('');
+      return `<div class="rxw-groups">${rows}</div>`;
+    }
+
+    function renderMatches(truncated: boolean) {
+      if (!matches.length) {
+        matchesEl.innerHTML = '<div class="rxw-empty">No matches in the test string. Check the flags or try the Explain / Cheat sheet tabs.</div>';
+        return;
+      }
+      const shown = matches.slice(0, MAX_RENDERED_MATCHES);
+      let html = '';
+      shown.forEach((m, i) => {
+        const lenTxt = m.length === 0 ? 'zero-length match' : `${m.length} char${m.length === 1 ? '' : 's'}`;
+        const body = m.length === 0 ? '<span class="rxw-muted">(zero-length)</span>' : esc(m.match);
+        html += `<div class="rxw-match${i === active ? ' active' : ''}" data-m="${i}" tabindex="0" role="button" aria-label="Match ${i + 1}">
+          <div class="rxw-mhead"><span class="rxw-mnum">#${i + 1}</span><span class="rxw-mrange">index ${m.index}–${m.end} · ${lenTxt}</span></div>
+          <div class="rxw-mtext">${body}</div>
+          ${groupHtml(m)}
+        </div>`;
+      });
+      if (matches.length > shown.length || truncated) {
+        const more = truncated ? `showing the first ${MAX_MATCHES.toLocaleString()}` : `showing the first ${shown.length}`;
+        html += `<div class="rxw-more">${matches.length.toLocaleString()} matches — ${more}. Refine the pattern, or use Copy matches for the full list.</div>`;
+      }
+      matchesEl.innerHTML = html;
+    }
+
+    function formatMatches(): string {
+      return matches
+        .map((m, i) => {
+          const lines = [`#${i + 1} [${m.index}–${m.end}] ${JSON.stringify(m.match)}`];
+          for (const g of m.groups) {
+            const key = g.name ? `$${g.n} (${g.name})` : `$${g.n}`;
+            lines.push(`  ${key}: ${g.value === undefined ? '(not matched)' : JSON.stringify(g.value)}${g.start !== null ? ` @${g.start}–${g.end}` : ''}`);
+          }
+          return lines.join('\n');
+        })
+        .join('\n');
+    }
+
+    /* ---------- explain ---------- */
+    function renderExplain(pattern: string, valid: boolean) {
+      if (pattern && valid && backtrackingRisk(pattern)) {
+        riskEl.hidden = false;
+        riskEl.innerHTML = '<b>Possible catastrophic backtracking.</b> A repeated group that is itself repeated (like <code>(a+)+</code> or <code>(a|aa)+</code>) can take exponential time on inputs that almost match. Keep the test string short, or rewrite it so each repetition starts with a fixed literal.';
+      } else {
+        riskEl.hidden = true;
+        riskEl.innerHTML = '';
+      }
+      if (!pattern) {
+        tokensEl.innerHTML = '<div class="rxw-empty">Type a pattern above to see a token-by-token explanation of what it matches.</div>';
+        return;
+      }
+      const tokens = explainPattern(pattern);
+      if (!tokens.length) {
+        tokensEl.innerHTML = '<div class="rxw-empty">Nothing to explain yet.</div>';
+        return;
+      }
+      tokensEl.innerHTML = tokens
+        .map((t) => `<div class="rxw-tok rxw-k-${t.kind}" style="padding-left:${8 + t.depth * 14}px"><code>${esc(t.text)}</code><span>${esc(t.desc)}</span></div>`)
+        .join('');
+    }
+
+    /* ---------- replace ---------- */
+    function renderReplace(res: ReplaceResult, hasPattern: boolean) {
+      if (!hasPattern) {
+        replSum.textContent = '';
+        replOut.innerHTML = '<span class="rxw-muted">Type a pattern to preview replacements.</span>';
+        copyReplBtn.disabled = true;
+        dlReplBtn.disabled = true;
+        return;
+      }
+      if (!res.ok) {
+        replSum.textContent = 'Can’t replace';
+        replOut.innerHTML = `<span class="rxw-badtext">${esc(res.message)}</span>`;
+        copyReplBtn.disabled = true;
+        dlReplBtn.disabled = true;
+        return;
+      }
+      replSum.textContent = `${res.count} replacement${res.count === 1 ? '' : 's'}`;
+      replOut.innerHTML = res.result ? esc(res.result) : '<span class="rxw-muted">(empty result)</span>';
+      copyReplBtn.disabled = false;
+      dlReplBtn.disabled = false;
+    }
+
+    /* ---------- code snippets ---------- */
+    function renderCode(snips: CodeSnippet[]) {
+      codesEl.innerHTML = snips
+        .map(
+          (s) => `<div class="rxw-code">
+            <div class="rxw-codehead"><span>${esc(s.lang)}</span><button class="rxw-act" data-copysnip type="button">Copy</button></div>
+            <pre><code>${esc(s.code)}</code></pre>
+          </div>`,
+        )
+        .join('');
+      codesEl.querySelectorAll<HTMLButtonElement>('[data-copysnip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.parentElement?.nextElementSibling?.textContent || '';
+          copyText(code, `Copied ${btn.closest('.rxw-code')?.querySelector('.rxw-codehead span')?.textContent || ''} snippet.`);
+        });
+      });
+    }
+
+    /* ---------- main run ---------- */
+    function run() {
+      const pattern = patInput.value;
+      const flags = normalizeFlags(flagsInput.value);
+      const text = textInput.value;
+      syncFlagsUi(flags);
+
+      textMeta.textContent = `${text.length.toLocaleString()} chars · ${text ? text.split('\n').length : 0} lines`;
+      paterr.hidden = true;
+      paterr.textContent = '';
+
+      if (!pattern) {
+        matches = [];
+        active = -1;
+        setBadge('Empty', 'empty');
+        mcount.textContent = '0';
+        matchSum.textContent = '';
+        matchesEl.innerHTML = '<div class="rxw-empty">Enter a regular expression above — matches appear here as you type.</div>';
+        copyMatchesBtn.disabled = true;
+        renderHighlight(text, true, false);
+        renderExplain('', true);
+        renderReplace({ ok: true, result: '', count: 0 }, false);
+        renderCode(codeSnippets('', flags));
+        flash('Enter a pattern to start testing — nothing leaves your browser.');
+        return;
+      }
+
+      const res = findMatches(pattern, text, flags);
+      if (!res.ok) {
+        matches = [];
+        active = -1;
+        setBadge('Invalid', 'bad');
+        paterr.hidden = false;
+        const short = res.message.replace(/^Invalid regular expression:\s*/i, '');
+        paterr.innerHTML = `<b>Invalid regular expression</b><span>${esc(short)}</span>`;
+        mcount.textContent = '0';
+        matchSum.textContent = '';
+        matchesEl.innerHTML = '<div class="rxw-empty">Fix the pattern above — matches will appear here.</div>';
+        copyMatchesBtn.disabled = true;
+        renderHighlight(text, false, false);
+        renderExplain(pattern, false);
+        renderReplace(res, true);
+        renderCode(codeSnippets(pattern, flags));
+        flash('Invalid pattern — see the message above.');
+        return;
+      }
+
+      const tooLong = res.tooLong === true;
+      matches = res.matches;
+      active = -1;
+      mcount.textContent = String(matches.length);
+      copyMatchesBtn.disabled = matches.length === 0;
+
+      if (tooLong) {
+        setBadge('Too long', 'bad');
+        matchSum.textContent = `Test string is over ${MAX_TEXT_LENGTH.toLocaleString()} characters`;
+        matchesEl.innerHTML = '<div class="rxw-empty">Shorten the test string to run the regex (max 200,000 characters).</div>';
+        renderHighlight(text, true, true);
+      } else if (matches.length === 0) {
+        setBadge('No match', 'empty');
+        matchSum.textContent = '0 matches';
+        renderMatches(false);
+        renderHighlight(text, true, false);
+        flash('No matches — nothing left your browser.');
+      } else {
+        setBadge(`${matches.length} match${matches.length === 1 ? '' : 'es'}${res.truncated ? '+' : ''}`, 'ok');
+        matchSum.textContent = `${matches.length.toLocaleString()} match${matches.length === 1 ? '' : 'es'} · first at index ${matches[0].index}`;
+        renderMatches(res.truncated);
+        renderHighlight(text, true, false);
+        flash(`${matches.length.toLocaleString()} match${matches.length === 1 ? '' : 'es'} — nothing left your browser.`);
+      }
+
+      renderExplain(pattern, true);
+      renderReplace(replaceMatches(pattern, text, flags, replValue), true);
+      renderCode(codeSnippets(pattern, flags));
+    }
+
+    /* ---------- events ---------- */
+    let debounce: number | undefined;
+    const debouncedRun = () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(run, 70);
+    };
+    const debouncedHash = () => {
+      window.clearTimeout(hashTimer);
+      hashTimer = window.setTimeout(syncHash, 500);
+    };
+    let hashTimer: number | undefined;
+
+    patInput.addEventListener('input', () => {
+      debouncedRun();
+      debouncedHash();
     });
+    flagsInput.addEventListener('input', () => {
+      debouncedRun();
+      debouncedHash();
+    });
+    flagsInput.addEventListener('blur', () => {
+      flagsInput.value = normalizeFlags(flagsInput.value);
+      run();
+    });
+    textInput.addEventListener('input', () => {
+      debouncedRun();
+      debouncedHash();
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        run();
+      }
+    };
+    patInput.addEventListener('keydown', onKey);
+    flagsInput.addEventListener('keydown', onKey);
+    textInput.addEventListener('keydown', onKey);
+    replInput.addEventListener('keydown', onKey);
+
+    for (const b of flagBtns) {
+      b.addEventListener('click', () => {
+        const f = b.dataset.flag || '';
+        let cur = normalizeFlags(flagsInput.value);
+        if (cur.includes(f)) cur = cur.replace(f, '');
+        else {
+          if (f === 'u') cur = cur.replace('v', '');
+          if (f === 'v') cur = cur.replace('u', '');
+          cur += f;
+        }
+        flagsInput.value = cur;
+        run();
+        debouncedHash();
+      });
+    }
+
+    exSel.addEventListener('change', () => {
+      const idx = exSel.value;
+      exSel.value = '';
+      if (idx === '') return;
+      const opt = exSel.querySelector<HTMLOptionElement>(`option[value="${idx}"]`);
+      if (!opt) return;
+      patInput.value = opt.dataset.exPattern || '';
+      flagsInput.value = opt.dataset.exFlags || '';
+      textInput.value = opt.dataset.exText || '';
+      run();
+      debouncedHash();
+    });
+
+    root.querySelector('[data-sample-btn]')!.addEventListener('click', () => {
+      patInput.value = sample.pattern;
+      flagsInput.value = sample.flags;
+      textInput.value = sample.text;
+      run();
+      debouncedHash();
+    });
+    root.querySelector('[data-clear]')!.addEventListener('click', () => {
+      patInput.value = '';
+      flagsInput.value = '';
+      textInput.value = '';
+      run();
+      debouncedHash();
+      patInput.focus();
+    });
+    root.querySelector('[data-share]')!.addEventListener('click', () => {
+      const state = { pattern: patInput.value, flags: normalizeFlags(flagsInput.value), text: textInput.value };
+      const url = location.origin + location.pathname + encodeShare(state);
+      if (url.length > 8000) {
+        flash('The test string is too long to fit in a share link — shorten it and try again.');
+        return;
+      }
+      copyText(url, 'Copied a share link with the pattern, flags and test string.');
+    });
+
+    copyMatchesBtn.addEventListener('click', () => {
+      if (!matches.length) return;
+      copyText(formatMatches(), `Copied ${matches.length.toLocaleString()} match${matches.length === 1 ? '' : 'es'}.`);
+    });
+
+    matchesEl.addEventListener('click', (e) => {
+      const card = (e.target as HTMLElement).closest<HTMLElement>('.rxw-match');
+      if (card) setActive(Number(card.dataset.m));
+    });
+    matchesEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const card = (e.target as HTMLElement).closest<HTMLElement>('.rxw-match');
+      if (card) {
+        e.preventDefault();
+        setActive(Number(card.dataset.m));
+      }
+    });
+    hlEl.addEventListener('click', (e) => {
+      const mk = (e.target as HTMLElement).closest<HTMLElement>('.rxw-mark');
+      if (mk) setActive(Number(mk.dataset.m));
+    });
+
+    replInput.addEventListener('input', () => {
+      replValue = replInput.value;
+      if (patInput.value) renderReplace(replaceMatches(patInput.value, textInput.value, flagsInput.value, replValue), true);
+    });
+    copyReplBtn.addEventListener('click', () => {
+      copyText(replOut.textContent || '', 'Copied the replaced text.');
+    });
+    dlReplBtn.addEventListener('click', () => {
+      const url = URL.createObjectURL(new Blob([replOut.textContent || ''], { type: 'text/plain' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'regex-replaced.txt';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      flash('Downloaded regex-replaced.txt.');
+    });
+
+    for (const tb of tabBtns) {
+      tb.addEventListener('click', () => {
+        const name = tb.dataset.tab;
+        tabBtns.forEach((b) => {
+          const on = b === tb;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panes.forEach((p) => {
+          p.hidden = p.dataset.pane !== name;
+        });
+      });
+    }
+
+    root.querySelectorAll<HTMLButtonElement>('[data-insert]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const token = btn.dataset.insert || '';
+        const start = patInput.selectionStart ?? patInput.value.length;
+        const end = patInput.selectionEnd ?? patInput.value.length;
+        patInput.value = patInput.value.slice(0, start) + token + patInput.value.slice(end);
+        const pos = start + token.length;
+        patInput.focus();
+        try {
+          patInput.setSelectionRange(pos, pos);
+        } catch {
+          /* ignore */
+        }
+        run();
+        debouncedHash();
+      });
+    });
+
+    // Restore from a share link (#p=…&f=…&t=…).
+    const shared = decodeShare(location.hash);
+    if (shared) {
+      patInput.value = shared.pattern;
+      flagsInput.value = shared.flags;
+      textInput.value = shared.text;
+    }
+
     run();
+    if (!shared) syncHash();
   }
 </script>
 
-<style>
-  .rx-pattern-row { display: flex; align-items: center; gap: 8px; }
-  .rx-slash { color: var(--muted); font: 15px/1 ui-monospace, Menlo, monospace; }
-  .rx-pattern { flex: 1; }
-  .rx-flags { width: 70px; flex: none; }
-  .rx-highlight { white-space: pre-wrap; word-break: break-word; }
-  .rx-highlight :global(mark.rm) { background: rgba(37, 99, 235, 0.22); color: inherit; border-radius: 3px; padding: 0 1px; }
+<style is:global>
+  .workspace:has(> .rxw) > .ws-status { display: none; }
+  .workspace:has(> .rxw) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .rxw {
+    --rxw-ok: #15803d;
+    --rxw-ok-bg: #ecfdf3;
+    --rxw-ok-border: #bbf7d0;
+    --rxw-bad: #b91c1c;
+    --rxw-bad-bg: #fef2f2;
+    --rxw-bad-border: #fecaca;
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .rxw {
+    --rxw-ok: #4ade80;
+    --rxw-ok-bg: rgba(34, 197, 94, 0.1);
+    --rxw-ok-border: rgba(34, 197, 94, 0.28);
+    --rxw-bad: #fca5a5;
+    --rxw-bad-bg: rgba(239, 68, 68, 0.1);
+    --rxw-bad-border: rgba(239, 68, 68, 0.3);
+  }
+  .rxw *, .rxw *::before, .rxw *::after { box-sizing: border-box; }
+  .rxw [hidden] { display: none !important; }
+  .rxw button, .rxw input, .rxw textarea, .rxw select { font: inherit; }
+  .rxw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .rxw-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .rxw-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .rxw-headtitle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); white-space: nowrap;
+  }
+  .rxw-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .rxw-headtools { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .rxw-select {
+    height: 28px; max-width: 180px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12px; cursor: pointer;
+  }
+  .rxw-badge {
+    display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid transparent; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .rxw-badge.ok { color: var(--rxw-ok); background: var(--rxw-ok-bg); border-color: var(--rxw-ok-border); }
+  .rxw-badge.bad { color: var(--rxw-bad); background: var(--rxw-bad-bg); border-color: var(--rxw-bad-border); }
+  .rxw-badge.empty { color: var(--muted); background: var(--bg-hover); border-color: var(--line); }
+
+  .rxw-patrow { display: flex; align-items: center; gap: 6px; padding: 11px 14px 8px; }
+  .rxw-slash { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 18px; line-height: 1; }
+  .rxw input.rxw-pat {
+    flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--bg-soft); color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px; outline: none;
+  }
+  .rxw input.rxw-pat:focus { border-color: var(--accent); background: var(--card); }
+  .rxw input.rxw-flg {
+    flex: 0 0 62px; width: 62px; min-width: 0; height: 38px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--bg-soft); color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px; font-weight: 700; text-align: center; outline: none;
+  }
+  .rxw input.rxw-flg:focus { border-color: var(--accent); background: var(--card); }
+
+  .rxw-flagrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 14px 10px; }
+  .rxw-flagbtns { display: inline-flex; gap: 4px; }
+  .rxw-flagbtn {
+    width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--card);
+    color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px;
+    font-weight: 700; cursor: pointer;
+  }
+  .rxw-flagbtn:hover { border-color: var(--line-strong); color: var(--fg); }
+  .rxw-flagbtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .rxw-flagnote { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
+
+  .rxw-paterr {
+    display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 0 14px 10px; padding: 9px 11px;
+    border: 1px solid var(--rxw-bad-border); border-radius: 9px; background: var(--rxw-bad-bg); font-size: 12.5px; line-height: 1.5;
+  }
+  .rxw-paterr b { color: var(--rxw-bad); }
+  .rxw-paterr span { color: var(--fg); overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .rxw-patfoot { padding: 7px 14px; border-top: 1px solid var(--line); background: var(--bg-soft); min-height: 31px; }
+  .rxw-status { font-size: 12px; color: var(--muted); }
+
+  .rxw-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+  .rxw-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .rxw-text {
+    display: block; width: 100%; min-height: 130px; padding: 11px 14px; border: 0; outline: none; resize: vertical;
+    background: var(--card); color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px; line-height: 1.6;
+  }
+  .rxw-text::placeholder { color: var(--muted); opacity: 0.75; }
+  .rxw-hlbar {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 14px 6px;
+    border-top: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .rxw-hltitle { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .rxw-hlhelp { font-size: 11.5px; color: var(--muted); }
+  .rxw-hl {
+    padding: 10px 14px 12px; border-top: 1px solid var(--line); background: var(--card);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px;
+    line-height: 1.65; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto;
+  }
+  .rxw-plain { color: var(--fg); }
+  .rxw-muted { color: var(--muted); }
+  .rxw-hl .rxw-mark {
+    background: rgba(37, 99, 235, 0.28); color: inherit; border-radius: 3px; padding: 0 1px;
+    box-shadow: inset 0 -2px 0 rgba(37, 99, 235, 0.55); cursor: pointer;
+  }
+  .rxw-hl .rxw-mark.active { background: rgba(245, 158, 11, 0.45); box-shadow: inset 0 -2px 0 rgba(217, 119, 6, 0.9); }
+
+  .rxw-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); background: var(--bg-soft); }
+  .rxw-tab {
+    display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent;
+    background: none; color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    margin-bottom: -1px;
+  }
+  .rxw-tab:hover { color: var(--fg); }
+  .rxw-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .rxw-tabn {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 999px; background: var(--bg-hover); color: var(--muted); font-size: 11px; font-weight: 600;
+  }
+  .rxw-tab.active .rxw-tabn { background: var(--accent); color: #fff; }
+
+  .rxw-pane { min-height: 240px; }
+  .rxw-panebar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 8px 12px; border-bottom: 1px solid var(--line);
+  }
+  .rxw-panesum { font-size: 12px; color: var(--muted); min-width: 0; }
+  .rxw-actgrp { display: inline-flex; gap: 6px; }
+  .rxw-act {
+    height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .rxw-act:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-hover); }
+  .rxw-act:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .rxw-matches { max-height: 420px; overflow: auto; }
+  .rxw-match { padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .rxw-match:last-child { border-bottom: 0; }
+  .rxw-match:hover { background: var(--bg-soft); }
+  .rxw-match.active { background: var(--bg-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .rxw-mhead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 3px; }
+  .rxw-mnum { font-size: 12px; font-weight: 700; color: var(--accent); }
+  .rxw-mrange { font-size: 11.5px; color: var(--muted); }
+  .rxw-mtext {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; font-weight: 600;
+    color: var(--fg); white-space: pre-wrap; word-break: break-all; line-height: 1.5;
+  }
+  .rxw-groups { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .rxw-grp { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+  .rxw-gkey { flex: 0 0 auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); }
+  .rxw-gval { flex: 1 1 auto; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--fg); word-break: break-all; }
+  .rxw-grp.unmatched .rxw-gval { color: var(--muted); font-style: italic; }
+  .rxw-gridx { flex: 0 0 auto; font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .rxw-more { padding: 9px 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+  .rxw-empty { padding: 26px 14px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .rxw-badtext { color: var(--rxw-bad); }
+
+  .rxw-risk {
+    margin: 10px 12px 0; padding: 9px 11px; border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 9px;
+    background: rgba(245, 158, 11, 0.12); font-size: 12.5px; line-height: 1.55; color: var(--fg);
+  }
+  .rxw-risk b { display: block; color: #b45309; margin-bottom: 2px; }
+  html[data-theme="dark"] .rxw-risk b { color: #fbbf24; }
+  .rxw-risk code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+
+  .rxw-tokens { max-height: 420px; overflow: auto; padding: 4px 0 8px; }
+  .rxw-tok {
+    display: flex; align-items: flex-start; gap: 8px; padding: 5px 12px 5px 8px; border-bottom: 1px dashed var(--line);
+    font-size: 12.5px;
+  }
+  .rxw-tok:last-child { border-bottom: 0; }
+  .rxw-tok code {
+    flex: 0 0 auto; max-width: 46%; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px;
+    background: var(--bg-soft); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; white-space: pre-wrap; word-break: break-all; color: var(--fg);
+  }
+  .rxw-tok span { flex: 1 1 auto; min-width: 0; color: var(--muted); line-height: 1.5; }
+  .rxw-k-escape code { color: #0e7490; border-color: rgba(14, 116, 144, 0.3); }
+  .rxw-k-class code { color: #7c3aed; border-color: rgba(124, 58, 237, 0.3); }
+  .rxw-k-anchor code { color: #b45309; border-color: rgba(180, 83, 9, 0.3); }
+  .rxw-k-group code { color: #be185d; border-color: rgba(190, 24, 93, 0.3); }
+  .rxw-k-lookaround code { color: #0f766e; border-color: rgba(15, 118, 110, 0.3); }
+  .rxw-k-quantifier code { color: #1d4ed8; border-color: rgba(29, 78, 216, 0.3); }
+  .rxw-k-backref code, .rxw-k-alternation code { color: #9333ea; border-color: rgba(147, 51, 234, 0.3); }
+  .rxw-k-dot code { color: #0369a1; border-color: rgba(3, 105, 161, 0.3); }
+  html[data-theme="dark"] .rxw-tok code { color: #e2e8f0; }
+
+  .rxw-replrow { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; font-size: 12.5px; color: var(--muted); }
+  .rxw-replin {
+    flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg-soft); color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px; outline: none;
+  }
+  .rxw-replin:focus { border-color: var(--accent); background: var(--card); }
+  .rxw-replout {
+    margin: 0; padding: 11px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+    line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: var(--fg); min-height: 150px; max-height: 380px; overflow: auto;
+  }
+
+  .rxw-codes { max-height: 420px; overflow: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .rxw-code { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--bg-soft); }
+  .rxw-codehead {
+    display: flex; align-items: center; justify-content: space-between; padding: 5px 6px 5px 10px;
+    border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted);
+  }
+  .rxw-codehead .rxw-act { height: 24px; padding: 0 8px; font-size: 11.5px; }
+  .rxw-code pre { margin: 0; padding: 9px 10px; overflow: auto; }
+  .rxw-code code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.6;
+    color: var(--fg); white-space: pre; display: block;
+  }
+
+  .rxw-cheatnote { padding: 8px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .rxw-cheat { max-height: 420px; overflow: auto; padding: 6px 12px 12px; }
+  .rxw-chgroup { padding-top: 8px; }
+  .rxw-chtitle { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin: 4px 0 6px; }
+  .rxw-chitems { display: flex; flex-direction: column; gap: 4px; }
+  .rxw-chitem {
+    display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--card); text-align: left; cursor: pointer; color: var(--fg); font-size: 12px;
+  }
+  .rxw-chitem:hover { border-color: var(--accent); background: var(--bg-soft); }
+  .rxw-chitem code {
+    flex: 0 0 auto; min-width: 74px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+    color: var(--accent); white-space: pre;
+  }
+  .rxw-chitem span { flex: 1 1 auto; min-width: 0; color: var(--muted); line-height: 1.4; }
+
+  .rxw-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 4px 0; }
+  .rxw-barleft { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rxw-btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .rxw-btn:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+  .rxw-linkbtn { padding: 4px 5px; border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  .rxw-linkbtn:hover { color: var(--accent); }
+  .rxw-hint { font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .rxw-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .rxw-head { padding: 9px 12px; }
+    .rxw-phead { flex-wrap: wrap; gap: 6px; }
+    .rxw-phead .rxw-headtools { flex: 1 1 100%; justify-content: space-between; }
+    .rxw-phead .rxw-exwrap { flex: 1 1 auto; min-width: 0; display: flex; }
+    .rxw-phead .rxw-select { max-width: none; width: 100%; flex: 1 1 auto; min-width: 0; }
+    .rxw-patrow { padding: 10px 12px 8px; }
+    .rxw-flagrow { padding: 0 12px 10px; }
+    .rxw-flagnote { flex-basis: 100%; white-space: normal; }
+    .rxw-paterr { margin: 0 12px 10px; }
+    .rxw-patfoot { padding: 7px 12px; }
+    .rxw-text { padding: 10px 12px; font-size: 13px; }
+    .rxw-hlbar { padding: 8px 12px 6px; }
+    .rxw-hl { padding: 10px 12px; max-height: 180px; }
+    .rxw-tab { padding: 0 7px; font-size: 11.5px; height: 30px; }
+    .rxw-matches, .rxw-tokens, .rxw-codes, .rxw-cheat { max-height: 360px; }
+    .rxw-replout { max-height: 300px; }
+    .rxw-hint { display: none; }
+    .rxw-code code { white-space: pre-wrap; word-break: break-all; }
+  }
 </style>

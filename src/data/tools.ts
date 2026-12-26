@@ -498,36 +498,40 @@ export const tools: Tool[] = [
     name: 'Regex Tester',
     brand: 'Regex',
     brandHtml: 'Re<span>gex</span>',
-    title: 'Regex Tester Online — Live Highlight & Match Groups, Free',
+    title: 'Regex Tester Online — Live Highlight, Groups & Explain, Free',
     description:
-      'Test regular expressions against sample text with live match highlighting and a list of capturing groups. JavaScript regex flags supported, nothing uploaded.',
-    h1: 'Regex tester with live highlighting and groups',
+      'Test regular expressions live with highlighted matches, capture groups, token-by-token explanation, replace preview and code snippets — in your browser.',
+    h1: 'Regex tester with live highlighting, groups and explanation',
     intro:
-      'Type a pattern and flags, paste your sample text, and see every match highlighted as you type. The match list shows each match index and any capturing groups, and syntax errors are reported immediately. Built for JavaScript regular expressions and runs completely in your browser.',
+      'Type a pattern, toggle flags and paste your test string: every match is highlighted as you type. The match list shows each match index, numbered and named capture groups with exact positions; Explain breaks the pattern down token by token; Replace previews substitutions with $1 and $<name>; Code generates JavaScript, Python, PHP, Java, Go and grep snippets. Everything runs in your browser.',
     steps: [
-      'Enter a pattern and flags such as g, i, m, s or u.',
-      'Paste or type the text you want to test in the test string box.',
-      'Read the highlighted matches and the numbered group list below.',
+      'Type a pattern (or load an example), toggle flags like g, i, m or s, and paste your test string.',
+      'Matches highlight live — click a match or a highlight to pin it and see its groups and positions.',
+      'Open Explain, Replace, Code or Cheat sheet to understand the pattern, preview a replacement or copy a snippet.',
     ],
     faq: [
       {
         q: 'Which regex flavour is used?',
-        a: 'JavaScript regular expressions, run natively by your browser engine. That is the same syntax used in Node.js and browser front-ends, including lookbehind, named groups and Unicode property escapes in modern browsers.',
+        a: 'JavaScript regular expressions, run natively by your browser engine — the same syntax used in Node.js and browser front-ends, including lookbehind, named groups (?<name>…) and Unicode property escapes \p{…} (with the u flag) in modern browsers.',
       },
       {
-        q: 'Why is my pattern always treated as global?',
-        a: 'To list every match and highlight them all, the tester ensures the g flag is set internally. It does not change the pattern itself — it just finds all occurrences in the sample text.',
+        q: 'Why are all matches listed when the g flag is off?',
+        a: 'To list and highlight every match, the tester adds the g flag internally while it searches. The flag buttons and the exported code snippets use exactly the flags you ticked; Replace always replaces every occurrence.',
       },
       {
-        q: 'Is my text sent to a server?',
-        a: 'No. Matching and highlighting happen in this tab. Very large inputs (over 200,000 characters) are limited to keep the page responsive.',
+        q: 'What does the Explain tab show?',
+        a: 'A token-by-token breakdown of the pattern: each escape, character class, group, anchor and quantifier with a plain-English description, indented for nesting. It also warns when a repeated group is itself repeated — patterns like (a+)+ can backtrack exponentially and freeze the tab on long inputs.',
       },
       {
-        q: 'How do I avoid catastrophic backtracking?',
-        a: 'Patterns like (a+)+ against long repeated strings can hang the browser. Keep the sample short while iterating, prefer specific character classes, and use the match count to notice when a run stalls.',
+        q: 'How does Replace work?',
+        a: 'Enter replacement text with $1, $2 for numbered groups, $<name> for named groups, $& for the whole match and $$ for a literal dollar sign. The result updates live, showing how many replacements were made, and can be copied or downloaded as a .txt file. Leave the box empty to delete every match.',
+      },
+      {
+        q: 'Can I share a test or keep my data private?',
+        a: 'Both. Copy link puts the pattern, flags and test string into the URL hash (after #), which is never sent to a server, so a shared link restores the exact test. All matching, explaining and replacing happens in your tab and works offline after the page loads.',
       },
     ],
-    updated: '2026-12-19',
+    updated: '2026-12-26',
   },
   {
     slug: 'dns-lookup',
