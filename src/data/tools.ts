@@ -387,9 +387,9 @@ export const tools: Tool[] = [
     intro:
       'Convert any text — including Chinese characters, accented letters and emoji — to Base64 and back. Standard and URL-safe alphabets are both supported, decoding also accepts a missing = padding, and everything runs in your tab so tokens, credentials and payloads never touch a server.',
     steps: [
-      'Type or paste text into the left box and press Encode, or paste Base64 on the right and press Decode.',
-      'Tick URL-safe if the output goes into a URL or JWT-style token.',
-      'Copy the result with the Copy button.',
+      'Type or paste text — the Base64 output appears instantly as you type, or upload a file to encode its bytes.',
+      'Switch to Decode (or hit Swap ⇄) and paste Base64, a data: URI or wrapped lines — URL-safe, missing padding and stray whitespace are accepted.',
+      'Tick URL-safe, Wrap 76 or data: URI when you need a specific format, then Copy or download the result as a .txt file.',
     ],
     faq: [
       {
@@ -409,7 +409,7 @@ export const tools: Tool[] = [
         a: 'No. Base64 is an encoding, not security — anyone can decode it. Do not use it to protect passwords or secrets.',
       },
     ],
-    updated: '2026-12-19',
+    updated: '2026-12-26',
   },
   {
     slug: 'html-escape-unescape',

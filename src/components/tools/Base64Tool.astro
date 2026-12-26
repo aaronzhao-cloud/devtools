@@ -1,88 +1,797 @@
 ---
 import '../../styles/tool-ui.css';
-const sample = 'CodeTiny — fast, private dev tools. 你好，世界! 🚀';
+import { encodeTextToBase64 } from '../../lib/base64-tool';
+
+const sampleText = 'CodeTiny — fast, private dev tools. 你好，世界! 🚀';
+const sampleB64 = encodeTextToBase64(sampleText);
 ---
 
-<div class="tu b64">
-  <div class="tu-grid even">
-    <div class="tu-pane">
-      <span class="tu-head">Plain text</span>
-      <textarea class="tu-ta b64-plain" spellcheck="false" rows="12" placeholder="Type or paste text here…" set:text={sample}></textarea>
+<div class="b64w" data-sample-text={sampleText} data-sample-b64={sampleB64}>
+  <div class="b64w-card" data-dropzone>
+    <div class="b64w-head">
+      <div class="b64w-headtitle">
+        <span class="b64w-dot" aria-hidden="true"></span>
+        <span data-title>Plain text</span>
+      </div>
+      <div class="b64w-headtools">
+        <span class="b64w-badge empty" data-badge>Empty</span>
+        <button class="b64w-up" data-upload type="button">Upload file</button>
+        <input data-file type="file" hidden />
+      </div>
     </div>
-    <div class="tu-pane">
-      <div class="tu-outhead">
-        <span class="tu-head">Base64</span>
-        <div class="tu-actions">
-          <button class="tu-btn b64-copy" type="button">Copy</button>
+
+    <div class="b64w-opts">
+      <div class="b64w-seg" role="tablist" aria-label="Direction">
+        <button class="b64w-segbtn active" data-mode="encode" type="button" role="tab" aria-selected="true">Encode</button>
+        <button class="b64w-segbtn" data-mode="decode" type="button" role="tab" aria-selected="false">Decode</button>
+      </div>
+      <div class="b64w-optgroup" data-encopts>
+        <label class="b64w-check" title="Use - and _ instead of + and / and drop = padding (RFC 4648 §5)."><input data-urlsafe type="checkbox" /> URL-safe</label>
+        <label class="b64w-check" title="Break the output into 76-character lines, as used by MIME and PEM."><input data-wrap type="checkbox" /> Wrap 76</label>
+        <label class="b64w-check" title="Prefix the output with data:<type>;base64, so it can be pasted into HTML or CSS."><input data-datauri type="checkbox" /> data: URI</label>
+      </div>
+      <span class="b64w-decnote" data-decnote hidden>Accepts URL-safe, wrapped lines, missing padding, percent escapes and data: URIs.</span>
+    </div>
+
+    <div class="b64w-editor" data-editor>
+      <textarea
+        class="b64w-in"
+        data-input
+        spellcheck="false"
+        wrap="off"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        aria-label="Base64 input"
+        placeholder="Type or paste text to encode, or drop any file…"
+        set:text={sampleText}></textarea>
+      <div class="b64w-fileslot" data-fileslot hidden>
+        <div class="b64w-ext" data-fext>FILE</div>
+        <div class="b64w-fileinfo">
+          <b data-fname></b>
+          <span data-fmeta></span>
+          <button class="b64w-remove" data-fremove type="button">Remove file</button>
         </div>
       </div>
-      <textarea class="tu-ta b64-b64" spellcheck="false" rows="12" placeholder="…or paste Base64 here and press Decode"></textarea>
+      <div class="b64w-drop" data-dropmsg aria-hidden="true">Drop your file to convert it locally</div>
+    </div>
+
+    <div class="b64w-foot">
+      <span class="b64w-meta" data-inmeta></span>
+      <span class="b64w-errmsg" data-inputerr role="alert"></span>
     </div>
   </div>
-  <div class="tu-pane" style="margin-top:16px">
-    <label class="tu-opt check" style="margin-bottom:4px">
-      <input type="checkbox" class="b64-urlsafe" /> URL-safe (use - and _ instead of + and /, drop = padding)
-    </label>
-    <div class="tu-btns">
-      <button class="tu-btn primary b64-enc" type="button">Encode →</button>
-      <button class="tu-btn b64-dec" type="button">← Decode</button>
-      <button class="tu-btn b64-clear" type="button">Clear</button>
+
+  <div class="b64w-bar">
+    <div class="b64w-barleft">
+      <button class="b64w-btn" data-swap type="button" title="Move the result into the input and switch direction">Swap ⇄</button>
+      <button class="b64w-linkbtn" data-sample type="button">Load sample</button>
+      <button class="b64w-linkbtn" data-clear type="button">Clear</button>
     </div>
-    <p class="tu-status b64-status" role="status"></p>
+    <span class="b64w-hint">Live · ⌘/Ctrl + Enter re-runs</span>
+  </div>
+
+  <div class="b64w-result">
+    <div class="b64w-resbar">
+      <div class="b64w-reslabel" data-outlabel>Base64 output</div>
+      <div class="b64w-stats" data-stats></div>
+      <div class="b64w-actions">
+        <button class="b64w-act" data-copy type="button">Copy</button>
+        <button class="b64w-act" data-download type="button" disabled>Download</button>
+      </div>
+    </div>
+    <div class="b64w-out" data-out aria-live="polite"></div>
+    <div class="b64w-status" data-status role="status"></div>
   </div>
 </div>
 
 <script>
-  import { encodeBase64, decodeBase64 } from '../../lib/encoders';
+  import {
+    encodeTextToBase64,
+    encodeBytesToBase64,
+    decodeBase64Detailed,
+    detectBytes,
+    hexPreview,
+    formatBytes,
+    type DecodeFailure,
+    type DetectedFile,
+  } from '../../lib/base64-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.b64')) {
-    const plain = root.querySelector<HTMLTextAreaElement>('.b64-plain')!;
-    const b64 = root.querySelector<HTMLTextAreaElement>('.b64-b64')!;
-    const urlsafe = root.querySelector<HTMLInputElement>('.b64-urlsafe')!;
-    const status = root.querySelector<HTMLElement>('.b64-status')!;
+  const MAX_FILE_BYTES = 25 * 1024 * 1024;
+  const charCount = (s: string) => Array.from(s).length;
 
-    const encode = () => {
-      if (!plain.value) {
-        status.textContent = 'Type some plain text first.';
-        status.className = 'tu-status b64-status bad';
+  for (const root of document.querySelectorAll<HTMLElement>('.b64w')) {
+    const sampleText = root.dataset.sampleText || '';
+    const sampleB64 = root.dataset.sampleB64 || '';
+    const input = root.querySelector<HTMLTextAreaElement>('[data-input]')!;
+    const card = root.querySelector<HTMLElement>('[data-dropzone]')!;
+    const title = root.querySelector<HTMLElement>('[data-title]')!;
+    const badge = root.querySelector<HTMLElement>('[data-badge]')!;
+    const uploadBtn = root.querySelector<HTMLButtonElement>('[data-upload]')!;
+    const fileInput = root.querySelector<HTMLInputElement>('[data-file]')!;
+    const outLabel = root.querySelector<HTMLElement>('[data-outlabel]')!;
+    const statsEl = root.querySelector<HTMLElement>('[data-stats]')!;
+    const out = root.querySelector<HTMLElement>('[data-out]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-status]')!;
+    const inMeta = root.querySelector<HTMLElement>('[data-inmeta]')!;
+    const inputErr = root.querySelector<HTMLElement>('[data-inputerr]')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('[data-download]')!;
+    const swapBtn = root.querySelector<HTMLButtonElement>('[data-swap]')!;
+    const encOpts = root.querySelector<HTMLElement>('[data-encopts]')!;
+    const decNote = root.querySelector<HTMLElement>('[data-decnote]')!;
+    const urlSafeBox = root.querySelector<HTMLInputElement>('[data-urlsafe]')!;
+    const wrapBox = root.querySelector<HTMLInputElement>('[data-wrap]')!;
+    const dataUriBox = root.querySelector<HTMLInputElement>('[data-datauri]')!;
+    const fileSlot = root.querySelector<HTMLElement>('[data-fileslot]')!;
+    const fExt = root.querySelector<HTMLElement>('[data-fext]')!;
+    const fName = root.querySelector<HTMLElement>('[data-fname]')!;
+    const fMeta = root.querySelector<HTMLElement>('[data-fmeta]')!;
+    const dropMsg = root.querySelector<HTMLElement>('[data-dropmsg]')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mode]'));
+
+    let mode: 'encode' | 'decode' = 'encode';
+    let fileBytes: Uint8Array | null = null;
+    let fileInfo: { name: string; size: number; type: string } | null = null;
+    let lastText = '';
+    let lastKind: 'text' | 'binary' = 'text';
+    let lastBytes: Uint8Array | null = null;
+    let lastDetected: DetectedFile | null = null;
+    let previewUrl: string | null = null;
+    let timer: number | undefined;
+    let dragDepth = 0;
+
+    const clearPreview = () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+      }
+    };
+
+    const setBadge = (text: string, tone: 'ok' | 'bad' | 'empty') => {
+      badge.textContent = text;
+      badge.className = `b64w-badge ${tone}`;
+    };
+
+    const setStatus = (text: string, tone: 'ok' | 'bad' | 'idle' = 'idle') => {
+      statusEl.textContent = text;
+      statusEl.className = `b64w-status${tone === 'ok' ? ' ok' : tone === 'bad' ? ' bad' : ''}`;
+    };
+
+    const setChips = (items: string[]) => {
+      statsEl.replaceChildren(
+        ...items.filter(Boolean).map((t) => {
+          const el = document.createElement('span');
+          el.className = 'b64w-chip';
+          el.textContent = t;
+          return el;
+        }),
+      );
+    };
+
+    const setActions = (canCopy: boolean, canDownload: boolean) => {
+      copyBtn.disabled = !canCopy;
+      dlBtn.disabled = !canDownload;
+    };
+
+    const setEmpty = (msg: string, status: string) => {
+      clearPreview();
+      out.replaceChildren();
+      const div = document.createElement('div');
+      div.className = 'b64w-empty';
+      div.textContent = msg;
+      out.append(div);
+      setChips([]);
+      setActions(false, false);
+      dlBtn.textContent = 'Download';
+      lastText = '';
+      lastBytes = null;
+      lastDetected = null;
+      setStatus(status, 'idle');
+    };
+
+    const setOutputText = (text: string) => {
+      clearPreview();
+      out.replaceChildren();
+      const pre = document.createElement('pre');
+      pre.className = 'b64w-pre';
+      pre.textContent = text;
+      out.append(pre);
+      lastText = text;
+      lastKind = 'text';
+      lastBytes = null;
+      lastDetected = null;
+    };
+
+    const showError = (res: DecodeFailure) => {
+      clearPreview();
+      const box = document.createElement('div');
+      box.className = 'b64w-error';
+      const h = document.createElement('b');
+      h.textContent = res.position ? `Could not decode — position ${res.position}` : 'Could not decode this Base64';
+      const p = document.createElement('p');
+      p.textContent = res.message;
+      box.append(h, p);
+      if (res.clean && res.position) {
+        const p0 = Math.max(1, Math.min(res.position, res.clean.length));
+        const start = Math.max(0, p0 - 1 - 26);
+        const end = Math.min(res.clean.length, p0 - 1 + 26);
+        const before = (start > 0 ? '…' : '') + res.clean.slice(start, p0 - 1);
+        const bad = res.clean[p0 - 1] || '';
+        const after = res.clean.slice(p0, end) + (end < res.clean.length ? '…' : '');
+        const pre = document.createElement('pre');
+        pre.className = 'b64w-snippet';
+        pre.textContent = `${before}${bad}${after}\n${' '.repeat(before.length)}^`;
+        box.append(pre);
+      }
+      const a = document.createElement('a');
+      a.className = 'b64w-errlink';
+      a.href = '/base64-encode-decode/guide/';
+      a.textContent = 'How Base64 decoding works →';
+      box.append(a);
+      out.replaceChildren(box);
+      lastText = '';
+      lastKind = 'text';
+      lastBytes = null;
+      lastDetected = null;
+    };
+
+    const showFileCard = (bytes: Uint8Array, detected: DetectedFile) => {
+      clearPreview();
+      const box = document.createElement('div');
+      box.className = 'b64w-filecard';
+      if (detected.isImage) {
+        previewUrl = URL.createObjectURL(new Blob([bytes], { type: detected.mime }));
+        const img = document.createElement('img');
+        img.className = 'b64w-preview';
+        img.src = previewUrl;
+        img.alt = `${detected.label} preview`;
+        box.append(img);
+      }
+      const info = document.createElement('div');
+      info.className = 'b64w-finfo';
+      const ext = document.createElement('div');
+      ext.className = 'b64w-ext';
+      ext.textContent = detected.ext.toUpperCase();
+      const text = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = detected.label;
+      const meta = document.createElement('span');
+      meta.textContent = `${formatBytes(bytes.length)} · ${detected.mime}`;
+      const hex = document.createElement('code');
+      hex.className = 'b64w-hex';
+      hex.textContent = `First bytes: ${hexPreview(bytes)}`;
+      text.append(b, meta, hex);
+      info.append(ext, text);
+      box.append(info);
+      const dl = document.createElement('button');
+      dl.type = 'button';
+      dl.className = 'b64w-btn primary b64w-filedl';
+      dl.textContent = `Download .${detected.ext}`;
+      dl.addEventListener('click', () => downloadOutput());
+      box.append(dl);
+      out.replaceChildren(box);
+      lastText = '';
+      lastKind = 'binary';
+      lastBytes = bytes;
+      lastDetected = detected;
+    };
+
+    const currentEncodeOptions = () => ({
+      urlSafe: urlSafeBox.checked,
+      wrap: wrapBox.checked,
+      dataUri: dataUriBox.checked,
+      mime: fileInfo?.type || (fileInfo ? detectBytes(fileBytes || new Uint8Array(), fileInfo.type).mime : 'text/plain;charset=utf-8'),
+    });
+
+    const syncOptionAvailability = () => {
+      const uri = dataUriBox.checked;
+      urlSafeBox.disabled = uri;
+      wrapBox.disabled = uri;
+      if (uri) {
+        urlSafeBox.checked = false;
+        wrapBox.checked = false;
+      }
+    };
+
+    const showInputFile = () => {
+      if (!fileInfo) {
+        fileSlot.hidden = true;
+        input.hidden = false;
         return;
       }
-      b64.value = encodeBase64(plain.value, urlsafe.checked);
-      status.textContent = 'Encoded — nothing left your browser.';
-      status.className = 'tu-status b64-status ok';
+      input.hidden = true;
+      fileSlot.hidden = false;
+      const ext = (fileInfo.name.split('.').pop() || 'FILE').slice(0, 5).toUpperCase();
+      fExt.textContent = ext;
+      fName.textContent = fileInfo.name;
+      fMeta.textContent = `${formatBytes(fileInfo.size)} · ${fileInfo.type || 'unknown type'} · read locally`;
     };
-    const decode = () => {
-      const res = decodeBase64(b64.value);
+
+    const runEncode = () => {
+      if (fileBytes && fileInfo) {
+        const opts = currentEncodeOptions();
+        const b64 = encodeBytesToBase64(fileBytes, opts);
+        setOutputText(b64);
+        setBadge('Encoded', 'ok');
+        inMeta.textContent = `${fileInfo.name} · ${formatBytes(fileBytes.length)}`;
+        setChips([
+          `${formatBytes(fileBytes.length)} file`,
+          `${b64.length.toLocaleString()} chars out`,
+          opts.dataUri ? 'data: URI' : opts.urlSafe ? 'URL-safe' : opts.wrap ? '76-char lines' : '+33% size',
+        ]);
+        dlBtn.textContent = 'Download .txt';
+        setActions(true, true);
+        setStatus(`Encoded ${fileInfo.name} (${formatBytes(fileBytes.length)}) to ${b64.length.toLocaleString()} Base64 characters · processed locally.`, 'ok');
+        inputErr.textContent = '';
+        return;
+      }
+      const text = input.value;
+      const chars = charCount(text);
+      const inBytes = new TextEncoder().encode(text).length;
+      inMeta.textContent = `${chars.toLocaleString()} chars · ${formatBytes(inBytes)}`;
+      if (!text) {
+        setEmpty('Base64 output appears here as you type.', 'Type or paste text above, or upload a file to encode.');
+        setBadge('Empty', 'empty');
+        return;
+      }
+      const opts = currentEncodeOptions();
+      const b64 = encodeTextToBase64(text, opts);
+      setOutputText(b64);
+      setBadge('Encoded', 'ok');
+      setChips([
+        `${chars.toLocaleString()} chars · ${formatBytes(inBytes)}`,
+        `${b64.length.toLocaleString()} chars out`,
+        opts.dataUri ? 'data: URI' : opts.urlSafe ? 'URL-safe' : opts.wrap ? '76-char lines' : 'UTF-8',
+      ]);
+      dlBtn.textContent = 'Download .txt';
+      setActions(true, true);
+      setStatus(`Encoded ${formatBytes(inBytes)} of UTF-8 text to ${b64.length.toLocaleString()} Base64 characters · processed locally.`, 'ok');
+      inputErr.textContent = '';
+    };
+
+    const runDecode = () => {
+      const raw = input.value;
+      inMeta.textContent = `${raw.length.toLocaleString()} chars`;
+      if (!raw.trim()) {
+        setEmpty('Decoded text or file details appear here.', 'Paste Base64 above to decode it.');
+        setBadge('Empty', 'empty');
+        return;
+      }
+      const res = decodeBase64Detailed(raw);
       if (!res.ok) {
-        status.textContent = 'Invalid Base64: ' + res.message;
-        status.className = 'tu-status b64-status bad';
+        showError(res);
+        setBadge('Invalid', 'bad');
+        setChips([]);
+        setActions(false, false);
+        dlBtn.textContent = 'Download';
+        inputErr.textContent = res.position ? `Invalid at position ${res.position}` : 'Invalid Base64';
+        setStatus('Fix the Base64 error above to decode it.', 'bad');
         return;
       }
-      plain.value = res.value;
-      status.textContent = 'Decoded — nothing left your browser.';
-      status.className = 'tu-status b64-status ok';
+      inputErr.textContent = '';
+      const detected = detectBytes(res.bytes, res.meta.mime);
+      const metaNotes: string[] = [];
+      if (res.meta.urlSafe) metaNotes.push('URL-safe');
+      if (res.meta.hadDataUri) metaNotes.push(`data: ${res.meta.mime || 'URI'}`);
+      if (res.meta.addedPadding) metaNotes.push('padding added');
+      if (res.meta.removedWhitespace) metaNotes.push('whitespace ignored');
+
+      if (detected.kind === 'text' && detected.text !== null) {
+        setOutputText(detected.text);
+        setBadge('Decoded', 'ok');
+        setChips([`${formatBytes(res.bytes.length)}`, `${charCount(detected.text).toLocaleString()} chars out`, ...metaNotes]);
+        dlBtn.textContent = 'Download .txt';
+        setActions(true, true);
+        setStatus(`Decoded ${formatBytes(res.bytes.length)} to ${charCount(detected.text).toLocaleString()} UTF-8 characters${metaNotes.length ? ' · ' + metaNotes.join(' · ') : ''} · processed locally.`, 'ok');
+      } else {
+        showFileCard(res.bytes, detected);
+        setBadge('Decoded', 'ok');
+        setChips([formatBytes(res.bytes.length), detected.label, ...metaNotes]);
+        dlBtn.textContent = `Download .${detected.ext}`;
+        setActions(false, true);
+        setStatus(`Decoded ${formatBytes(res.bytes.length)} as ${detected.label} — use Download to save it · processed locally.`, 'ok');
+      }
     };
 
-    root.querySelector('.b64-enc')!.addEventListener('click', encode);
-    root.querySelector('.b64-dec')!.addEventListener('click', decode);
-    root.querySelector('.b64-clear')!.addEventListener('click', () => {
-      plain.value = '';
-      b64.value = '';
-      status.textContent = '';
-    });
-    root.querySelector('.b64-copy')!.addEventListener('click', async () => {
+    const run = () => {
+      window.clearTimeout(timer);
+      if (mode === 'encode') runEncode();
+      else runDecode();
+    };
+
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(run, 120);
+    };
+
+    const syncModeUi = () => {
+      for (const btn of modeBtns) {
+        const active = btn.dataset.mode === mode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+      const enc = mode === 'encode';
+      title.textContent = enc ? 'Plain text' : 'Base64 input';
+      outLabel.textContent = enc ? 'Base64 output' : 'Decoded output';
+      encOpts.hidden = !enc;
+      decNote.hidden = enc;
+      input.placeholder = enc
+        ? 'Type or paste text to encode, or drop any file…'
+        : 'Paste Base64, a data: URI, or drop a .txt file…';
+      (fileInput as HTMLInputElement).accept = enc ? '' : '.txt,.b64,.json,text/plain';
+      root.classList.toggle('is-decode', !enc);
+    };
+
+    const setMode = (next: 'encode' | 'decode') => {
+      if (next === mode) return;
+      const prev = mode;
+      mode = next;
+      // Carry a file's Base64 output into Decode so the flip feels natural.
+      if (prev === 'encode' && next === 'decode' && (fileInfo || fileBytes)) {
+        if (lastText && lastKind === 'text') input.value = lastText;
+        fileInfo = null;
+        fileBytes = null;
+        showInputFile();
+      } else if (next === 'encode' && input.value === sampleB64) {
+        input.value = sampleText;
+      } else if (next === 'decode' && input.value === sampleText) {
+        input.value = sampleB64;
+      } else if (!input.value.trim()) {
+        input.value = next === 'encode' ? sampleText : sampleB64;
+      }
+      syncModeUi();
+      run();
+    };
+
+    const copyText = async (text: string) => {
       try {
-        await navigator.clipboard.writeText(b64.value);
-        status.textContent = 'Copied.';
-        status.className = 'tu-status b64-status ok';
+        await navigator.clipboard.writeText(text);
+        return true;
       } catch {
-        status.textContent = 'Copy blocked — select the text manually.';
-        status.className = 'tu-status b64-status bad';
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+        return ok;
+      }
+    };
+
+    const downloadOutput = () => {
+      if (lastKind === 'binary' && lastBytes && lastDetected) {
+        const blob = new Blob([lastBytes], { type: lastDetected.mime });
+        triggerDownload(blob, `decoded.${lastDetected.ext}`);
+        setStatus(`Downloaded decoded.${lastDetected.ext} (${formatBytes(lastBytes.length)}) · processed locally.`, 'ok');
+        return;
+      }
+      if (!lastText) return;
+      const blob = new Blob([lastText], { type: 'text/plain;charset=utf-8' });
+      triggerDownload(blob, mode === 'encode' ? 'encoded.txt' : 'decoded.txt');
+      setStatus(`Downloaded ${mode === 'encode' ? 'encoded' : 'decoded'}.txt · processed locally.`, 'ok');
+    };
+
+    const triggerDownload = (blob: Blob, filename: string) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+
+    const readFile = async (file: File) => {
+      inputErr.textContent = '';
+      if (file.size > MAX_FILE_BYTES) {
+        inputErr.textContent = `File too large (max ${formatBytes(MAX_FILE_BYTES)})`;
+        setStatus(`${file.name} is ${formatBytes(file.size)} — the limit is ${formatBytes(MAX_FILE_BYTES)} for this browser tool.`, 'bad');
+        return;
+      }
+      try {
+        if (mode === 'encode') {
+          fileBytes = new Uint8Array(await file.arrayBuffer());
+          fileInfo = { name: file.name, size: file.size, type: file.type || detectBytes(fileBytes, null).mime };
+          showInputFile();
+          run();
+        } else {
+          const text = await file.text();
+          fileInfo = null;
+          fileBytes = null;
+          showInputFile();
+          input.value = text;
+          run();
+          setStatus(`Loaded ${file.name} (${formatBytes(file.size)}) — decoded locally.`, 'ok');
+        }
+      } catch {
+        setStatus(`Could not read ${file.name}. Try another file.`, 'bad');
+      }
+    };
+
+    const resetFile = () => {
+      fileInfo = null;
+      fileBytes = null;
+      showInputFile();
+    };
+
+    modeBtns.forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode === 'decode' ? 'decode' : 'encode')));
+    input.addEventListener('input', schedule);
+    urlSafeBox.addEventListener('change', run);
+    wrapBox.addEventListener('change', run);
+    dataUriBox.addEventListener('change', () => {
+      syncOptionAvailability();
+      run();
+    });
+    root.querySelector('[data-sample]')!.addEventListener('click', () => {
+      resetFile();
+      input.value = mode === 'encode' ? sampleText : sampleB64;
+      syncModeUi();
+      run();
+    });
+    root.querySelector('[data-clear]')!.addEventListener('click', () => {
+      resetFile();
+      input.value = '';
+      run();
+      input.hidden = false;
+      input.focus();
+    });
+    swapBtn.addEventListener('click', () => {
+      if (lastKind === 'binary') {
+        setStatus('The decoded result is a binary file — use Download to save it.', 'idle');
+        return;
+      }
+      if (!lastText) return;
+      const next: 'encode' | 'decode' = mode === 'encode' ? 'decode' : 'encode';
+      resetFile();
+      input.value = lastText;
+      mode = next;
+      syncModeUi();
+      run();
+    });
+    copyBtn.addEventListener('click', async () => {
+      if (!lastText) return;
+      const ok = await copyText(lastText);
+      if (ok) setStatus(mode === 'encode' ? 'Copied Base64 to clipboard.' : 'Copied decoded text to clipboard.', 'ok');
+      else setStatus('Copy was blocked by the browser — select the output and copy it manually.', 'bad');
+    });
+    dlBtn.addEventListener('click', downloadOutput);
+    root.querySelector('[data-fremove]')!.addEventListener('click', () => {
+      resetFile();
+      run();
+      input.hidden = false;
+      input.focus();
+    });
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files?.[0];
+      if (f) void readFile(f);
+      fileInput.value = '';
+    });
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        run();
       }
     });
-    plain.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') encode();
+
+    // Drag & drop anywhere on the card.
+    card.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragDepth++;
+      card.classList.add('dragging');
+      dropMsg.textContent = mode === 'encode' ? 'Drop your file to encode it locally' : 'Drop a .txt file containing Base64';
     });
-    if (plain.value) encode();
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    card.addEventListener('dragleave', () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) card.classList.remove('dragging');
+    });
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      card.classList.remove('dragging');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) void readFile(f);
+    });
+
+    syncOptionAvailability();
+    syncModeUi();
+    run();
   }
 </script>
+
+<style is:global>
+  .workspace:has(> .b64w) > .ws-status { display: none; }
+  .workspace:has(> .b64w) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .b64w {
+    --b64-ok: #15803d;
+    --b64-ok-bg: #ecfdf3;
+    --b64-ok-border: #bbf7d0;
+    --b64-bad: #b91c1c;
+    --b64-bad-bg: #fef2f2;
+    --b64-bad-border: #fecaca;
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .b64w {
+    --b64-ok: #4ade80;
+    --b64-ok-bg: rgba(34, 197, 94, 0.1);
+    --b64-ok-border: rgba(34, 197, 94, 0.28);
+    --b64-bad: #fca5a5;
+    --b64-bad-bg: rgba(239, 68, 68, 0.1);
+    --b64-bad-border: rgba(239, 68, 68, 0.3);
+  }
+  .b64w *, .b64w *::before, .b64w *::after { box-sizing: border-box; }
+  .b64w [hidden] { display: none !important; }
+  .b64w button, .b64w input, .b64w textarea { font: inherit; }
+  .b64w-card { position: relative; background: var(--card); overflow: hidden; transition: box-shadow 0.15s; }
+  .b64w-card.dragging { box-shadow: inset 0 0 0 2px var(--accent); }
+  .b64w-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .b64w-headtitle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); white-space: nowrap;
+  }
+  .b64w-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .b64w-headtools { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .b64w-badge {
+    display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid transparent; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .b64w-badge.ok { color: var(--b64-ok); background: var(--b64-ok-bg); border-color: var(--b64-ok-border); }
+  .b64w-badge.bad { color: var(--b64-bad); background: var(--b64-bad-bg); border-color: var(--b64-bad-border); }
+  .b64w-badge.empty { color: var(--muted); background: var(--bg-hover); border-color: var(--line); }
+  .b64w-up {
+    height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .b64w-up:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+
+  .b64w-opts {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+    padding: 9px 14px; border-bottom: 1px solid var(--line);
+  }
+  .b64w-seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); }
+  .b64w-segbtn {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .b64w-segbtn:hover { color: var(--fg); }
+  .b64w-segbtn.active { background: var(--card); color: var(--accent); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+  .b64w-optgroup { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .b64w-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fg); cursor: pointer; white-space: nowrap; user-select: none; }
+  .b64w-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+  .b64w-check input:disabled + * { opacity: 0.5; }
+  .b64w-decnote { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .b64w-editor {
+    position: relative; height: 168px; background: var(--card);
+  }
+  .b64w-in {
+    display: block; width: 100%; height: 100%; padding: 12px 14px; border: 0; outline: none; resize: none;
+    background: transparent; color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px; line-height: 1.65; tab-size: 2;
+  }
+  .b64w-in::placeholder { color: var(--muted); opacity: 0.75; }
+  .b64w-fileslot {
+    display: flex; align-items: center; gap: 12px; height: 100%; padding: 14px;
+  }
+  .b64w-ext {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+    border-radius: 10px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border);
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .b64w-fileinfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .b64w-fileinfo b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b64w-fileinfo span { font-size: 12.5px; color: var(--muted); }
+  .b64w-remove {
+    align-self: flex-start; margin-top: 3px; padding: 0; border: 0; background: none;
+    color: var(--accent); font-size: 12.5px; font-weight: 500; cursor: pointer;
+  }
+  .b64w-remove:hover { text-decoration: underline; }
+  .b64w-drop {
+    display: none; position: absolute; inset: 0; align-items: center; justify-content: center;
+    background: var(--accent-soft); border: 2px dashed var(--accent); border-radius: 8px;
+    color: var(--accent); font-size: 14px; font-weight: 600; pointer-events: none;
+  }
+  .b64w-card.dragging .b64w-drop { display: flex; }
+
+  .b64w-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 14px; border-top: 1px solid var(--line); background: var(--bg-soft);
+    font-size: 12px; color: var(--muted); min-height: 31px;
+  }
+  .b64w-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b64w-errmsg { color: var(--b64-bad); font-weight: 500; white-space: nowrap; }
+
+  .b64w-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 4px 0; }
+  .b64w-barleft { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .b64w-btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .b64w-btn:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-hover); }
+  .b64w-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .b64w-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .b64w-btn.primary:hover:not(:disabled) { filter: brightness(0.95); background: var(--accent); }
+  .b64w-linkbtn { padding: 4px 5px; border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  .b64w-linkbtn:hover { color: var(--accent); }
+  .b64w-hint { font-size: 12px; color: var(--muted); }
+
+  .b64w-result { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .b64w-resbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .b64w-reslabel { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .b64w-stats { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .b64w-chip {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg-soft); color: var(--muted); font-size: 11.5px; white-space: nowrap;
+  }
+  .b64w-actions { display: inline-flex; gap: 6px; margin-left: auto; }
+  .b64w-act {
+    height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .b64w-act:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-hover); }
+  .b64w-act:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .b64w-out { min-height: 78px; max-height: 360px; overflow: auto; }
+  .b64w-pre {
+    margin: 0; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px; line-height: 1.65; white-space: pre-wrap; word-break: break-all; color: var(--fg);
+  }
+  .b64w-empty { padding: 26px 14px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  .b64w-error { padding: 14px; }
+  .b64w-error b { display: block; color: var(--b64-bad); font-size: 13.5px; margin-bottom: 4px; }
+  .b64w-error p { margin: 0 0 10px; font-size: 13px; line-height: 1.55; color: var(--fg); }
+  .b64w-snippet {
+    margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--b64-bad-border); border-radius: 8px;
+    background: var(--b64-bad-bg); color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px; line-height: 1.6; white-space: pre; overflow-x: auto;
+  }
+  .b64w-errlink { font-size: 12.5px; font-weight: 500; }
+
+  .b64w-filecard { display: flex; align-items: center; gap: 14px; padding: 16px 14px; flex-wrap: wrap; }
+  .b64w-preview { max-width: 180px; max-height: 120px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-soft); object-fit: contain; }
+  .b64w-finfo { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1; }
+  .b64w-finfo > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .b64w-finfo b { font-size: 13.5px; font-weight: 600; }
+  .b64w-finfo span { font-size: 12.5px; color: var(--muted); }
+  .b64w-hex { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .b64w-filedl { align-self: center; }
+
+  .b64w-status { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--bg-soft); font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .b64w-status.ok { color: var(--muted); }
+  .b64w-status.bad { color: var(--b64-bad); }
+
+  @media (max-width: 640px) {
+    .b64w-opts { padding: 9px 12px; gap: 8px; }
+    .b64w-decnote { flex-basis: 100%; }
+    .b64w-editor { height: 150px; }
+    .b64w-head { padding: 9px 12px; }
+    .b64w-foot { padding: 7px 12px; }
+    .b64w-bar { padding: 10px 0 0; }
+    .b64w-hint { display: none; }
+    .b64w-resbar { padding: 9px 12px; }
+    .b64w-actions { margin-left: 0; }
+    .b64w-pre { padding: 11px 12px; font-size: 12.5px; }
+    .b64w-filecard { padding: 14px 12px; gap: 10px; }
+    .b64w-preview { max-width: 100%; max-height: 160px; }
+    .b64w-filedl { width: 100%; }
+    .b64w-status { padding: 8px 12px; }
+  }
+</style>
