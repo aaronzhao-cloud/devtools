@@ -1,97 +1,470 @@
 ---
 import '../../styles/tool-ui.css';
-const sample = 'https://example.com/search?q=hello world&lang=中文&tag=a+b';
+import { encodeUrl } from '../../lib/url-tool';
+
+const sampleText = 'https://example.com/search?q=hello world&lang=中文&tag=a+b';
+void encodeUrl(sampleText, 'component');
 ---
 
-<div class="tu ue">
-  <div class="tu-grid even">
-    <label class="tu-pane">
-      <span class="tu-head">Input (URL or text)</span>
-      <textarea class="tu-ta ue-in" spellcheck="false" rows="10" placeholder="Paste a URL or text here…" set:text={sample}></textarea>
-    </label>
-    <div class="tu-pane">
-      <div class="tu-outhead">
-        <span class="tu-head">Result</span>
-        <div class="tu-actions"><button class="tu-btn ue-copy" type="button">Copy</button></div>
+<div class="uew" data-sample={sampleText}>
+  <div class="uew-card">
+    <div class="uew-head">
+      <div class="uew-headtitle">
+        <span class="uew-dot" aria-hidden="true"></span>
+        <span data-title>Text or URL</span>
       </div>
-      <textarea class="tu-ta ue-out" spellcheck="false" rows="10" placeholder="Result appears here…"></textarea>
+      <div class="uew-headtools">
+        <span class="uew-badge empty" data-badge>Empty</span>
+      </div>
+    </div>
+
+    <div class="uew-opts">
+      <div class="uew-seg" role="tablist" aria-label="Direction">
+        <button class="uew-segbtn active" data-mode="encode" type="button" role="tab" aria-selected="true">Encode</button>
+        <button class="uew-segbtn" data-mode="decode" type="button" role="tab" aria-selected="false">Decode</button>
+      </div>
+      <div class="uew-optgroup" data-encopts>
+        <label class="uew-selwrap">
+          <span>Scope</span>
+          <select class="uew-select" data-scope aria-label="Encoding scope">
+            <option value="component" selected>encodeURIComponent — values &amp; query params</option>
+            <option value="uri">encodeURI — keep : / ? &amp; # = for a whole URL</option>
+            <option value="form">Form encoding — space as +</option>
+          </select>
+        </label>
+      </div>
+      <div class="uew-optgroup" data-decopts hidden>
+        <label class="uew-check" title="application/x-www-form-urlencoded data: decode + as a space"><input data-plus type="checkbox" /> Treat + as space (form data)</label>
+      </div>
+    </div>
+
+    <div class="uew-editor">
+      <textarea
+        class="uew-in"
+        data-input
+        spellcheck="false"
+        wrap="off"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        aria-label="URL or text input"
+        placeholder="Type or paste a URL or text to encode, or percent-encoded text to decode…"
+        set:text={sampleText}></textarea>
+    </div>
+
+    <div class="uew-foot">
+      <span class="uew-meta" data-inmeta></span>
+      <span class="uew-errmsg" data-inputerr role="alert"></span>
     </div>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <label class="tu-opt">
-      <span>Encoding scope</span>
-      <select class="ue-scope">
-        <option value="component">encodeURIComponent — escape values &amp; query params (recommended)</option>
-        <option value="uri">encodeURI — keep : / ? &amp; # = + as-is for a whole URL</option>
-      </select>
-    </label>
-    <div class="tu-btns">
-      <button class="tu-btn primary ue-enc" type="button">Encode</button>
-      <button class="tu-btn ue-dec" type="button">Decode</button>
-      <button class="tu-btn ue-swap" type="button">Use result as input</button>
-      <button class="tu-btn ue-clear" type="button">Clear</button>
+  <div class="uew-bar">
+    <div class="uew-barleft">
+      <button class="uew-btn" data-swap type="button" title="Move the result into the input and switch direction">Swap ⇄</button>
+      <button class="uew-linkbtn" data-sample-btn type="button">Load sample</button>
+      <button class="uew-linkbtn" data-clear type="button">Clear</button>
     </div>
-    <p class="tu-status ue-status" role="status"></p>
+    <span class="uew-hint">Live · ⌘/Ctrl + Enter re-runs</span>
+  </div>
+
+  <div class="uew-result">
+    <div class="uew-resbar">
+      <div class="uew-reslabel" data-outlabel>Encoded URL</div>
+      <div class="uew-stats" data-stats></div>
+      <div class="uew-actions">
+        <button class="uew-act" data-copy type="button">Copy</button>
+        <button class="uew-act" data-download type="button" disabled>Download</button>
+      </div>
+    </div>
+    <div class="uew-out" data-out aria-live="polite"></div>
+    <div class="uew-breakdown" data-breakdown hidden>
+      <div class="uew-bd-title" data-bdtitle>Escaped characters</div>
+      <div class="uew-chips" data-chips></div>
+    </div>
+    <div class="uew-status" data-status role="status"></div>
   </div>
 </div>
 
 <script>
-  import { urlEncode, urlDecode } from '../../lib/web-tools';
+  import {
+    encodeUrl,
+    decodeUrl,
+    escapedChars,
+    charLabel,
+    visibleDecoded,
+    type EncodeScope,
+  } from '../../lib/url-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.ue')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.ue-in')!;
-    const out = root.querySelector<HTMLTextAreaElement>('.ue-out')!;
-    const scope = root.querySelector<HTMLSelectElement>('.ue-scope')!;
-    const status = root.querySelector<HTMLElement>('.ue-status')!;
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const charCount = (s: string) => Array.from(s).length;
+  const byteCount = (s: string) => new TextEncoder().encode(s).length;
 
-    const encode = () => {
-      if (!input.value) {
-        status.textContent = 'Paste a URL or some text first.';
-        status.className = 'tu-status ue-status bad';
+  for (const root of document.querySelectorAll<HTMLElement>('.uew')) {
+    const sample = root.dataset.sample || '';
+    const input = root.querySelector<HTMLTextAreaElement>('[data-input]')!;
+    const title = root.querySelector<HTMLElement>('[data-title]')!;
+    const badge = root.querySelector<HTMLElement>('[data-badge]')!;
+    const encOpts = root.querySelector<HTMLElement>('[data-encopts]')!;
+    const decOpts = root.querySelector<HTMLElement>('[data-decopts]')!;
+    const scopeSel = root.querySelector<HTMLSelectElement>('[data-scope]')!;
+    const plusBox = root.querySelector<HTMLInputElement>('[data-plus]')!;
+    const inMeta = root.querySelector<HTMLElement>('[data-inmeta]')!;
+    const inputErr = root.querySelector<HTMLElement>('[data-inputerr]')!;
+    const outLabel = root.querySelector<HTMLElement>('[data-outlabel]')!;
+    const statsEl = root.querySelector<HTMLElement>('[data-stats]')!;
+    const outEl = root.querySelector<HTMLElement>('[data-out]')!;
+    const breakdown = root.querySelector<HTMLElement>('[data-breakdown]')!;
+    const bdTitle = root.querySelector<HTMLElement>('[data-bdtitle]')!;
+    const chipsEl = root.querySelector<HTMLElement>('[data-chips]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-status]')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy]')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('[data-download]')!;
+    const swapBtn = root.querySelector<HTMLButtonElement>('[data-swap]')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-mode]'));
+
+    let mode: 'encode' | 'decode' = 'encode';
+    let outValue = '';
+    let outOk = false;
+
+    const chip = (t: string) => `<span class="uew-chip">${esc(t)}</span>`;
+
+    function setBadge(text: string, kind: 'ok' | 'bad' | 'empty') {
+      badge.textContent = text;
+      badge.className = 'uew-badge ' + kind;
+    }
+
+    function updateMeta() {
+      const v = input.value;
+      if (!v) {
+        inMeta.textContent = '';
         return;
       }
-      out.value = urlEncode(input.value, scope.value === 'component');
-      status.textContent = 'Encoded — nothing left your browser.';
-      status.className = 'tu-status ue-status ok';
-    };
-    const decode = () => {
-      const res = urlDecode(input.value, scope.value === 'component');
+      const chars = charCount(v);
+      const bytes = byteCount(v);
+      inMeta.textContent = `${chars} char${chars === 1 ? '' : 's'} · ${bytes} B`;
+    }
+
+    function render() {
+      const v = input.value;
+      updateMeta();
+      inputErr.textContent = '';
+      outValue = '';
+      outOk = false;
+      copyBtn.disabled = true;
+      dlBtn.disabled = true;
+      statsEl.innerHTML = '';
+      breakdown.hidden = true;
+      chipsEl.innerHTML = '';
+      statusEl.textContent = '';
+      statusEl.className = 'uew-status';
+      outLabel.textContent = mode === 'encode' ? 'Encoded URL' : 'Decoded text';
+
+      if (!v) {
+        setBadge('Empty', 'empty');
+        outEl.innerHTML = '<div class="uew-empty">Type or paste something above — the result appears here instantly. It never leaves your browser.</div>';
+        return;
+      }
+
+      if (mode === 'encode') {
+        const scope = (scopeSel.value as EncodeScope) || 'component';
+        const out = encodeUrl(v, scope);
+        outValue = out;
+        outOk = true;
+        const list = escapedChars(v, scope);
+        const escapedTotal = list.reduce((n, x) => n + x.count, 0);
+        setBadge('Encoded', 'ok');
+        outEl.innerHTML = `<pre class="uew-pre">${esc(out)}</pre>`;
+        statsEl.innerHTML = [
+          escapedTotal ? `${escapedTotal} char${escapedTotal === 1 ? '' : 's'} escaped` : 'nothing to escape',
+          `${charCount(out)} chars out`,
+          escapedTotal ? 'UTF-8 bytes → %XX' : 'safe as-is',
+        ].map(chip).join('');
+        breakdown.hidden = false;
+        bdTitle.textContent = 'Escaped characters';
+        if (list.length) {
+          chipsEl.innerHTML = list
+            .map((x) => `<span class="uew-bd"><b>${esc(charLabel(x.char))}</b><i>→</i><code>${esc(x.encoded)}</code>${x.count > 1 ? `<em>×${x.count}</em>` : ''}<small>${esc(x.code)}</small></span>`)
+            .join('');
+        } else {
+          chipsEl.innerHTML = '<span class="uew-bdnote">Every character is already URL-safe in this scope — nothing was escaped.</span>';
+        }
+        statusEl.textContent =
+          scope === 'uri'
+            ? 'Encoded with encodeURI (whole URL) — keeps : / ? & = # + intact, escapes spaces and non-ASCII · processed locally.'
+            : scope === 'form'
+              ? 'Encoded for form data (application/x-www-form-urlencoded) — spaces become + · processed locally.'
+              : 'Encoded with encodeURIComponent — escapes & = ? / and spaces as %20 · processed locally.';
+        copyBtn.disabled = false;
+        dlBtn.disabled = false;
+        return;
+      }
+
+      const res = decodeUrl(v, { plusAsSpace: plusBox.checked });
       if (!res.ok) {
-        status.textContent = 'Invalid percent-encoding: ' + res.message;
-        status.className = 'tu-status ue-status bad';
+        setBadge('Invalid', 'bad');
+        outEl.innerHTML = `<div class="uew-error"><b>Can't decode this input</b><p>${esc(res.message)}</p></div>`;
+        statusEl.textContent = res.message;
+        statusEl.className = 'uew-status bad';
         return;
       }
-      out.value = res.value;
-      status.textContent = 'Decoded — nothing left your browser.';
-      status.className = 'tu-status ue-status ok';
-    };
+      outValue = res.value;
+      outOk = true;
+      setBadge('Decoded', 'ok');
+      outEl.innerHTML = `<pre class="uew-pre">${esc(outValue)}</pre>`;
+      const total = res.changes.reduce((n, c) => n + c.count, 0);
+      statsEl.innerHTML = [
+        `${total} escape${total === 1 ? '' : 's'} decoded`,
+        `${charCount(outValue)} chars out`,
+        res.plusCount ? `${res.plusCount} plus${res.plusCount === 1 ? '' : 'es'} → space` : 'UTF-8 %XX → bytes',
+      ].map(chip).join('');
+      breakdown.hidden = false;
+      bdTitle.textContent = 'Decoded escapes';
+      chipsEl.innerHTML = res.changes.length
+        ? res.changes
+            .map((c) => `<span class="uew-bd"><code>${esc(c.token)}</code><i>→</i><b>${esc(c.token === '+' ? 'space' : visibleDecoded(c.decoded))}</b>${c.count > 1 ? `<em>×${c.count}</em>` : ''}</span>`)
+            .join('')
+        : '<span class="uew-bdnote">Nothing was percent-encoded in this text — it is already plain text.</span>';
+      statusEl.textContent = plusBox.checked
+        ? 'Decoded as form data — each + became a space and every %XX was converted from UTF-8 · processed locally.'
+        : 'Decoded every %XX as UTF-8 bytes back to plain text · processed locally.';
+      copyBtn.disabled = false;
+      dlBtn.disabled = false;
+    }
 
-    root.querySelector('.ue-enc')!.addEventListener('click', encode);
-    root.querySelector('.ue-dec')!.addEventListener('click', decode);
-    root.querySelector('.ue-swap')!.addEventListener('click', () => {
-      input.value = out.value;
-      out.value = '';
-      status.textContent = '';
+    function setMode(next: 'encode' | 'decode') {
+      mode = next;
+      modeBtns.forEach((b) => {
+        const on = b.dataset.mode === next;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      encOpts.hidden = next !== 'encode';
+      decOpts.hidden = next !== 'decode';
+      title.textContent = next === 'encode' ? 'Text or URL' : 'Percent-encoded text';
+      input.placeholder = next === 'encode'
+        ? 'Type or paste a URL or text to encode…'
+        : 'Paste percent-encoded text like https%3A%2F%2Fexample.com%2F%3Fq%3Dhello%20world…';
+      render();
+    }
+
+    modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode === 'decode' ? 'decode' : 'encode')));
+    scopeSel.addEventListener('change', () => render());
+    plusBox.addEventListener('change', () => render());
+    input.addEventListener('input', () => render());
+
+    root.querySelector('[data-sample-btn]')!.addEventListener('click', () => {
+      scopeSel.value = 'component';
+      plusBox.checked = false;
+      input.value = sample;
+      setMode('encode');
     });
-    root.querySelector('.ue-clear')!.addEventListener('click', () => {
+    root.querySelector('[data-clear]')!.addEventListener('click', () => {
       input.value = '';
-      out.value = '';
-      status.textContent = '';
+      input.focus();
+      render();
     });
-    root.querySelector('.ue-copy')!.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(out.value);
-        status.textContent = 'Copied.';
-        status.className = 'tu-status ue-status ok';
-      } catch {
-        status.textContent = 'Copy blocked — select the text manually.';
-        status.className = 'tu-status ue-status bad';
+    swapBtn.addEventListener('click', () => {
+      if (!outOk || !outValue) {
+        statusEl.textContent = 'Nothing to swap yet — enter some text first.';
+        statusEl.className = 'uew-status bad';
+        return;
       }
+      input.value = outValue;
+      setMode(mode === 'encode' ? 'decode' : 'encode');
+    });
+    copyBtn.addEventListener('click', async () => {
+      if (!outOk) return;
+      try {
+        await navigator.clipboard.writeText(outValue);
+        statusEl.textContent = 'Copied to clipboard.';
+        statusEl.className = 'uew-status ok';
+      } catch {
+        statusEl.textContent = 'Copy blocked — select the result and copy manually.';
+        statusEl.className = 'uew-status bad';
+      }
+    });
+    dlBtn.addEventListener('click', () => {
+      if (!outOk) return;
+      const blob = new Blob([outValue], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = mode === 'encode' ? 'url-encoded.txt' : 'url-decoded.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      statusEl.textContent = `Downloaded ${a.download}.`;
+      statusEl.className = 'uew-status ok';
     });
     input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') encode();
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        render();
+        statusEl.textContent = 'Re-ran · result is up to date.';
+        statusEl.className = 'uew-status ok';
+      }
     });
-    if (input.value) encode();
+
+    if (input.value) render();
+    else setMode('encode');
   }
 </script>
+
+<style is:global>
+  .workspace:has(> .uew) > .ws-status { display: none; }
+  .workspace:has(> .uew) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .uew {
+    --uew-ok: #15803d;
+    --uew-ok-bg: #ecfdf3;
+    --uew-ok-border: #bbf7d0;
+    --uew-bad: #b91c1c;
+    --uew-bad-bg: #fef2f2;
+    --uew-bad-border: #fecaca;
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .uew {
+    --uew-ok: #4ade80;
+    --uew-ok-bg: rgba(34, 197, 94, 0.1);
+    --uew-ok-border: rgba(34, 197, 94, 0.28);
+    --uew-bad: #fca5a5;
+    --uew-bad-bg: rgba(239, 68, 68, 0.1);
+    --uew-bad-border: rgba(239, 68, 68, 0.3);
+  }
+  .uew *, .uew *::before, .uew *::after { box-sizing: border-box; }
+  .uew [hidden] { display: none !important; }
+  .uew button, .uew input, .uew textarea, .uew select { font: inherit; }
+  .uew-card { position: relative; background: var(--card); overflow: hidden; }
+  .uew-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .uew-headtitle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); white-space: nowrap;
+  }
+  .uew-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .uew-headtools { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .uew-badge {
+    display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid transparent; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .uew-badge.ok { color: var(--uew-ok); background: var(--uew-ok-bg); border-color: var(--uew-ok-border); }
+  .uew-badge.bad { color: var(--uew-bad); background: var(--uew-bad-bg); border-color: var(--uew-bad-border); }
+  .uew-badge.empty { color: var(--muted); background: var(--bg-hover); border-color: var(--line); }
+
+  .uew-opts {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+    padding: 9px 14px; border-bottom: 1px solid var(--line);
+  }
+  .uew-seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); }
+  .uew-segbtn {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .uew-segbtn:hover { color: var(--fg); }
+  .uew-segbtn.active { background: var(--card); color: var(--accent); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+  .uew-optgroup { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+  .uew-selwrap { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); white-space: nowrap; max-width: 100%; }
+  .uew-select {
+    height: 30px; max-width: 100%; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12.5px; cursor: pointer;
+  }
+  .uew-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .uew-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fg); cursor: pointer; white-space: nowrap; user-select: none; }
+  .uew-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+
+  .uew-editor { position: relative; height: 150px; background: var(--card); }
+  .uew-in {
+    display: block; width: 100%; height: 100%; padding: 12px 14px; border: 0; outline: none; resize: none;
+    background: transparent; color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px; line-height: 1.65; tab-size: 2;
+  }
+  .uew-in::placeholder { color: var(--muted); opacity: 0.75; }
+
+  .uew-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 14px; border-top: 1px solid var(--line); background: var(--bg-soft);
+    font-size: 12px; color: var(--muted); min-height: 31px;
+  }
+  .uew-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .uew-errmsg { color: var(--uew-bad); font-weight: 500; white-space: nowrap; }
+
+  .uew-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 4px 0; }
+  .uew-barleft { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .uew-btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .uew-btn:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-hover); }
+  .uew-linkbtn { padding: 4px 5px; border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  .uew-linkbtn:hover { color: var(--accent); }
+  .uew-hint { font-size: 12px; color: var(--muted); }
+
+  .uew-result { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .uew-resbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .uew-reslabel { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .uew-stats { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .uew-chip {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg-soft); color: var(--muted); font-size: 11.5px; white-space: nowrap;
+  }
+  .uew-actions { display: inline-flex; gap: 6px; margin-left: auto; }
+  .uew-act {
+    height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .uew-act:hover:not(:disabled) { border-color: var(--line-strong); background: var(--bg-hover); }
+  .uew-act:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .uew-out { min-height: 78px; max-height: 300px; overflow: auto; }
+  .uew-pre {
+    margin: 0; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 13px; line-height: 1.65; white-space: pre-wrap; word-break: break-all; color: var(--fg);
+  }
+  .uew-empty { padding: 26px 14px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  .uew-error { padding: 14px; }
+  .uew-error b { display: block; color: var(--uew-bad); font-size: 13.5px; margin-bottom: 4px; }
+  .uew-error p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--fg); }
+
+  .uew-breakdown { border-top: 1px solid var(--line); padding: 9px 12px 11px; background: var(--bg-soft); }
+  .uew-bd-title { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+  .uew-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .uew-bd {
+    display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--card); font-size: 12px; color: var(--fg); white-space: nowrap;
+  }
+  .uew-bd b { font-weight: 600; }
+  .uew-bd i { font-style: normal; color: var(--muted); }
+  .uew-bd code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--accent); }
+  .uew-bd em { font-style: normal; font-size: 11px; color: var(--muted); }
+  .uew-bd small { font-size: 10.5px; color: var(--muted); }
+  .uew-bdnote { font-size: 12px; color: var(--muted); }
+
+  .uew-status { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--bg-soft); font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .uew-status.ok { color: var(--muted); }
+  .uew-status.bad { color: var(--uew-bad); }
+
+  @media (max-width: 640px) {
+    .uew-opts { padding: 9px 12px; gap: 8px; }
+    .uew-selwrap { flex-basis: 100%; }
+    .uew-select { flex: 1; min-width: 0; }
+    .uew-editor { height: 136px; }
+    .uew-head { padding: 9px 12px; }
+    .uew-foot { padding: 7px 12px; }
+    .uew-bar { padding: 10px 0 0; }
+    .uew-hint { display: none; }
+    .uew-resbar { padding: 9px 12px; }
+    .uew-actions { margin-left: 0; }
+    .uew-pre { padding: 11px 12px; font-size: 12.5px; }
+    .uew-breakdown { padding: 9px 12px 10px; }
+    .uew-status { padding: 8px 12px; }
+  }
+</style>

@@ -955,9 +955,9 @@ export const tools: Tool[] = [
     intro:
       'Convert text to percent-encoded form and back. Use encodeURIComponent to safely escape query values, path segments and form data (spaces become %20 and &, =, ? are encoded), or encodeURI when you want to keep a whole URL structure intact. Both directions handle UTF-8, so Chinese characters and emoji work correctly. Everything runs in your browser.',
     steps: [
-      'Paste a URL or text into the Input box.',
-      'Pick encodeURIComponent for values or encodeURI for a full URL.',
-      'Press Encode or Decode, then Copy the result.',
+      'Paste a URL or some text — the encoded result appears instantly as you type, with a chip for every escaped character.',
+      'Pick the scope: encodeURIComponent for values, encodeURI for a whole URL, or Form encoding for + spaces.',
+      'Hit Swap ⇄ to decode the result back, or switch to Decode and paste percent-encoded text; then Copy or download.',
     ],
     faq: [
       {
@@ -966,7 +966,7 @@ export const tools: Tool[] = [
       },
       {
         q: 'Does it handle spaces as +?',
-        a: 'This tool percent-encodes spaces as %20, which works everywhere in URLs and is required by encodeURIComponent. Form-urlencoded + is not substituted automatically.',
+        a: 'Yes — pick Form encoding to get application/x-www-form-urlencoded output where spaces become +. The default encodeURIComponent mode uses %20, which works everywhere. When decoding form data, tick “Treat + as space”.',
       },
       {
         q: 'Why did decoding fail on my text?',
@@ -977,7 +977,7 @@ export const tools: Tool[] = [
         a: 'No. Encoding and decoding use built-in browser functions only.',
       },
     ],
-    updated: '2026-12-20',
+    updated: '2026-12-26',
   },
   {
     slug: 'jwt-decoder',
