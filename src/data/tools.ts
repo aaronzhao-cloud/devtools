@@ -1076,36 +1076,44 @@ export const tools: Tool[] = [
     name: 'UUID Generator',
     brand: 'UUID Generator',
     brandHtml: 'UUID<span>Generator</span>',
-    title: 'UUID Generator Online — Bulk UUID v4, Copy & Download, Free',
+    title: 'UUID Generator — v4, v7, v1, v5 & v3 UUIDs, Free Online',
     description:
-      'Generate one or many random UUID v4 values instantly. Options for uppercase, braces and no hyphens, with copy per line or copy all. Runs in your browser.',
-    h1: 'UUID v4 generator — bulk generate and copy',
+      'Generate UUID v4, v7, v1, v6, v5 or v3 in bulk, export as TXT, JSON, CSV or SQL, and inspect any UUID for version, variant and timestamp. Runs in your browser.',
+    h1: 'UUID generator — v4, v7, v1, v5 and v3 with bulk export and inspection',
     intro:
-      'Create random version 4 UUIDs using the browser cryptographic random generator. Generate up to 500 at a time, toggle uppercase, braces or hyphen-free formatting, copy a single ID or all of them. Nothing is sent to a server and no account is needed — ready for database primary keys, idempotency keys, test data or request IDs.',
+      'Generate up to 1,000 UUIDs at a time: random v4, time-ordered v7, legacy v1, time-sorted v6, and name-based v5 (SHA-1) or v3 (MD5). Format them with hyphens, without hyphens, in braces or as a URN, then copy or download as TXT, JSON, CSV or SQL. The inspector reads any UUID — version, variant, and the embedded creation time for v1, v6 and v7 — and reformats it. Everything runs in your browser with crypto.getRandomValues.',
     steps: [
-      'Pick how many UUIDs you need (1–500).',
-      'Optionally enable Uppercase, Wrap in braces or No hyphens.',
-      'Press Generate, then copy one line or use Copy all.',
+      'Pick a version (v4 is the default, v7 sorts by creation time, v5 and v3 hash a name), set how many and choose a format.',
+      'Press Generate, or copy one value, Copy all, or Download as TXT, JSON, CSV or SQL.',
+      'Paste any UUID into the inspector to check its version, variant and embedded timestamp.',
     ],
     faq: [
       {
+        q: 'Which UUID version should I use?',
+        a: 'Use v4 when you just need a unique random ID. Use v7 for database primary keys and log IDs because it starts with a millisecond timestamp, so new rows sort and index in insert order. v1 is for legacy systems that expect a time-plus-node UUID, v6 is v1 reordered to sort by time, and v5 / v3 are deterministic hashes of a namespace and a name.',
+      },
+      {
         q: 'Are these UUIDs random and unique?',
-        a: 'Yes. They are version 4 UUIDs built from crypto.getRandomValues, the browser secure random source. With 122 random bits, collisions are astronomically unlikely.',
+        a: 'Random versions use crypto.getRandomValues, the browser secure random source: v4 has 122 random bits, v7 has 74 random bits plus a timestamp and sequence counter, and v1 / v6 use a random 48-bit node and 14-bit clock sequence (the node has its multicast bit set so it cannot be mistaken for a real MAC address). No UUID in a batch repeats, and collisions across batches are astronomically unlikely.',
       },
       {
-        q: 'Can I use a UUID as a database primary key?',
-        a: 'Yes, it is common. One practical tip: random UUIDs fragment B-tree indexes slightly more than sequential IDs, so heavy insert workloads sometimes prefer UUID v7 or ULIDs. For normal apps UUID v4 works fine.',
+        q: 'What makes a UUID v7 sortable?',
+        a: 'RFC 9562 puts a 48-bit Unix millisecond timestamp at the front, then a 12-bit sequence and random bits. Within one millisecond the sequence counter is incremented, so a batch of v7 UUIDs generated together stays strictly increasing when sorted as text. Anyone who has the UUID can read its creation time — do not use v7 where the timestamp should stay private.',
       },
       {
-        q: 'What is the difference between v4 and other UUID versions?',
-        a: 'Version 4 is purely random. Versions 1 and 7 include time information and can be sorted, while v3 and v5 are derived deterministically from a name and a namespace.',
+        q: 'How do v3 and v5 name-based UUIDs work?',
+        a: 'They hash a namespace UUID together with a name: v3 uses MD5 and v5 uses SHA-1. The same namespace and name always produce the same UUID, so they are ideal for stable IDs derived from an email, domain or slug. Pick a built-in namespace (DNS, URL, OID, X.500) or paste a custom namespace UUID, then type one name per line to get one UUID per line.',
       },
       {
-        q: 'Are generated UUIDs stored anywhere?',
-        a: 'No. They exist only in your browser tab and whatever you paste them into.',
+        q: 'What does the Validate and inspect box show?',
+        a: 'Paste any UUID — with braces, without hyphens, in upper case or as urn:uuid: — and it reports the version, the variant layout, and for v1, v6 and v7 the exact creation timestamp in UTC with a relative time. For v1 and v6 it also decodes the node and clock sequence. Malformed values get a specific reason (wrong hyphen layout, invalid character with position, wrong length) instead of a generic error.',
+      },
+      {
+        q: 'Is anything uploaded or stored?',
+        a: 'No. Generation, formatting, validation and export all happen in your browser tab; values are never sent to a server and are not written into the URL. Copy all and Download are the only ways the IDs leave the page.',
       },
     ],
-    updated: '2026-12-20',
+    updated: '2026-12-27',
   },
   {
     slug: 'number-base-converter',

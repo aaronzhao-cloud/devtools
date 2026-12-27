@@ -1,96 +1,730 @@
 ---
 import '../../styles/tool-ui.css';
+import { VERSION_ORDER, VERSION_INFO, NAMESPACES, MAX_BATCH, EXAMPLE_UUID } from '../../lib/uuid-tool';
+
+const initial = VERSION_INFO.v4;
 ---
 
-<div class="tu uuid">
-  <div class="tu-pane">
-    <span class="tu-head">UUID v4 generator</span>
-    <div class="tu-grid even" style="margin-top:4px">
-      <label class="tu-opt">
-        <span>How many</span>
-        <input class="uuid-count" type="number" min="1" max="500" value="5" />
-      </label>
-      <div class="uuid-opts">
-        <label class="tu-opt check"><input type="checkbox" class="uuid-upper" /> Uppercase</label>
-        <label class="tu-opt check"><input type="checkbox" class="uuid-braces" /> Wrap in { }</label>
-        <label class="tu-opt check"><input type="checkbox" class="uuid-nohyphen" /> No hyphens</label>
+<div class="ugw" data-max={MAX_BATCH} data-example={EXAMPLE_UUID}>
+  <!-- ── Generator ─────────────────────────────────────────────── -->
+  <div class="ugw-card">
+    <div class="ugw-head">
+      <div class="ugw-headtitle">
+        <span class="ugw-dot" aria-hidden="true"></span>
+        <span>UUID generator</span>
+      </div>
+      <span class="ugw-badge ok" data-badge>5 × v4</span>
+    </div>
+
+    <div class="ugw-vertabs" role="tablist" aria-label="UUID version">
+      {VERSION_ORDER.map((v) => (
+        <button class:list={['ugw-vtab', { active: v === 'v4' }]} data-version={v} type="button" role="tab" aria-selected={v === 'v4' ? 'true' : 'false'}>
+          <b>{v}</b>
+          <span>{VERSION_INFO[v].label}</span>
+        </button>
+      ))}
+    </div>
+    <div class="ugw-vnote" data-vnote>{initial.blurb}</div>
+
+    <div class="ugw-grid">
+      <div class="ugw-side">
+        <label class="ugw-field">
+          <span class="ugw-label">How many <em>1–1,000</em></span>
+          <input class="ugw-count" data-count type="number" min="1" max={MAX_BATCH} step="1" value="5" inputmode="numeric" aria-label="How many UUIDs to generate" />
+        </label>
+
+        <label class="ugw-field">
+          <span class="ugw-label">Format</span>
+          <select class="ugw-sel" data-format aria-label="Output format">
+            <option value="standard">Standard — 8-4-4-4-12</option>
+            <option value="simple">No hyphens — 32 hex</option>
+            <option value="braces">Braces — {'{ }'} GUID</option>
+            <option value="urn">URN — urn:uuid:…</option>
+          </select>
+        </label>
+
+        <div class="ugw-v35" data-v35 hidden>
+          <label class="ugw-field">
+            <span class="ugw-label">Namespace</span>
+            <select class="ugw-sel" data-ns aria-label="Namespace">
+              {Object.entries(NAMESPACES).map(([key, n]) => (
+                <option value={n.uuid}>{key} — {n.label}</option>
+              ))}
+              <option value="custom">Custom namespace UUID…</option>
+            </select>
+          </label>
+          <label class="ugw-field" data-nscustom hidden>
+            <span class="ugw-label">Custom namespace <em>UUID</em></span>
+            <input class="ugw-in ugw-mono" data-nsval type="text" spellcheck="false" autocomplete="off" placeholder="6ba7b810-9dad-11d1-80b4-00c04fd430c8" />
+          </label>
+          <label class="ugw-field">
+            <span class="ugw-label">Name <em>one per line</em></span>
+            <textarea class="ugw-names ugw-mono" data-names rows="3" spellcheck="false" placeholder="example.com&#10;user@example.com">example.com</textarea>
+          </label>
+        </div>
+
+        <label class="ugw-field">
+          <span class="ugw-label">Export file</span>
+          <select class="ugw-sel" data-export aria-label="Export format">
+            <option value="txt">Plain text (.txt)</option>
+            <option value="json">JSON array (.json)</option>
+            <option value="csv">CSV (.csv)</option>
+            <option value="sql">SQL INSERT (.sql)</option>
+          </select>
+        </label>
+
+        <div class="ugw-actions">
+          <button class="ugw-primary" data-generate type="button">Generate</button>
+          <button class="ugw-btn" data-copyall type="button">Copy all</button>
+          <button class="ugw-btn" data-download type="button">Download</button>
+        </div>
+
+        <div class="ugw-togglerow">
+          <label class="ugw-check"><input type="checkbox" data-upper /> Uppercase</label>
+          <span class="ugw-kbd">⌘/Ctrl + Enter</span>
+        </div>
+      </div>
+
+      <div class="ugw-outwrap">
+        <div class="ugw-outbar">
+          <div class="ugw-outtitle">Result <span class="ugw-meta" data-meta></span></div>
+          <span class="ugw-copied" data-copied role="status" aria-live="polite"></span>
+        </div>
+        <div class="ugw-err" data-err role="alert" hidden></div>
+        <div class="ugw-list" data-list></div>
+        <div class="ugw-emptystate" data-empty hidden></div>
+        <div class="ugw-foot">
+          <span>Generated locally with <code>crypto.getRandomValues</code> — nothing is uploaded, stored or put in the URL.</span>
+        </div>
       </div>
     </div>
-    <div class="tu-btns">
-      <button class="tu-btn primary uuid-gen" type="button">Generate</button>
-      <button class="tu-btn uuid-copy" type="button">Copy all</button>
-    </div>
-    <p class="tu-status uuid-status" role="status"></p>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Generated UUIDs (version 4, random)</span>
-    <div class="tu-rows uuid-rows"></div>
+  <!-- ── Validate & inspect ────────────────────────────────────── -->
+  <div class="ugw-card">
+    <div class="ugw-head">
+      <div class="ugw-headtitle">
+        <span class="ugw-dot" aria-hidden="true"></span>
+        <span>Validate &amp; inspect a UUID</span>
+      </div>
+      <div class="ugw-iheadright">
+        <span class="ugw-copied" data-icopied role="status" aria-live="polite"></span>
+        <span class="ugw-badge empty" data-ibadge>—</span>
+      </div>
+    </div>
+
+    <div class="ugw-inrow">
+      <input
+        class="ugw-in ugw-mono ugw-inspectin"
+        data-inspect
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        value={EXAMPLE_UUID}
+        placeholder="Paste any UUID — braces, no hyphens or urn:uuid: are fine"
+        aria-label="UUID to inspect"
+      />
+      <button class="ugw-btn" data-iexample type="button">Example</button>
+      <button class="ugw-linkbtn" data-iclear type="button">Clear</button>
+    </div>
+
+    <div class="ugw-iresult" data-iresult aria-live="polite"></div>
   </div>
 </div>
 
 <script>
-  import { uuidV4 } from '../../lib/web-tools';
+  import {
+    VERSION_INFO,
+    EXPORT_MIME,
+    UuidError,
+    generateUuids,
+    formatUuid,
+    exportUuids,
+    inspectUuid,
+    uuidVariants,
+    type UuidVersion,
+    type UuidFormat,
+    type ExportFormat,
+  } from '../../lib/uuid-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.uuid')) {
-    const countEl = root.querySelector<HTMLInputElement>('.uuid-count')!;
-    const upper = root.querySelector<HTMLInputElement>('.uuid-upper')!;
-    const braces = root.querySelector<HTMLInputElement>('.uuid-braces')!;
-    const noHyphen = root.querySelector<HTMLInputElement>('.uuid-nohyphen')!;
-    const rowsEl = root.querySelector<HTMLElement>('.uuid-rows')!;
-    const status = root.querySelector<HTMLElement>('.uuid-status')!;
-    let list: string[] = [];
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-    const run = () => {
-      list = uuidV4(Number(countEl.value), { uppercase: upper.checked, braces: braces.checked, noHyphens: noHyphen.checked });
-      rowsEl.innerHTML = '';
-      for (const id of list) {
-        const row = document.createElement('div');
-        row.className = 'tu-row';
-        const left = document.createElement('div');
-        const v = document.createElement('div');
-        v.className = 'v';
-        v.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
-        v.style.wordBreak = 'break-all';
-        v.textContent = id;
-        left.append(v);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tu-btn';
-        btn.textContent = 'Copy';
-        btn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(id);
-            status.textContent = 'Copied.';
-            status.className = 'tu-status uuid-status ok';
-          } catch {
-            status.textContent = 'Copy blocked — select the text manually.';
-            status.className = 'tu-status uuid-status bad';
-          }
-        });
-        row.append(left, btn);
-        rowsEl.append(row);
+  function relTime(ms: number): string {
+    const diff = Date.now() - ms;
+    const abs = Math.abs(diff);
+    const units: [number, string][] = [
+      [31557600000, 'year'],
+      [2592000000, 'month'],
+      [86400000, 'day'],
+      [3600000, 'hour'],
+      [60000, 'minute'],
+      [1000, 'second'],
+    ];
+    for (const [u, name] of units) {
+      if (abs >= u) {
+        const n = Math.round(abs / u);
+        return `${n} ${name}${n === 1 ? '' : 's'} ${diff >= 0 ? 'ago' : 'from now'}`;
       }
-      status.textContent = 'Generated ' + list.length + ' UUID' + (list.length === 1 ? '' : 's') + ' in your browser.';
-      status.className = 'tu-status uuid-status ok';
+    }
+    return 'just now';
+  }
+
+  function prettyUtc(iso: string): string {
+    return iso.replace('T', ' ').replace('Z', ' UTC');
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ugw')) {
+    const MAX = Number(root.dataset.max) || 1000;
+    const EXAMPLE = root.dataset.example || '';
+
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const $$ = <T extends HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+
+    const countEl = $<HTMLInputElement>('[data-count]');
+    const formatEl = $<HTMLSelectElement>('[data-format]');
+    const exportEl = $<HTMLSelectElement>('[data-export]');
+    const upperEl = $<HTMLInputElement>('[data-upper]');
+    const nsEl = $<HTMLSelectElement>('[data-ns]');
+    const nsCustomWrap = $<HTMLElement>('[data-nscustom]');
+    const nsValEl = $<HTMLInputElement>('[data-nsval]');
+    const namesEl = $<HTMLTextAreaElement>('[data-names]');
+    const v35Wrap = $<HTMLElement>('[data-v35]');
+    const vnote = $<HTMLElement>('[data-vnote]');
+    const badge = $<HTMLElement>('[data-badge]');
+    const meta = $<HTMLElement>('[data-meta]');
+    const listEl = $<HTMLElement>('[data-list]');
+    const errEl = $<HTMLElement>('[data-err]');
+    const emptyEl = $<HTMLElement>('[data-empty]');
+    const copiedEl = $<HTMLElement>('[data-copied]');
+    const inspectEl = $<HTMLInputElement>('[data-inspect]');
+    const iresult = $<HTMLElement>('[data-iresult]');
+    const ibadge = $<HTMLElement>('[data-ibadge]');
+    const icopiedEl = $<HTMLElement>('[data-icopied]');
+
+    let version: UuidVersion = 'v4';
+    let ids: string[] = [];
+    let lastError = '';
+    let flashTimer: number | undefined;
+
+    const formatOpts = () => ({
+      format: formatEl.value as UuidFormat,
+      uppercase: upperEl.checked,
+    });
+    const shown = (idsIn: string[]) => {
+      const { format, uppercase } = formatOpts();
+      return idsIn.map((id) => formatUuid(id, format, uppercase));
     };
 
-    root.querySelector('.uuid-gen')!.addEventListener('click', run);
-    root.querySelector('.uuid-copy')!.addEventListener('click', async () => {
+    function flash(msg: string) {
+      copiedEl.textContent = msg;
+      copiedEl.classList.add('on');
+      window.clearTimeout(flashTimer);
+      flashTimer = window.setTimeout(() => {
+        copiedEl.textContent = '';
+        copiedEl.classList.remove('on');
+      }, 2600);
+    }
+
+    let iflashTimer: number | undefined;
+    function iflash(msg: string) {
+      icopiedEl.textContent = msg;
+      icopiedEl.classList.add('on');
+      window.clearTimeout(iflashTimer);
+      iflashTimer = window.setTimeout(() => {
+        icopiedEl.textContent = '';
+        icopiedEl.classList.remove('on');
+      }, 2600);
+    }
+
+    async function icopyText(text: string, okMsg: string) {
+      if (!text) return;
       try {
-        await navigator.clipboard.writeText(list.join('\n'));
-        status.textContent = 'Copied all.';
-        status.className = 'tu-status uuid-status ok';
+        await navigator.clipboard.writeText(text);
+        iflash(okMsg);
       } catch {
-        status.textContent = 'Copy blocked — select the text manually.';
-        status.className = 'tu-status uuid-status bad';
+        iflash('Clipboard is blocked — copy it manually.');
+      }
+    }
+
+    async function copyText(text: string, okMsg: string) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        flash(okMsg);
+      } catch {
+        flash('Clipboard is blocked here — select the text and copy it manually.');
+      }
+    }
+
+    function showError(msg: string) {
+      lastError = msg;
+      errEl.hidden = !msg;
+      errEl.innerHTML = msg ? `<b>Can’t generate</b><span>${esc(msg)}</span>` : '';
+    }
+
+    function renderList() {
+      const items = shown(ids);
+      const { format, uppercase } = formatOpts();
+      const vinfo = VERSION_INFO[version];
+      badge.textContent = `${items.length.toLocaleString()} × ${version}`;
+      badge.className = 'ugw-badge ok';
+      const fmtLabel = format === 'standard' ? 'standard' : format === 'simple' ? 'no hyphens' : format;
+      meta.textContent = `· ${uppercase ? 'UPPERCASE' : 'lowercase'} · ${fmtLabel} · ${vinfo.entropy}`;
+
+      if (!items.length) {
+        listEl.innerHTML = '';
+        emptyEl.hidden = false;
+        emptyEl.textContent = 'No UUIDs yet — choose a version and press Generate.';
+        return;
+      }
+      emptyEl.hidden = true;
+      listEl.innerHTML = items
+        .map(
+          (val, i) =>
+            `<div class="ugw-row">` +
+            `<span class="ugw-idx">${i + 1}</span>` +
+            `<code class="ugw-id" data-copy="${esc(val)}" title="Click to copy">${esc(val)}</code>` +
+            `<button class="ugw-copy" data-copy="${esc(val)}" type="button" aria-label="Copy UUID ${i + 1}">Copy</button>` +
+            `</div>`,
+        )
+        .join('');
+    }
+
+    function regenerate(newIds: boolean) {
+      if (!newIds && ids.length) {
+        renderList();
+        return;
+      }
+      let count = Math.floor(Number(countEl.value));
+      if (!Number.isFinite(count) || count < 1) {
+        showError('Count must be between 1 and 1,000.');
+        return;
+      }
+      if (count > MAX) {
+        count = MAX;
+        countEl.value = String(MAX);
+      }
+      try {
+        const namespace = nsEl.value === 'custom' ? nsValEl.value : nsEl.value;
+        ids = generateUuids({
+          version,
+          count,
+          namespace,
+          names: namesEl.value,
+        });
+        showError('');
+        renderList();
+      } catch (e) {
+        if (e instanceof UuidError) {
+          ids = [];
+          listEl.innerHTML = '';
+          emptyEl.hidden = true;
+          showError(e.message);
+          badge.textContent = 'No result';
+          badge.className = 'ugw-badge bad';
+          meta.textContent = '';
+        } else {
+          throw e;
+        }
+      }
+    }
+
+    let regenTimer: number | undefined;
+    const regenSoon = () => {
+      window.clearTimeout(regenTimer);
+      regenTimer = window.setTimeout(() => regenerate(true), 140);
+    };
+
+    // Version tabs
+    for (const btn of $$<HTMLButtonElement>('.ugw-vtab')) {
+      btn.addEventListener('click', () => {
+        version = btn.dataset.version as UuidVersion;
+        for (const b of $$<HTMLButtonElement>('.ugw-vtab')) {
+          const on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        }
+        const info = VERSION_INFO[version];
+        vnote.textContent = info.blurb;
+        v35Wrap.hidden = version !== 'v3' && version !== 'v5';
+        regenerate(true);
+      });
+    }
+
+    // Side controls
+    countEl.addEventListener('input', regenSoon);
+    countEl.addEventListener('blur', () => {
+      let n = Math.floor(Number(countEl.value));
+      if (!Number.isFinite(n) || n < 1) n = 1;
+      if (n > MAX) n = MAX;
+      countEl.value = String(n);
+    });
+    formatEl.addEventListener('change', () => renderList());
+    upperEl.addEventListener('change', () => renderList());
+    nsEl.addEventListener('change', () => {
+      nsCustomWrap.hidden = nsEl.value !== 'custom';
+      regenSoon();
+    });
+    nsValEl.addEventListener('input', regenSoon);
+    namesEl.addEventListener('input', regenSoon);
+
+    $('[data-generate]').addEventListener('click', () => {
+      regenerate(true);
+      if (!lastError) {
+        if (VERSION_INFO[version].deterministic) {
+          flash(`Deterministic — namespace + name always give these same ${ids.length} UUID${ids.length === 1 ? '' : 's'}.`);
+        } else {
+          flash(`Generated ${ids.length.toLocaleString()} new ${version} UUID${ids.length === 1 ? '' : 's'}.`);
+        }
       }
     });
-    run();
+
+    $('[data-copyall]').addEventListener('click', () => {
+      const items = shown(ids);
+      if (!items.length) return;
+      copyText(items.join('\n'), `Copied all ${items.length.toLocaleString()} UUID${items.length === 1 ? '' : 's'}.`);
+    });
+
+    $('[data-download]').addEventListener('click', () => {
+      const items = shown(ids);
+      if (!items.length) return;
+      const fmt = exportEl.value as ExportFormat;
+      const text = exportUuids(items, fmt);
+      const blob = new Blob([text + '\n'], { type: `${EXPORT_MIME[fmt]};charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `uuids-${version}-${items.length}.${fmt}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      flash(`Downloaded ${items.length.toLocaleString()} UUID${items.length === 1 ? '' : 's'} as .${fmt}.`);
+    });
+
+    // Copy from list (delegated)
+    listEl.addEventListener('click', (ev) => {
+      const target = (ev.target as HTMLElement).closest<HTMLElement>('[data-copy]');
+      if (!target) return;
+      const val = target.dataset.copy || '';
+      copyText(val, 'Copied 1 UUID.');
+      if (target.classList.contains('ugw-copy')) {
+        const original = target.textContent;
+        target.textContent = 'Copied';
+        target.classList.add('done');
+        window.setTimeout(() => {
+          target.textContent = original;
+          target.classList.remove('done');
+        }, 1200);
+      }
+    });
+
+    // Keyboard shortcut
+    root.addEventListener('keydown', (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        regenerate(true);
+      }
+    });
+
+    // ── Inspect ────────────────────────────────────────────────
+    function renderInspect() {
+      const info = inspectUuid(inspectEl.value);
+      if (!info.valid) {
+        ibadge.textContent = inspectEl.value.trim() ? 'Invalid' : '—';
+        ibadge.className = 'ugw-badge ' + (inspectEl.value.trim() ? 'bad' : 'empty');
+        if (!inspectEl.value.trim()) {
+          iresult.innerHTML = `<div class="ugw-iempty">Paste a UUID above to see its version, variant and embedded timestamp. Try the <b>Example</b> button for the RFC 9562 worked sample.</div>`;
+          return;
+        }
+        iresult.innerHTML = `<div class="ugw-ierr" role="alert"><b>Not a valid UUID</b><span>${esc(info.error || '')}</span></div>`;
+        return;
+      }
+      ibadge.textContent = `Valid · v${info.version}`;
+      ibadge.className = 'ugw-badge ok';
+
+      const fields: string[] = [];
+      fields.push(
+        `<div class="ugw-if"><span>Normalized</span><code>${esc(info.normalized!)}</code></div>`,
+        `<div class="ugw-if"><span>Version</span><b>${esc(info.versionName!)}</b></div>`,
+        `<div class="ugw-if ugw-ifwide"><span>Variant</span><b>${esc(info.variant!)}</b></div>`,
+      );
+      if (info.timestampMs !== undefined && info.timestampIso) {
+        fields.push(
+          `<div class="ugw-if ugw-ifwide"><span>Embedded timestamp</span>` +
+            `<b class="ugw-mono">${esc(prettyUtc(info.timestampIso))}</b>` +
+            `<small>${info.timestampMs.toLocaleString()} ms since 1970-01-01 · ${esc(relTime(info.timestampMs))}</small></div>`,
+        );
+      }
+      if (info.node !== undefined) {
+        fields.push(
+          `<div class="ugw-if"><span>Node</span><b class="ugw-mono">${esc(info.node)}</b><small>${info.nodeIsRandom ? 'Multicast bit set — random node, not a real MAC address' : 'Looks like a real MAC address'}</small></div>`,
+        );
+      }
+      if (info.clockSeq !== undefined) {
+        fields.push(`<div class="ugw-if"><span>Clock sequence</span><b class="ugw-mono">0x${info.clockSeq.toString(16).padStart(4, '0')}</b><small>${info.clockSeq}</small></div>`);
+      }
+      if (info.entropyBits !== null && info.entropyBits !== undefined) {
+        fields.push(`<div class="ugw-if ugw-ifwide"><span>Randomness</span><b>${info.entropyBits === 0 ? 'None — deterministic' : `${info.entropyBits} random bits`}</b></div>`);
+      }
+
+      const vars = uuidVariants(info.normalized!);
+      iresult.innerHTML =
+        `<div class="ugw-ifields">${fields.join('')}</div>` +
+        (info.note ? `<div class="ugw-note">${esc(info.note)}</div>` : '') +
+        `<div class="ugw-varbar"><span class="ugw-varlabel">Copy as</span>` +
+        vars
+          .map(
+            (v) =>
+              `<button class="ugw-var" data-icopy="${esc(v.value)}" type="button" title="${esc(v.copyLabel)} — click to copy"><span>${esc(v.label)}</span><code>${esc(v.value)}</code></button>`,
+          )
+          .join('') +
+        `</div>`;
+    }
+
+    let inspectTimer: number | undefined;
+    inspectEl.addEventListener('input', () => {
+      window.clearTimeout(inspectTimer);
+      inspectTimer = window.setTimeout(renderInspect, 110);
+    });
+    iresult.addEventListener('click', (ev) => {
+      const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-icopy]');
+      if (!btn) return;
+      icopyText(btn.dataset.icopy || '', `Copied ${btn.querySelector('span')?.textContent || ''} format.`);
+    });
+    $('[data-iexample]').addEventListener('click', () => {
+      inspectEl.value = EXAMPLE;
+      renderInspect();
+    });
+    $('[data-iclear]').addEventListener('click', () => {
+      inspectEl.value = '';
+      renderInspect();
+      inspectEl.focus();
+    });
+
+    // Initial render: 5 random v4 UUIDs + the RFC 9562 v7 example inspected
+    regenerate(true);
+    renderInspect();
   }
 </script>
 
-<style>
-  .uuid-opts { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
-  .uuid-opts .tu-opt { margin-bottom: 0; }
+<style is:global>
+  .workspace:has(> .ugw) > .ws-status { display: none; }
+  .workspace:has(> .ugw) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .ugw {
+    --ugw-ok: #15803d;
+    --ugw-ok-bg: #ecfdf3;
+    --ugw-ok-border: #bbf7d0;
+    --ugw-bad: #b91c1c;
+    --ugw-bad-bg: #fef2f2;
+    --ugw-bad-border: #fecaca;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .ugw {
+    --ugw-ok: #4ade80;
+    --ugw-ok-bg: rgba(34, 197, 94, 0.1);
+    --ugw-ok-border: rgba(34, 197, 94, 0.28);
+    --ugw-bad: #fca5a5;
+    --ugw-bad-bg: rgba(239, 68, 68, 0.1);
+    --ugw-bad-border: rgba(239, 68, 68, 0.3);
+  }
+  .ugw *, .ugw *::before, .ugw *::after { box-sizing: border-box; }
+  .ugw [hidden] { display: none !important; }
+  .ugw button, .ugw input, .ugw textarea, .ugw select { font: inherit; }
+  .ugw-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+  .ugw-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .ugw-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .ugw-headtitle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); white-space: nowrap;
+  }
+  .ugw-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .ugw-iheadright { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .ugw-badge {
+    display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid transparent; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .ugw-badge.ok { color: var(--ugw-ok); background: var(--ugw-ok-bg); border-color: var(--ugw-ok-border); }
+  .ugw-badge.bad { color: var(--ugw-bad); background: var(--ugw-bad-bg); border-color: var(--ugw-bad-border); }
+  .ugw-badge.empty { color: var(--muted); background: var(--bg-hover); border-color: var(--line); }
+
+  .ugw-vertabs {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0;
+    border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .ugw-vtab {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0;
+    padding: 9px 10px 8px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    background: none; color: var(--muted); text-align: left; cursor: pointer;
+  }
+  .ugw-vtab b { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: inherit; }
+  .ugw-vtab span { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .ugw-vtab:hover { color: var(--fg); background: var(--bg-hover); }
+  .ugw-vtab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--card); }
+  .ugw-vnote { padding: 9px 14px; font-size: 12.5px; line-height: 1.5; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--card); }
+
+  .ugw-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: stretch; }
+  .ugw-side {
+    display: flex; flex-direction: column; gap: 11px; padding: 12px 14px 13px;
+    border-right: 1px solid var(--line); background: var(--card); min-width: 0;
+  }
+  .ugw-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .ugw-label {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+  }
+  .ugw-label em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 11.5px; opacity: 0.85; }
+
+  .ugw input.ugw-count {
+    width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--bg-soft); color: var(--fg); font-size: 13.5px; outline: none;
+  }
+  .ugw input.ugw-in {
+    width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--bg-soft); color: var(--fg); font-size: 13px; outline: none;
+  }
+  .ugw textarea.ugw-names {
+    display: block; width: 100%; min-width: 0; min-height: 74px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--bg-soft); color: var(--fg); font-size: 12.5px; line-height: 1.55; resize: vertical; outline: none;
+  }
+  .ugw select.ugw-sel {
+    width: 100%; min-width: 0; height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--bg-soft); color: var(--fg); font-size: 12.5px; cursor: pointer; outline: none;
+  }
+  .ugw input.ugw-count:focus, .ugw input.ugw-in:focus, .ugw textarea.ugw-names:focus, .ugw select.ugw-sel:focus { border-color: var(--accent); background: var(--card); }
+  .ugw input.ugw-in::placeholder, .ugw textarea.ugw-names::placeholder { color: var(--muted); opacity: 0.75; }
+
+  .ugw-v35 { display: flex; flex-direction: column; gap: 11px; padding: 11px 10px 10px; border: 1px dashed var(--line); border-radius: 10px; background: var(--bg-soft); }
+
+  .ugw-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 2px; }
+  .ugw-primary {
+    grid-column: 1 / -1;
+    display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 16px;
+    border: 1px solid var(--accent); border-radius: 9px; background: var(--accent); color: #fff;
+    font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .ugw-primary:hover { filter: brightness(1.06); }
+  .ugw-primary:active { transform: translateY(1px); }
+  .ugw-btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--fg);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .ugw-btn:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+  .ugw-linkbtn { padding: 4px 6px; border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  .ugw-linkbtn:hover { color: var(--accent); }
+  .ugw-togglerow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ugw-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fg); cursor: pointer; }
+  .ugw-check input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+  .ugw-kbd { font-size: 11.5px; color: var(--muted); }
+
+  .ugw-outwrap { display: flex; flex-direction: column; min-width: 0; background: var(--card); }
+  .ugw-outbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft); min-height: 41px;
+  }
+  .ugw-outtitle { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .ugw-meta { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 12px; color: var(--muted); }
+  .ugw-copied { font-size: 12px; color: var(--ugw-ok); min-width: 0; overflow-wrap: anywhere; }
+  .ugw-copied:empty { display: none; }
+
+  .ugw-err {
+    display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 10px 14px 0; padding: 9px 11px;
+    border: 1px solid var(--ugw-bad-border); border-radius: 9px; background: var(--ugw-bad-bg); font-size: 12.5px; line-height: 1.5;
+  }
+  .ugw-err b { color: var(--ugw-bad); }
+  .ugw-err span { color: var(--fg); overflow-wrap: anywhere; }
+
+  .ugw-list { flex: 1 1 auto; max-height: 430px; overflow: auto; min-height: 180px; }
+  .ugw-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  .ugw-row:last-child { border-bottom: 0; }
+  .ugw-row:hover { background: var(--bg-soft); }
+  .ugw-idx { flex: 0 0 34px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .ugw-id {
+    flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.5; color: var(--fg); cursor: pointer;
+    overflow-wrap: anywhere; word-break: break-all; user-select: all;
+  }
+  .ugw-id:hover { color: var(--accent); }
+  .ugw-copy {
+    flex: 0 0 auto; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--fg); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .ugw-copy:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+  .ugw-copy.done { border-color: var(--ugw-ok-border); background: var(--ugw-ok-bg); color: var(--ugw-ok); }
+
+  .ugw-emptystate { padding: 26px 16px; text-align: center; color: var(--muted); font-size: 12.5px; }
+  .ugw-foot { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--bg-soft); font-size: 11.5px; color: var(--muted); }
+  .ugw-foot code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+
+  /* Inspect */
+  .ugw-inrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; }
+  .ugw input.ugw-inspectin { flex: 1 1 260px; width: auto; height: 40px; font-size: 13.5px; }
+  .ugw-iresult { border-top: 1px solid var(--line); }
+  .ugw-iempty { padding: 18px 14px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .ugw-ierr {
+    display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 0; padding: 12px 14px;
+    background: var(--ugw-bad-bg); border-top: 1px solid var(--ugw-bad-border); font-size: 12.5px; line-height: 1.5;
+  }
+  .ugw-ierr b { color: var(--ugw-bad); }
+  .ugw-ierr span { color: var(--fg); overflow-wrap: anywhere; }
+
+  .ugw-ifields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .ugw-if {
+    display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); min-width: 0;
+  }
+  .ugw-if:nth-child(2n) { border-right: 0; }
+  .ugw-if.ugw-ifwide { grid-column: 1 / -1; border-right: 0; }
+  .ugw-if > span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .ugw-if > b { font-size: 13.5px; font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+  .ugw-if > code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+  .ugw-if > small { font-size: 11.5px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+
+  .ugw-note { padding: 10px 14px; font-size: 12.5px; line-height: 1.55; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--bg-soft); }
+  .ugw-varbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px 12px; }
+  .ugw-varlabel { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+  .ugw-var {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 100%; padding: 0 9px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); cursor: pointer;
+  }
+  .ugw-var:hover { border-color: var(--accent); background: var(--bg-soft); }
+  .ugw-var span { font-size: 12px; font-weight: 600; color: var(--fg); white-space: nowrap; }
+  .ugw-var code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--muted); max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  @media (max-width: 860px) {
+    .ugw-grid { grid-template-columns: minmax(0, 1fr); }
+    .ugw-side { border-right: 0; border-bottom: 1px solid var(--line); }
+    .ugw-vertabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .ugw-head { padding: 9px 12px; }
+    .ugw-vnote { padding: 8px 12px; }
+    .ugw-side { padding: 11px 12px 12px; }
+    .ugw-outbar { padding: 8px 12px; }
+    .ugw-row { padding: 8px 12px; gap: 8px; }
+    .ugw-idx { flex-basis: 24px; }
+    .ugw-id { font-size: 12.5px; }
+    .ugw-foot { padding: 8px 12px; }
+    .ugw-inrow { padding: 10px 12px; }
+    .ugw input.ugw-inspectin { flex-basis: 100%; }
+    .ugw-ifields { grid-template-columns: minmax(0, 1fr); }
+    .ugw-if { border-right: 0; padding: 10px 12px; }
+    .ugw-note { padding: 9px 12px; }
+    .ugw-varbar { padding: 10px 12px 12px; }
+    .ugw-var code { max-width: 150px; }
+    .ugw-kbd { display: none; }
+  }
 </style>
