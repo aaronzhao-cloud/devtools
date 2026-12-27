@@ -998,38 +998,48 @@ export const tools: Tool[] = [
     name: 'JWT Decoder',
     brand: 'JWT Decoder',
     brandHtml: 'JWT<span>Decoder</span>',
-    title: 'JWT Decoder Online — Decode Header, Payload & Expiry, Free',
+    title: 'JWT Decoder — Decode Claims & Verify HS256 / RS256 Online',
     description:
-      'Decode a JSON Web Token to inspect its header, payload and claims. See whether exp is expired or still valid. Runs in your browser, signature not verified.',
-    h1: 'JWT decoder — inspect header, payload and expiry',
+      'Decode any JWT to read its header, payload and claims with readable expiry times, then verify the signature locally with a secret or public key. No upload.',
+    h1: 'JWT decoder — decode header, claims and verify the signature',
     intro:
-      'Paste a JWT and see what is inside: the decoded header (algorithm and type), the payload as formatted JSON, and a plain list of claims including iat, nbf and exp converted to readable dates with an expired / valid indicator. Useful for debugging login flows and API errors. Decoding happens in your browser; the signature is shown but not cryptographically verified.',
+      'Paste a JSON Web Token to see exactly what is inside: the header, the payload as formatted JSON, and every claim explained with exp, iat and nbf converted to UTC and relative time. Then check whether the signature is genuine — HS256/384/512 with a shared secret, or RS256, PS256, ES256 and EdDSA with a PEM public key, X.509 certificate, JWK or JWKS. Decoding and verification both run in your browser with the Web Crypto API, so the token and key never leave the page.',
     steps: [
-      'Paste the JWT (with or without a Bearer prefix) into the token box.',
-      'Press Decode or hit Ctrl / ⌘ + Enter.',
-      'Read the Header, Payload and Claims panels, and copy what you need.',
+      'Paste a JWT (a leading “Bearer ” and line breaks are fine) — the header, payload and claims decode as you type.',
+      'Read the validity banner and the claims table: exp, iat and nbf are shown in UTC and relative time, with warnings for alg none, a missing exp or unsafe headers.',
+      'To verify authenticity, paste the shared secret (HS algorithms) or public key (RS, PS, ES, EdDSA) in the verify panel — signature result and expiry are reported separately.',
     ],
     faq: [
       {
-        q: 'Does this prove a token is valid or authentic?',
-        a: 'No. It only base64url-decodes the data and checks the exp timestamp. A token can be decoded and still be forged, so never trust it for security decisions without verifying the signature on your server.',
+        q: 'Does decoding a JWT prove it is valid?',
+        a: 'No. Anyone can read and edit the Base64URL header and payload. Decoding shows what a token claims; only checking the signature with the right secret or public key proves it was issued by someone who holds the key and has not been changed since.',
       },
       {
-        q: 'Is it safe to paste a real token here?',
-        a: 'The token is processed locally and never uploaded. Still, treat production tokens like passwords — copy and paste carefully and prefer test tokens when possible.',
+        q: 'Which algorithms can this tool verify?',
+        a: 'HMAC HS256, HS384 and HS512 with a shared secret (plain text or Base64-encoded). RSA RS256/384/512, RSA-PSS PS256/384/512, ECDSA ES256/384/512 and EdDSA (Ed25519) with a public key given as PEM, PKCS#1 RSA public key, X.509 certificate, JWK or JWKS — for a JWKS the key with the matching kid is picked automatically. Unsigned alg none tokens are flagged instead of verified.',
       },
       {
-        q: 'What do exp, iat and nbf mean?',
-        a: 'exp is the expiry time, iat is when the token was issued, and nbf is the earliest time it may be used. Each is a Unix timestamp in seconds and is shown converted to UTC.',
+        q: 'Can I decode a JWT without the secret key?',
+        a: 'Yes. The header and payload are only Base64URL-encoded, not encrypted, so anyone holding the token can read them without the secret. That is why you should never put passwords or secrets inside a JWT payload — verifying the signature is a separate step that needs the key.',
       },
       {
-        q: 'Why is my token rejected by the decoder?',
-        a: 'A JWT needs three dot-separated parts, and the header and payload must each be base64url-encoded JSON objects. If any part is corrupted the tool says which section could not be decoded.',
+        q: 'Is my token, secret or public key uploaded anywhere?',
+        a: 'No. Decoding, claim parsing and signature checks all run locally in the tab using the browser’s Web Crypto API, and nothing is written to the URL or local storage. Even so, avoid pasting live production secrets on a shared computer.',
       },
-      { q: 'Can I decode a JWT without the secret key?', a: 'Yes. The header and payload are only Base64url-encoded, not encrypted, so anyone holding the token can read them without a secret. That is why you should never store passwords or secrets inside a JWT payload; checking the signature is a separate step done by your server or by the JWT Encoder & Verifier page.' },
-      { q: 'How do I check when a JWT expires?', a: 'Paste the token and look at the exp claim: the decoder converts it to a readable date and shows an expired or valid indicator. iat is when the token was issued and nbf is the earliest time it becomes valid.' },
+      {
+        q: 'Why does verification say invalid signature?',
+        a: 'The most common causes are a wrong secret or key, the token being modified after signing, or a secret stored in Base64 while the “Secret is Base64-encoded” box is unticked. For JWKS keys, also check that the token’s kid matches a key in the set.',
+      },
+      {
+        q: 'Can it decode an encrypted JWE token?',
+        a: 'No. A JWE has five dot-separated parts and its payload is encrypted, so it cannot be read without the decryption key. This page recognises a JWE, shows its header algorithm and reports that it is encrypted rather than pretending to decode it.',
+      },
+      {
+        q: 'What do exp, iat and nbf mean in the claims table?',
+        a: 'exp is the expiration time after which the token must not be accepted, nbf is the earliest time it may be used, and iat is when it was issued — each is a Unix timestamp in seconds, converted to UTC and to a relative phrase such as “in 3 years”. Expiry is checked separately from the signature, because a correctly signed token can still be expired.',
+      },
     ],
-    updated: '2026-12-20',
+    updated: '2026-12-27',
   },
   {
     slug: 'hash-generator',

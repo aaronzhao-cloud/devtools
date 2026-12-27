@@ -1,118 +1,1059 @@
 ---
 import '../../styles/tool-ui.css';
-const sample =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxODkzNDU2MDAwfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+import { JWT_SAMPLES } from '../../lib/jwt-tool';
+
+const first = JWT_SAMPLES[0];
+const sampleData = JSON.stringify(
+  JWT_SAMPLES.map(({ id, label, token, key, keyLabel, note }) => ({
+    id,
+    label,
+    token,
+    key: key ?? null,
+    keyLabel: keyLabel ?? null,
+    note,
+  })),
+);
 ---
 
-<div class="tu jwt">
-  <div class="tu-pane">
-    <span class="tu-head">JWT token</span>
-    <textarea class="tu-ta jwt-in" spellcheck="false" rows="5" placeholder="Paste a JSON Web Token (header.payload.signature)…" set:text={sample}></textarea>
-    <div class="tu-btns">
-      <button class="tu-btn primary jwt-run" type="button">Decode</button>
-      <button class="tu-btn jwt-clear" type="button">Clear</button>
+<div class="jtw" data-samples={sampleData}>
+  <!-- ── Decode ─────────────────────────────────────────────────── -->
+  <div class="jtw-card">
+    <div class="jtw-head">
+      <div class="jtw-headtitle">
+        <span class="jtw-dot" aria-hidden="true"></span>
+        <span>JWT decoder</span>
+      </div>
+      <div class="jtw-headright">
+        <span class="jtw-copied" data-copied role="status" aria-live="polite"></span>
+        <span class="jtw-badge empty" data-badge>—</span>
+      </div>
     </div>
-    <p class="tu-status jwt-status" role="status"></p>
+
+    <div class="jtw-samples">
+      <span class="jtw-slabel">Try a sample</span>
+      {JWT_SAMPLES.map((s) => (
+        <button class:list={['jtw-chip', { active: s.id === 'hs256' }]} data-sample={s.id} type="button">{s.label}</button>
+      ))}
+      <button class="jtw-linkbtn jtw-clear" data-clear type="button">Clear</button>
+    </div>
+    <div class="jtw-samplenote" data-samplenote>{first.note}</div>
+
+    <div class="jtw-inputwrap">
+      <textarea
+        class="jtw-token jtw-mono"
+        data-token
+        rows="4"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        aria-label="JWT to decode"
+        placeholder="Paste a JWT — header.payload.signature. A leading “Bearer ” and line breaks are fine."
+        set:text={first.token}></textarea>
+      <div class="jtw-segs" data-segs hidden></div>
+    </div>
+
+    <div class="jtw-empty" data-empty hidden>Paste a token above — it decodes as you type. Nothing is uploaded or stored.</div>
+    <div class="jtw-err" data-err role="alert" hidden></div>
+
+    <div class="jtw-body" data-body>
+      <div class="jtw-verdict" data-verdict>
+        <div class="jtw-vtext">
+          <div class="jtw-vtitle" data-vtitle></div>
+          <div class="jtw-vsub" data-vsub></div>
+        </div>
+        <div class="jtw-vsig" data-sigline></div>
+      </div>
+      <div class="jtw-warns" data-warns hidden></div>
+
+      <div class="jtw-json-grid">
+        <section class="jtw-pane">
+          <header class="jtw-panehead">
+            <div class="jtw-panetitle">Header <span class="jtw-meta" data-hmeta></span></div>
+            <button class="jtw-copy" data-copyheader type="button">Copy</button>
+          </header>
+          <pre class="jtw-json jtw-mono" data-header></pre>
+          <div class="jtw-panefoot" data-hfoot></div>
+        </section>
+        <section class="jtw-pane">
+          <header class="jtw-panehead">
+            <div class="jtw-panetitle">Payload <span class="jtw-meta" data-pmeta></span></div>
+            <button class="jtw-copy" data-copypayload type="button">Copy</button>
+          </header>
+          <pre class="jtw-json jtw-mono" data-payload></pre>
+          <div class="jtw-panefoot" data-pfoot></div>
+        </section>
+      </div>
+
+      <div class="jtw-claims">
+        <div class="jtw-sechead">
+          <span>Claims &amp; timestamps</span>
+          <span class="jtw-sechint" data-claimhint></span>
+        </div>
+        <div class="jtw-claimhead">
+          <span>Claim</span>
+          <span>Value</span>
+          <span>What it means</span>
+        </div>
+        <div class="jtw-claimlist" data-claims></div>
+      </div>
+    </div>
+
+    <div class="jtw-foot">
+      Decoded locally in your browser — the token never leaves this page, and nothing is written to the URL.
+    </div>
   </div>
 
-  <div class="tu-grid even" style="margin-top:16px">
-    <div class="tu-pane">
-      <div class="tu-outhead">
-        <span class="tu-head">Header</span>
-        <div class="tu-actions"><button class="tu-btn jwt-copy-h" type="button">Copy</button></div>
+  <!-- ── Verify signature ──────────────────────────────────────── -->
+  <div class="jtw-card">
+    <div class="jtw-head">
+      <div class="jtw-headtitle">
+        <span class="jtw-dot" aria-hidden="true"></span>
+        <span>Verify signature</span>
       </div>
-      <pre class="tu-out jwt-head"></pre>
+      <span class="jtw-badge empty" data-vbadge>Not checked</span>
     </div>
-    <div class="tu-pane">
-      <div class="tu-outhead">
-        <span class="tu-head">Payload</span>
-        <div class="tu-actions"><button class="tu-btn jwt-copy-p" type="button">Copy</button></div>
+
+    <div class="jtw-verwrap">
+      <div class="jtw-verleft">
+        <label class="jtw-field">
+          <span class="jtw-label">Secret or public key <em data-keyhint>shared secret</em></span>
+          <textarea
+            class="jtw-key jtw-mono"
+            data-key
+            rows="3"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            aria-label="Secret or public key for verification"
+            placeholder="Enter the shared secret used to sign this token…"></textarea>
+        </label>
+        <div class="jtw-veropts">
+          <label class="jtw-check" data-b64wrap><input type="checkbox" data-b64 /> Secret is Base64-encoded</label>
+          <div class="jtw-veropts-r">
+            <button class="jtw-linkbtn jtw-fillkey" data-fillkey type="button" hidden></button>
+            <button class="jtw-linkbtn" data-clearkey type="button">Clear key</button>
+          </div>
+        </div>
+        <div class="jtw-verbtns">
+          <button class="jtw-primary" data-verify type="button">Verify signature</button>
+          <span class="jtw-kbd">⌘/Ctrl + Enter</span>
+        </div>
       </div>
-      <pre class="tu-out jwt-payload"></pre>
+
+      <div class="jtw-verright">
+        <div class="jtw-vres" data-vres role="status" aria-live="polite"></div>
+        <div class="jtw-algdesc" data-algdesc></div>
+      </div>
+    </div>
+
+    <div class="jtw-foot">
+      Signature checks run with the browser’s Web Crypto API. The secret, key and token are never sent anywhere — and never paste a private key.
     </div>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Claims &amp; timestamps</span>
-    <div class="tu-rows jwt-claims"></div>
-    <p class="tu-status jwt-note" role="status"></p>
+  <!-- ── Backend snippets ──────────────────────────────────────── -->
+  <div class="jtw-card" data-codecard>
+    <div class="jtw-head">
+      <div class="jtw-headtitle">
+        <span class="jtw-dot" aria-hidden="true"></span>
+        <span>Verify it on your server</span>
+      </div>
+      <div class="jtw-headright">
+        <span class="jtw-copied" data-ccopied role="status" aria-live="polite"></span>
+        <button class="jtw-copy" data-copycode type="button">Copy</button>
+      </div>
+    </div>
+    <div class="jtw-codebar">
+      <span class="jtw-codenote">
+        Decoding is not verification: your backend must check the signature itself and pin the algorithm — never trust the <code>alg</code> in the token header.
+      </span>
+      <div class="jtw-langs" data-langs role="tablist" aria-label="Code language"></div>
+    </div>
+    <pre class="jtw-pre jtw-mono"><code data-code></code></pre>
   </div>
 </div>
 
 <script>
-  import { decodeJwt } from '../../lib/web-tools';
+  import {
+    JwtError,
+    JWT_SAMPLES,
+    decodeJwtToken,
+    verifyJwtSignature,
+    verificationSnippets,
+    headerNotes,
+    type JwtDecoded,
+    type VerifyResult,
+    type CodeSnippet,
+  } from '../../lib/jwt-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.jwt')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.jwt-in')!;
-    const head = root.querySelector<HTMLElement>('.jwt-head')!;
-    const payload = root.querySelector<HTMLElement>('.jwt-payload')!;
-    const claimsEl = root.querySelector<HTMLElement>('.jwt-claims')!;
-    const status = root.querySelector<HTMLElement>('.jwt-status')!;
-    const note = root.querySelector<HTMLElement>('.jwt-note')!;
+  interface Sample {
+    id: string;
+    label: string;
+    token: string;
+    key: string | null;
+    keyLabel: string | null;
+    note: string;
+  }
 
-    const run = () => {
-      const res = decodeJwt(input.value);
-      if (!res.ok) {
-        head.textContent = '';
-        payload.textContent = '';
-        claimsEl.innerHTML = '';
-        status.textContent = res.message;
-        status.className = 'tu-status jwt-status bad';
-        note.textContent = '';
-        return;
-      }
-      head.textContent = JSON.stringify(res.header, null, 2);
-      payload.textContent = JSON.stringify(res.payload, null, 2);
-      claimsEl.innerHTML = '';
-      for (const c of res.claims) {
-        const row = document.createElement('div');
-        row.className = 'tu-row';
-        const left = document.createElement('div');
-        const k = document.createElement('div');
-        k.className = 'k';
-        k.textContent = c.name + (c.note ? ' (' + c.note + ')' : '');
-        const v = document.createElement('div');
-        v.className = 'v';
-        v.textContent = c.iso ? c.value + ' → ' + c.iso : c.value;
-        left.append(k, v);
-        row.append(left);
-        claimsEl.append(row);
-      }
-      if (res.expired === true) {
-        status.textContent = 'Decoded — this token is EXPIRED.';
-        status.className = 'tu-status jwt-status bad';
-      } else {
-        status.textContent = 'Decoded — nothing left your browser.';
-        status.className = 'tu-status jwt-status ok';
-      }
-      note.textContent = 'The signature is shown for reference only and is NOT verified here — decoding does not prove a token is genuine.';
-    };
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-    const copy = async (text: string) => {
+  function highlightJson(json: string): string {
+    return esc(json).replace(
+      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      (m) => {
+        let cls = 'num';
+        if (/^"/.test(m)) cls = /:$/.test(m) ? 'key' : 'str';
+        else if (/true|false/.test(m)) cls = 'bool';
+        else if (/null/.test(m)) cls = 'null';
+        return `<span class="jtw-${cls}">${m}</span>`;
+      },
+    );
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.jtw')) {
+    const samples: Sample[] = JSON.parse(root.dataset.samples || '[]');
+
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const $$ = <T extends HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+
+    const tokenEl = $<HTMLTextAreaElement>('[data-token]');
+    const keyEl = $<HTMLTextAreaElement>('[data-key]');
+    const b64El = $<HTMLInputElement>('[data-b64]');
+    const b64Wrap = $<HTMLElement>('[data-b64wrap]');
+    const badge = $<HTMLElement>('[data-badge]');
+    const vbadge = $<HTMLElement>('[data-vbadge]');
+    const copiedEl = $<HTMLElement>('[data-copied]');
+    const ccopiedEl = $<HTMLElement>('[data-ccopied]');
+    const samplenote = $<HTMLElement>('[data-samplenote]');
+    const segsEl = $<HTMLElement>('[data-segs]');
+    const emptyEl = $<HTMLElement>('[data-empty]');
+    const errEl = $<HTMLElement>('[data-err]');
+    const bodyEl = $<HTMLElement>('[data-body]');
+    const verdictEl = $<HTMLElement>('[data-verdict]');
+    const vtitle = $<HTMLElement>('[data-vtitle]');
+    const vsub = $<HTMLElement>('[data-vsub]');
+    const sigline = $<HTMLElement>('[data-sigline]');
+    const warnsEl = $<HTMLElement>('[data-warns]');
+    const headerEl = $<HTMLElement>('[data-header]');
+    const payloadEl = $<HTMLElement>('[data-payload]');
+    const hmeta = $<HTMLElement>('[data-hmeta]');
+    const pmeta = $<HTMLElement>('[data-pmeta]');
+    const hfoot = $<HTMLElement>('[data-hfoot]');
+    const pfoot = $<HTMLElement>('[data-pfoot]');
+    const claimsEl = $<HTMLElement>('[data-claims]');
+    const claimhint = $<HTMLElement>('[data-claimhint]');
+    const keyhint = $<HTMLElement>('[data-keyhint]');
+    const vres = $<HTMLElement>('[data-vres]');
+    const algdesc = $<HTMLElement>('[data-algdesc]');
+    const fillkeyBtn = $<HTMLButtonElement>('[data-fillkey]');
+    const codeCard = $<HTMLElement>('[data-codecard]');
+    const langsEl = $<HTMLElement>('[data-langs]');
+    const codeEl = $<HTMLElement>('[data-code]');
+
+    let decoded: JwtDecoded | null = null;
+    let verifyState: VerifyResult | null = null;
+    let verifySeq = 0;
+    let snippets: CodeSnippet[] = [];
+    let lang = 'node';
+    let fillKeyValue: string | null = null;
+    let decodeTimer: number | undefined;
+    let verifyTimer: number | undefined;
+    let flashTimer: number | undefined;
+    let cflashTimer: number | undefined;
+    let samplenoteTimer: number | undefined;
+
+    function flash(msg: string) {
+      copiedEl.textContent = msg;
+      copiedEl.classList.add('on');
+      window.clearTimeout(flashTimer);
+      flashTimer = window.setTimeout(() => {
+        copiedEl.textContent = '';
+        copiedEl.classList.remove('on');
+      }, 2600);
+    }
+
+    function cflash(msg: string) {
+      ccopiedEl.textContent = msg;
+      ccopiedEl.classList.add('on');
+      window.clearTimeout(cflashTimer);
+      cflashTimer = window.setTimeout(() => {
+        ccopiedEl.textContent = '';
+        ccopiedEl.classList.remove('on');
+      }, 2600);
+    }
+
+    async function copyText(text: string, okMsg: string) {
+      if (!text) return;
       try {
         await navigator.clipboard.writeText(text);
-        status.textContent = 'Copied.';
-        status.className = 'tu-status jwt-status ok';
+        flash(okMsg);
       } catch {
-        status.textContent = 'Copy blocked — select the text manually.';
-        status.className = 'tu-status jwt-status bad';
+        flash('Clipboard is blocked here — select the text and copy it manually.');
       }
-    };
+    }
 
-    root.querySelector('.jwt-run')!.addEventListener('click', run);
-    root.querySelector('.jwt-clear')!.addEventListener('click', () => {
-      input.value = '';
-      head.textContent = '';
-      payload.textContent = '';
-      claimsEl.innerHTML = '';
-      status.textContent = '';
-      note.textContent = '';
+    function setBadge(el: HTMLElement, tone: 'ok' | 'bad' | 'warn' | 'empty', text: string) {
+      el.className = `jtw-badge ${tone}`;
+      el.textContent = text;
+    }
+
+    /* ── decode ── */
+
+    function showEmpty() {
+      decoded = null;
+      bodyEl.hidden = true;
+      segsEl.hidden = true;
+      errEl.hidden = true;
+      emptyEl.hidden = false;
+      setBadge(badge, 'empty', '—');
+      renderVerify();
+      renderCode();
+    }
+
+    function showError(msg: string, code: string) {
+      decoded = null;
+      bodyEl.hidden = true;
+      segsEl.hidden = true;
+      emptyEl.hidden = true;
+      errEl.hidden = false;
+      errEl.innerHTML =
+        code === 'jwe'
+          ? `<b>Encrypted token (JWE)</b><span>${esc(msg)}</span>`
+          : `<b>Can’t decode</b><span>${esc(msg)}</span>`;
+      setBadge(badge, 'bad', code === 'jwe' ? 'JWE · encrypted' : 'Invalid token');
+      renderVerify();
+      renderCode();
+    }
+
+    function renderSegs(d: JwtDecoded) {
+      const seg = (cls: string, name: string, val: string, note = '') =>
+        `<span class="jtw-seg ${cls}" ${note ? `title="${esc(note)}"` : ''}><b>${name}</b><span>${val.length ? `${val.length} chars` : 'empty'}</span></span>`;
+      segsEl.hidden = false;
+      segsEl.innerHTML =
+        seg('h', 'header', d.parts.header) +
+        seg('p', 'payload', d.parts.payload) +
+        seg('s', 'signature', d.parts.signature, 'Base64URL signature over header.payload');
+    }
+
+    function renderClaims(d: JwtDecoded) {
+      const timeCount = d.claims.filter((c) => c.time).length;
+      claimhint.textContent = `${d.claims.length} claim${d.claims.length === 1 ? '' : 's'}${timeCount ? ` · ${timeCount} timestamp${timeCount === 1 ? '' : 's'} converted to UTC` : ''}`;
+      if (!d.claims.length) {
+        claimsEl.innerHTML = '<div class="jtw-claimempty">The payload is an empty JSON object — there are no claims to explain.</div>';
+        return;
+      }
+      claimsEl.innerHTML = d.claims
+        .map((c) => {
+          const tag = c.tag ? `<span class="jtw-tag ${c.tag.tone}">${esc(c.tag.text)}</span>` : '';
+          const time = c.time
+            ? `<span class="jtw-ctime">${esc(c.time.utc)} <em>· ${esc(c.time.relative)}</em></span>`
+            : '';
+          const badgeTxt = c.standard ? '<span class="jtw-cstd">standard</span>' : '<span class="jtw-ccustom">custom</span>';
+          return (
+            `<div class="jtw-claim">` +
+            `<div class="jtw-ck"><code>${esc(c.key)}</code><span class="jtw-cname">${esc(c.title)}</span>${badgeTxt}</div>` +
+            `<div class="jtw-cv"><span class="jtw-cval jtw-mono">${esc(c.value)}</span>${time}${tag}</div>` +
+            `<div class="jtw-cm">${esc(c.meaning)}</div>` +
+            `</div>`
+          );
+        })
+        .join('');
+    }
+
+    function renderDecode() {
+      const raw = tokenEl.value;
+      window.clearTimeout(verifyTimer);
+      verifySeq++;
+      verifyState = null;
+
+      if (!raw.trim()) {
+        showEmpty();
+        return;
+      }
+      let d: JwtDecoded;
+      try {
+        d = decodeJwtToken(raw);
+      } catch (e) {
+        if (e instanceof JwtError) {
+          showError(e.message, e.code);
+          return;
+        }
+        throw e;
+      }
+      decoded = d;
+
+      // sample highlight + note
+      const curSample = samples.find((s) => s.token === d.token);
+      $$('[data-sample]').forEach((b) => b.classList.toggle('active', !!curSample && b.dataset.sample === curSample.id));
+      if (curSample) {
+        samplenote.hidden = false;
+        samplenote.textContent = curSample.note;
+      } else if (!samplenote.classList.contains('manual')) {
+        samplenote.hidden = true;
+      }
+
+      emptyEl.hidden = true;
+      errEl.hidden = true;
+      bodyEl.hidden = false;
+
+      // badge + verdict: unsigned tokens are called out instead of shown as "valid"
+      const unsignedToken = d.algInfo.family === 'none' || d.unsigned;
+      if (unsignedToken) {
+        setBadge(badge, 'warn', `Unsigned · ${d.alg || 'no alg'}`);
+        verdictEl.className = 'jtw-verdict warn';
+        vtitle.textContent = 'Unsigned token';
+        vsub.textContent = `No signature — anyone can forge this token. ${d.validity.message}`;
+      } else {
+        const vTone = d.validity.tone;
+        setBadge(badge, vTone, `${d.validity.badge} · ${d.alg || 'no alg'}`);
+        verdictEl.className = `jtw-verdict ${vTone}`;
+        vtitle.textContent =
+          d.validity.state === 'valid'
+            ? 'Valid token'
+            : d.validity.state === 'expired'
+              ? 'Expired token'
+              : d.validity.state === 'not-yet'
+                ? 'Not valid yet'
+                : 'No expiry set';
+        vsub.textContent = d.validity.message;
+      }
+
+      // warnings
+      if (d.warnings.length) {
+        warnsEl.hidden = false;
+        warnsEl.innerHTML = d.warnings.map((w) => `<div class="jtw-warn">${esc(w)}</div>`).join('');
+      } else {
+        warnsEl.hidden = true;
+        warnsEl.innerHTML = '';
+      }
+
+      renderSegs(d);
+
+      headerEl.innerHTML = highlightJson(d.headerJson);
+      payloadEl.innerHTML = highlightJson(d.payloadJson);
+      const hKeys = Object.keys(d.header).length;
+      const pKeys = Object.keys(d.payload).length;
+      hmeta.textContent = `· ${hKeys} field${hKeys === 1 ? '' : 's'}${d.alg ? ` · ${d.alg}` : ''}`;
+      pmeta.textContent = `· ${pKeys} claim${pKeys === 1 ? '' : 's'}`;
+      const notes = headerNotes(d.header);
+      hfoot.innerHTML = notes.map((n) => `<div><code>${esc(n.key)}</code> — ${esc(n.note)}</div>`).join('');
+      pfoot.textContent = d.unsigned
+        ? 'Signature part is empty — this token is unsigned.'
+        : `Signature part: ${d.parts.signature.length} Base64URL characters — checked in the panel below.`;
+
+      renderClaims(d);
+      renderVerify();
+      renderCode();
+
+      // unsigned tokens need no key: reflect "unsigned" straight away
+      if (d.algInfo.family === 'none') {
+        runVerify();
+      } else if (keyEl.value.trim()) {
+        runVerify();
+      }
+    }
+
+    function scheduleDecode() {
+      window.clearTimeout(decodeTimer);
+      decodeTimer = window.setTimeout(renderDecode, 120);
+    }
+
+    /* ── verify ── */
+
+    function renderSigLine() {
+      const d = decoded;
+      if (!d) {
+        sigline.textContent = '';
+        sigline.className = 'jtw-vsig';
+        return;
+      }
+      if (!verifyState) {
+        if (d.algInfo.family === 'none' || d.unsigned) {
+          sigline.textContent = 'Signature: unsigned';
+          sigline.className = 'jtw-vsig warn';
+        } else {
+          sigline.textContent = 'Signature: not checked yet';
+          sigline.className = 'jtw-vsig';
+        }
+        return;
+      }
+      if (verifyState.status === 'verified') {
+        sigline.textContent = 'Signature: verified ✓';
+        sigline.className = 'jtw-vsig ok';
+      } else if (verifyState.status === 'invalid') {
+        sigline.textContent = 'Signature: invalid ✗';
+        sigline.className = 'jtw-vsig bad';
+      } else if (verifyState.status === 'unsigned') {
+        sigline.textContent = 'Signature: unsigned';
+        sigline.className = 'jtw-vsig warn';
+      } else {
+        sigline.textContent = 'Signature: can’t verify';
+        sigline.className = 'jtw-vsig bad';
+      }
+    }
+
+    function renderVerify() {
+      const d = decoded;
+      if (!d) {
+        keyhint.textContent = '—';
+        keyEl.placeholder = 'Paste a valid JWT above first.';
+        keyEl.disabled = false;
+        fillkeyBtn.hidden = true;
+        b64Wrap.hidden = true;
+        algdesc.textContent = '';
+        setBadge(vbadge, 'empty', 'Not checked');
+        vres.className = 'jtw-vres hint';
+        vres.innerHTML = '<div class="jtw-vh"><b>Waiting for a token</b><span>Paste a JWT above, then enter the secret or public key here to check the signature.</span></div>';
+        renderSigLine();
+        return;
+      }
+
+      const info = d.algInfo;
+      keyhint.textContent = info.keyHint;
+      b64Wrap.hidden = info.family !== 'hmac';
+      if (info.family === 'hmac') {
+        keyEl.placeholder = `Enter the shared secret used to sign this ${d.alg} token (or untick “Base64-encoded” if it is stored encoded)…`;
+      } else if (info.family === 'none') {
+        keyEl.placeholder = 'This token is unsigned — there is nothing to verify.';
+      } else if (info.family === 'unknown') {
+        keyEl.placeholder = 'This algorithm isn’t supported by the in-browser verifier.';
+      } else {
+        keyEl.placeholder = `Paste the ${info.keyHint} used to sign this token — PEM, X.509 certificate, JWK or JWKS…`;
+      }
+
+      // demo key button (only when the token is one of our samples with a matching key)
+      const curSample = samples.find((s) => s.token === d.token && s.key);
+      fillKeyValue = curSample?.key || null;
+      if (curSample && fillKeyValue) {
+        fillkeyBtn.hidden = false;
+        fillkeyBtn.textContent = curSample.keyLabel || 'Fill demo key';
+      } else {
+        fillkeyBtn.hidden = true;
+      }
+
+      algdesc.innerHTML =
+        d.alg ? `<b>${esc(d.alg)}</b> · ${esc(info.label)} — ${esc(info.description)}` : `<b>No algorithm</b> — ${esc(info.description)}`;
+
+      if (verifyState) {
+        const st = verifyState;
+        const cls = st.status === 'verified' ? 'ok' : st.status === 'unsigned' ? 'warn' : 'bad';
+        const icon = st.status === 'verified' ? '✓' : st.status === 'invalid' ? '✗' : st.status === 'unsigned' ? '!' : '!';
+        vres.className = `jtw-vres ${cls}`;
+        vres.innerHTML =
+          `<div class="jtw-vh"><b><span class="jtw-vicon">${icon}</span>${esc(st.headline)}</b>` +
+          `<span>${esc(st.detail)}</span>` +
+          (st.warning ? `<span class="jtw-vwarn">${esc(st.warning)}</span>` : '') +
+          `</div>`;
+        if (st.status === 'verified') setBadge(vbadge, 'ok', 'Verified');
+        else if (st.status === 'invalid') setBadge(vbadge, 'bad', 'Invalid');
+        else if (st.status === 'unsigned') setBadge(vbadge, 'warn', 'Unsigned');
+        else setBadge(vbadge, 'bad', 'Can’t verify');
+      } else {
+        let detail: string;
+        if (info.family === 'none' || d.unsigned) {
+          detail = 'The signature part is empty, so there is nothing to check. Never trust an unsigned token.';
+        } else if (fillKeyValue) {
+          detail = `Press “${curSample?.keyLabel || 'Fill demo key'}” above to check this sample, or paste your own ${info.keyHint}.`;
+        } else {
+          detail = `Paste the ${info.keyHint} above to check whether the signature is genuine. Decoding alone does not prove the token is trustworthy.`;
+        }
+        setBadge(vbadge, 'empty', info.family === 'none' || d.unsigned ? 'Unsigned' : 'Not checked');
+        vres.className = 'jtw-vres hint';
+        vres.innerHTML = `<div class="jtw-vh"><b>${info.family === 'none' || d.unsigned ? 'Unsigned token' : 'Signature not checked yet'}</b><span>${esc(detail)}</span></div>`;
+      }
+      renderSigLine();
+    }
+
+    async function runVerify() {
+      const d = decoded;
+      if (!d) return;
+      const key = keyEl.value;
+      if (!key.trim() && d.algInfo.family !== 'none' && !d.unsigned) {
+        verifySeq++;
+        verifyState = null;
+        renderVerify();
+        return;
+      }
+      const seq = ++verifySeq;
+      const forToken = d.token;
+      const res = await verifyJwtSignature(d, key, { encoding: b64El.checked ? 'base64' : 'utf8' });
+      if (seq !== verifySeq || !decoded || decoded.token !== forToken) return;
+      verifyState = res;
+      renderVerify();
+    }
+
+    function scheduleVerify() {
+      window.clearTimeout(verifyTimer);
+      verifyTimer = window.setTimeout(() => {
+        void runVerify();
+      }, 280);
+    }
+
+    /* ── backend snippets ── */
+
+    function renderCode() {
+      const d = decoded;
+      snippets = d ? verificationSnippets(d.alg) : [];
+      if (!snippets.length) {
+        codeCard.hidden = true;
+        return;
+      }
+      codeCard.hidden = false;
+      if (!snippets.some((s) => s.id === lang)) lang = snippets[0].id;
+      langsEl.innerHTML = snippets
+        .map(
+          (s) =>
+            `<button class="jtw-lang${s.id === lang ? ' active' : ''}" data-lang="${s.id}" type="button" role="tab" aria-selected="${s.id === lang ? 'true' : 'false'}">${esc(s.label)}</button>`,
+        )
+        .join('');
+      const cur = snippets.find((s) => s.id === lang)!;
+      codeEl.textContent = cur.code;
+    }
+
+    /* ── events ── */
+
+    tokenEl.addEventListener('input', () => {
+      samplenote.classList.add('manual');
+      samplenote.hidden = true;
+      $$('[data-sample]').forEach((b) => b.classList.remove('active'));
+      scheduleDecode();
     });
-    root.querySelector('.jwt-copy-h')!.addEventListener('click', () => copy(head.textContent || ''));
-    root.querySelector('.jwt-copy-p')!.addEventListener('click', () => copy(payload.textContent || ''));
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+
+    tokenEl.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        renderDecode();
+        void runVerify();
+      }
     });
-    if (input.value.trim()) run();
+
+    keyEl.addEventListener('input', scheduleVerify);
+    keyEl.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        void runVerify();
+      }
+    });
+    b64El.addEventListener('change', () => {
+      void runVerify();
+    });
+
+    $('[data-verify]').addEventListener('click', () => {
+      void runVerify();
+    });
+
+    $('[data-clearkey]').addEventListener('click', () => {
+      keyEl.value = '';
+      b64El.checked = false;
+      verifySeq++;
+      verifyState = null;
+      renderVerify();
+      keyEl.focus();
+    });
+
+    fillkeyBtn.addEventListener('click', () => {
+      if (!fillKeyValue) return;
+      keyEl.value = fillKeyValue;
+      b64El.checked = false;
+      void runVerify();
+    });
+
+    $$('[data-sample]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = samples.find((x) => x.id === (btn as HTMLElement).dataset.sample);
+        if (!s) return;
+        samplenote.classList.remove('manual');
+        tokenEl.value = s.token;
+        keyEl.value = s.key || '';
+        b64El.checked = false;
+        renderDecode();
+        if (s.key) {
+          window.clearTimeout(verifyTimer);
+          void runVerify();
+        }
+      });
+    });
+
+    $('[data-clear]').addEventListener('click', () => {
+      tokenEl.value = '';
+      keyEl.value = '';
+      b64El.checked = false;
+      samplenote.classList.remove('manual');
+      samplenote.hidden = true;
+      $$('[data-sample]').forEach((b) => b.classList.remove('active'));
+      showEmpty();
+      tokenEl.focus();
+    });
+
+    $('[data-copyheader]').addEventListener('click', () => {
+      if (decoded) void copyText(decoded.headerJson, 'Copied header JSON.');
+    });
+    $('[data-copypayload]').addEventListener('click', () => {
+      if (decoded) void copyText(decoded.payloadJson, 'Copied payload JSON.');
+    });
+
+    $('[data-copycode]').addEventListener('click', async () => {
+      const cur = snippets.find((s) => s.id === lang);
+      if (!cur) return;
+      try {
+        await navigator.clipboard.writeText(cur.code);
+        cflash(`Copied ${cur.label} snippet.`);
+      } catch {
+        cflash('Clipboard is blocked here — select the code and copy it manually.');
+      }
+    });
+
+    langsEl.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-lang]');
+      if (!b) return;
+      lang = b.dataset.lang || 'node';
+      renderCode();
+    });
+
+    // First paint: decode the prefilled sample and show its note.
+    samplenote.hidden = false;
+    samplenote.textContent = samples[0]?.note || '';
+    renderDecode();
   }
 </script>
+
+<style is:global>
+  .workspace:has(> .jtw) > .ws-status { display: none; }
+  .workspace:has(> .jtw) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .jtw {
+    --jtw-ok: #15803d;
+    --jtw-ok-bg: #ecfdf3;
+    --jtw-ok-border: #bbf7d0;
+    --jtw-bad: #b91c1c;
+    --jtw-bad-bg: #fef2f2;
+    --jtw-bad-border: #fecaca;
+    --jtw-warn: #b45309;
+    --jtw-warn-bg: #fffbeb;
+    --jtw-warn-border: #fde68a;
+    --jtw-h-bg: rgba(244, 63, 94, 0.12);
+    --jtw-h-fg: #be123c;
+    --jtw-p-bg: rgba(139, 92, 246, 0.13);
+    --jtw-p-fg: #6d28d9;
+    --jtw-s-bg: rgba(14, 165, 233, 0.13);
+    --jtw-s-fg: #0369a1;
+    --jtw-jkey: #1d4ed8;
+    --jtw-jstr: #15803d;
+    --jtw-jnum: #b45309;
+    --jtw-jbool: #7c3aed;
+    --jtw-jnull: #64748b;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .jtw {
+    --jtw-ok: #4ade80;
+    --jtw-ok-bg: rgba(34, 197, 94, 0.1);
+    --jtw-ok-border: rgba(34, 197, 94, 0.28);
+    --jtw-bad: #fca5a5;
+    --jtw-bad-bg: rgba(239, 68, 68, 0.1);
+    --jtw-bad-border: rgba(239, 68, 68, 0.3);
+    --jtw-warn: #fbbf24;
+    --jtw-warn-bg: rgba(245, 158, 11, 0.1);
+    --jtw-warn-border: rgba(245, 158, 11, 0.3);
+    --jtw-h-bg: rgba(251, 113, 133, 0.14);
+    --jtw-h-fg: #fda4af;
+    --jtw-p-bg: rgba(167, 139, 250, 0.15);
+    --jtw-p-fg: #c4b5fd;
+    --jtw-s-bg: rgba(56, 189, 248, 0.14);
+    --jtw-s-fg: #7dd3fc;
+    --jtw-jkey: #7dd3fc;
+    --jtw-jstr: #86efac;
+    --jtw-jnum: #fdba74;
+    --jtw-jbool: #c4b5fd;
+    --jtw-jnull: #94a3b8;
+  }
+  .jtw *, .jtw *::before, .jtw *::after { box-sizing: border-box; }
+  .jtw [hidden] { display: none !important; }
+  .jtw button, .jtw input, .jtw textarea, .jtw select { font: inherit; }
+  .jtw-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+  .jtw-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .jtw-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .jtw-headtitle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); white-space: nowrap;
+  }
+  .jtw-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .jtw-headright { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .jtw-badge {
+    display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+    border-radius: 999px; border: 1px solid transparent; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .jtw-badge.ok { color: var(--jtw-ok); background: var(--jtw-ok-bg); border-color: var(--jtw-ok-border); }
+  .jtw-badge.bad { color: var(--jtw-bad); background: var(--jtw-bad-bg); border-color: var(--jtw-bad-border); }
+  .jtw-badge.warn { color: var(--jtw-warn); background: var(--jtw-warn-bg); border-color: var(--jtw-warn-border); }
+  .jtw-badge.empty { color: var(--muted); background: var(--bg-hover); border-color: var(--line); }
+
+  /* samples */
+  .jtw-samples { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 11px 14px 0; }
+  .jtw-slabel { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+  .jtw-chip {
+    display: inline-flex; align-items: center; height: 28px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg);
+    font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .jtw-chip:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+  .jtw-chip.active { border-color: var(--accent); color: var(--accent); background: var(--bg-soft); font-weight: 600; }
+  .jtw-samplenote { padding: 7px 14px 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .jtw-linkbtn { padding: 4px 6px; border: 0; background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  .jtw-linkbtn:hover { color: var(--accent); }
+
+  /* token input */
+  .jtw-inputwrap { padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+  .jtw textarea.jtw-token {
+    display: block; width: 100%; min-width: 0; min-height: 92px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); color: var(--fg);
+    font-size: 12.5px; line-height: 1.6; letter-spacing: 0.01em; resize: vertical; outline: none;
+    overflow-wrap: anywhere; word-break: break-all;
+  }
+  .jtw textarea.jtw-token:focus { border-color: var(--accent); background: var(--card); }
+  .jtw textarea.jtw-token::placeholder, .jtw textarea.jtw-key::placeholder { color: var(--muted); opacity: 0.75; }
+
+  .jtw-segs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .jtw-seg {
+    display: inline-flex; align-items: baseline; gap: 6px; height: 26px; padding: 0 10px; border-radius: 7px;
+    font-size: 11.5px; font-weight: 600; align-items: center; white-space: nowrap;
+  }
+  .jtw-seg b { font-weight: 700; letter-spacing: 0.03em; }
+  .jtw-seg span { font-weight: 500; opacity: 0.85; font-variant-numeric: tabular-nums; }
+  .jtw-seg.h { background: var(--jtw-h-bg); color: var(--jtw-h-fg); }
+  .jtw-seg.p { background: var(--jtw-p-bg); color: var(--jtw-p-fg); }
+  .jtw-seg.s { background: var(--jtw-s-bg); color: var(--jtw-s-fg); }
+
+  .jtw-empty { padding: 22px 14px 26px; text-align: center; font-size: 12.5px; color: var(--muted); }
+  .jtw-err {
+    display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 0 14px 12px; padding: 9px 11px;
+    border: 1px solid var(--jtw-bad-border); border-radius: 9px; background: var(--jtw-bad-bg); font-size: 12.5px; line-height: 1.5;
+  }
+  .jtw-err b { color: var(--jtw-bad); }
+  .jtw-err span { color: var(--fg); overflow-wrap: anywhere; flex: 1 1 240px; }
+
+  /* verdict */
+  .jtw-body { border-top: 1px solid var(--line); }
+  .jtw-verdict {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
+    padding: 11px 14px; border-bottom: 1px solid var(--line);
+  }
+  .jtw-verdict.ok { background: var(--jtw-ok-bg); }
+  .jtw-verdict.bad { background: var(--jtw-bad-bg); }
+  .jtw-verdict.warn { background: var(--jtw-warn-bg); }
+  .jtw-vtext { min-width: 0; flex: 1 1 260px; }
+  .jtw-vtitle { font-size: 13.5px; font-weight: 700; }
+  .jtw-verdict.ok .jtw-vtitle { color: var(--jtw-ok); }
+  .jtw-verdict.bad .jtw-vtitle { color: var(--jtw-bad); }
+  .jtw-verdict.warn .jtw-vtitle { color: var(--jtw-warn); }
+  .jtw-vsub { margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: var(--fg); overflow-wrap: anywhere; }
+  .jtw-vsig {
+    flex: 0 0 auto; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .jtw-vsig.ok { color: var(--jtw-ok); border-color: var(--jtw-ok-border); background: var(--card); }
+  .jtw-vsig.bad { color: var(--jtw-bad); border-color: var(--jtw-bad-border); background: var(--card); }
+  .jtw-vsig.warn { color: var(--jtw-warn); border-color: var(--jtw-warn-border); background: var(--card); }
+
+  .jtw-warns { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--jtw-warn-bg); }
+  .jtw-warn { position: relative; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--fg); overflow-wrap: anywhere; }
+  .jtw-warn::before {
+    content: "!"; position: absolute; left: 0; top: 1px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--jtw-warn); color: var(--card); font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* JSON panes */
+  .jtw-json-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jtw-pane { min-width: 0; border-bottom: 1px solid var(--line); }
+  .jtw-pane:first-child { border-right: 1px solid var(--line); }
+  .jtw-panehead {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .jtw-panetitle { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jtw-panetitle .jtw-meta { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 11.5px; }
+  .jtw-copy {
+    flex: 0 0 auto; height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--card); color: var(--fg); font-size: 11.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .jtw-copy:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+  .jtw-json {
+    margin: 0; padding: 11px 14px; font-size: 12.5px; line-height: 1.6; color: var(--fg);
+    white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-height: 290px; overflow: auto;
+  }
+  .jtw-key, .jtw-str, .jtw-num, .jtw-bool, .jtw-null { font: inherit; }
+  .jtw-key { color: var(--jtw-jkey); }
+  .jtw-str { color: var(--jtw-jstr); }
+  .jtw-num { color: var(--jtw-jnum); }
+  .jtw-bool { color: var(--jtw-jbool); }
+  .jtw-null { color: var(--jtw-jnull); }
+  .jtw-panefoot {
+    padding: 7px 14px 9px; border-top: 1px dashed var(--line); font-size: 11.5px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere;
+  }
+  .jtw-panefoot:empty { display: none; }
+  .jtw-panefoot code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--fg); }
+
+  /* claims */
+  .jtw-claims { min-width: 0; }
+  .jtw-sechead {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .jtw-sechead > span:first-child { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .jtw-sechint { font-size: 11.5px; color: var(--muted); }
+  .jtw-claimhead, .jtw-claim {
+    display: grid; grid-template-columns: 172px minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 0 12px; padding: 9px 14px; align-items: start;
+  }
+  .jtw-claimhead {
+    padding-top: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--line);
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted);
+  }
+  .jtw-claim { border-bottom: 1px solid var(--line); }
+  .jtw-claim:last-child { border-bottom: 0; }
+  .jtw-claim:hover { background: var(--bg-soft); }
+  .jtw-ck { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; min-width: 0; }
+  .jtw-ck code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; color: var(--accent); }
+  .jtw-cname { font-size: 12.5px; font-weight: 600; color: var(--fg); }
+  .jtw-cstd, .jtw-ccustom {
+    display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 5px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+  }
+  .jtw-cstd { color: var(--muted); background: var(--bg-hover); border: 1px solid var(--line); }
+  .jtw-ccustom { color: var(--accent); background: var(--bg-soft); border: 1px solid var(--line); }
+  .jtw-cv { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; min-width: 0; }
+  .jtw-cval { font-size: 12.5px; color: var(--fg); overflow-wrap: anywhere; word-break: break-word; }
+  .jtw-ctime { flex: 1 0 100%; font-size: 11.5px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+  .jtw-ctime em { font-style: normal; }
+  .jtw-tag {
+    display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px;
+    border: 1px solid transparent; font-size: 10.5px; font-weight: 600; white-space: nowrap;
+  }
+  .jtw-tag.ok { color: var(--jtw-ok); background: var(--jtw-ok-bg); border-color: var(--jtw-ok-border); }
+  .jtw-tag.bad { color: var(--jtw-bad); background: var(--jtw-bad-bg); border-color: var(--jtw-bad-border); }
+  .jtw-tag.warn { color: var(--jtw-warn); background: var(--jtw-warn-bg); border-color: var(--jtw-warn-border); }
+  .jtw-cm { font-size: 12px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+  .jtw-claimempty { padding: 16px 14px; font-size: 12.5px; color: var(--muted); }
+
+  .jtw-foot { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--bg-soft); font-size: 11.5px; color: var(--muted); }
+  .jtw-foot code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+  .jtw-card > .jtw-body:last-child { border-bottom: 0; }
+
+  /* verify */
+  .jtw-verwrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .jtw-verleft { display: flex; flex-direction: column; gap: 9px; padding: 12px 14px 13px; border-right: 1px solid var(--line); min-width: 0; }
+  .jtw-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .jtw-label {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+  }
+  .jtw-label em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 11.5px; opacity: 0.85; }
+  .jtw textarea.jtw-key {
+    display: block; width: 100%; min-width: 0; min-height: 78px; padding: 9px 11px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); color: var(--fg);
+    font-size: 12.5px; line-height: 1.55; resize: vertical; outline: none; overflow-wrap: anywhere;
+  }
+  .jtw textarea.jtw-key:focus { border-color: var(--accent); background: var(--card); }
+  .jtw-veropts { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
+  .jtw-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg); cursor: pointer; }
+  .jtw-check input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+  .jtw-veropts-r { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+  .jtw-fillkey { color: var(--accent); font-weight: 600; }
+  .jtw-verbtns { display: flex; align-items: center; gap: 10px; }
+  .jtw-primary {
+    display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 18px;
+    border: 1px solid var(--accent); border-radius: 9px; background: var(--accent); color: #fff;
+    font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .jtw-primary:hover { filter: brightness(1.06); }
+  .jtw-primary:active { transform: translateY(1px); }
+  .jtw-kbd { font-size: 11.5px; color: var(--muted); }
+
+  .jtw-verright { display: flex; flex-direction: column; gap: 9px; padding: 12px 14px 13px; min-width: 0; background: var(--card); }
+  .jtw-vres { border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; background: var(--bg-soft); min-width: 0; }
+  .jtw-vres.ok { border-color: var(--jtw-ok-border); background: var(--jtw-ok-bg); }
+  .jtw-vres.bad { border-color: var(--jtw-bad-border); background: var(--jtw-bad-bg); }
+  .jtw-vres.warn { border-color: var(--jtw-warn-border); background: var(--jtw-warn-bg); }
+  .jtw-vh { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .jtw-vh b { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+  .jtw-vres.ok .jtw-vh b { color: var(--jtw-ok); }
+  .jtw-vres.bad .jtw-vh b { color: var(--jtw-bad); }
+  .jtw-vres.warn .jtw-vh b { color: var(--jtw-warn); }
+  .jtw-vres.hint .jtw-vh b { color: var(--fg); }
+  .jtw-vh span { font-size: 12.5px; line-height: 1.55; color: var(--fg); overflow-wrap: anywhere; }
+  .jtw-vh span.jtw-vwarn {
+    margin-top: 4px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--jtw-warn-border);
+    background: var(--jtw-warn-bg); color: var(--fg); font-size: 12px;
+  }
+  .jtw-vicon {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 800; line-height: 1;
+  }
+  .jtw-vres.ok .jtw-vicon { background: var(--jtw-ok); }
+  .jtw-vres.bad .jtw-vicon { background: var(--jtw-bad); }
+  .jtw-vres.warn .jtw-vicon { background: var(--jtw-warn); }
+  .jtw-algdesc { font-size: 12px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+  .jtw-algdesc b { color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+
+  /* code snippets */
+  .jtw-copied { font-size: 12px; color: var(--jtw-ok); min-width: 0; overflow-wrap: anywhere; }
+  .jtw-copied:empty { display: none; }
+  .jtw-codebar { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+  .jtw-codenote { flex: 1 1 300px; min-width: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .jtw-codenote code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: var(--fg); }
+  .jtw-langs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); }
+  .jtw-lang {
+    height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .jtw-lang:hover { color: var(--fg); }
+  .jtw-lang.active { background: var(--card); color: var(--accent); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+  .jtw-pre {
+    margin: 0; padding: 11px 14px 13px; font-size: 12.5px; line-height: 1.6; color: var(--fg);
+    background: var(--bg-soft); overflow: auto; max-height: 420px; white-space: pre; flex: 0 0 auto;
+  }
+  .jtw-pre code { font: inherit; display: block; min-width: 0; }
+
+  @media (max-width: 860px) {
+    .jtw-verwrap { grid-template-columns: minmax(0, 1fr); }
+    .jtw-verleft { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+  @media (max-width: 760px) {
+    .jtw-json-grid { grid-template-columns: minmax(0, 1fr); }
+    .jtw-pane:first-child { border-right: 0; }
+    .jtw-claimhead { display: none; }
+    .jtw-claim { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 12px; }
+    .jtw-ck { gap: 2px 7px; }
+    .jtw-cm { font-size: 11.5px; }
+  }
+  @media (max-width: 640px) {
+    .jtw-head { padding: 9px 12px; }
+    .jtw-samples { padding: 10px 12px 0; }
+    .jtw-samplenote { padding: 6px 12px 0; }
+    .jtw-inputwrap { padding: 10px 12px 11px; }
+    .jtw-verdict { padding: 10px 12px; }
+    .jtw-warns { padding: 9px 12px; }
+    .jtw-panehead { padding: 8px 12px; }
+    .jtw-json { padding: 10px 12px; }
+    .jtw-panefoot { padding: 7px 12px 9px; }
+    .jtw-sechead { padding: 8px 12px; }
+    .jtw-verleft, .jtw-verright { padding: 11px 12px; }
+    .jtw-codebar { padding: 9px 12px; }
+    .jtw-pre { padding: 10px 12px 12px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .jtw-foot { padding: 8px 12px; }
+    .jtw-kbd { display: none; }
+    .jtw-verbtns .jtw-primary { flex: 1 1 auto; }
+  }
+</style>
