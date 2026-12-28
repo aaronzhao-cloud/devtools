@@ -731,36 +731,44 @@ export const tools: Tool[] = [
     name: 'JSON Viewer',
     brand: 'JSON Viewer',
     brandHtml: 'JSON<span>Viewer</span>',
-    title: 'JSON Viewer — Collapsible Tree, Search & Stats, Free Online',
+    title: 'JSON Viewer — Collapsible Tree, Search, Path & Table View',
     description:
-      'View any JSON as an interactive collapsible tree. Filter keys and values, copy any node, see node counts and depth, with everything parsed in your browser.',
-    h1: 'JSON viewer with tree, filter and node stats',
+      'Explore JSON as a collapsible tree: search keys and values, jump to any $.path, view highlighted raw JSON, and turn arrays into tables you can export as CSV.',
+    h1: 'JSON viewer with tree, search, path lookup and table view',
     intro:
-      'Paste JSON and explore it as a collapsible tree instead of a wall of text. Objects and arrays expand on click, the filter box highlights matching keys and values across the whole document, every node has a one-click copy button, and a stats line shows node count, keys and maximum nesting depth. Everything runs in your tab.',
+      'Paste, type or drop JSON and explore it three ways: a collapsible tree with instant search, a color-coded raw view, and tables built from arrays of objects. Click any node for its type, preview and $.path, copy a value or JSON with one click, and watch the document overview count nodes, keys, depth and type mix as you go. Invalid JSON is caught at the exact line and column, and everything runs in your browser tab.',
     steps: [
-      'Paste JSON into the left box and press View (or load the sample).',
-      'Click rows to expand or collapse; use Expand all / Collapse all for the whole tree.',
-      'Type in the filter box to find keys or values, and use copy on any row.',
+      'Paste, type, drop a .json file or press Load sample — validation and the tree update as you type.',
+      'Search keys and values, click a row for the inspector, or enter a path like $.orders[0].total and press Enter.',
+      'Switch to Raw for highlighted JSON, or Table to browse arrays of objects and copy or download CSV.',
     ],
     faq: [
       {
-        q: 'How does filtering work?',
-        a: 'The filter matches key names and primitive values anywhere in the document. Matching branches are expanded automatically and non-matching rows are hidden.',
+        q: 'How do I jump straight to a value?',
+        a: 'Use the path box in the Selected node panel. Plain dot paths like $.orders[0].total, bare paths like orders[0].total and bracket keys like $["first-name"] all work. Press Enter or click Go; if an index is out of range or a key is missing, the viewer tells you exactly which segment failed instead of silently doing nothing.',
       },
       {
-        q: 'Is there a size limit for the tree?',
-        a: 'The tree stops rendering after 8,000 nodes to keep the page snappy. For bigger files, use the Large JSON Formatter or the JSON Editor, or copy the full document with Copy JSON.',
+        q: 'What does Table view do?',
+        a: 'It scans the document for arrays of objects (for example $.orders) and turns each one into a grid with sticky headers, row numbers and type-aware cell colors. Up to 20 candidate arrays are listed in the Table source menu, each capped at 500 rows and 60 columns so the page stays responsive. Copy CSV and Download .csv use RFC 4180 quoting and include exactly the rows shown.',
       },
       {
-        q: 'Can I edit values in the tree?',
-        a: 'The viewer is read-only. Use the Online JSON Editor if you want to edit the source while watching the tree update live.',
+        q: 'How does the search filter work?',
+        a: 'Search matches both key names and primitive values anywhere in the document. Matching branches expand automatically, everything else is hidden, matches are highlighted, and the counter shows 1 of N. Use the ↑ ↓ buttons or Enter / Shift+Enter to cycle through hits, and Esc to clear the filter.',
+      },
+      {
+        q: 'Is there a size limit?',
+        a: 'Uploads up to 10 MB are accepted. The interactive tree renders the first 6,000 nodes while node counts, keys, depth and Table view still cover the full document. Very large Raw views (over 250,000 characters or 4,000 lines) turn off syntax coloring, and Raw previews past 600 KB show only the start — Copy raw and Download .json always contain the complete formatted JSON.',
+      },
+      {
+        q: 'Can I edit or reformat JSON here?',
+        a: 'The tree and table views are read-only, but the source box is editable and the Format and Minify buttons reformat it in place with 2-space indentation or a single line. For structural editing with a live tree, use the Online JSON Editor.',
       },
       {
         q: 'Does my JSON leave my computer?',
-        a: 'No. Parsing and rendering are plain JavaScript in your browser tab with no upload and no network request.',
+        a: 'No. Parsing, searching, table building, CSV export and downloads are plain JavaScript in your browser tab. Files you upload or drop are read locally with FileReader, with no upload, no account and no copy kept on a server.',
       },
     ],
-    updated: '2026-12-19',
+    updated: '2026-12-28',
   },
   {
     slug: 'json-editor',
