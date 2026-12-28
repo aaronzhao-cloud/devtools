@@ -1,115 +1,1162 @@
 ---
 import '../../styles/tool-ui.css';
+import { HASH_ALGS, HASH_EXAMPLES } from '../../lib/hash-tool';
 ---
 
-<div class="tu hash">
-  <div class="tu-pane">
-    <span class="tu-head">Text to hash</span>
-    <textarea class="tu-ta hash-in" spellcheck="false" rows="8" placeholder="Type or paste text here…" set:text="hello world"></textarea>
-    <label class="tu-opt check" style="margin-top:8px">
-      <input type="checkbox" class="hash-b64" /> Show Base64 instead of hex
-    </label>
-    <div class="tu-btns">
-      <button class="tu-btn primary hash-run" type="button">Hash</button>
-      <button class="tu-btn hash-clear" type="button">Clear</button>
+<div class="hgw">
+  <!-- main card -->
+  <div class="hgw-card">
+    <div class="hgw-head">
+      <div class="hgw-headtitle">
+        <span class="hgw-dot" aria-hidden="true"></span>
+        <span>Hash generator</span>
+      </div>
+      <div class="hgw-headright">
+        <span class="hgw-badge empty" data-modebadge>Text · live</span>
+        <span class="hgw-badge" data-algbadge>8 algorithms</span>
+      </div>
     </div>
-    <p class="tu-status hash-status" role="status"></p>
+
+    <div class="hgw-tabs" role="tablist" aria-label="Input type">
+      <button class="hgw-tab active" type="button" role="tab" aria-selected="true" data-tab="text">Text</button>
+      <button class="hgw-tab" type="button" role="tab" aria-selected="false" data-tab="file">File</button>
+      <span class="hgw-tabhint" data-tabhint>Hashed live as you type — UTF-8 bytes, exactly as typed</span>
+    </div>
+
+    <div class="hgw-grid">
+      <!-- left: input and options -->
+      <div class="hgw-side">
+        <div class="hgw-panel" data-panel="text">
+          <label class="hgw-label" for="hgw-text">Text to hash</label>
+          <textarea
+            id="hgw-text"
+            class="hgw-ta hgw-mono"
+            data-text
+            rows="6"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder="Type or paste text here…"
+            aria-label="Text to hash">hello world</textarea>
+          <div class="hgw-statline">
+            <span class="hgw-stats" data-stats>11 characters · 11 bytes</span>
+            <button class="hgw-linkbtn" type="button" data-clear>Clear</button>
+          </div>
+          <div class="hgw-samples" aria-label="Examples">
+            {HASH_EXAMPLES.map((e) => (
+              <button class="hgw-chip" type="button" data-sample={e.id} title={e.hint}>{e.label}</button>
+            ))}
+          </div>
+        </div>
+
+        <div class="hgw-panel" data-panel="file" hidden>
+          <div class="hgw-drop" data-drop tabindex="0" role="button" aria-label="Choose files to hash">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4m0 0 4.5 4.5M12 4 7.5 8.5" />
+              <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+            </svg>
+            <div>
+              <b>Drop a file here, or <span class="hgw-link">choose a file</span></b>
+              <small>Any file type · up to 20 files · read byte-for-byte in your browser, nothing is uploaded</small>
+            </div>
+            <input class="hgw-fileinput" data-fileinput type="file" multiple tabindex="-1" aria-hidden="true" />
+          </div>
+
+          <div class="hgw-files" data-files hidden></div>
+
+          <div class="hgw-progress" data-progress hidden>
+            <div class="hgw-progressbar"><i data-progressbar></i></div>
+            <span data-progresstext>Hashing…</span>
+          </div>
+
+          <div class="hgw-exportrow" data-exportrow hidden>
+            <label class="hgw-inlinefield">
+              <span>Checksum list</span>
+              <select class="hgw-sel hgw-sel-s" data-exportalg aria-label="Checksum list algorithm">
+                <option value="SHA-256">SHA-256 (sha256sum)</option>
+                <option value="SHA-1">SHA-1 (sha1sum)</option>
+                <option value="MD5">MD5 (md5sum)</option>
+              </select>
+            </label>
+            <button class="hgw-btn" type="button" data-copychecksum>Copy list</button>
+          </div>
+        </div>
+
+        <div class="hgw-opts">
+          <label class="hgw-field">
+            <span class="hgw-label">Output format</span>
+            <select class="hgw-sel" data-format aria-label="Output format">
+              <option value="hex">Lowercase hex — e.g. ba7816bf…</option>
+              <option value="HEX">UPPERCASE hex — e.g. BA7816BF…</option>
+              <option value="base64">Base64 — e.g. ungWv48B…</option>
+              <option value="base64url">Base64URL — no + / =</option>
+            </select>
+          </label>
+          <div class="hgw-field" data-textopts>
+            <span class="hgw-label">Text as bytes <em>matches terminal tools</em></span>
+            <div class="hgw-optgrid">
+              <select class="hgw-sel hgw-sel-s" data-lineending aria-label="Line endings">
+                <option value="as-is">Line endings: as typed</option>
+                <option value="lf">Convert to LF (\n)</option>
+                <option value="crlf">Convert to CRLF (\r\n)</option>
+              </select>
+              <select class="hgw-sel hgw-sel-s" data-newline aria-label="Trailing newline">
+                <option value="keep">Trailing newline: keep</option>
+                <option value="add">Add trailing newline (like echo)</option>
+                <option value="strip">Remove trailing newline(s)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="hgw-actions">
+          <button class="hgw-primary" type="button" data-copyall>Copy all</button>
+          <button class="hgw-btn" type="button" data-downloadtxt>Download .txt</button>
+          <button class="hgw-btn" type="button" data-downloadjson>Download .json</button>
+        </div>
+        <div class="hgw-hintrow">
+          <span>Need a keyed hash for signatures or webhooks? <a href="/hmac-generator/">HMAC generator →</a></span>
+        </div>
+      </div>
+
+      <!-- right: results -->
+      <div class="hgw-outwrap">
+        <div class="hgw-outbar">
+          <div class="hgw-outtitle">Digests <span class="hgw-meta" data-outmeta></span></div>
+          <span class="hgw-copied" data-copied role="status" aria-live="polite"></span>
+        </div>
+        <div class="hgw-err" data-err role="alert" hidden></div>
+        <div class="hgw-list" data-list aria-live="polite"></div>
+        <div class="hgw-foot">
+          <span>Runs entirely in your browser (Web Crypto for SHA-1 / SHA-2, bundled MD5, SHA-3 and CRC32). Input never leaves this tab and is not put in the URL.</span>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Digests — MD5, SHA-1, SHA-256, SHA-384, SHA-512</span>
-      <div class="tu-actions"><button class="tu-btn hash-copyall" type="button">Copy all</button></div>
+  <!-- verify -->
+  <div class="hgw-card" id="verify">
+    <div class="hgw-head">
+      <div class="hgw-headtitle">
+        <span class="hgw-dot" aria-hidden="true"></span>
+        <span>Verify a hash or checksum</span>
+      </div>
+      <span class="hgw-badge empty" data-vbadge>—</span>
     </div>
-    <div class="tu-rows hash-rows"></div>
+    <div class="hgw-vbody">
+      <div class="hgw-vrow">
+        <input
+          class="hgw-in hgw-mono"
+          data-verify
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          placeholder="Paste an expected hash or a checksum line — e.g. ba7816bf…  photo.png"
+          aria-label="Expected hash or checksum"
+        />
+        <button class="hgw-btn" type="button" data-usecurrent>Use current SHA-256</button>
+        <button class="hgw-linkbtn" type="button" data-vclear>Clear</button>
+      </div>
+      <div class="hgw-vbanner" data-vresult role="status" aria-live="polite" hidden></div>
+      <p class="hgw-vhelp">
+        Auto-detects the algorithm by length — CRC32 (8 hex), MD5 (32), SHA-1 (40), SHA-256 / SHA3-256 (64), SHA-384 (96), SHA-512 / SHA3-512 (128),
+        or the same bytes in Base64 / Base64URL. Accepts <code>sha256sum</code> lines (<code>&lt;hash&gt;  &lt;file&gt;</code>) and BSD
+        <code>SHA256 (file) = …</code>. Comparison is byte-for-byte and ignores upper / lower case.
+      </p>
+    </div>
+  </div>
+
+  <!-- terminal -->
+  <div class="hgw-card">
+    <div class="hgw-head">
+      <div class="hgw-headtitle">
+        <span class="hgw-dot" aria-hidden="true"></span>
+        <span>Get the same digest in your terminal</span>
+      </div>
+      <label class="hgw-inlinefield hgw-inlinefield-dark">
+        <span>Algorithm</span>
+        <select class="hgw-sel hgw-sel-s" data-termalg aria-label="Terminal algorithm">
+          {HASH_ALGS.map((a) => (
+            <option value={a.id} selected={a.id === 'SHA-256'}>{a.label}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+    <div class="hgw-termbody">
+      <div class="hgw-termrows" data-termrows></div>
+      <p class="hgw-vhelp hgw-termnote" data-termnote>
+        Text commands use <code>printf</code> instead of <code>echo</code> so no trailing newline is added — matching “as typed”.
+      </p>
+    </div>
   </div>
 </div>
+<style is:global>
+  .workspace:has(> .hgw) > .ws-status { display: none; }
+  .workspace:has(> .hgw) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .hgw {
+    --hgw-ok: #15803d;
+    --hgw-ok-bg: #ecfdf3;
+    --hgw-ok-border: #bbf7d0;
+    --hgw-bad: #b91c1c;
+    --hgw-bad-bg: #fef2f2;
+    --hgw-bad-border: #fecaca;
+    --hgw-warn: #b45309;
+    --hgw-warn-bg: #fffbeb;
+    --hgw-warn-border: #fde68a;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .hgw {
+    --hgw-ok: #4ade80;
+    --hgw-ok-bg: rgba(34, 197, 94, 0.1);
+    --hgw-ok-border: rgba(34, 197, 94, 0.28);
+    --hgw-bad: #fca5a5;
+    --hgw-bad-bg: rgba(239, 68, 68, 0.1);
+    --hgw-bad-border: rgba(239, 68, 68, 0.3);
+    --hgw-warn: #fbbf24;
+    --hgw-warn-bg: rgba(251, 191, 36, 0.08);
+    --hgw-warn-border: rgba(251, 191, 36, 0.28);
+  }
+  .hgw *, .hgw *::before, .hgw *::after { box-sizing: border-box; }
+  .hgw [hidden] { display: none !important; }
+  .hgw button, .hgw input, .hgw textarea, .hgw select { font: inherit; }
+  .hgw-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+  .hgw-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .hgw-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .hgw-headtitle {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); white-space: nowrap;
+  }
+  .hgw-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .hgw-headright { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .hgw-badge {
+    display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    color: var(--muted); background: var(--card); border: 1px solid var(--line);
+  }
+  .hgw-badge.ok { color: var(--hgw-ok); background: var(--hgw-ok-bg); border-color: var(--hgw-ok-border); }
+  .hgw-badge.bad { color: var(--hgw-bad); background: var(--hgw-bad-bg); border-color: var(--hgw-bad-border); }
+  .hgw-badge.warn { color: var(--hgw-warn); background: var(--hgw-warn-bg); border-color: var(--hgw-warn-border); }
+  .hgw-badge.empty { color: var(--muted); }
+
+  .hgw-tabs {
+    display: flex; align-items: center; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--line);
+    background: var(--card); flex-wrap: wrap;
+  }
+  .hgw-tab {
+    display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+    white-space: nowrap; min-width: 0;
+  }
+  .hgw-tab:hover { color: var(--fg); background: var(--bg-hover); }
+  .hgw-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .hgw-tabhint { margin-left: auto; padding: 6px 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .hgw-grid { display: grid; grid-template-columns: 336px minmax(0, 1fr); align-items: stretch; }
+  .hgw-side {
+    display: flex; flex-direction: column; gap: 11px; padding: 12px 14px 13px;
+    border-right: 1px solid var(--line); background: var(--card); min-width: 0;
+  }
+  .hgw-panel { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .hgw-label {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted);
+  }
+  .hgw-label em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 11px; opacity: 0.85; }
+  .hgw-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .hgw-ta, .hgw-in, .hgw-sel {
+    width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--card); color: var(--fg); outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .hgw-ta { padding: 10px 11px; font-size: 13px; line-height: 1.55; resize: vertical; min-height: 126px; }
+  .hgw-in { height: 38px; padding: 0 11px; font-size: 12.5px; }
+  .hgw-sel { height: 38px; padding: 0 28px 0 10px; font-size: 12.5px; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 9px center;
+  }
+  .hgw-sel-s { height: 34px; font-size: 12px; padding-left: 9px; }
+  .hgw-ta:focus, .hgw-in:focus, .hgw-sel:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+  .hgw-statline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; flex-wrap: wrap; }
+  .hgw-stats { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hgw-linkbtn { padding: 0; border: 0; background: none; color: var(--accent); font-size: 12px; cursor: pointer; min-height: 28px; }
+  .hgw-linkbtn:hover { text-decoration: underline; }
+
+  .hgw-samples { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hgw-chip {
+    display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--bg-soft); color: var(--fg); font-size: 12px; cursor: pointer;
+    white-space: nowrap; max-width: 100%;
+  }
+  .hgw-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hgw-drop {
+    display: flex; align-items: center; gap: 12px; padding: 16px 12px;
+    border: 1.5px dashed var(--line-strong, var(--line)); border-radius: 10px; background: var(--bg-soft);
+    color: var(--muted); cursor: pointer; text-align: left; transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .hgw-drop b { display: block; font-size: 13px; color: var(--fg); font-weight: 600; }
+  .hgw-drop small { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+  .hgw-drop .hgw-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .hgw-drop:hover, .hgw-drop:focus-visible, .hgw-drop.drag { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--card)); outline: none; }
+  .hgw-drop svg { flex: none; color: var(--accent); }
+  .hgw-fileinput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  .hgw-files { display: flex; flex-direction: column; gap: 6px; }
+  .hgw-file {
+    display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg-soft); min-width: 0;
+  }
+  .hgw-fileinfo { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+  .hgw-filename { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hgw-filemeta { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hgw-filemeta.bad { color: var(--hgw-bad); }
+  .hgw-filedot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+  .hgw-filedot.done { background: var(--hgw-ok); }
+  .hgw-filedot.bad { background: var(--hgw-bad); }
+  .hgw-filex {
+    flex: none; width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: var(--muted);
+    cursor: pointer; font-size: 16px; line-height: 1; padding: 0;
+  }
+  .hgw-filex:hover { background: var(--bg-hover); color: var(--fg); }
+
+  .hgw-progress { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+  .hgw-progressbar { flex: 1; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; min-width: 60px; }
+  .hgw-progressbar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: var(--accent); transition: width 0.15s ease; }
+
+  .hgw-exportrow { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+  .hgw-inlinefield { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); min-width: 0; }
+  .hgw-inlinefield span { white-space: nowrap; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 10.5px; }
+  .hgw-exportrow .hgw-inlinefield { flex: 1; min-width: 150px; }
+  .hgw-exportrow .hgw-sel { flex: 1; min-width: 0; }
+
+  .hgw-opts { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
+  .hgw-optgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .hgw-optgrid .hgw-sel { width: 100%; min-width: 0; padding-right: 24px; }
+
+  .hgw-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 4px; }
+  .hgw-primary, .hgw-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 13px;
+    border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; min-width: 0;
+  }
+  .hgw-primary { border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+  .hgw-primary:hover { filter: brightness(1.05); }
+  .hgw-btn { border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+  .hgw-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .hgw-hintrow { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .hgw-hintrow a { color: var(--accent); text-decoration: none; }
+  .hgw-hintrow a:hover { text-decoration: underline; }
+
+  .hgw-outwrap { display: flex; flex-direction: column; min-width: 0; background: var(--card); }
+  .hgw-outbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--card);
+  }
+  .hgw-outtitle { display: inline-flex; align-items: baseline; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .hgw-meta { font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .hgw-copied { font-size: 11.5px; font-weight: 600; color: var(--hgw-ok); opacity: 0; transition: opacity 0.15s ease; }
+  .hgw-copied.show { opacity: 1; }
+  .hgw-err { margin: 10px 14px 0; padding: 8px 10px; border: 1px solid var(--hgw-bad-border); border-radius: 8px; background: var(--hgw-bad-bg); color: var(--hgw-bad); font-size: 12px; }
+  .hgw-list { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .hgw-row {
+    display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+    border-bottom: 1px solid var(--line); background: var(--card); min-width: 0;
+    transition: background 0.15s ease;
+  }
+  .hgw-row:last-child { border-bottom: 0; }
+  .hgw-row + .hgw-row { margin-top: 1px; }
+  .hgw-row:hover { background: var(--bg-soft); }
+  .hgw-row.match { background: var(--hgw-ok-bg); box-shadow: inset 3px 0 0 var(--hgw-ok); }
+  .hgw-alg { flex: 0 0 104px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .hgw-algname { font-size: 12px; font-weight: 700; color: var(--fg); white-space: nowrap; }
+  .hgw-algtag { display: inline-flex; align-items: center; width: fit-content; height: 15px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+  .hgw-algtag.legacy { color: var(--hgw-warn); background: var(--hgw-warn-bg); }
+  .hgw-algtag.checksum { color: #0369a1; background: #e0f2fe; }
+  html[data-theme="dark"] .hgw-algtag.checksum { color: #7dd3fc; background: rgba(14, 165, 233, 0.14); }
+  .hgw-digestwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .hgw-digest {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 12px; line-height: 1.5; color: var(--fg);
+    word-break: break-all; overflow-wrap: anywhere; user-select: all;
+  }
+  .hgw-digest.placeholder { color: var(--muted); }
+  .hgw-matchtag { font-size: 10.5px; font-weight: 700; color: var(--hgw-ok); white-space: nowrap; }
+  .hgw-copybtn {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--fg);
+    font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; min-width: 52px;
+  }
+  .hgw-copybtn:hover { border-color: var(--accent); color: var(--accent); }
+  .hgw-copybtn.done { border-color: var(--hgw-ok-border); color: var(--hgw-ok); background: var(--hgw-ok-bg); }
+  .hgw-filehash { padding: 8px 14px 10px 14px; border-bottom: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; gap: 5px; }
+  .hgw-filehash:last-child { border-bottom: 0; }
+  .hgw-filehashhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .hgw-filehashname { font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 70%; }
+  .hgw-fhrows { display: flex; flex-direction: column; gap: 2px; }
+  .hgw-fhrow { display: flex; gap: 8px; min-width: 0; font-size: 11.5px; }
+  .hgw-fhrow b { flex: 0 0 76px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .hgw-fhrow code { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; overflow-wrap: anywhere; color: var(--fg); user-select: all; }
+  .hgw-fhrow .hgw-copybtn { flex: none; margin-left: auto; }
+  .hgw-fhrow.matchrow { background: var(--hgw-ok-bg); border-radius: 5px; padding: 1px 4px; margin: 0 -4px; }
+  .hgw-fhrow.matchrow b { color: var(--hgw-ok); }
+  .hgw-foot { border-top: 1px solid var(--line); padding: 9px 14px; font-size: 11.5px; line-height: 1.5; color: var(--muted); background: var(--bg-soft); margin-top: auto; }
+
+  .hgw-vbody { padding: 12px 14px 13px; display: flex; flex-direction: column; gap: 9px; }
+  .hgw-vrow { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .hgw-vrow .hgw-in { flex: 1; min-width: 180px; }
+  .hgw-vbanner { padding: 9px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.5; border: 1px solid var(--line); background: var(--bg-soft); }
+  .hgw-vbanner.ok { color: var(--hgw-ok); background: var(--hgw-ok-bg); border-color: var(--hgw-ok-border); }
+  .hgw-vbanner.bad { color: var(--hgw-bad); background: var(--hgw-bad-bg); border-color: var(--hgw-bad-border); }
+  .hgw-vbanner.warn { color: var(--hgw-warn); background: var(--hgw-warn-bg); border-color: var(--hgw-warn-border); }
+  .hgw-vbanner small { display: block; margin-top: 3px; font-weight: 500; font-size: 11.5px; color: var(--muted); }
+  .hgw-vhelp { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+  .hgw-vhelp code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; padding: 1px 4px; border-radius: 4px; background: var(--bg-soft); border: 1px solid var(--line); }
+
+  .hgw-inlinefield-dark { color: var(--muted); }
+  .hgw-termbody { padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .hgw-termrows { display: flex; flex-direction: column; gap: 7px; }
+  .hgw-termrow { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+  .hgw-termcell { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .hgw-termlang { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .hgw-termcode {
+    display: block; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg-soft);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.5;
+    color: var(--fg); word-break: break-all; overflow-wrap: anywhere; user-select: all;
+  }
+  .hgw-termnote { padding-top: 2px; }
+
+  @media (max-width: 860px) {
+    .hgw-grid { grid-template-columns: minmax(0, 1fr); }
+    .hgw-side { border-right: 0; border-bottom: 1px solid var(--line); }
+    .hgw-tabhint { margin-left: 0; width: 100%; padding-top: 0; }
+    .hgw-tabs { padding-top: 4px; padding-bottom: 4px; }
+    .hgw-actions .hgw-primary, .hgw-actions .hgw-btn { flex: 1 1 auto; }
+  }
+  @media (max-width: 520px) {
+    .hgw-row { flex-wrap: wrap; align-items: flex-start; row-gap: 6px; }
+    .hgw-alg { flex: 1 1 100%; flex-direction: row; align-items: center; gap: 6px; }
+    .hgw-copybtn { margin-left: auto; }
+    .hgw-optgrid { grid-template-columns: minmax(0, 1fr); }
+    .hgw-vrow .hgw-in { flex: 1 1 100%; }
+    .hgw-vrow .hgw-btn { flex: 1; }
+    .hgw-termrow { flex-direction: column; }
+    .hgw-head { padding: 9px 12px; }
+    .hgw-vbody, .hgw-termbody { padding-left: 12px; padding-right: 12px; }
+    .hgw-row, .hgw-outbar, .hgw-foot, .hgw-filehash { padding-left: 12px; padding-right: 12px; }
+  }
+</style>
 
 <script>
-  import { md5Bytes, shaBytes, bytesToHex, bytesToBase64 } from '../../lib/web-tools';
+  import {
+    HASH_ALGS,
+    HASH_ALG_IDS,
+    HASH_EXAMPLES,
+    computeDigests,
+    hexToBytes,
+    formatDigest,
+    prepareTextBytes,
+    textStats,
+    verifyExpected,
+    identifyExpectedHash,
+    buildChecksumExport,
+    terminalSnippets,
+  } from '../../lib/hash-tool';
+  import type { HashAlg, DigestFormat, LineEnding, TrailingNewline, DigestResult, FileDigestBundle, TerminalSnippet } from '../../lib/hash-tool';
 
-  const ALGS: Array<{ label: string; alg: 'MD5' | 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512' }> = [
-    { label: 'MD5', alg: 'MD5' },
-    { label: 'SHA-1', alg: 'SHA-1' },
-    { label: 'SHA-256', alg: 'SHA-256' },
-    { label: 'SHA-384', alg: 'SHA-384' },
-    { label: 'SHA-512', alg: 'SHA-512' },
-  ];
+  const root = document.querySelector<HTMLElement>('.hgw');
+  if (root && !root.dataset.init) {
+    root.dataset.init = '1';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.hash')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.hash-in')!;
-    const b64 = root.querySelector<HTMLInputElement>('.hash-b64')!;
-    const rowsEl = root.querySelector<HTMLElement>('.hash-rows')!;
-    const status = root.querySelector<HTMLElement>('.hash-status')!;
-    let results: Array<{ k: string; v: string }> = [];
+    const q = <T extends Element = HTMLElement>(sel: string): T => root.querySelector(sel) as T;
+    const qa = <T extends Element = HTMLElement>(sel: string): T[] => Array.from(root.querySelectorAll(sel));
 
-    const render = () => {
-      rowsEl.innerHTML = '';
-      for (const r of results) {
-        const row = document.createElement('div');
-        row.className = 'tu-row';
-        const left = document.createElement('div');
-        const k = document.createElement('div');
-        k.className = 'k';
-        k.textContent = r.k;
-        const v = document.createElement('div');
-        v.className = 'v';
-        v.style.wordBreak = 'break-all';
-        v.textContent = r.v;
-        left.append(k, v);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tu-btn';
-        btn.textContent = 'Copy';
-        btn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(r.v);
-            status.textContent = 'Copied ' + r.k + '.';
-            status.className = 'tu-status hash-status ok';
-          } catch {
-            status.textContent = 'Copy blocked — select the text manually.';
-            status.className = 'tu-status hash-status bad';
-          }
-        });
-        row.append(left, btn);
-        rowsEl.append(row);
-      }
+    const el = {
+      tabs: qa<HTMLButtonElement>('.hgw-tab'),
+      tabhint: q('[data-tabhint]'),
+      panels: qa('.hgw-panel'),
+      text: q<HTMLTextAreaElement>('[data-text]'),
+      stats: q('[data-stats]'),
+      clear: q<HTMLButtonElement>('[data-clear]'),
+      samples: qa<HTMLButtonElement>('[data-sample]'),
+      format: q<HTMLSelectElement>('[data-format]'),
+      lineEnding: q<HTMLSelectElement>('[data-lineending]'),
+      newline: q<HTMLSelectElement>('[data-newline]'),
+      textopts: q('[data-textopts]'),
+      copyall: q<HTMLButtonElement>('[data-copyall]'),
+      dlTxt: q<HTMLButtonElement>('[data-downloadtxt]'),
+      dlJson: q<HTMLButtonElement>('[data-downloadjson]'),
+      outmeta: q('[data-outmeta]'),
+      copied: q('[data-copied]'),
+      err: q('[data-err]'),
+      list: q('[data-list]'),
+      modebadge: q('[data-modebadge]'),
+      algbadge: q('[data-algbadge]'),
+      drop: q<HTMLDivElement>('[data-drop]'),
+      fileInput: q<HTMLInputElement>('[data-fileinput]'),
+      files: q('[data-files]'),
+      progress: q('[data-progress]'),
+      progressBar: q<HTMLElement>('[data-progressbar]'),
+      progressText: q('[data-progresstext]'),
+      exportRow: q('[data-exportrow]'),
+      exportAlg: q<HTMLSelectElement>('[data-exportalg]'),
+      copyChecksum: q<HTMLButtonElement>('[data-copychecksum]'),
+      verify: q<HTMLInputElement>('[data-verify]'),
+      useCurrent: q<HTMLButtonElement>('[data-usecurrent]'),
+      vclear: q<HTMLButtonElement>('[data-vclear]'),
+      vresult: q('[data-vresult]'),
+      vbadge: q('[data-vbadge]'),
+      termAlg: q<HTMLSelectElement>('[data-termalg]'),
+      termRows: q('[data-termrows]'),
+      termNote: q('[data-termnote]'),
     };
 
-    const run = async () => {
-      const bytes = new TextEncoder().encode(input.value);
-      const encoded = b64.checked ? bytesToBase64 : bytesToHex;
-      results = [];
-      for (const a of ALGS) {
-        const digest = a.alg === 'MD5' ? md5Bytes(bytes) : await shaBytes(a.alg, bytes);
-        results.push({ k: a.label, v: encoded(digest) });
-      }
-      render();
-      status.textContent = 'Done — hashing ran in your browser.';
-      status.className = 'tu-status hash-status ok';
+    type FileEntry = {
+      id: number;
+      file: File;
+      name: string;
+      size: number;
+      status: 'pending' | 'hashing' | 'done' | 'error';
+      digests: DigestResult[];
+      error?: string;
+      note?: string;
     };
 
-    root.querySelector('.hash-run')!.addEventListener('click', run);
-    root.querySelector('.hash-b64')!.addEventListener('change', run);
-    root.querySelector('.hash-clear')!.addEventListener('click', () => {
-      input.value = '';
-      results = [];
-      render();
-      status.textContent = '';
-    });
-    root.querySelector('.hash-copyall')!.addEventListener('click', async () => {
+    const state: {
+      mode: 'text' | 'file';
+      textDigests: DigestResult[];
+      textBytes: number;
+      files: FileEntry[];
+      verifyRaw: string;
+      lastCopied: number;
+    } = {
+      mode: 'text',
+      textDigests: [],
+      textBytes: 0,
+      files: [],
+      verifyRaw: '',
+      lastCopied: 0,
+    };
+
+    const MAX_FILES = 20;
+    const MAX_FILE_SIZE = 512 * 1024 * 1024;
+    const SHA3_MAX_SIZE = 5 * 1024 * 1024;
+    const FILE_LIMIT_SOFT = 100 * 1024 * 1024;
+    let nextFileId = 1;
+    let textTimer = 0;
+    let verifyTimer = 0;
+
+    const esc = (s: string): string =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const fmtBytes = (n: number): string => {
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+      if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
+      return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+    };
+
+    const currentFormat = (): DigestFormat => el.format.value as DigestFormat;
+
+    const digestDisplay = (hex: string, fmt: DigestFormat): string => {
       try {
-        await navigator.clipboard.writeText(results.map((r) => r.k + ': ' + r.v).join('\n'));
-        status.textContent = 'Copied all digests.';
-        status.className = 'tu-status hash-status ok';
+        return formatDigest(hexToBytes(hex), fmt);
       } catch {
-        status.textContent = 'Copy blocked — select the text manually.';
-        status.className = 'tu-status hash-status bad';
+        return hex;
+      }
+    };
+
+    const toast = (msg: string): void => {
+      el.copied.textContent = msg;
+      el.copied.classList.add('show');
+      window.clearTimeout(state.lastCopied);
+      state.lastCopied = window.setTimeout(() => el.copied.classList.remove('show'), 1800);
+    };
+
+    const copyText = async (text: string, btn?: HTMLButtonElement, okLabel?: string): Promise<void> => {
+      if (!text) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand('copy');
+          ta.remove();
+        } catch {
+          ok = false;
+        }
+      }
+      if (ok) {
+        if (btn) {
+          const prev = btn.textContent;
+          btn.textContent = okLabel || 'Copied';
+          btn.classList.add('done');
+          window.setTimeout(() => {
+            btn.textContent = prev;
+            btn.classList.remove('done');
+          }, 1400);
+        }
+        toast('Copied to clipboard');
+      } else {
+        toast('Copy failed — select the text and copy manually');
+      }
+    };
+
+    const downloadFile = (name: string, content: string, mime: string): void => {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    };
+
+    /* ---------------- rendering ---------------- */
+
+    const algInfo = new Map(HASH_ALGS.map((a) => [a.id, a]));
+
+    const tagHtml = (alg: HashAlg): string => {
+      const info = algInfo.get(alg);
+      if (!info) return '';
+      if (info.safety === 'legacy') return '<span class="hgw-algtag legacy">legacy</span>';
+      if (info.safety === 'checksum') return '<span class="hgw-algtag checksum">checksum</span>';
+      return `<span class="hgw-algtag" style="color:var(--muted)">${esc(info.tag)}</span>`;
+    };
+
+    const rowHtml = (r: DigestResult, matched: Set<HashAlg>, copyAttr: string): string => {
+      const info = algInfo.get(r.alg);
+      const fmt = currentFormat();
+      const shown = digestDisplay(r.hex, fmt);
+      const isMatch = matched.has(r.alg);
+      const title = info ? `${info.label}: ${info.note}` : r.alg;
+      return `<div class="hgw-row${isMatch ? ' match' : ''}"${isMatch ? ' data-match="1"' : ''}>
+        <div class="hgw-alg"><span class="hgw-algname">${esc(r.alg)}</span>${tagHtml(r.alg)}</div>
+        <div class="hgw-digestwrap">
+          <code class="hgw-digest" title="${esc(title)}">${esc(shown)}</code>
+          ${isMatch ? '<span class="hgw-matchtag">match</span>' : ''}
+        </div>
+        <button class="hgw-copybtn" type="button" ${copyAttr} data-hex="${esc(r.hex)}">Copy</button>
+      </div>`;
+    };
+
+    const activeMatchSet = (digests: DigestResult[]): Set<HashAlg> => {
+      const out = new Set<HashAlg>();
+      if (!state.verifyRaw.trim()) return out;
+      const res = verifyExpected(state.verifyRaw, digests);
+      if (res.matches > 0) res.matched.forEach((a) => out.add(a));
+      return out;
+    };
+
+    const renderResults = (): void => {
+      if (state.mode === 'text') {
+        const matched = activeMatchSet(state.textDigests);
+        el.list.innerHTML = state.textDigests.map((r) => rowHtml(r, matched, `data-copyalg="${esc(r.alg)}"`)).join('');
+        el.outmeta.textContent = `${state.textBytes} byte${state.textBytes === 1 ? '' : 's'} · ${state.textDigests.length} digests`;
+        el.modebadge.textContent = 'Text · live';
+        el.modebadge.className = 'hgw-badge ok';
+      } else {
+        el.modebadge.textContent = `File · ${state.files.length} file${state.files.length === 1 ? '' : 's'}`;
+        el.modebadge.className = 'hgw-badge ' + (state.files.length ? 'ok' : 'empty');
+        const done = state.files.filter((f) => f.status === 'done' && f.digests.length);
+        if (!state.files.length) {
+          el.list.innerHTML = '<div class="hgw-row"><div class="hgw-digestwrap"><span class="hgw-digest placeholder">Add a file above to compute its digests — the file is read on this device and never uploaded.</span></div></div>';
+          el.outmeta.textContent = 'no files yet';
+          return;
+        }
+        el.outmeta.textContent = `${done.length} of ${state.files.length} hashed`;
+        const blocks: string[] = [];
+        for (const f of state.files) {
+          if (f.status === 'error') {
+            blocks.push(`<div class="hgw-filehash"><div class="hgw-filehashhead"><span class="hgw-filehashname">${esc(f.name)}</span><span class="hgw-badge bad">error</span></div><div class="hgw-vhelp">${esc(f.error || 'Could not hash this file.')}</div></div>`);
+            continue;
+          }
+          if (f.status !== 'done') {
+            blocks.push(`<div class="hgw-filehash"><div class="hgw-filehashhead"><span class="hgw-filehashname">${esc(f.name)}</span><span class="hgw-badge">${f.status === 'hashing' ? 'hashing…' : 'queued'}</span></div></div>`);
+            continue;
+          }
+          const matched = activeMatchSet(f.digests);
+          const rows = f.digests.map((r) => {
+            const fmt = currentFormat();
+            const shown = digestDisplay(r.hex, fmt);
+            const isMatch = matched.has(r.alg);
+            const info = algInfo.get(r.alg);
+            return `<div class="hgw-fhrow${isMatch ? ' matchrow' : ''}">
+              <b>${esc(r.alg)}${isMatch ? ' ✓' : ''}</b>
+              <code title="${esc(info ? info.note : r.alg)}">${esc(shown)}</code>
+              <button class="hgw-copybtn" type="button" data-fcopy="${f.id}|${esc(r.alg)}" data-hex="${esc(r.hex)}" style="height:24px;min-width:46px;padding:0 8px;font-size:11px">Copy</button>
+            </div>`;
+          }).join('');
+          blocks.push(`<div class="hgw-filehash">
+            <div class="hgw-filehashhead">
+              <span class="hgw-filehashname" title="${esc(f.name)}">${esc(f.name)}</span>
+              <span class="hgw-meta">${esc(fmtBytes(f.size))}${f.note ? ' · ' + esc(f.note) : ''}</span>
+            </div>
+            <div class="hgw-fhrows">${rows}</div>
+          </div>`);
+        }
+        el.list.innerHTML = blocks.join('');
+      }
+    };
+
+    const renderVerify = (): void => {
+      const raw = state.verifyRaw.trim();
+      if (!raw) {
+        el.vresult.hidden = true;
+        el.vbadge.textContent = '—';
+        el.vbadge.className = 'hgw-badge empty';
+        return;
+      }
+      const computed = state.mode === 'text'
+        ? state.textDigests
+        : (() => {
+            const id = identifyExpectedHash(raw);
+            if (id.ok && id.value.fileName) {
+              const want = id.value.fileName.toLowerCase();
+              const hit = state.files.find((f) => f.status === 'done' && (f.name.toLowerCase() === want || f.name.toLowerCase().endsWith('/' + want)));
+              if (hit) return hit.digests;
+            }
+            const first = state.files.find((f) => f.status === 'done' && f.digests.length);
+            return first ? first.digests : [];
+          })();
+      const id = identifyExpectedHash(raw);
+      const res = verifyExpected(raw, computed);
+      el.vresult.hidden = false;
+      if (!id.ok) {
+        el.vresult.className = 'hgw-vbanner warn';
+        el.vresult.innerHTML = `${esc(res.message)}<small>${state.mode === 'file' ? 'Tip: a full sha256sum line names the file it belongs to.' : ''}</small>`;
+        el.vbadge.textContent = 'unrecognised';
+        el.vbadge.className = 'hgw-badge warn';
+        return;
+      }
+      const bits = id.value.candidates.join(' / ');
+      if (res.matches > 0) {
+        el.vresult.className = 'hgw-vbanner ok';
+        el.vresult.innerHTML = `✓ ${esc(res.message)}<small>Compared ${id.value.format === 'hex' ? 'hex' : 'Base64'} → ${id.value.byteLength} bytes · ${esc(bits)}</small>`;
+        el.vbadge.textContent = 'match';
+        el.vbadge.className = 'hgw-badge ok';
+      } else if (!computed.length) {
+        el.vresult.className = 'hgw-vbanner warn';
+        el.vresult.innerHTML = `${esc(res.message)}<small>Add the text or file first, then paste the hash again.</small>`;
+        el.vbadge.textContent = 'waiting';
+        el.vbadge.className = 'hgw-badge warn';
+      } else {
+        const noFile = state.mode === 'file' && id.value.fileName && !state.files.some((f) => f.name.toLowerCase() === id.value.fileName!.toLowerCase());
+        if (noFile) {
+          el.vresult.className = 'hgw-vbanner warn';
+          el.vresult.innerHTML = `The checksum line names “${esc(id.value.fileName)}”, but no uploaded file has that name.<small>Compared against the first uploaded file instead — upload the matching file or trim the filename.</small>`;
+          el.vbadge.textContent = 'file ?';
+          el.vbadge.className = 'hgw-badge warn';
+        } else {
+          el.vresult.className = 'hgw-vbanner bad';
+          el.vresult.innerHTML = `✗ ${esc(res.message)}<small>Expected (${esc(bits)}): <code>${esc(id.value.hex)}</code></small>`;
+          el.vbadge.textContent = 'no match';
+          el.vbadge.className = 'hgw-badge bad';
+        }
+      }
+    };
+
+    const refreshVerify = (): void => {
+      renderResults();
+      renderVerify();
+    };
+
+    /* ---------------- text mode ---------------- */
+
+    const updateStats = (): void => {
+      const st = textStats(el.text.value);
+      el.stats.textContent = `${st.chars} character${st.chars === 1 ? '' : 's'} · ${st.bytes} byte${st.bytes === 1 ? '' : 's'}${st.lines > 1 ? ' · ' + st.lines + ' lines' : ''}`;
+    };
+
+    const computeText = async (): Promise<void> => {
+      try {
+        const bytes = prepareTextBytes(el.text.value, {
+          lineEnding: el.lineEnding.value as LineEnding,
+          trailingNewline: el.newline.value as TrailingNewline,
+        });
+        state.textBytes = bytes.length;
+        const digests = await computeDigests(bytes, HASH_ALG_IDS);
+        if (state.mode === 'text') {
+          state.textDigests = digests;
+          el.err.hidden = true;
+          refreshVerify();
+          renderTerminal();
+        } else {
+          state.textDigests = digests;
+        }
+      } catch (e) {
+        el.err.hidden = false;
+        el.err.textContent = 'Hashing failed in this browser: ' + (e instanceof Error ? e.message : String(e));
+      }
+    };
+
+    const scheduleText = (delay = 70): void => {
+      window.clearTimeout(textTimer);
+      updateStats();
+      if (delay <= 0) { void computeText(); return; }
+      textTimer = window.setTimeout(() => void computeText(), delay);
+    };
+
+    const currentDigests = (): DigestResult[] => {
+      if (state.mode === 'text') return state.textDigests;
+      const done = state.files.filter((f) => f.status === 'done' && f.digests.length);
+      return done.length ? done[0].digests : [];
+    };
+
+    const textExport = (fmt: 'txt' | 'json'): string => {
+      if (state.mode === 'file') {
+        const bundles: FileDigestBundle[] = state.files
+          .filter((f) => f.status === 'done' && f.digests.length)
+          .map((f) => ({ name: f.name, size: f.size, digests: f.digests }));
+        if (!bundles.length) return '';
+        if (fmt === 'json') return buildChecksumExport(bundles, { format: 'json' });
+        const chosen = el.exportAlg.value as HashAlg;
+        return buildChecksumExport(bundles, { alg: chosen, format: 'sha256sum' });
+      }
+      const df = currentFormat();
+      if (fmt === 'json') {
+        return JSON.stringify(
+          {
+            input: { bytes: state.textBytes, format: df, lineEnding: el.lineEnding.value, trailingNewline: el.newline.value },
+            hashes: Object.fromEntries(state.textDigests.map((r) => [r.alg, digestDisplay(r.hex, df)])),
+          },
+          null,
+          2,
+        );
+      }
+      return state.textDigests.map((r) => `${r.alg}: ${digestDisplay(r.hex, df)}`).join('\n');
+    };
+
+    /* ---------------- file mode ---------------- */
+
+    const readChunked = async (file: File, onProgress: (ratio: number) => void): Promise<Uint8Array> => {
+      const total = file.size;
+      if (total === 0) return new Uint8Array(0);
+      const out = new Uint8Array(total);
+      const CHUNK = 1024 * 1024;
+      let offset = 0;
+      while (offset < total) {
+        const slice = file.slice(offset, Math.min(total, offset + CHUNK));
+        const buf = await slice.arrayBuffer();
+        out.set(new Uint8Array(buf), offset);
+        offset += buf.byteLength;
+        onProgress(total ? offset / total : 1);
+      }
+      return out;
+    };
+
+    const renderFileList = (): void => {
+      if (!state.files.length) {
+        el.files.hidden = true;
+        el.files.innerHTML = '';
+        el.exportRow.hidden = true;
+        return;
+      }
+      el.files.hidden = false;
+      el.files.innerHTML = state.files.map((f) => {
+        const dot = f.status === 'done' ? 'done' : f.status === 'error' ? 'bad' : '';
+        let meta = fmtBytes(f.size);
+        if (f.status === 'hashing') meta += ' · hashing…';
+        else if (f.status === 'error') meta += ' · ' + (f.error || 'error');
+        else if (f.status === 'done' && f.note) meta += ' · ' + f.note;
+        return `<div class="hgw-file">
+          <span class="hgw-filedot ${dot}"></span>
+          <div class="hgw-fileinfo">
+            <span class="hgw-filename" title="${esc(f.name)}">${esc(f.name)}</span>
+            <span class="hgw-filemeta${f.status === 'error' ? ' bad' : ''}">${esc(meta)}</span>
+          </div>
+          <button class="hgw-filex" type="button" data-remove="${f.id}" aria-label="Remove ${esc(f.name)}">×</button>
+        </div>`;
+      }).join('');
+      el.exportRow.hidden = !state.files.some((f) => f.status === 'done' && f.digests.length);
+    };
+
+    let queueRunning = false;
+    const processQueue = async (): Promise<void> => {
+      if (queueRunning) return;
+      queueRunning = true;
+      try {
+        for (;;) {
+          const next = state.files.find((f) => f.status === 'pending');
+          if (!next) break;
+          next.status = 'hashing';
+          renderFileList();
+          renderResults();
+          el.progress.hidden = false;
+          el.progressBar.style.width = '0%';
+          el.progressText.textContent = `Reading ${next.name}…`;
+          try {
+            const bytes = await readChunked(next.file, (ratio) => {
+              el.progressBar.style.width = Math.round(ratio * 85) + '%';
+              el.progressText.textContent = `Reading ${next.name} — ${Math.round(ratio * 100)}%`;
+            });
+            el.progressBar.style.width = '90%';
+            el.progressText.textContent = `Computing digests for ${next.name}…`;
+            await new Promise((r) => window.setTimeout(r, 0));
+            const skipSha3 = next.size > SHA3_MAX_SIZE;
+            const algs = skipSha3 ? HASH_ALG_IDS.filter((a) => a !== 'SHA3-256' && a !== 'SHA3-512') : HASH_ALG_IDS;
+            next.digests = await computeDigests(bytes, algs);
+            next.note = skipSha3 ? 'SHA3 skipped (>5 MB)' : '';
+            next.status = 'done';
+            el.progressBar.style.width = '100%';
+          } catch (e) {
+            next.status = 'error';
+            next.error = e instanceof Error ? e.message : 'Could not read file';
+          }
+          renderFileList();
+          refreshVerify();
+        }
+      } finally {
+        queueRunning = false;
+        el.progress.hidden = true;
+      }
+    };
+
+    const addFiles = (list: FileList | File[]): void => {
+      const incoming = Array.from(list);
+      if (!incoming.length) return;
+      const problems: string[] = [];
+      for (const file of incoming) {
+        if (state.files.length >= MAX_FILES) {
+          problems.push(`Only the first ${MAX_FILES} files are accepted — remove one to add more.`);
+          break;
+        }
+        if (file.size > MAX_FILE_SIZE) {
+          problems.push(`“${file.name}” is ${fmtBytes(file.size)} — the limit is 512 MB per file.`);
+          continue;
+        }
+        if (state.files.some((f) => f.file === file)) continue;
+        state.files.push({ id: nextFileId++, file, name: file.name, size: file.size, status: 'pending', digests: [] });
+      }
+      if (problems.length) {
+        el.err.hidden = false;
+        el.err.textContent = problems.join(' ');
+      } else {
+        el.err.hidden = true;
+      }
+      renderFileList();
+      renderResults();
+      void processQueue();
+    };
+
+    /* ---------------- terminal ---------------- */
+
+    const renderTerminal = (): void => {
+      const alg = el.termAlg.value as HashAlg;
+      let snippets: TerminalSnippet[] = [];
+      if (state.mode === 'text') {
+        snippets = terminalSnippets({ kind: 'text', alg, text: el.text.value });
+      } else {
+        const first = state.files[0];
+        snippets = terminalSnippets({ kind: 'file', alg, fileName: first ? first.name : 'file.bin' });
+      }
+      el.termRows.innerHTML = snippets.map((s, i) => `<div class="hgw-termcell">
+        <span class="hgw-termlang">${esc(s.label)}</span>
+        <code class="hgw-termcode">${esc(s.cmd)}</code>
+        <button class="hgw-copybtn" type="button" data-tcopy="${i}" data-cmd="${esc(s.cmd)}" style="align-self:flex-start;height:26px;min-width:48px;font-size:11px">Copy</button>
+      </div>`).join('');
+      el.termNote.innerHTML = alg === 'CRC32'
+        ? 'CRC32 has no OpenSSL / shasum command — the Python snippet uses <code>zlib.crc32</code> and prints 8 hex characters.'
+        : (state.mode === 'text'
+          ? 'Text commands use <code>printf</code> instead of <code>echo</code> so no trailing newline is added — matching “as typed”.'
+          : 'File commands read the file byte-for-byte — identical to the digest above.');
+    };
+
+    /* ---------------- events ---------------- */
+
+    const setMode = (mode: 'text' | 'file'): void => {
+      state.mode = mode;
+      el.tabs.forEach((t) => {
+        const on = t.dataset.tab === mode;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      el.panels.forEach((p) => {
+        p.hidden = p.dataset.panel !== mode;
+      });
+      el.textopts.hidden = mode !== 'text';
+      el.tabhint.textContent = mode === 'text'
+        ? 'Hashed live as you type — UTF-8 bytes, exactly as typed'
+        : 'Hashed locally, byte-for-byte — files never leave your browser';
+      refreshVerify();
+      renderTerminal();
+    };
+
+    el.tabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.tab === 'file' ? 'file' : 'text')));
+
+    el.text.addEventListener('input', () => scheduleText());
+    el.text.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        el.copyall.click();
       }
     });
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    el.clear.addEventListener('click', () => {
+      el.text.value = '';
+      scheduleText(0);
+      el.text.focus();
     });
-    run();
+    el.samples.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = HASH_EXAMPLES.find((x) => x.id === btn.dataset.sample);
+        if (!s) return;
+        el.text.value = s.text;
+        scheduleText(0);
+      });
+    });
+    el.format.addEventListener('change', () => refreshVerify());
+    el.lineEnding.addEventListener('change', () => {
+      if (el.lineEnding.value === 'crlf') el.tabhint.textContent = 'CRLF line endings applied — matches Windows tools and HTTP headers';
+      else if (el.lineEnding.value === 'lf') el.tabhint.textContent = 'LF line endings applied — matches Unix / macOS / Git';
+      else el.tabhint.textContent = 'Hashed live as you type — UTF-8 bytes, exactly as typed';
+      scheduleText(0);
+    });
+    el.newline.addEventListener('change', () => scheduleText(0));
+
+    el.copyall.addEventListener('click', () => {
+      if (state.mode === 'file') {
+        const txt = textExport('txt');
+        if (txt) void copyText(txt, el.copyall);
+        else toast('Add a file first');
+        return;
+      }
+      const df = currentFormat();
+      const txt = state.textDigests.map((r) => `${r.alg}: ${digestDisplay(r.hex, df)}`).join('\n');
+      void copyText(txt, el.copyall);
+    });
+    el.dlTxt.addEventListener('click', () => {
+      const content = textExport('txt');
+      if (!content) { toast('Nothing to download yet'); return; }
+      downloadFile(state.mode === 'file' ? 'checksums.txt' : 'hashes.txt', content + '\n', 'text/plain;charset=utf-8');
+    });
+    el.dlJson.addEventListener('click', () => {
+      const content = textExport('json');
+      if (!content) { toast('Nothing to download yet'); return; }
+      downloadFile(state.mode === 'file' ? 'checksums.json' : 'hashes.json', content + '\n', 'application/json');
+    });
+
+    el.list.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.hgw-copybtn');
+      if (!btn) return;
+      const hex = btn.dataset.hex || '';
+      if (btn.dataset.copyalg) {
+        void copyText(digestDisplay(hex, currentFormat()), btn);
+      } else if (btn.dataset.fcopy) {
+        const [idStr, alg] = btn.dataset.fcopy.split('|');
+        const f = state.files.find((x) => x.id === Number(idStr));
+        const d = f?.digests.find((x) => x.alg === alg);
+        if (d) void copyText(digestDisplay(d.hex, currentFormat()), btn);
+      }
+    });
+
+    // verify
+    el.verify.addEventListener('input', () => {
+      state.verifyRaw = el.verify.value;
+      window.clearTimeout(verifyTimer);
+      verifyTimer = window.setTimeout(() => refreshVerify(), 100);
+    });
+    el.vclear.addEventListener('click', () => {
+      el.verify.value = '';
+      state.verifyRaw = '';
+      refreshVerify();
+    });
+    el.useCurrent.addEventListener('click', () => {
+      const digests = currentDigests();
+      const d = digests.find((r) => r.alg === 'SHA-256');
+      if (!d) { toast('Nothing hashed yet'); return; }
+      el.verify.value = d.hex;
+      state.verifyRaw = d.hex;
+      refreshVerify();
+    });
+
+    // files
+    el.drop.addEventListener('click', () => el.fileInput.click());
+    el.drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        el.fileInput.click();
+      }
+    });
+    el.fileInput.addEventListener('change', () => {
+      if (el.fileInput.files) addFiles(el.fileInput.files);
+      el.fileInput.value = '';
+    });
+    let dragDepth = 0;
+    el.drop.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragDepth++;
+      el.drop.classList.add('drag');
+    });
+    el.drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    el.drop.addEventListener('dragleave', () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) el.drop.classList.remove('drag');
+    });
+    el.drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      el.drop.classList.remove('drag');
+      if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+    });
+    el.files.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-remove]');
+      if (!btn) return;
+      const id = Number(btn.dataset.remove);
+      const idx = state.files.findIndex((f) => f.id === id);
+      if (idx >= 0) {
+        state.files.splice(idx, 1);
+        renderFileList();
+        refreshVerify();
+        renderTerminal();
+      }
+    });
+    el.copyChecksum.addEventListener('click', () => {
+      const txt = textExport('txt');
+      if (txt) void copyText(txt, el.copyChecksum);
+    });
+
+    // terminal
+    el.termAlg.addEventListener('change', renderTerminal);
+    el.termRows.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tcopy]');
+      if (btn) void copyText(btn.dataset.cmd || '', btn);
+    });
+
+    root.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        el.copyall.click();
+      }
+    });
+
+    // init
+    updateStats();
+    setMode('text');
+    renderFileList();
+    void computeText();
   }
 </script>

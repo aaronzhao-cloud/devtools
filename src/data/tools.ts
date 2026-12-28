@@ -1048,36 +1048,53 @@ export const tools: Tool[] = [
     name: 'Hash Generator',
     brand: 'Hash Generator',
     brandHtml: 'Hash<span>Generator</span>',
-    title: 'Hash Generator — MD5, SHA-1, SHA-256, SHA-384, SHA-512',
+    title: 'Hash Generator — MD5, SHA-1, SHA-256, SHA-512, SHA3 & CRC32',
     description:
-      'Generate MD5, SHA-1, SHA-256, SHA-384 and SHA-512 hashes of any text at once. Output in hex or Base64, copy one digest or all. Runs in your browser.',
-    h1: 'Hash generator for MD5 and SHA-1 / SHA-256 / SHA-384 / SHA-512',
+      'Generate MD5, SHA-1, SHA-256, SHA-384, SHA-512, SHA3-256, SHA3-512 and CRC32 hashes for text or files, verify checksums and copy terminal commands.',
+    h1: 'Hash generator for text and files — MD5, SHA-1, SHA-256, SHA-512, SHA3 and CRC32',
     intro:
-      'Type or paste any text and get all five common digests at once: MD5, SHA-1, SHA-256, SHA-384 and SHA-512. Results are shown in lowercase hex by default, with a switch for Base64 output and a copy button next to each digest. Hashing uses the browser Web Crypto API for SHA and a bundled MD5 implementation, so input never leaves your tab.',
+      'Type text or drop files to get eight digests at once: MD5, SHA-1, SHA-256, SHA-384, SHA-512, SHA3-256, SHA3-512 and CRC32. Results update live in lowercase hex, UPPERCASE hex, Base64 or Base64URL, with a copy button per row and TXT / JSON export. A Verify box accepts a pasted hash or a full sha256sum / BSD checksum line, detects the algorithm by length and highlights which row matches. Line-ending and trailing-newline options let the text hash match what printf or echo produces, and a terminal card shows the equivalent OpenSSL, shasum, sha256sum, PowerShell, certutil or Node command. Everything runs in your browser — text and files never leave the tab.',
     steps: [
-      'Type or paste text into the input box.',
-      'Press Hash (or Ctrl / ⌘ + Enter). All five digests appear at once.',
-      'Choose hex or Base64, then copy a single digest or all of them.',
+      'Text tab: type or paste text (or pick a sample). Digests update live for all 8 algorithms; pick a format and optional LF / CRLF and trailing-newline rules.',
+      'File tab: drop one or more files (up to 20, 512 MB each) to hash them locally byte-for-byte, then copy the sha256sum checksum list or download TXT / JSON.',
+      'Verify: paste an expected hash, Base64 digest, or a checksum line such as “<hash>  photo.png” — the matching row is highlighted; or click Use current SHA-256 to test it.',
+      'Copy a single digest with Copy, all with Copy all or Ctrl / ⌘ + Enter, and grab an equivalent command from the terminal card.',
     ],
     faq: [
       {
-        q: 'Is MD5 still safe for passwords or signatures?',
-        a: 'No. MD5 and SHA-1 are both broken for cryptographic use such as signatures and password storage. Use them only for checksums, cache keys or legacy compatibility and pick SHA-256 or better for anything new.',
+        q: 'Is MD5 or SHA-1 still safe for passwords or signatures?',
+        a: 'No. Both are marked “legacy” here because collisions are practical to construct — MD5 since 2004 and SHA-1 chosen-prefix collisions since 2017. Use them only for checksums, cache keys or legacy compatibility, and pick SHA-256, SHA-384, SHA-512, SHA3-256 or SHA3-512 for anything security-related.',
       },
       {
-        q: 'Does the tool hash what I actually pasted, including spaces and newlines?',
-        a: 'Yes — every character counts, including trailing newlines and spaces. That is usually why a hash differs from another tool that trimmed the input.',
+        q: 'Why does my hash differ from another tool or from my terminal?',
+        a: 'Almost always the bytes, not the algorithm: a trailing newline (echo adds one, printf does not), CRLF vs LF line endings, pasted spaces, or a UTF-8 BOM. This page hashes exactly what is typed as UTF-8; use the Line endings and Trailing newline options to reproduce Windows tools, Unix tools, or a string with no trailing newline, or check the terminal card for a matching printf command.',
       },
       {
-        q: 'How are non-ASCII characters handled?',
-        a: 'The text is encoded as UTF-8 before hashing, which matches what most APIs and command-line tools do for Chinese, emoji and accented characters.',
+        q: 'How are Chinese characters, accents and emoji hashed?',
+        a: 'Text is encoded as UTF-8 before hashing, so multi-byte characters produce the same digest as Node.js crypto, OpenSSL and Python hashlib. The character / byte counter under the input shows how many bytes will actually be hashed.',
       },
       {
-        q: 'Is my text uploaded?',
-        a: 'No. All hashing happens in your browser tab.',
+        q: 'Can I hash a file, and is it uploaded?',
+        a: 'Yes, and no — files are read and hashed entirely in your browser, nothing is uploaded. Drop up to 20 files (512 MB each); reading happens in 1 MB slices with a progress bar. Files over 5 MB skip SHA3-256 and SHA3-512 to keep the page responsive (the other six digests are still computed).',
+      },
+      {
+        q: 'What is the difference between SHA-256 and SHA3-256?',
+        a: 'Both produce 64 hex characters (32 bytes) but come from different designs: SHA-256 is the SHA-2 family built on a Merkle–Damgård construction, while SHA3-256 is the FIPS 202 Keccak sponge. Because the output length is identical, the Verify box reports a match for “SHA-256 / SHA3-256” when a 64-digit hash is pasted — the computed rows show which one actually equals it.',
+      },
+      {
+        q: 'How do I verify a sha256sum or checksum file?',
+        a: 'Paste one line such as “e3b0c442…  photo.png” into Verify: the filename is parsed, the algorithm is detected by digest length, and in File mode the digest is compared against the uploaded file with that name (highlighting the matching row). BSD lines like “SHA256 (photo.png) = e3b0c442…” work too, as do Base64 digests and colon-separated hex.',
+      },
+      {
+        q: 'What is CRC32, and why is it listed as a checksum?',
+        a: 'CRC32 is a fast 32-bit error-detection checksum used in ZIP, PNG and Ethernet frames — not a cryptographic hash, so it detects accidental corruption but anyone can forge it. It is shown as 8 hex characters, included in the digest list and supported in Verify.',
+      },
+      {
+        q: 'Can I get the same digest from a command line?',
+        a: 'Yes — the terminal card lists equivalent commands for the selected algorithm: OpenSSL, Linux coreutils (sha256sum / sha512sum…), macOS shasum, PowerShell Get-FileHash, Windows certutil and Node.js crypto, with a Copy button next to each. CRC32 uses a short Python zlib.crc32 snippet because OpenSSL and shasum do not ship CRC32.',
       },
     ],
-    updated: '2026-12-20',
+    updated: '2026-12-28',
   },
   {
     slug: 'uuid-generator',
