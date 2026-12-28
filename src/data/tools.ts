@@ -1458,32 +1458,52 @@ export const tools: Tool[] = [
     name: 'Word Counter',
     brand: 'Word Count',
     brandHtml: 'Word<span>Counter</span>',
-    title: 'Word Counter — Count Words, Characters & Reading Time Free',
+    title: 'Word Counter — Word & Character Count, Readability & Limits',
     description:
-      'Count words, characters with and without spaces, sentences, paragraphs, lines, UTF-8 bytes and reading time as you type. Private, nothing is uploaded.',
-    h1: 'Count words, characters and reading time live',
+      'Count words and characters live, set a writing goal, check 12 platform limits, Flesch readability and keyword density — private, in your browser.',
+    h1: 'Word counter with goals, platform limits and readability',
     intro:
-      'Type or paste text and the counts update as you go: words, characters, characters without spaces, sentences, paragraphs, lines, UTF-8 bytes and an estimated reading time at 200 words per minute. Handy for essays, blog posts, meta descriptions, tweets and translation strings that have character limits.',
+      'Type, paste or drop text to see words, characters, sentences, reading time, Flesch readability, keyword density and 12 platform limits update live. Set a writing goal, check if a draft fits X or Meta, then copy or download a report — all in your browser.',
     steps: [
-      'Type or paste your text into the box.',
-      'Watch words, characters, sentences, paragraphs and reading time update live.',
-      'Clear the box when you want to check another draft.',
+      'Type, paste, drop a .txt, .md, .csv or .json file, or pick a sample — stats update live.',
+      'Set a word or character goal and switch the platform limit to see exact fit and how much to trim.',
+      'Review the Flesch score and keyword list, then Copy report or Download report.',
     ],
     faq: [
       {
-        q: 'How are words counted?',
-        a: 'A word is a run of letters or digits, with internal apostrophes and hyphens allowed, so "don\'t" and "well-known" each count as one word. Chinese and Japanese text counts each continuous run of characters as one word.',
+        q: 'How are words, sentences, paragraphs and lines counted?',
+        a: 'A word is a run of Latin letters or digits; internal apostrophes and hyphens stay inside one word, so "don\'t" and "well-known" each count as one. Each Chinese, Japanese or Korean character counts as one word, and emoji are not counted as words. Sentences end at a full stop, question mark, exclamation mark or ellipsis (common abbreviations like Dr. and e.g. are protected, and decimals like 3.14 stay in one sentence). Paragraphs are blocks separated by a blank line, and lines are non-empty lines.',
       },
       {
-        q: 'Why show bytes as well as characters?',
-        a: 'Characters count user-perceived symbols (emoji and CJK count as one), while bytes show the UTF-8 size — what databases, SMS gateways and meta tags often actually limit.',
+        q: 'What is the difference between characters and UTF-8 bytes?',
+        a: 'Characters count user-perceived symbols, so an emoji or a CJK character counts as one even though it takes several bytes. Characters (no spaces) strips spaces, tabs and line breaks. UTF-8 bytes show the actual encoded size — what databases, APIs and byte limits measure.',
       },
       {
-        q: 'Is my text stored or uploaded?',
-        a: 'No. Counting happens entirely in this browser tab; nothing is sent to a server or saved.',
+        q: 'How are reading and speaking times estimated?',
+        a: 'Reading time assumes 238 words per minute for silent reading by adults, and speaking time assumes 130 words per minute for presentations and voice-overs. Both are estimates; slow technical material or pauses will take longer.',
+      },
+      {
+        q: 'How is the Flesch readability score calculated?',
+        a: 'Flesch Reading Ease = 206.835 − 1.015 × (words per sentence) − 84.6 × (syllables per word), mapped to seven bands from Very easy (90–100) to Very confusing (below 30). The grade is the Flesch–Kincaid grade level. It appears once there are at least 10 English words; syllables come from a rule-based English syllable estimator, so treat the score as a guide rather than an exact linguistic count.',
+      },
+      {
+        q: 'How does keyword density work?',
+        a: 'Single words counts each word (ignoring numbers) and shows its share of all words; 2-word phrases counts adjacent content words inside the same sentence. Common words like the, and, to are excluded by default — untick the box to include them. The list shows the top 8, and density is occurrences divided by total words in the scanned text. For very long documents, keyword analysis scans the first 250,000 characters while counts still cover the whole text.',
+      },
+      {
+        q: 'Which platform limits are included?',
+        a: 'Twelve profiles: X post (280), SMS (160), Meta description (160), SEO title (60), Instagram caption (2,200), LinkedIn post (3,000), TikTok caption (4,000), YouTube title (100), YouTube description (5,000), Facebook post (477), Reddit title (300) and email subject (78). Limits are checked in characters including spaces and reflect common public limits; platforms can change them or weight some characters (like emoji or links) differently, so check the platform composer before publishing.',
+      },
+      {
+        q: 'Can I save or share the results?',
+        a: 'Yes. Copy report puts a plain-text summary of counts, goal, readability, top keywords and the selected platform limit on your clipboard, and Download report saves the same summary as word-counter-report.txt. Use Copy text to copy the draft itself. There is no account and no server storage.',
+      },
+      {
+        q: 'Does my text leave my computer?',
+        a: 'No. Counting, readability, keywords and reports all run as plain JavaScript in this browser tab. Typed or pasted text is never uploaded; files up to 5 MB are read locally with FileReader and nothing is sent to a server.',
       },
     ],
-    updated: '2026-12-20',
+    updated: '2026-12-28',
   },
   {
     slug: 'image-converter',

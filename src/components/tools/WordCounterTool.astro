@@ -1,68 +1,1407 @@
 ---
-import '../../styles/tool-ui.css';
-const sample = 'CodeTiny is a set of free developer tools. Most run right in your browser.\n\nCount words, characters and reading time as you type.';
+import {
+  analyzeWriting,
+  formatDuration,
+  goalStatus,
+  limitProfile,
+  limitStatus,
+  QUICK_LIMIT_IDS,
+  WRITING_LIMITS,
+  WORD_COUNTER_SAMPLES,
+  GOAL_PRESETS,
+  READING_WPM,
+  SPEAKING_WPM,
+} from '../../lib/word-counter-tool';
+
+const initialSample = WORD_COUNTER_SAMPLES[0];
+const initialText = initialSample.text;
+const initial = analyzeWriting(initialText, { keywordMode: 'single', excludeStopWords: true });
+const st = initial.stats;
+const rd = initial.readability!;
+const defaultGoal = 500;
+const gs = goalStatus(st.words, defaultGoal);
+const defaultLimitId = 'x';
+const defaultLimit = limitProfile(defaultLimitId);
+const ls = limitStatus(st.chars, defaultLimit.limit);
+const quickLimits = QUICK_LIMIT_IDS.map((id) => {
+  const profile = limitProfile(id);
+  return { profile, status: limitStatus(st.chars, profile.limit) };
+});
+
+const fmtInt = (n: number) => n.toLocaleString('en-US');
+const scoreText = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const densityText = (d: number, count: number) => (d === 0 && count > 0 ? '<0.1%' : `${d}%`);
+const limitWord = (status: string) => (status === 'over' ? 'Over limit' : status === 'near' ? 'Near limit' : status === 'empty' ? 'Empty' : 'Fits');
+const longestQuote = st.longestSentence.length > 190 ? `${st.longestSentence.slice(0, 189)}…` : st.longestSentence;
+const fcGrade = `Flesch–Kincaid grade ${rd.grade}`;
 ---
 
-<div class="tu wc">
-  <div class="tu-pane">
-    <div class="tu-outhead">
-      <span class="tu-head">Your text</span>
-      <div class="tu-actions"><button class="tu-btn wc-clear" type="button">Clear</button></div>
+<div class="wcw">
+  <div class="wcw-card">
+    <div class="wcw-head">
+      <div class="wcw-brand">
+        <span class="wcw-dot" aria-hidden="true"></span>
+        <span>Word counter</span>
+        <span class="wcw-headsep" aria-hidden="true">/</span>
+        <span class="wcw-headsub">Writing analyzer</span>
+      </div>
+      <div class="wcw-headright">
+        <span class="wcw-badge" data-livebadge>Live · counting</span>
+        <span class="wcw-badge">Runs locally</span>
+      </div>
     </div>
-    <textarea class="tu-ta wc-in" spellcheck="false" rows="12" placeholder="Start typing or paste text…" set:text={sample}></textarea>
-  </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Live counts</span>
-    <div class="tu-kv wc-stats"></div>
-    <p class="tu-status wc-status" role="status">Counts update as you type — nothing is uploaded.</p>
+    <div class="wcw-grid">
+      <section class="wcw-side" aria-label="Your text">
+        <div class="wcw-srchead">
+          <label class="wcw-eyebrow" for="wcw-input">YOUR TEXT</label>
+          <span class="wcw-srcmeta" data-srcmeta>{fmtInt(st.chars)} chars · {fmtInt(st.words)} words</span>
+        </div>
+        <div class="wcw-editor" data-editor>
+          <textarea
+            id="wcw-input"
+            class="wcw-ta"
+            data-input
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder="Start typing or paste your text here…"
+            aria-label="Your text to count">{initialText}</textarea>
+          <div class="wcw-dropmask" aria-hidden="true">
+            <b>Drop a text file to load it</b>
+            <small>.txt · .md · .csv · .json · up to 5 MB</small>
+          </div>
+        </div>
+        <div class="wcw-srcrow">
+          <div class="wcw-srcbtns">
+            <button class="wcw-btn" type="button" data-upload>Upload file</button>
+            <button class="wcw-btn" type="button" data-copytext>Copy text</button>
+            <button class="wcw-btn" type="button" data-clear>Clear</button>
+          </div>
+          <span class="wcw-srcpriv">Read in your browser · never uploaded</span>
+        </div>
+        <input type="file" data-file accept=".txt,.md,.markdown,.csv,.json,text/plain,text/markdown,text/csv,application/json" hidden>
+        <div class="wcw-samples" aria-label="Sample text">
+          <span class="wcw-eyebrow">SAMPLES</span>
+          {WORD_COUNTER_SAMPLES.map((s) => (
+            <button class={`wcw-chip${s.id === initialSample.id ? ' active' : ''}`} type="button" data-sample={s.id}>{s.label}</button>
+          ))}
+        </div>
+      </section>
+
+      <section class="wcw-main" aria-label="Live counts">
+        <div class="wcw-hero">
+          <div class="wcw-herocell wcw-herocell-feature" data-herocell="words">
+            <span class="wcw-hlabel">Words</span>
+            <b class="wcw-hval" data-stat="words">{fmtInt(st.words)}</b>
+            <span class="wcw-hsub" data-stat-sub="words">{fmtInt(st.uniqueWords)} unique · {st.uniqueRatio}% variety</span>
+          </div>
+          <div class="wcw-herocell" data-herocell="chars">
+            <span class="wcw-hlabel">Characters</span>
+            <b class="wcw-hval" data-stat="chars">{fmtInt(st.chars)}</b>
+            <span class="wcw-hsub" data-stat-sub="chars">{fmtInt(st.charsNoSpaces)} without spaces</span>
+          </div>
+          <div class="wcw-herocell" data-herocell="sentences">
+            <span class="wcw-hlabel">Sentences</span>
+            <b class="wcw-hval" data-stat="sentences">{fmtInt(st.sentences)}</b>
+            <span class="wcw-hsub" data-stat-sub="sentences">{st.avgSentenceWords} words / sentence</span>
+          </div>
+          <div class="wcw-herocell" data-herocell="reading">
+            <span class="wcw-hlabel">Reading time</span>
+            <b class="wcw-hval wcw-hval-time" data-stat="reading">{formatDuration(st.readingSeconds)}</b>
+            <span class="wcw-hsub" data-stat-sub="reading">silent · {READING_WPM} wpm</span>
+          </div>
+        </div>
+
+        <div class="wcw-minis">
+          <div class="wcw-mini"><span>Paragraphs</span><b data-mini="paragraphs">{fmtInt(st.paragraphs)}</b></div>
+          <div class="wcw-mini"><span>Lines</span><b data-mini="lines">{fmtInt(st.lines)}</b></div>
+          <div class="wcw-mini"><span>UTF-8 bytes</span><b data-mini="bytes">{fmtInt(st.bytes)} B</b></div>
+          <div class="wcw-mini"><span>Speaking time</span><b data-mini="speaking">{formatDuration(st.speakingSeconds)}</b></div>
+          <div class="wcw-mini"><span>Unique ratio</span><b data-mini="unique">{st.uniqueRatio}%</b></div>
+          <div class="wcw-mini"><span>Avg word length</span><b data-mini="avgword">{st.avgWordLength} chars</b></div>
+          <div class="wcw-mini"><span>Longest sentence</span><b data-mini="longest">{st.longestSentenceWords} words</b></div>
+          <div class="wcw-mini"><span>Long sentences</span><b data-mini="longcount">{fmtInt(st.longSentences)} <small>over 25 words</small></b></div>
+        </div>
+
+        <div class="wcw-goal">
+          <div class="wcw-goalhead">
+            <div class="wcw-goaltitle"><span class="wcw-goalicon" aria-hidden="true">◎</span><b>Writing goal</b></div>
+            <div class="wcw-seg" role="group" aria-label="Goal unit">
+              <button class="active" type="button" data-goalunit="words">Words</button>
+              <button type="button" data-goalunit="chars">Characters</button>
+            </div>
+          </div>
+          <div class="wcw-goalrow">
+            <label class="wcw-goalinputwrap">
+              <span>Target</span>
+              <input type="number" min="1" step="1" inputmode="numeric" value={defaultGoal} data-goalinput aria-label="Goal target">
+            </label>
+            <div class="wcw-goalpresets" data-goalpresets>
+              {GOAL_PRESETS.words.map((n) => (
+                <button class={`wcw-chip${n === defaultGoal ? ' active' : ''}`} type="button" data-goalpreset={n}>{n}</button>
+              ))}
+            </div>
+          </div>
+          <div class="wcw-goaltrack"><i data-goalbar style={`width:${gs.pct}%`}></i></div>
+          <div class="wcw-goalfoot">
+            <span data-goalstatus>{fmtInt(gs.remaining)} words to go</span>
+            <span class="wcw-goalpct" data-goalpercent>{gs.rawPct}%</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="wcw-analysis">
+      <section class="wcw-panel wcw-limits" aria-label="Platform limits">
+        <div class="wcw-panelhead">
+          <div>
+            <div class="wcw-eyebrow">PLATFORM LIMITS</div>
+            <div class="wcw-ph">Will it fit?</div>
+          </div>
+          <label class="wcw-selectwrap">
+            <span class="wcw-selectlabel">Check against</span>
+            <select data-limitsel aria-label="Platform limit">
+              {WRITING_LIMITS.map((p) => (
+                <option value={p.id} selected={p.id === defaultLimitId}>{p.label} — {fmtInt(p.limit)} chars</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div class="wcw-limitquick" data-quicklimits>
+          {quickLimits.map(({ profile, status }) => (
+            <button class={`wcw-qchip is-${status.status}${profile.id === defaultLimitId ? ' selected' : ''}`} type="button" data-quicklimit={profile.id}>
+              <i aria-hidden="true"></i>
+              <span>{profile.label}</span>
+              <b>{fmtInt(st.chars)}/{fmtInt(profile.limit)}</b>
+            </button>
+          ))}
+        </div>
+        <div class="wcw-limitmain">
+          <div class="wcw-limitnums">
+            <b class="wcw-limitused" data-limitused>{fmtInt(ls.used)}</b>
+            <span class="wcw-limitmaxwrap">/ <span data-limitmax>{fmtInt(ls.limit)}</span> characters</span>
+            <span class={`wcw-limitbadge is-${ls.status}`} data-limitbadge>{limitWord(ls.status)}</span>
+          </div>
+          <div class="wcw-track wcw-limittrack"><i class={`is-${ls.status}`} data-limitbar style={`width:${ls.pct}%`}></i></div>
+          <div class="wcw-limitfoot">
+            <span data-limithint>{defaultLimit.hint}</span>
+            <span class="wcw-limitremaining" data-limitremaining>{ls.status === 'over' ? `Over by ${fmtInt(ls.over)}` : `${fmtInt(ls.remaining)} left`}</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="wcw-two">
+        <section class="wcw-panel wcw-read" aria-label="Readability">
+          <div class="wcw-panelhead">
+            <div>
+              <div class="wcw-eyebrow">READABILITY</div>
+              <div class="wcw-ph">Flesch Reading Ease</div>
+            </div>
+            <span class={`wcw-tone tone-${rd.tone}`} data-readbadge>{rd.label}</span>
+          </div>
+          <div data-readcontent>
+            <div class="wcw-readtop">
+              <div class="wcw-readscore"><b data-readscore>{scoreText(rd.score)}</b><span>/ 100</span></div>
+              <div class="wcw-readmeta"><b data-readlabel>{rd.label}</b><span data-readgrade>{fcGrade}</span></div>
+            </div>
+            <div class="wcw-rscale" aria-hidden="true">
+              <div class="wcw-rgrad"></div>
+              <div class="wcw-rmarker" data-readmarker style={`left:${Math.min(100, Math.max(0, rd.score))}%`}></div>
+            </div>
+            <div class="wcw-rticks" aria-hidden="true"><span>0 · Hard</span><span>60 · Plain</span><span>100 · Easy</span></div>
+            <p class="wcw-readtip" data-readtip>{rd.tip}</p>
+            <div class="wcw-readstats">
+              <div><span>Avg sentence</span><b data-readasl>{rd.avgSentenceWords} words</b></div>
+              <div><span>Syllables / word</span><b data-readasw>{rd.avgSyllablesPerWord}</b></div>
+              <div><span>Long sentences</span><b data-readlong>{fmtInt(st.longSentences)} over 25 words</b></div>
+              <div><span>Longest sentence</span><b data-readlongest>{st.longestSentenceWords} words</b></div>
+            </div>
+            <blockquote class="wcw-quote" data-readquote>“{longestQuote}”</blockquote>
+          </div>
+          <div class="wcw-readempty" data-readempty hidden>
+            <b>Need at least 10 English words</b>
+            <span>Readability is scored on English text — add a sentence or two to see your Flesch score.</span>
+          </div>
+        </section>
+
+        <section class="wcw-panel wcw-kw" aria-label="Keyword density">
+          <div class="wcw-panelhead">
+            <div>
+              <div class="wcw-eyebrow">KEYWORDS</div>
+              <div class="wcw-ph">Keyword density</div>
+            </div>
+            <div class="wcw-seg" role="group" aria-label="Keyword mode">
+              <button class="active" type="button" data-kwmode="single">Words</button>
+              <button type="button" data-kwmode="phrase">2-word phrases</button>
+            </div>
+          </div>
+          <label class="wcw-check">
+            <input type="checkbox" data-kwexclude checked>
+            <span>Exclude common words (the, and, to…)</span>
+          </label>
+          <div class="wcw-kwlist" data-kwlist>
+            {initial.keywords.items.map((item, i) => (
+              <div class="wcw-kwrow">
+                <span class="wcw-kwrank">{i + 1}</span>
+                <span class="wcw-kwterm" title={item.term}>{item.term}</span>
+                <span class="wcw-kwbar"><i style={`width:${item.share}%`}></i></span>
+                <span class="wcw-kwcount">{item.count}×</span>
+                <span class="wcw-kwdens">{densityText(item.density, item.count)}</span>
+              </div>
+            ))}
+          </div>
+          <div class="wcw-kwempty" data-kwempty hidden>
+            No keywords yet. Add some English words to see what repeats.
+          </div>
+          <p class="wcw-kwnote" data-kwnote>
+            {initial.keywords.truncated ? `Top ${initial.keywords.items.length} of ${initial.keywords.uniqueTerms} unique words` : `${initial.keywords.uniqueTerms} unique words`} · share of {fmtInt(st.words)} words
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <div class="wcw-foot">
+      <div class="wcw-footnote">Reading time assumes {READING_WPM} wpm silent reading and {SPEAKING_WPM} wpm speaking. Counts update as you type.</div>
+      <div class="wcw-footactions">
+        <button class="wcw-btn" type="button" data-copyreport>Copy report</button>
+        <button class="wcw-btn primary" type="button" data-downloadreport>Download report</button>
+      </div>
+    </div>
   </div>
+  <div class="wcw-toast" data-toast role="status" aria-live="polite"></div>
 </div>
 
 <script>
-  import { textStats } from '../../lib/markup';
+  import {
+    analyzeWriting,
+    buildTextReport,
+    formatDuration,
+    goalStatus,
+    limitProfile,
+    limitStatus,
+    WORD_COUNTER_SAMPLES,
+    GOAL_PRESETS,
+    MAX_UPLOAD_BYTES,
+    READING_WPM,
+    type GoalUnit,
+    type KeywordMode,
+    type WritingAnalysis,
+  } from '../../lib/word-counter-tool';
 
-  const CARDS: Array<{ key: keyof ReturnType<typeof textStats>; label: string; fmt?: (s: ReturnType<typeof textStats>) => string }> = [
-    { key: 'words', label: 'Words' },
-    { key: 'chars', label: 'Characters' },
-    { key: 'charsNoSpaces', label: 'Characters (no spaces)' },
-    { key: 'sentences', label: 'Sentences' },
-    { key: 'paragraphs', label: 'Paragraphs' },
-    { key: 'lines', label: 'Lines' },
-    { key: 'bytes', label: 'Bytes (UTF-8)' },
-    { key: 'readingMinutes', label: 'Reading time', fmt: (s) => (s.readingMinutes ? s.readingMinutes + ' min' : '0 min') },
-  ];
+  type State = {
+    analysis: WritingAnalysis;
+    limitId: string;
+    goalUnit: GoalUnit;
+    goalTarget: number;
+    keywordMode: KeywordMode;
+    excludeStopWords: boolean;
+  };
 
-  for (const root of document.querySelectorAll<HTMLElement>('.wc')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.wc-in')!;
-    const statsEl = root.querySelector<HTMLElement>('.wc-stats')!;
-    const items = CARDS.map((c) => {
-      const box = document.createElement('div');
-      box.className = 'tu-kv-item';
-      const k = document.createElement('div');
-      k.className = 'k';
-      k.textContent = c.label;
-      const v = document.createElement('div');
-      v.className = 'v';
-      v.textContent = '0';
-      box.append(k, v);
-      statsEl.append(box);
-      return { c, v };
-    });
+  const root = document.querySelector<HTMLElement>('.wcw');
+  if (root) init(root);
 
-    const run = () => {
-      const s = textStats(input.value);
-      for (const it of items) {
-        const raw = s[it.c.key];
-        it.v.textContent = it.c.fmt ? it.c.fmt(s) : String(raw);
-      }
+  function init(root: HTMLElement) {
+    const qs = <T extends Element>(sel: string): T => root.querySelector<T>(sel)!;
+    const qsa = <T extends Element>(sel: string): T[] => Array.from(root.querySelectorAll<T>(sel));
+
+    const input = qs<HTMLTextAreaElement>('[data-input]');
+    const editor = qs<HTMLElement>('[data-editor]');
+    const fileInput = qs<HTMLInputElement>('[data-file]');
+    const srcMeta = qs<HTMLElement>('[data-srcmeta]');
+    const liveBadge = qs<HTMLElement>('[data-livebadge]');
+    const toast = qs<HTMLElement>('[data-toast]');
+
+    const statWords = qs<HTMLElement>('[data-stat="words"]');
+    const statChars = qs<HTMLElement>('[data-stat="chars"]');
+    const statSentences = qs<HTMLElement>('[data-stat="sentences"]');
+    const statReading = qs<HTMLElement>('[data-stat="reading"]');
+    const subWords = qs<HTMLElement>('[data-stat-sub="words"]');
+    const subChars = qs<HTMLElement>('[data-stat-sub="chars"]');
+    const subSentences = qs<HTMLElement>('[data-stat-sub="sentences"]');
+    const subReading = qs<HTMLElement>('[data-stat-sub="reading"]');
+    const minis: Record<string, HTMLElement> = {};
+    for (const el of qsa<HTMLElement>('[data-mini]')) minis[el.dataset.mini || ''] = el;
+
+    const goalInput = qs<HTMLInputElement>('[data-goalinput]');
+    const goalPresets = qs<HTMLElement>('[data-goalpresets]');
+    const goalBar = qs<HTMLElement>('[data-goalbar]');
+    const goalStatusEl = qs<HTMLElement>('[data-goalstatus]');
+    const goalPercentEl = qs<HTMLElement>('[data-goalpercent]');
+    const goalUnitBtns = qsa<HTMLButtonElement>('[data-goalunit]');
+
+    const limitSelect = qs<HTMLSelectElement>('[data-limitsel]');
+    const quickLimits = qs<HTMLElement>('[data-quicklimits]');
+    const quickLimitBtns = qsa<HTMLButtonElement>('[data-quicklimit]');
+    const limitUsed = qs<HTMLElement>('[data-limitused]');
+    const limitMax = qs<HTMLElement>('[data-limitmax]');
+    const limitBadge = qs<HTMLElement>('[data-limitbadge]');
+    const limitBar = qs<HTMLElement>('[data-limitbar]');
+    const limitHint = qs<HTMLElement>('[data-limithint]');
+    const limitRemaining = qs<HTMLElement>('[data-limitremaining]');
+
+    const readBadge = qs<HTMLElement>('[data-readbadge]');
+    const readContent = qs<HTMLElement>('[data-readcontent]');
+    const readEmpty = qs<HTMLElement>('[data-readempty]');
+    const readScore = qs<HTMLElement>('[data-readscore]');
+    const readLabel = qs<HTMLElement>('[data-readlabel]');
+    const readGrade = qs<HTMLElement>('[data-readgrade]');
+    const readMarker = qs<HTMLElement>('[data-readmarker]');
+    const readTip = qs<HTMLElement>('[data-readtip]');
+    const readAsl = qs<HTMLElement>('[data-readasl]');
+    const readAsw = qs<HTMLElement>('[data-readasw]');
+    const readLong = qs<HTMLElement>('[data-readlong]');
+    const readLongest = qs<HTMLElement>('[data-readlongest]');
+    const readQuote = qs<HTMLElement>('[data-readquote]');
+
+    const kwModeBtns = qsa<HTMLButtonElement>('[data-kwmode]');
+    const kwExclude = qs<HTMLInputElement>('[data-kwexclude]');
+    const kwList = qs<HTMLElement>('[data-kwlist]');
+    const kwEmpty = qs<HTMLElement>('[data-kwempty]');
+    const kwNote = qs<HTMLElement>('[data-kwnote]');
+
+    const sampleBtns = qsa<HTMLButtonElement>('[data-sample]');
+
+    const state: State = {
+      analysis: analyzeWriting(input.value, { keywordMode: 'single', excludeStopWords: true }),
+      limitId: 'x',
+      goalUnit: 'words',
+      goalTarget: 500,
+      keywordMode: 'single',
+      excludeStopWords: true,
     };
 
-    input.addEventListener('input', run);
-    root.querySelector('.wc-clear')!.addEventListener('click', () => {
-      input.value = '';
-      run();
+    const fmtInt = (n: number) => n.toLocaleString('en-US');
+    const scoreText = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+    const densityText = (d: number, count: number) => (d === 0 && count > 0 ? '<0.1%' : `${d}%`);
+    const limitWord = (status: string) => (status === 'over' ? 'Over limit' : status === 'near' ? 'Near limit' : status === 'empty' ? 'Empty' : 'Fits');
+    const unitLabel = (unit: GoalUnit) => (unit === 'words' ? 'words' : 'characters');
+    const currentForUnit = (unit: GoalUnit) => (unit === 'words' ? state.analysis.stats.words : state.analysis.stats.chars);
+
+    let toastTimer = 0;
+    function showToast(msg: string): void {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    function fallbackCopy(text: string): boolean {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+      return ok;
+    }
+
+    async function copyText(text: string, okMsg: string, emptyMsg = 'Nothing to copy yet'): Promise<void> {
+      if (!text) {
+        showToast(emptyMsg);
+        return;
+      }
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast(okMsg);
+          return;
+        }
+      } catch {
+        // fall through to legacy copy
+      }
+      if (fallbackCopy(text)) showToast(okMsg);
+      else showToast('Copy blocked by the browser — select the text and copy manually');
+    }
+
+    function downloadText(filename: string, text: string): void {
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    let analyzeTimer = 0;
+    function scheduleAnalyze(): void {
+      window.clearTimeout(analyzeTimer);
+      analyzeTimer = window.setTimeout(analyzeNow, 120);
+    }
+
+    function analyzeNow(): void {
+      window.clearTimeout(analyzeTimer);
+      state.analysis = analyzeWriting(input.value, {
+        keywordMode: state.keywordMode,
+        excludeStopWords: state.excludeStopWords,
+      });
+      renderStats();
+      renderGoal();
+      renderLimits();
+      renderReadability();
+      renderKeywords();
+      syncSampleButtons();
+    }
+
+    function syncSampleButtons(): void {
+      const text = input.value;
+      for (const btn of sampleBtns) {
+        const sample = WORD_COUNTER_SAMPLES.find((s) => s.id === btn.dataset.sample);
+        btn.classList.toggle('active', !!sample && sample.text === text);
+      }
+    }
+
+    function renderStats(): void {
+      const s = state.analysis.stats;
+      srcMeta.textContent = `${fmtInt(s.chars)} chars · ${fmtInt(s.words)} words`;
+      statWords.textContent = fmtInt(s.words);
+      statChars.textContent = fmtInt(s.chars);
+      statSentences.textContent = fmtInt(s.sentences);
+      statReading.textContent = formatDuration(s.readingSeconds);
+      subWords.textContent = `${fmtInt(s.uniqueWords)} unique · ${s.uniqueRatio}% variety`;
+      subChars.textContent = `${fmtInt(s.charsNoSpaces)} without spaces`;
+      subSentences.textContent = `${s.avgSentenceWords} words / sentence`;
+      subReading.textContent = `silent · ${READING_WPM} wpm`;
+      minis.paragraphs.textContent = fmtInt(s.paragraphs);
+      minis.lines.textContent = fmtInt(s.lines);
+      minis.bytes.textContent = `${fmtInt(s.bytes)} B`;
+      minis.speaking.textContent = formatDuration(s.speakingSeconds);
+      minis.unique.textContent = `${s.uniqueRatio}%`;
+      minis.avgword.textContent = `${s.avgWordLength} chars`;
+      minis.longest.textContent = `${s.longestSentenceWords} words`;
+      minis.longcount.textContent = '';
+      minis.longcount.append(fmtInt(s.longSentences), ' ');
+      const small = document.createElement('small');
+      small.textContent = 'over 25 words';
+      minis.longcount.append(small);
+      const hasText = input.value.trim().length > 0;
+      liveBadge.textContent = hasText ? 'Live · counting' : 'Waiting for text';
+      liveBadge.classList.toggle('is-empty', !hasText);
+      root.dataset.phase = hasText ? 'filled' : 'empty';
+    }
+
+    function renderGoal(): void {
+      const unit = state.goalUnit;
+      for (const btn of goalUnitBtns) btn.classList.toggle('active', btn.dataset.goalunit === unit);
+      const current = currentForUnit(unit);
+      const g = goalStatus(current, state.goalTarget);
+      goalPresets.textContent = '';
+      for (const preset of GOAL_PRESETS[unit]) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `wcw-chip${preset === state.goalTarget ? ' active' : ''}`;
+        btn.dataset.goalpreset = String(preset);
+        btn.textContent = fmtInt(preset);
+        goalPresets.append(btn);
+      }
+      if (document.activeElement !== goalInput) {
+        goalInput.value = g.active ? String(g.target) : '';
+      }
+      goalBar.style.width = `${g.pct}%`;
+      goalBar.classList.toggle('done', g.active && g.done);
+      if (!g.active) {
+        goalStatusEl.textContent = 'Set a target to track progress';
+        goalPercentEl.textContent = '—';
+      } else if (g.done) {
+        goalStatusEl.textContent = g.over > 0
+          ? `Goal reached · ${fmtInt(g.over)} ${unitLabel(unit)} over`
+          : `Goal reached · ${fmtInt(g.target)} ${unitLabel(unit)}`;
+        goalPercentEl.textContent = `${g.rawPct}%`;
+      } else {
+        goalStatusEl.textContent = `${fmtInt(g.remaining)} ${unitLabel(unit)} to go`;
+        goalPercentEl.textContent = `${g.rawPct}%`;
+      }
+    }
+
+    function renderLimits(): void {
+      const chars = state.analysis.stats.chars;
+      const profile = limitProfile(state.limitId);
+      const status = limitStatus(chars, profile.limit);
+      limitSelect.value = profile.id;
+      for (const btn of quickLimitBtns) {
+        const id = btn.dataset.quicklimit || '';
+        const p = limitProfile(id);
+        const st = limitStatus(chars, p.limit);
+        btn.classList.toggle('selected', id === profile.id);
+        btn.classList.remove('is-empty', 'is-ok', 'is-near', 'is-over');
+        btn.classList.add(`is-${st.status}`);
+        const label = btn.querySelector<HTMLElement>('span');
+        const value = btn.querySelector<HTMLElement>('b');
+        if (label) label.textContent = p.label;
+        if (value) value.textContent = `${fmtInt(chars)}/${fmtInt(p.limit)}`;
+      }
+      limitUsed.textContent = fmtInt(status.used);
+      limitMax.textContent = fmtInt(status.limit);
+      limitBadge.textContent = limitWord(status.status);
+      limitBadge.className = `wcw-limitbadge is-${status.status}`;
+      limitBar.className = `is-${status.status}`;
+      limitBar.style.width = `${status.pct}%`;
+      limitHint.textContent = profile.hint;
+      if (status.status === 'over') {
+        limitRemaining.textContent = `Over by ${fmtInt(status.over)}`;
+        limitRemaining.className = 'wcw-limitremaining is-over';
+      } else if (status.status === 'near') {
+        limitRemaining.textContent = status.remaining === 0 ? 'Right at the limit' : `Only ${fmtInt(status.remaining)} left`;
+        limitRemaining.className = 'wcw-limitremaining is-near';
+      } else {
+        limitRemaining.textContent = `${fmtInt(status.remaining)} left`;
+        limitRemaining.className = 'wcw-limitremaining';
+      }
+    }
+
+    function renderReadability(): void {
+      const r = state.analysis.readability;
+      const s = state.analysis.stats;
+      if (!r) {
+        readBadge.textContent = 'Needs English text';
+        readBadge.className = 'wcw-tone tone-none';
+        readContent.hidden = true;
+        readEmpty.hidden = false;
+        return;
+      }
+      readBadge.textContent = r.label;
+      readBadge.className = `wcw-tone tone-${r.tone}`;
+      readContent.hidden = false;
+      readEmpty.hidden = true;
+      readScore.textContent = scoreText(r.score);
+      readLabel.textContent = r.label;
+      readGrade.textContent = `Flesch–Kincaid grade ${r.grade}`;
+      const clamped = Math.min(100, Math.max(0, r.score));
+      readMarker.style.left = `${clamped}%`;
+      readTip.textContent = r.tip;
+      readAsl.textContent = `${r.avgSentenceWords} words`;
+      readAsw.textContent = String(r.avgSyllablesPerWord);
+      readLong.textContent = `${fmtInt(s.longSentences)} over 25 words`;
+      readLongest.textContent = `${s.longestSentenceWords} words`;
+      const quote = s.longestSentence.length > 190 ? `${s.longestSentence.slice(0, 189)}…` : s.longestSentence;
+      readQuote.textContent = `“${quote}”`;
+      readQuote.title = s.longestSentence;
+    }
+
+    function renderKeywords(): void {
+      const kw = state.analysis.keywords;
+      for (const btn of kwModeBtns) btn.classList.toggle('active', btn.dataset.kwmode === state.keywordMode);
+      kwExclude.checked = state.excludeStopWords;
+
+      kwList.textContent = '';
+      if (!kw.items.length) {
+        kwList.hidden = true;
+        kwEmpty.hidden = false;
+        kwEmpty.textContent = state.keywordMode === 'phrase'
+          ? 'No two-word phrases found yet. Try single words or turn off the common-word filter.'
+          : 'No keywords yet. Add some English words to see what repeats.';
+      } else {
+        kwList.hidden = false;
+        kwEmpty.hidden = true;
+        kw.items.forEach((item, i) => {
+          const row = document.createElement('div');
+          row.className = 'wcw-kwrow';
+          const rank = document.createElement('span');
+          rank.className = 'wcw-kwrank';
+          rank.textContent = String(i + 1);
+          const term = document.createElement('span');
+          term.className = 'wcw-kwterm';
+          term.textContent = item.term;
+          term.title = item.term;
+          const bar = document.createElement('span');
+          bar.className = 'wcw-kwbar';
+          const fill = document.createElement('i');
+          fill.style.width = `${item.share}%`;
+          bar.append(fill);
+          const count = document.createElement('span');
+          count.className = 'wcw-kwcount';
+          count.textContent = `${item.count}×`;
+          const density = document.createElement('span');
+          density.className = 'wcw-kwdens';
+          density.textContent = densityText(item.density, item.count);
+          row.append(rank, term, bar, count, density);
+          kwList.append(row);
+        });
+      }
+
+      const kind = kw.mode === 'single' ? 'word' : 'phrase';
+      const plural = kw.uniqueTerms === 1 ? kind : `${kind}s`;
+      const head = kw.truncated
+        ? `Top ${kw.items.length} of ${fmtInt(kw.uniqueTerms)} unique ${plural}`
+        : `${fmtInt(kw.uniqueTerms)} unique ${plural}`;
+      kwNote.textContent = `${head} · share of ${fmtInt(kw.scannedWords)} words${kw.partial ? ' (first 250,000 chars)' : ''}`;
+    }
+
+    function currentReport(): string {
+      const profile = limitProfile(state.limitId);
+      const current = currentForUnit(state.goalUnit);
+      return buildTextReport({
+        stats: state.analysis.stats,
+        readability: state.analysis.readability,
+        keywords: state.analysis.keywords,
+        limit: { profile, status: limitStatus(state.analysis.stats.chars, profile.limit) },
+        goal: { unit: state.goalUnit, status: goalStatus(current, state.goalTarget) },
+      });
+    }
+
+    function loadFile(file: File): void {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        showToast('File is larger than 5 MB — paste a shorter excerpt instead');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result ?? '');
+        if (text.includes('\u0000')) {
+          showToast('That looks like a binary file — choose a .txt, .md, .csv or .json file');
+          return;
+        }
+        input.value = text;
+        analyzeNow();
+        showToast(`Loaded ${file.name}`);
+      };
+      reader.onerror = () => showToast('Could not read that file — please try again');
+      reader.readAsText(file);
+    }
+
+    // ---------- events: editor ----------
+    input.addEventListener('input', scheduleAnalyze);
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        analyzeNow();
+      }
     });
-    run();
+    qs<HTMLButtonElement>('[data-clear]').addEventListener('click', () => {
+      input.value = '';
+      analyzeNow();
+      input.focus();
+    });
+    qs<HTMLButtonElement>('[data-copytext]').addEventListener('click', () => {
+      void copyText(input.value, 'Text copied', 'Nothing to copy yet');
+    });
+    qs<HTMLButtonElement>('[data-upload]').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files?.[0];
+      if (f) loadFile(f);
+      fileInput.value = '';
+    });
+
+    editor.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      editor.classList.add('over');
+    });
+    editor.addEventListener('dragleave', (e) => {
+      const next = e.relatedTarget as Node | null;
+      if (!next || !editor.contains(next)) editor.classList.remove('over');
+    });
+    editor.addEventListener('drop', (e) => {
+      e.preventDefault();
+      editor.classList.remove('over');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) loadFile(f);
+    });
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => e.preventDefault());
+
+    for (const btn of sampleBtns) {
+      btn.addEventListener('click', () => {
+        const sample = WORD_COUNTER_SAMPLES.find((s) => s.id === btn.dataset.sample);
+        if (!sample) return;
+        input.value = sample.text;
+        analyzeNow();
+        input.focus();
+      });
+    }
+
+    // ---------- events: goal ----------
+    for (const btn of goalUnitBtns) {
+      btn.addEventListener('click', () => {
+        state.goalUnit = (btn.dataset.goalunit === 'chars' ? 'chars' : 'words');
+        renderGoal();
+      });
+    }
+    goalPresets.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-goalpreset]');
+      if (!btn) return;
+      const n = Number(btn.dataset.goalpreset);
+      if (!Number.isFinite(n) || n <= 0) return;
+      state.goalTarget = n;
+      goalInput.value = String(n);
+      renderGoal();
+    });
+    goalInput.addEventListener('input', () => {
+      const raw = goalInput.value.trim();
+      const n = raw === '' ? 0 : Number.parseInt(raw, 10);
+      state.goalTarget = Number.isFinite(n) && n > 0 ? Math.min(n, 10_000_000) : 0;
+      renderGoal();
+    });
+
+    // ---------- events: limits ----------
+    limitSelect.addEventListener('change', () => {
+      state.limitId = limitSelect.value;
+      renderLimits();
+    });
+    quickLimits.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-quicklimit]');
+      if (!btn) return;
+      state.limitId = btn.dataset.quicklimit || 'x';
+      renderLimits();
+    });
+
+    // ---------- events: keywords ----------
+    for (const btn of kwModeBtns) {
+      btn.addEventListener('click', () => {
+        const mode: KeywordMode = btn.dataset.kwmode === 'phrase' ? 'phrase' : 'single';
+        if (mode === state.keywordMode) return;
+        state.keywordMode = mode;
+        analyzeNow();
+      });
+    }
+    kwExclude.addEventListener('change', () => {
+      state.excludeStopWords = kwExclude.checked;
+      analyzeNow();
+    });
+
+    // ---------- events: report actions ----------
+    qs<HTMLButtonElement>('[data-copyreport]').addEventListener('click', () => {
+      if (!input.value.trim()) {
+        showToast('Add some text to build a report');
+        return;
+      }
+      void copyText(currentReport(), 'Report copied');
+    });
+    qs<HTMLButtonElement>('[data-downloadreport]').addEventListener('click', () => {
+      if (!input.value.trim()) {
+        showToast('Add some text to build a report');
+        return;
+      }
+      downloadText('word-counter-report.txt', currentReport());
+      showToast('word-counter-report.txt saved');
+    });
+
+    analyzeNow();
   }
 </script>
+
+<style is:global>
+  .workspace:has(> .wcw) > .ws-status { display: none; }
+  .workspace:has(> .wcw) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+
+  .wcw {
+    --wcw-ok: #15803d;
+    --wcw-ok-bg: #ecfdf3;
+    --wcw-ok-br: #bbf7d0;
+    --wcw-warn: #b45309;
+    --wcw-warn-bg: #fffbeb;
+    --wcw-warn-br: #fde68a;
+    --wcw-bad: #b91c1c;
+    --wcw-bad-bg: #fef2f2;
+    --wcw-bad-br: #fecaca;
+    --wcw-quiet-bg: #f1f5f9;
+    --wcw-quiet-br: #cbd5e1;
+    --wcw-quiet-fg: #64748b;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .wcw {
+    --wcw-ok: #4ade80;
+    --wcw-ok-bg: rgba(34, 197, 94, 0.1);
+    --wcw-ok-br: rgba(34, 197, 94, 0.28);
+    --wcw-warn: #fbbf24;
+    --wcw-warn-bg: rgba(251, 191, 36, 0.08);
+    --wcw-warn-br: rgba(251, 191, 36, 0.28);
+    --wcw-bad: #fca5a5;
+    --wcw-bad-bg: rgba(239, 68, 68, 0.1);
+    --wcw-bad-br: rgba(239, 68, 68, 0.3);
+    --wcw-quiet-bg: rgba(148, 163, 184, 0.08);
+    --wcw-quiet-br: rgba(148, 163, 184, 0.22);
+    --wcw-quiet-fg: #94a3b8;
+  }
+  .wcw [hidden] { display: none !important; }
+
+  .wcw-card {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  }
+  html[data-theme="dark"] .wcw-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.2); }
+
+  .wcw-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 46px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+  }
+  .wcw-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  .wcw-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    flex: none;
+  }
+  .wcw-headsep { color: var(--line-strong); }
+  .wcw-headsub { color: var(--muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .wcw-headright { display: flex; align-items: center; gap: 6px; flex: none; }
+  .wcw-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-soft);
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .wcw-badge.is-empty { color: var(--muted); }
+
+  .wcw-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: stretch;
+  }
+  .wcw-side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 15px 16px 14px;
+    border-right: 1px solid var(--line);
+  }
+  .wcw-srchead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .wcw-eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .wcw-srcmeta { font-family: var(--mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wcw-editor {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 330px;
+    border-radius: 12px;
+  }
+  .wcw .wcw-ta {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 330px;
+    height: auto;
+    resize: vertical;
+    margin: 0;
+    padding: 13px 15px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--code-bg);
+    color: var(--fg);
+    font: inherit;
+    font-size: 14.5px;
+    line-height: 1.7;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .wcw .wcw-ta::placeholder { color: var(--muted); }
+  .wcw .wcw-ta:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .wcw-dropmask {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border: 2px dashed var(--accent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent-soft) 94%, transparent);
+    color: var(--accent);
+    text-align: center;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .wcw-dropmask b { font-size: 14px; }
+  .wcw-dropmask small { font-size: 11.5px; color: var(--muted); }
+  .wcw-editor.over .wcw-dropmask { display: flex; }
+  .wcw-srcrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
+  .wcw-srcbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wcw-srcpriv { font-size: 10.5px; color: var(--muted); }
+  .wcw-samples { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+  .wcw-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-soft);
+    color: var(--fg-soft);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+  }
+  .wcw-chip:hover { border-color: var(--line-strong); color: var(--fg); }
+  .wcw-chip.active { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+
+  .wcw-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 31px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--fg);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+  }
+  .wcw-btn:hover { border-color: var(--line-strong); background: var(--bg-soft); }
+  .wcw-btn.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .wcw-btn.primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+  .wcw-btn:focus-visible, .wcw-chip:focus-visible, .wcw-seg button:focus-visible, .wcw-qchip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .wcw-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 15px 16px 15px;
+    background: var(--card);
+  }
+  .wcw-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .wcw-herocell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 11px 13px 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-soft);
+  }
+  .wcw-herocell-feature { border-color: var(--accent-border); background: var(--accent-soft); }
+  .wcw-hlabel { font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .wcw-herocell-feature .wcw-hlabel { color: var(--accent); }
+  .wcw-hval {
+    font-family: var(--mono);
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .wcw-hval-time { font-size: 22px; line-height: 1.36; }
+  .wcw-herocell-feature .wcw-hval { color: var(--accent); }
+  .wcw-hsub { font-size: 10.5px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+
+  .wcw-minis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .wcw-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 7px 8px 8px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+  }
+  .wcw-mini span { font-size: 10px; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wcw-mini b { font-family: var(--mono); font-size: 12.5px; line-height: 1.35; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .wcw-mini b small { font-family: inherit; font-size: 9.5px; font-weight: 500; color: var(--muted); }
+
+  .wcw-goal {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 12px 11px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-soft);
+  }
+  .wcw-goalhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .wcw-goaltitle { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
+  .wcw-goalicon { color: var(--accent); font-size: 13px; line-height: 1; }
+  .wcw-seg {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-soft);
+    gap: 2px;
+  }
+  .wcw-goal .wcw-seg { background: var(--card); }
+  .wcw-seg button {
+    height: 24px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .wcw-seg button:hover { color: var(--fg); }
+  .wcw-seg button.active { background: var(--accent); color: #fff; }
+  .wcw-goalrow { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+  .wcw-goalinputwrap { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .wcw-goalinputwrap input {
+    width: 78px;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--card);
+    color: var(--fg);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    outline: none;
+  }
+  .wcw-goalinputwrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .wcw-goalpresets { display: flex; flex-wrap: wrap; gap: 5px; }
+  .wcw-goalpresets .wcw-chip { height: 25px; padding: 0 8px; font-family: var(--mono); font-size: 11px; background: var(--card); }
+  .wcw-goaltrack { height: 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); overflow: hidden; }
+  .wcw-goaltrack i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.2s ease; }
+  .wcw-goaltrack i.done { background: linear-gradient(90deg, #16a34a, #4ade80); }
+  .wcw-goalfoot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+  .wcw-goalfoot [data-goalstatus] { color: var(--fg-soft); font-weight: 600; }
+  .wcw-goalpct { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--accent); }
+
+  .wcw-analysis {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--bg-soft);
+  }
+  .wcw-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 13px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+  }
+  .wcw-panelhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 10px; flex-wrap: wrap; }
+  .wcw-ph { margin-top: 1px; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--fg); }
+  .wcw-selectwrap { display: inline-flex; align-items: center; gap: 6px; }
+  .wcw-selectlabel { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .wcw-selectwrap select {
+    height: 31px;
+    max-width: 100%;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--fg);
+    font: inherit;
+    font-size: 12px;
+    outline: none;
+    cursor: pointer;
+  }
+  .wcw-selectwrap select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+  .wcw-limitquick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wcw-qchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 27px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-soft);
+    color: var(--fg-soft);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .wcw-qchip:hover { border-color: var(--line-strong); }
+  .wcw-qchip.selected { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+  .wcw-qchip i { width: 6px; height: 6px; border-radius: 50%; background: var(--wcw-quiet-fg); flex: none; }
+  .wcw-qchip.is-ok i { background: var(--wcw-ok); }
+  .wcw-qchip.is-near i { background: var(--wcw-warn); }
+  .wcw-qchip.is-over i { background: var(--wcw-bad); }
+  .wcw-qchip b { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .wcw-qchip.is-over b { color: var(--wcw-bad); }
+  .wcw-qchip.is-near b { color: var(--wcw-warn); }
+  .wcw-qchip.is-ok b { color: var(--wcw-ok); }
+
+  .wcw-limitmain {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 10px 11px 9px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg-soft);
+  }
+  .wcw-limitnums { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
+  .wcw-limitused { font-family: var(--mono); font-size: 23px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .wcw-limitmaxwrap { font-size: 12px; color: var(--muted); }
+  .wcw-limitbadge {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    margin-left: auto;
+    padding: 0 8px;
+    border: 1px solid var(--wcw-quiet-br);
+    border-radius: 999px;
+    background: var(--wcw-quiet-bg);
+    color: var(--wcw-quiet-fg);
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wcw-limitbadge.is-ok { border-color: var(--wcw-ok-br); background: var(--wcw-ok-bg); color: var(--wcw-ok); }
+  .wcw-limitbadge.is-near { border-color: var(--wcw-warn-br); background: var(--wcw-warn-bg); color: var(--wcw-warn); }
+  .wcw-limitbadge.is-over { border-color: var(--wcw-bad-br); background: var(--wcw-bad-bg); color: var(--wcw-bad); }
+  .wcw-track { height: 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+  .wcw-limittrack i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.18s ease; }
+  .wcw-limittrack i.is-ok { background: var(--wcw-ok); }
+  .wcw-limittrack i.is-near { background: var(--wcw-warn); }
+  .wcw-limittrack i.is-over { background: var(--wcw-bad); }
+  .wcw-limittrack i.is-empty { background: transparent; }
+  .wcw-limitfoot { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--muted); }
+  .wcw-limitremaining { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--fg-soft); white-space: nowrap; }
+  .wcw-limitremaining.is-over { color: var(--wcw-bad); }
+  .wcw-limitremaining.is-near { color: var(--wcw-warn); }
+
+  .wcw-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .wcw-tone {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--wcw-quiet-br);
+    border-radius: 999px;
+    background: var(--wcw-quiet-bg);
+    color: var(--wcw-quiet-fg);
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .wcw-tone.tone-easy { border-color: var(--wcw-ok-br); background: var(--wcw-ok-bg); color: var(--wcw-ok); }
+  .wcw-tone.tone-plain { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+  .wcw-tone.tone-hard { border-color: var(--wcw-warn-br); background: var(--wcw-warn-bg); color: var(--wcw-warn); }
+  .wcw-tone.tone-veryhard { border-color: var(--wcw-bad-br); background: var(--wcw-bad-bg); color: var(--wcw-bad); }
+
+  .wcw-readtop { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .wcw-readscore { display: inline-flex; align-items: baseline; gap: 4px; }
+  .wcw-readscore b { font-family: var(--mono); font-size: 35px; font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .wcw-readscore span { font-size: 12px; color: var(--muted); }
+  .wcw-readmeta { display: flex; flex-direction: column; gap: 1px; }
+  .wcw-readmeta b { font-size: 13.5px; line-height: 1.25; color: var(--fg); }
+  .wcw-readmeta span { font-size: 11px; color: var(--muted); }
+  .wcw-rscale { position: relative; height: 8px; margin-top: 2px; }
+  .wcw-rgrad { height: 8px; border-radius: 999px; background: linear-gradient(90deg, #ef4444 0%, #f59e0b 38%, #eab308 58%, #22c55e 82%, #16a34a 100%); opacity: 0.9; }
+  .wcw-rmarker {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    transform: translate(-50%, -50%);
+    border: 2px solid var(--card);
+    border-radius: 50%;
+    background: var(--fg);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.4);
+    transition: left 0.2s ease;
+  }
+  .wcw-rticks { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+  .wcw-readtip { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--fg-soft); }
+  .wcw-readstats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .wcw-readstats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 6px 8px 7px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-soft);
+  }
+  .wcw-readstats span { font-size: 10px; line-height: 1.3; color: var(--muted); }
+  .wcw-readstats b { font-family: var(--mono); font-size: 11.5px; line-height: 1.35; font-weight: 700; color: var(--fg); overflow-wrap: anywhere; }
+  .wcw-quote {
+    margin: 0;
+    padding: 7px 9px 8px;
+    border-left: 2px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    background: var(--bg-soft);
+    color: var(--fg-soft);
+    font-size: 11.5px;
+    line-height: 1.5;
+    font-style: italic;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .wcw-readempty {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 14px 12px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 10px;
+    text-align: center;
+    background: var(--bg-soft);
+  }
+  .wcw-readempty b { font-size: 12.5px; color: var(--fg); }
+  .wcw-readempty span { font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+
+  .wcw-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 11.5px; color: var(--muted); cursor: pointer; }
+  .wcw-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .wcw-kwlist { display: flex; flex-direction: column; gap: 1px; }
+  .wcw-kwrow {
+    display: grid;
+    grid-template-columns: 16px minmax(66px, 0.95fr) minmax(48px, 1.25fr) 34px 48px;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 5px 0 5px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wcw-kwrow:last-child { border-bottom: 0; }
+  .wcw-kwrank { font-family: var(--mono); font-size: 10px; color: var(--muted); text-align: right; }
+  .wcw-kwterm { font-size: 12px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wcw-kwbar { height: 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-soft); overflow: hidden; }
+  .wcw-kwbar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .wcw-kwcount { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; white-space: nowrap; }
+  .wcw-kwdens { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--fg); text-align: right; white-space: nowrap; }
+  .wcw-kwempty {
+    padding: 13px 10px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .wcw-kwnote { margin: 0; font-size: 10.5px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+
+  .wcw-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 11px 16px 12px;
+    border-top: 1px solid var(--line);
+    background: var(--card);
+  }
+  .wcw-footnote { max-width: 58%; font-size: 11px; line-height: 1.5; color: var(--muted); }
+  .wcw-footactions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .wcw-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    transform: translate(-50%, 8px);
+    max-width: calc(100% - 24px);
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    z-index: 30;
+    overflow-wrap: anywhere;
+  }
+  .wcw-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 920px) {
+    .wcw-grid { grid-template-columns: minmax(0, 1fr); }
+    .wcw-side { border-right: 0; border-bottom: 1px solid var(--line); }
+    .wcw-editor { min-height: 220px; }
+    .wcw .wcw-ta { min-height: 220px; }
+    .wcw-two { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .wcw-head { min-height: 36px; padding: 5px 12px; }
+    .wcw-headright .wcw-badge:last-child { display: none; }
+    .wcw-side, .wcw-main { padding: 12px; }
+    .wcw-analysis { padding: 12px; }
+    .wcw-foot { padding: 10px 12px 11px; }
+    .wcw-footnote { max-width: 100%; }
+    .wcw-footactions { width: 100%; }
+    .wcw-footactions .wcw-btn { flex: 1 1 auto; }
+    .wcw-minis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wcw-hval { font-size: 24px; }
+    .wcw-hval-time { font-size: 19px; }
+    .wcw-selectwrap { width: 100%; }
+    .wcw-selectwrap select { flex: 1 1 auto; min-width: 0; }
+    .wcw-kwrow { grid-template-columns: 14px minmax(58px, 0.9fr) minmax(38px, 1fr) 30px 44px; gap: 5px; }
+    .wcw-readstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    /* Override the global mobile textarea rule (.workspace textarea { height:150px !important }). */
+    .wcw .wcw-editor { min-height: 0; flex: none; }
+    .wcw .wcw-editor .wcw-ta { height: 150px !important; min-height: 150px !important; }
+  }
+</style>
