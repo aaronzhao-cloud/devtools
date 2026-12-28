@@ -1817,36 +1817,52 @@ export const tools: Tool[] = [
     name: 'Password Generator',
     brand: 'Password',
     brandHtml: 'Password<span>Generator</span>',
-    title: 'Password Generator — Strong Random Passwords, Free',
+    title: 'Password Generator — Strong Random Passwords & Passphrases',
     description:
-      'Generate strong random passwords with custom length, symbols and no look-alike characters. See the entropy and strength meter — created locally, never sent.',
-    h1: 'Strong random password generator',
+      'Generate strong random passwords, EFF passphrases or PINs with custom length, symbols and exclusions. See entropy, crack time and export in bulk — locally.',
+    h1: 'Strong random password, passphrase and PIN generator',
     intro:
-      'Create one or a batch of random passwords with your browser’s secure random generator. Pick the length from 6 to 64 characters, choose which character sets to include, skip look-alikes such as 0/O or 1/l, and watch the strength meter and entropy estimate update live. Nothing is sent to a server or saved.',
+      'Create passwords with your browser’s cryptographic generator: choose 4–128 characters, toggle lowercase, uppercase, numbers and symbols, require at least one character from every selected type, skip look-alikes such as 0/O or 1/l/I, ban repeats or exclude specific symbols. Switch to Passphrase for EFF Short Wordlist phrases (3–12 words with separators, capitals and an optional 2-digit number) or PIN for 3–12 digit codes. A strength panel shows the pool size, entropy in bits and estimated crack time under three attack speeds. Generate up to 50 at once, copy one or all, hide values in one click, or download TXT / CSV — everything runs in your tab with crypto.getRandomValues and nothing is sent or stored.',
     steps: [
-      'Drag the length slider and tick the character types you want.',
-      'Pick how many passwords to generate, then press Generate.',
-      'Copy one password or copy the whole batch.',
+      'Pick a tab: Password, Passphrase or PIN — or tap a preset chip such as Strong 20 or Recommended 5.',
+      'Adjust length, character sets and options; values regenerate instantly in your browser.',
+      'Read the strength and crack-time panel, then Copy one value, Copy all, or download TXT / CSV.',
     ],
     faq: [
       {
         q: 'Are these passwords really random?',
-        a: 'Yes. Characters are drawn with crypto.getRandomValues using rejection sampling, which avoids modulo bias. That is the same secure random source browsers use for keys and tokens.',
+        a: 'Yes. Each character is drawn from crypto.getRandomValues with rejection sampling, which removes modulo bias, and the final characters are shuffled with the same secure source. That is the same kind of randomness browsers use for keys and tokens. The page makes no network request and stores nothing.',
       },
       {
-        q: 'Why exclude ambiguous characters?',
-        a: 'Look-alike characters (0 and O, 1 and l and I) are easy to misread when you type a password by hand or read it off a screen. Excluding them keeps strong passwords easier to enter correctly.',
+        q: 'Should I use a random password, a passphrase or a PIN?',
+        a: 'Use a random password (16+ characters with every character type) for password managers, email, banking and admin accounts. Use a passphrase (5+ EFF words) when you have to type or remember it yourself — it is longer but easier to type. Use a PIN only for a device or card unlock screen with retry limits; 6–8 digits is normal, and 4 digits is only 13.3 bits.',
       },
       {
-        q: 'What does the entropy number mean?',
-        a: 'Entropy in bits estimates how hard a password is to guess when every character is random. Under 40 bits is weak, 60–80 is good for most accounts and over 100 bits is excellent. Enable a password manager to store the result safely.',
+        q: 'Why exclude look-alike characters, and does no-repeat reduce strength?',
+        a: 'Look-alikes (0 and O, 1, l and I) are often misread when you type or read a password by hand, so excluding them reduces human errors. No repeated characters guarantees every character is unique, which slightly narrows the pool; this page recalculates entropy without replacement so the bit count stays accurate. It also caps the length at the pool size (for example 76 characters with all four sets).',
       },
       {
-        q: 'Is my password sent or stored anywhere?',
-        a: 'No. Passwords are generated and shown entirely in this browser tab. There is no account, no server call and nothing is saved between visits.',
+        q: 'What does “require at least one of every selected type” do?',
+        a: 'It guarantees the password contains at least one lowercase letter, uppercase letter, digit and symbol when those sets are enabled — useful when a site demands every class. The security cost is tiny at 12+ characters. The entropy figure shown uses length × log2(pool size), a close upper bound when the option is on.',
+      },
+      {
+        q: 'How is entropy turned into crack time?',
+        a: 'Entropy in bits measures how many guesses an attacker who knows your settings would need on average (2^(bits−1)). The panel converts that with three rates: an online throttled login at 100 guesses/sec, an offline leak hashed with bcrypt or Argon2 at 10,000 guesses/sec, and a weak fast hash attacked on a GPU rig at 100 billion guesses/sec. These assume the password is random and not reused — a leaked or reused password breaks regardless of length.',
+      },
+      {
+        q: 'Which word list is used for passphrases?',
+        a: 'The EFF Short Wordlist #1: 1,296 short, distinct words that are easy to type and remember (10.34 bits per word). Five words give about 51.7 bits on their own, and 6–7 words is a comfortable margin for a master password; adding the 2-digit number contributes 6.64 more bits. Capitals are a fixed formatting choice, so they do not add entropy.',
+      },
+      {
+        q: 'Is anything sent, logged or saved between visits?',
+        a: 'No. Passwords are generated and shown entirely in this browser tab: no server call, no analytics payload with passwords, no localStorage, no URL parameters. If you close the tab they are gone, so paste them into your password manager before you leave.',
+      },
+      {
+        q: 'Can I generate many passwords at once and export them?',
+        a: 'Yes — choose 1, 5, 10, 20 or 50 at a time, copy a single row, Copy all (newline-separated), Hide values before sharing your screen, or download a .txt or .csv file (index, value, type, bits).',
       },
     ],
-    updated: '2026-12-20',
+    updated: '2026-12-28',
   },
   {
     slug: 'aes-encrypt-decrypt',
