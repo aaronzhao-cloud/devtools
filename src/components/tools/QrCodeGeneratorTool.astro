@@ -1,156 +1,1145 @@
 ---
 import '../../styles/tool-ui.css';
+import { QR_CONTENT_TYPES, QR_EC_LEVELS } from '../../lib/qr-tool';
 ---
 
-<div class="tu qrg">
-  <div class="tu-grid even">
-    <div class="tu-pane">
-      <span class="tu-head">Text or URL to encode</span>
-      <textarea class="tu-ta qrg-in" spellcheck="false" rows="6" placeholder="Enter a URL, text, Wi-Fi or contact info…" set:text="https://codetiny.org/"></textarea>
-      <div class="qrg-opts">
-        <label class="tu-opt">
-          <span>Error correction</span>
-          <select class="qrg-ec">
-            <option value="L">L — 7% recovery</option>
-            <option value="M" selected>M — 15% recovery</option>
-            <option value="Q">Q — 25% recovery</option>
-            <option value="H">H — 30% recovery</option>
-          </select>
-        </label>
-        <label class="tu-opt">
-          <span>PNG size</span>
-          <select class="qrg-size">
-            <option value="256" selected>256 px</option>
-            <option value="512">512 px</option>
-            <option value="1024">1024 px</option>
-          </select>
-        </label>
+<div class="qrw">
+  <!-- main card -->
+  <div class="qrw-card">
+    <div class="qrw-head">
+      <div class="qrw-headtitle">
+        <span class="qrw-dot" aria-hidden="true"></span>
+        <span>QR code generator</span>
       </div>
-      <div class="tu-btns">
-        <button class="tu-btn primary qrg-run" type="button">Generate</button>
-        <button class="tu-btn qrg-png" type="button">Download PNG</button>
-        <button class="tu-btn qrg-svg" type="button">Download SVG</button>
+      <div class="qrw-headright">
+        <span class="qrw-badge ok" data-livebadge>Live · local</span>
+        <span class="qrw-badge" data-specbadge>—</span>
       </div>
-      <p class="tu-status qrg-status" role="status"></p>
     </div>
 
-    <div class="tu-pane qrg-preview-pane">
-      <span class="tu-head">QR code</span>
-      <div class="tu-preview qrg-preview" aria-live="polite"></div>
-      <p class="tu-status qrg-meta"></p>
+    <div class="qrw-tabs" role="tablist" aria-label="Content type">
+      {QR_CONTENT_TYPES.map((t, i) => (
+        <button
+          class:list={['qrw-tab', { active: i === 0 }]}
+          type="button"
+          role="tab"
+          aria-selected={i === 0 ? 'true' : 'false'}
+          data-type={t.id}
+        >{t.label}</button>
+      ))}
+      <span class="qrw-tabhint" data-tabhint>Open a website</span>
+    </div>
+
+    <div class="qrw-grid">
+      <!-- left: content + style -->
+      <div class="qrw-side">
+        <!-- URL -->
+        <div class="qrw-panel" data-panel="url">
+          <label class="qrw-field">
+            <span class="qrw-flabel">Website URL</span>
+            <input class="qrw-in qrw-mono" data-field="url" type="text" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="https://example.com/page" value="https://codetiny.org/" />
+          </label>
+          <p class="qrw-hint">No <code>https://</code>? We add it. Spaces are rejected — encode them as <code>%20</code>.</p>
+        </div>
+
+        <!-- Text -->
+        <div class="qrw-panel" data-panel="text" hidden>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Plain text <em>UTF-8 · emoji OK</em></span>
+            <textarea class="qrw-ta qrw-mono" data-field="text" rows="5" spellcheck="false" placeholder="Type or paste anything…">Hello from CodeTiny 👋
+Scan to check UTF-8 and emoji encode correctly.</textarea>
+          </label>
+          <p class="qrw-hint">Encoded exactly as typed, in UTF-8 bytes — no trimming, no case changes.</p>
+        </div>
+
+        <!-- Wi-Fi -->
+        <div class="qrw-panel" data-panel="wifi" hidden>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">Network name (SSID)</span>
+              <input class="qrw-in" data-field="ssid" type="text" spellcheck="false" autocomplete="off" value="CoffeeShop-Guest" />
+            </label>
+            <label class="qrw-field">
+              <span class="qrw-flabel">Password</span>
+              <input class="qrw-in" data-field="wifiPassword" type="text" spellcheck="false" autocomplete="off" value="welcome123" />
+            </label>
+          </div>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">Security</span>
+              <select class="qrw-sel" data-field="wifiEnc">
+                <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">Open (no password)</option>
+              </select>
+            </label>
+            <label class="qrw-check qrw-check-inline">
+              <input type="checkbox" data-field="wifiHidden" />
+              <span>Hidden network</span>
+            </label>
+          </div>
+          <p class="qrw-hint">Standard <code>WIFI:T:WPA;S:…;P:…;</code> format. <code>; , : \ "</code> inside names and passwords are escaped automatically.</p>
+        </div>
+
+        <!-- vCard -->
+        <div class="qrw-panel" data-panel="vcard" hidden>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">First name</span>
+              <input class="qrw-in" data-field="firstName" type="text" autocomplete="off" value="Ada" />
+            </label>
+            <label class="qrw-field">
+              <span class="qrw-flabel">Last name</span>
+              <input class="qrw-in" data-field="lastName" type="text" autocomplete="off" value="Lovelace" />
+            </label>
+          </div>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">Organization</span>
+              <input class="qrw-in" data-field="org" type="text" autocomplete="off" value="CodeTiny" />
+            </label>
+            <label class="qrw-field">
+              <span class="qrw-flabel">Job title</span>
+              <input class="qrw-in" data-field="jobTitle" type="text" autocomplete="off" value="Developer" />
+            </label>
+          </div>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">Phone</span>
+              <input class="qrw-in" data-field="phone" type="tel" autocomplete="off" value="+1 555 010 2030" />
+            </label>
+            <label class="qrw-field">
+              <span class="qrw-flabel">Email</span>
+              <input class="qrw-in" data-field="email" type="email" autocomplete="off" value="ada@example.com" />
+            </label>
+          </div>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">Website</span>
+              <input class="qrw-in" data-field="website" type="text" inputmode="url" autocomplete="off" value="https://codetiny.org/" />
+            </label>
+            <label class="qrw-field">
+              <span class="qrw-flabel">Address</span>
+              <input class="qrw-in" data-field="address" type="text" autocomplete="off" value="Shenzhen, China" />
+            </label>
+          </div>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Note <em>optional</em></span>
+            <input class="qrw-in" data-field="note" type="text" autocomplete="off" value="Meet me at stand B12" />
+          </label>
+          <p class="qrw-hint">vCard 3.0 — saved as a contact on iPhone and Android. Commas, semicolons and line breaks are escaped per spec.</p>
+        </div>
+
+        <!-- Email -->
+        <div class="qrw-panel" data-panel="email" hidden>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Send to</span>
+            <input class="qrw-in" data-field="emailTo" type="email" autocomplete="off" value="hello@example.com" />
+          </label>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Subject</span>
+            <input class="qrw-in" data-field="emailSubject" type="text" autocomplete="off" value="Hello from CodeTiny" />
+          </label>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Message <em>optional</em></span>
+            <textarea class="qrw-ta" data-field="emailBody" rows="3" spellcheck="false">Hi! I'd like to know more about your tools.</textarea>
+          </label>
+          <p class="qrw-hint">Creates a <code>mailto:</code> link with the subject and body URL-encoded.</p>
+        </div>
+
+        <!-- SMS -->
+        <div class="qrw-panel" data-panel="sms" hidden>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Phone number</span>
+            <input class="qrw-in" data-field="smsPhone" type="tel" autocomplete="off" value="+1 555 010 2030" />
+          </label>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Message</span>
+            <textarea class="qrw-ta" data-field="smsMessage" rows="3" spellcheck="false">Hi! I'll be there in 10 minutes.</textarea>
+          </label>
+          <p class="qrw-hint">Uses <code>SMSTO:number:message</code>, which opens the Messages app on both iOS and Android.</p>
+        </div>
+
+        <!-- Phone -->
+        <div class="qrw-panel" data-panel="tel" hidden>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Phone number</span>
+            <input class="qrw-in qrw-mono" data-field="tel" type="tel" autocomplete="off" value="+1 555 010 2030" />
+          </label>
+          <p class="qrw-hint">Spaces, dashes, dots and brackets are stripped — scanning dials <code>tel:+15550102030</code>.</p>
+        </div>
+
+        <!-- Location -->
+        <div class="qrw-panel" data-panel="geo" hidden>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">Latitude</span>
+              <input class="qrw-in qrw-mono" data-field="lat" type="text" inputmode="decimal" autocomplete="off" value="22.5431" />
+            </label>
+            <label class="qrw-field">
+              <span class="qrw-flabel">Longitude</span>
+              <input class="qrw-in qrw-mono" data-field="lng" type="text" inputmode="decimal" autocomplete="off" value="114.0579" />
+            </label>
+          </div>
+          <p class="qrw-hint">Decimal degrees (WGS-84), latitude −90…90 and longitude −180…180. Encodes <code>geo:22.5431,114.0579</code>.</p>
+        </div>
+
+        <!-- Event -->
+        <div class="qrw-panel" data-panel="event" hidden>
+          <label class="qrw-field">
+            <span class="qrw-flabel">Event title</span>
+            <input class="qrw-in" data-field="eventTitle" type="text" autocomplete="off" value="Product launch" />
+          </label>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">Starts</span>
+              <input class="qrw-in qrw-dt" data-field="eventStart" type="datetime-local" value="" />
+            </label>
+            <label class="qrw-field">
+              <span class="qrw-flabel">Ends <em>default +1 h</em></span>
+              <input class="qrw-in qrw-dt" data-field="eventEnd" type="datetime-local" value="" />
+            </label>
+          </div>
+          <div class="qrw-twocol">
+            <label class="qrw-field">
+              <span class="qrw-flabel">Location</span>
+              <input class="qrw-in" data-field="eventLocation" type="text" autocomplete="off" value="Shenzhen Convention Center" />
+            </label>
+            <label class="qrw-field">
+              <span class="qrw-flabel">Description <em>optional</em></span>
+              <input class="qrw-in" data-field="eventDescription" type="text" autocomplete="off" value="Doors open 15 minutes early" />
+            </label>
+          </div>
+          <p class="qrw-hint">Full <code>VCALENDAR</code> / <code>VEVENT</code> payload with local floating time — scanning offers “Add to calendar”.</p>
+        </div>
+
+        <!-- STYLE -->
+        <div class="qrw-stylesec">
+          <div class="qrw-seclabel">Style</div>
+
+          <div class="qrw-colors">
+            <label class="qrw-colorfield">
+              <span>Foreground</span>
+              <span class="qrw-colorbox">
+                <input type="color" data-fg value="#000000" aria-label="Foreground color" />
+                <code data-fghex>#000000</code>
+              </span>
+            </label>
+            <button class="qrw-swap" type="button" data-swap title="Swap foreground and background" aria-label="Swap colors">⇄</button>
+            <label class="qrw-colorfield">
+              <span>Background</span>
+              <span class="qrw-colorbox">
+                <input type="color" data-bg value="#ffffff" aria-label="Background color" />
+                <code data-bghex>#ffffff</code>
+              </span>
+            </label>
+          </div>
+
+          <div class="qrw-presets" aria-label="Color presets">
+            <button class="qrw-preset active" type="button" data-preset="classic" data-pfg="#000000" data-pbg="#ffffff"><i style="background:#000000"></i>Classic</button>
+            <button class="qrw-preset" type="button" data-preset="navy" data-pfg="#0f172a" data-pbg="#ffffff"><i style="background:#0f172a"></i>Navy</button>
+            <button class="qrw-preset" type="button" data-preset="indigo" data-pfg="#4f46e5" data-pbg="#ffffff"><i style="background:#4f46e5"></i>Indigo</button>
+            <button class="qrw-preset" type="button" data-preset="forest" data-pfg="#065f46" data-pbg="#ffffff"><i style="background:#065f46"></i>Forest</button>
+            <button class="qrw-preset" type="button" data-preset="wine" data-pfg="#7f1d1d" data-pbg="#fff7ed"><i style="background:#7f1d1d"></i>Wine</button>
+            <button class="qrw-preset" type="button" data-preset="dark" data-pfg="#ffffff" data-pbg="#111827"><i style="background:#111827;border-color:#cbd5e1"></i>Dark</button>
+          </div>
+
+          <label class="qrw-check">
+            <input type="checkbox" data-transparent />
+            <span>Transparent background <em>SVG &amp; PNG — great for overlays</em></span>
+          </label>
+
+          <div class="qrw-frow">
+            <span class="qrw-flabel">Modules</span>
+            <div class="qrw-seg" role="group" aria-label="Module shape" data-shape>
+              <button class="active" type="button" data-v="square">Square</button>
+              <button type="button" data-v="rounded">Rounded</button>
+              <button type="button" data-v="dots">Dots</button>
+            </div>
+          </div>
+
+          <div class="qrw-frow">
+            <span class="qrw-flabel">Corner eyes</span>
+            <div class="qrw-seg" role="group" aria-label="Corner eye shape" data-eye>
+              <button class="active" type="button" data-v="square">Square</button>
+              <button type="button" data-v="rounded">Rounded</button>
+              <button type="button" data-v="circle">Circle</button>
+            </div>
+          </div>
+
+          <div class="qrw-logoblock">
+            <span class="qrw-flabel">Center logo <em>optional</em></span>
+            <div class="qrw-logorow">
+              <label class="qrw-btn qrw-upload">
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" data-logoinput />
+                <span>Upload image…</span>
+              </label>
+              <button class="qrw-btn" type="button" data-logoremove hidden>Remove</button>
+              <span class="qrw-logname" data-logname>PNG, JPG, SVG or WebP · stays in this tab</span>
+            </div>
+            <label class="qrw-sliderrow" data-logoslider hidden>
+              <span>Logo size <b data-logosizeval>22%</b></span>
+              <input type="range" min="14" max="28" step="1" value="22" data-logosize aria-label="Logo size" />
+            </label>
+            <div class="qrw-note" data-logonote hidden></div>
+            <p class="qrw-hint">Adding a logo switches error correction to H automatically. Max 3 MB; the image stays in this tab and is embedded in your PNG and SVG downloads.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- right: live preview + export -->
+      <div class="qrw-outwrap">
+        <div class="qrw-outbar">
+          <div class="qrw-outtitle">Preview <span class="qrw-meta" data-previewmeta>—</span></div>
+          <span class="qrw-copied" data-copied role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="qrw-stage" data-stage>
+          <div class="qrw-qr" data-preview aria-live="polite"></div>
+          <div class="qrw-err" data-err role="alert" hidden></div>
+        </div>
+
+        <div class="qrw-export">
+          <div class="qrw-exrow">
+            <label class="qrw-exfield">
+              <span class="qrw-flabel">PNG size</span>
+              <select class="qrw-sel qrw-sel-s" data-pngsize>
+                <option value="256">256 px</option>
+                <option value="512">512 px</option>
+                <option value="1024" selected>1024 px</option>
+                <option value="2048">2048 px</option>
+              </select>
+            </label>
+            <label class="qrw-exfield qrw-exfield-grow">
+              <span class="qrw-flabel">Error correction</span>
+              <select class="qrw-sel qrw-sel-s" data-ec>
+                {QR_EC_LEVELS.map((e, i) => (
+                  <option value={e.value} selected={i === 1}>{e.value} — {e.recovery} recovery</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div class="qrw-actions">
+            <button class="qrw-primary" type="button" data-downloadpng>Download PNG</button>
+            <button class="qrw-btn" type="button" data-downloadsvg>Download SVG</button>
+            <button class="qrw-btn" type="button" data-copypng>Copy PNG</button>
+            <button class="qrw-btn" type="button" data-copysvg>Copy SVG</button>
+          </div>
+
+          <div class="qrw-payload">
+            <div class="qrw-payloadhead">
+              <span class="qrw-flabel">Encoded content</span>
+              <button class="qrw-copytext" type="button" data-copypayload>Copy text</button>
+            </div>
+            <code class="qrw-payloadbox" data-payload></code>
+          </div>
+        </div>
+
+        <div class="qrw-foot">
+          <span>Generated entirely in this tab — static QR with no redirect, no tracking and no expiry. Your data and logo never leave the browser.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- second card: scannability checks -->
+  <div class="qrw-card">
+    <div class="qrw-head">
+      <div class="qrw-headtitle">
+        <span class="qrw-dot" aria-hidden="true"></span>
+        <span>Scannability &amp; specs</span>
+      </div>
+      <div class="qrw-headright">
+        <span class="qrw-badge ok" data-qualitybadge>Ready to scan</span>
+      </div>
+    </div>
+    <div class="qrw-qbody">
+      <div class="qrw-qgrid">
+        <div class="qrw-qcell" data-cell="contrast">
+          <span class="qrw-qlabel">Contrast</span>
+          <div class="qrw-qbig" data-contrastbig>—</div>
+          <div class="qrw-qmsg" data-contrastmsg>—</div>
+        </div>
+        <div class="qrw-qcell" data-cell="capacity">
+          <span class="qrw-qlabel">Capacity</span>
+          <div class="qrw-qbig" data-capbig>—</div>
+          <div class="qrw-meter" aria-hidden="true"><i data-capmeter></i></div>
+          <div class="qrw-qmsg" data-capmsg>—</div>
+        </div>
+        <div class="qrw-qcell" data-cell="matrix">
+          <span class="qrw-qlabel">Matrix</span>
+          <div class="qrw-qbig" data-matrixbig>—</div>
+          <div class="qrw-qmsg" data-matrixmsg>—</div>
+        </div>
+        <div class="qrw-qcell" data-cell="logo">
+          <span class="qrw-qlabel">Logo &amp; recovery</span>
+          <div class="qrw-qbig" data-logobig>No logo</div>
+          <div class="qrw-qmsg" data-logomsg>—</div>
+        </div>
+      </div>
+      <p class="qrw-assump">Every check updates live. A 4-module quiet zone is always included (the QR spec minimum). For print, keep the code at least 2 cm (0.8 in) wide and scan one proof on your target phone before a large run.</p>
     </div>
   </div>
 </div>
 
 <script>
-  import { buildQrMatrix, qrToSvg } from '../../lib/web-tools';
-  import type { QrMatrix } from '../../lib/web-tools';
+  import {
+    QR_CONTENT_TYPES,
+    QR_EC_LEVELS,
+    buildQrPayload,
+    buildQr,
+    buildQrSvg,
+    assessContrast,
+  } from '../../lib/qr-tool';
+  import type { QrContentType, QrCode, QrEc, QrEyeShape, QrFields, QrModuleShape, QrStyle } from '../../lib/qr-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.qrg')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.qrg-in')!;
-    const ec = root.querySelector<HTMLSelectElement>('.qrg-ec')!;
-    const sizeEl = root.querySelector<HTMLSelectElement>('.qrg-size')!;
-    const preview = root.querySelector<HTMLElement>('.qrg-preview')!;
-    const status = root.querySelector<HTMLElement>('.qrg-status')!;
-    const meta = root.querySelector<HTMLElement>('.qrg-meta')!;
-    let matrix: QrMatrix | null = null;
-    let svg = '';
+  const rr = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void => {
+    const k = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.moveTo(x + k, y);
+    ctx.lineTo(x + w - k, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + k);
+    ctx.lineTo(x + w, y + h - k);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - k, y + h);
+    ctx.lineTo(x + k, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - k);
+    ctx.lineTo(x, y + k);
+    ctx.quadraticCurveTo(x, y, x + k, y);
+    ctx.closePath();
+  };
 
-    const run = () => {
-      const res = buildQrMatrix(input.value, ec.value as 'L' | 'M' | 'Q' | 'H');
-      if (!res.ok) {
-        matrix = null;
-        svg = '';
-        preview.innerHTML = '';
-        meta.textContent = '';
-        status.textContent = res.message;
-        status.className = 'tu-status qrg-status bad';
-        return;
+  const drawEye = (ctx: CanvasRenderingContext2D, ox: number, oy: number, s: number, kind: QrEyeShape, style: QrStyle): void => {
+    // outer 7×7 shape
+    ctx.beginPath();
+    if (kind === 'circle') ctx.arc(ox + 3.5 * s, oy + 3.5 * s, 3.5 * s, 0, Math.PI * 2);
+    else if (kind === 'rounded') rr(ctx, ox, oy, 7 * s, 7 * s, 1.5 * s);
+    else ctx.rect(ox, oy, 7 * s, 7 * s);
+    ctx.fillStyle = style.fg;
+    ctx.fill();
+    // punch the 5×5 inner ring (transparent or background colour)
+    ctx.save();
+    if (style.transparentBg) ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    if (kind === 'circle') ctx.arc(ox + 3.5 * s, oy + 3.5 * s, 2.5 * s, 0, Math.PI * 2);
+    else if (kind === 'rounded') rr(ctx, ox + s, oy + s, 5 * s, 5 * s, 0.85 * s);
+    else ctx.rect(ox + s, oy + s, 5 * s, 5 * s);
+    ctx.fillStyle = style.transparentBg ? '#000000' : style.bg;
+    ctx.fill();
+    ctx.restore();
+    // 3×3 centre
+    ctx.beginPath();
+    if (kind === 'circle') ctx.arc(ox + 3.5 * s, oy + 3.5 * s, 1.5 * s, 0, Math.PI * 2);
+    else if (kind === 'rounded') rr(ctx, ox + 2 * s, oy + 2 * s, 3 * s, 3 * s, 0.65 * s);
+    else ctx.rect(ox + 2 * s, oy + 2 * s, 3 * s, 3 * s);
+    ctx.fillStyle = style.fg;
+    ctx.fill();
+  };
+
+  const drawQrCanvas = (code: QrCode, style: QrStyle, logo: HTMLImageElement | null, targetPx: number): HTMLCanvasElement | null => {
+    const quiet = Math.max(0, Math.round(style.quiet));
+    const total = code.size + quiet * 2;
+    const scale = Math.max(1, Math.ceil(targetPx / total));
+    const dim = total * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = dim;
+    canvas.height = dim;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    if (!style.transparentBg) {
+      ctx.fillStyle = style.bg;
+      ctx.fillRect(0, 0, dim, dim);
+    }
+    ctx.fillStyle = style.fg;
+    const n = code.size;
+    const isFinder = (r: number, c: number) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!code.modules[r][c] || isFinder(r, c)) continue;
+        const x = (c + quiet) * scale;
+        const y = (r + quiet) * scale;
+        if (style.shape === 'square') {
+          ctx.fillRect(x, y, scale, scale);
+        } else if (style.shape === 'rounded') {
+          ctx.beginPath();
+          rr(ctx, x, y, scale, scale, scale * 0.3);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(x + scale / 2, y + scale / 2, scale * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
-      matrix = res.value;
-      svg = qrToSvg(matrix, 8, 4);
-      preview.innerHTML = svg;
-      const svgEl = preview.querySelector('svg');
-      if (svgEl) {
-        svgEl.removeAttribute('width');
-        svgEl.removeAttribute('height');
-        svgEl.style.width = '100%';
-        svgEl.style.maxWidth = '320px';
-        svgEl.style.height = 'auto';
-        svgEl.style.display = 'block';
-        svgEl.style.margin = '0 auto';
-      }
-      meta.textContent = matrix.size + ' × ' + matrix.size + ' modules · error correction ' + matrix.errorCorrection;
-      status.textContent = 'Generated in your browser — nothing was uploaded.';
-      status.className = 'tu-status qrg-status ok';
+    }
+    const eyes: Array<[number, number]> = [
+      [quiet, quiet],
+      [quiet + n - 7, quiet],
+      [quiet, quiet + n - 7],
+    ];
+    for (const [ox, oy] of eyes) drawEye(ctx, ox * scale, oy * scale, scale, style.eye, style);
+
+    if (style.logoDataUrl && logo && logo.complete && logo.naturalWidth > 0) {
+      const pct = Math.min(30, Math.max(10, style.logoSizePct ?? 22));
+      const side = (n * pct / 100) * scale;
+      const cx = (quiet + n / 2) * scale;
+      const cy = (quiet + n / 2) * scale;
+      const pad = Math.max(0.7 * scale, side * 0.12);
+      const back = side + pad * 2;
+      ctx.fillStyle = style.transparentBg ? '#ffffff' : style.bg;
+      ctx.beginPath();
+      rr(ctx, cx - back / 2, cy - back / 2, back, back, back * 0.16);
+      ctx.fill();
+      const k = Math.min(side / logo.naturalWidth, side / logo.naturalHeight);
+      const dw = logo.naturalWidth * k;
+      const dh = logo.naturalHeight * k;
+      ctx.drawImage(logo, cx - dw / 2, cy - dh / 2, dw, dh);
+    }
+    return canvas;
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.qrw')) {
+    const qs = <T extends Element>(sel: string): T => root.querySelector(sel) as T;
+    const qsa = <T extends Element>(sel: string): T[] => Array.from(root.querySelectorAll<T>(sel));
+
+    const tabs = qsa<HTMLButtonElement>('[data-type]');
+    const panels = qsa<HTMLElement>('[data-panel]');
+    const tabHint = qs<HTMLElement>('[data-tabhint]');
+    const preview = qs<HTMLElement>('[data-preview]');
+    const stage = qs<HTMLElement>('[data-stage]');
+    const errBox = qs<HTMLElement>('[data-err]');
+    const metaEl = qs<HTMLElement>('[data-previewmeta]');
+    const specBadge = qs<HTMLElement>('[data-specbadge]');
+    const copiedEl = qs<HTMLElement>('[data-copied]');
+    const payloadEl = qs<HTMLElement>('[data-payload]');
+
+    const fgInput = qs<HTMLInputElement>('[data-fg]');
+    const bgInput = qs<HTMLInputElement>('[data-bg]');
+    const fgHex = qs<HTMLElement>('[data-fghex]');
+    const bgHex = qs<HTMLElement>('[data-bghex]');
+    const transparentChk = qs<HTMLInputElement>('[data-transparent]');
+    const presets = qsa<HTMLButtonElement>('[data-preset]');
+    const shapeBtns = qsa<HTMLButtonElement>('[data-shape] [data-v]');
+    const eyeBtns = qsa<HTMLButtonElement>('[data-eye] [data-v]');
+    const ecSel = qs<HTMLSelectElement>('[data-ec]');
+    const pngSizeSel = qs<HTMLSelectElement>('[data-pngsize]');
+
+    const logoInput = qs<HTMLInputElement>('[data-logoinput]');
+    const logoRemove = qs<HTMLButtonElement>('[data-logoremove]');
+    const logoName = qs<HTMLElement>('[data-logname]');
+    const logoSliderRow = qs<HTMLElement>('[data-logoslider]');
+    const logoSize = qs<HTMLInputElement>('[data-logosize]');
+    const logoSizeVal = qs<HTMLElement>('[data-logosizeval]');
+    const logoNote = qs<HTMLElement>('[data-logonote]');
+
+    const qualityBadge = qs<HTMLElement>('[data-qualitybadge]');
+    const cellContrast = qs<HTMLElement>('[data-cell="contrast"]');
+    const cellCapacity = qs<HTMLElement>('[data-cell="capacity"]');
+    const cellMatrix = qs<HTMLElement>('[data-cell="matrix"]');
+    const cellLogo = qs<HTMLElement>('[data-cell="logo"]');
+    const contrastBig = qs<HTMLElement>('[data-contrastbig]');
+    const capBig = qs<HTMLElement>('[data-capbig]');
+    const capMeter = qs<HTMLElement>('[data-capmeter]');
+    const matrixBig = qs<HTMLElement>('[data-matrixbig]');
+    const matrixMsg = qs<HTMLElement>('[data-matrixmsg]');
+    const logoBig = qs<HTMLElement>('[data-logobig]');
+
+    // Prefill the event example with tomorrow 10:00–11:00 local time so every tab shows a live code.
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const toLocalInput = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    const eventStartInput = qs<HTMLInputElement>('[data-field="eventStart"]');
+    const eventEndInput = qs<HTMLInputElement>('[data-field="eventEnd"]');
+    if (!eventStartInput.value) {
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10, 0, 0);
+      eventStartInput.value = toLocalInput(start);
+      eventEndInput.value = toLocalInput(new Date(start.getTime() + 60 * 60 * 1000));
+    }
+
+    let activeType: QrContentType = 'url';
+    let shape: QrModuleShape = 'square';
+    let eye: QrEyeShape = 'square';
+    let code: QrCode | null = null;
+    let svgMarkup = '';
+    let payloadText = '';
+    let logoDataUrl = '';
+    let logoImg: HTMLImageElement | null = null;
+    let logoStatusMsg = '';
+    let toastTimer = 0;
+
+    const showToast = (msg: string): void => {
+      copiedEl.textContent = msg;
+      copiedEl.classList.add('show');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        copiedEl.classList.remove('show');
+        window.setTimeout(() => {
+          if (!copiedEl.classList.contains('show')) copiedEl.textContent = '';
+        }, 200);
+      }, 1900);
     };
 
-    const download = (blob: Blob, name: string) => {
+    const currentStyle = (): QrStyle => ({
+      fg: fgInput.value.toLowerCase(),
+      bg: bgInput.value.toLowerCase(),
+      transparentBg: transparentChk.checked,
+      shape,
+      eye,
+      quiet: 4,
+      logoDataUrl: logoDataUrl || undefined,
+      logoSizePct: logoDataUrl ? Number(logoSize.value) : undefined,
+    });
+
+    const collectFields = (): QrFields => {
+      const f: Record<string, string | boolean> = {};
+      for (const el of qsa<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-field]')) {
+        const key = el.dataset.field as string;
+        const isCheckbox = el instanceof HTMLInputElement && el.type === 'checkbox';
+        f[key] = isCheckbox ? (el as HTMLInputElement).checked : el.value;
+      }
+      return f as QrFields;
+    };
+
+    const setCell = (cell: HTMLElement, level: 'ok' | 'warn' | 'bad', msg: string): void => {
+      cell.classList.remove('is-ok', 'is-warn', 'is-bad');
+      cell.classList.add('is-' + level);
+      const msgEl = cell.querySelector<HTMLElement>('.qrw-qmsg');
+      if (msgEl) msgEl.textContent = msg;
+    };
+
+    const setLogoNote = (msg: string, level: 'ok' | 'warn'): void => {
+      logoNote.hidden = false;
+      logoNote.className = 'qrw-note ' + level;
+      logoNote.textContent = msg;
+    };
+
+    const syncColors = (): void => {
+      fgHex.textContent = fgInput.value.toLowerCase();
+      bgHex.textContent = bgInput.value.toLowerCase();
+    };
+
+    const matchPreset = (): void => {
+      const fg = fgInput.value.toLowerCase();
+      const bg = bgInput.value.toLowerCase();
+      let matched = '';
+      if (!transparentChk.checked) {
+        for (const b of presets) {
+          if ((b.dataset.pfg || '').toLowerCase() === fg && (b.dataset.pbg || '').toLowerCase() === bg) matched = b.dataset.preset || '';
+        }
+      }
+      for (const b of presets) b.classList.toggle('active', b.dataset.preset === matched);
+    };
+
+    const fail = (msg: string): void => {
+      code = null;
+      svgMarkup = '';
+      payloadText = '';
+      preview.innerHTML = '';
+      stage.classList.remove('is-transparent');
+      errBox.textContent = msg;
+      errBox.hidden = false;
+      metaEl.textContent = 'No code yet';
+      specBadge.textContent = 'Check input';
+      specBadge.className = 'qrw-badge bad';
+      payloadEl.textContent = '—';
+      qualityBadge.textContent = 'Fix input';
+      qualityBadge.className = 'qrw-badge bad';
+      for (const cell of [cellContrast, cellCapacity, cellMatrix, cellLogo]) {
+        cell.classList.remove('is-ok', 'is-warn', 'is-bad');
+        const msgEl = cell.querySelector<HTMLElement>('.qrw-qmsg');
+        if (msgEl) msgEl.textContent = 'Fix the input error above to see this check.';
+      }
+      contrastBig.textContent = '—';
+      capBig.textContent = '—';
+      matrixBig.textContent = '—';
+      logoBig.textContent = '—';
+      capMeter.style.width = '0%';
+      if (logoDataUrl) logoNote.hidden = false;
+    };
+
+    const updateQuality = (): void => {
+      if (!code) return;
+      const st = currentStyle();
+      const ec = code.ec;
+      const recovery = QR_EC_LEVELS.find((e) => e.value === ec)?.recovery || '';
+      const levels: Array<'ok' | 'warn' | 'bad'> = [];
+
+      // 1) contrast
+      const verdict = assessContrast(st.fg, st.bg, { transparentBg: st.transparentBg });
+      let clevel = verdict.level;
+      if (st.transparentBg && clevel === 'ok') clevel = 'warn';
+      contrastBig.textContent = Number.isFinite(verdict.ratio) ? `${verdict.ratio >= 10 ? Math.round(verdict.ratio) : verdict.ratio.toFixed(1)}:1` : '—';
+      setCell(cellContrast, clevel, verdict.message);
+      levels.push(clevel);
+
+      // 2) capacity
+      const pct = Math.min(100, (code.bytes / code.capacity) * 100);
+      capBig.textContent = `${code.bytes.toLocaleString('en-US')} / ${code.capacity.toLocaleString('en-US')} bytes`;
+      capMeter.style.width = `${Math.max(2, pct)}%`;
+      capMeter.className = pct >= 90 ? 'warn' : pct >= 70 ? 'mid' : '';
+      let capLevel: 'ok' | 'warn' = 'ok';
+      let capMessage: string;
+      if (pct >= 90) {
+        capLevel = 'warn';
+        capMessage = `Using ${pct.toFixed(0)}% of level ${ec} capacity — the pattern is dense, test before small print.`;
+      } else {
+        capMessage = `${pct.toFixed(0)}% of byte capacity at level ${ec} (${recovery} error recovery).`;
+      }
+      setCell(cellCapacity, capLevel, capMessage);
+      levels.push(capLevel);
+
+      // 3) matrix
+      matrixBig.textContent = `v${code.version} · ${code.size} × ${code.size}`;
+      setCell(cellMatrix, 'ok', `${code.size + 8} × ${code.size + 8} grid with the 4-module quiet zone · UTF-8 byte mode.`);
+      levels.push('ok');
+
+      // 4) logo & recovery
+      let logoLevel: 'ok' | 'warn' | 'bad';
+      let logoMessage: string;
+      if (!logoDataUrl) {
+        logoBig.textContent = 'No logo';
+        logoLevel = 'ok';
+        logoMessage = `All error-correction data is available at level ${ec} (${recovery} recovery).`;
+        logoNote.hidden = true;
+        logoStatusMsg = '';
+      } else {
+        const sz = Number(logoSize.value);
+        logoBig.textContent = `${sz}% center`;
+        if (ec !== 'H') {
+          logoLevel = 'bad';
+          logoMessage = `A logo with level ${ec} can hide too much data — switch error correction to H (30% recovery).`;
+          setLogoNote('Error correction H is recommended with a logo — raise it above.', 'warn');
+        } else if (sz > 25) {
+          logoLevel = 'warn';
+          logoMessage = `${sz}% is larger than the safe 25% ceiling — try 14–24%.`;
+          setLogoNote('Logo above 25% may break scanning — keep it 14–24%.', 'warn');
+        } else {
+          logoLevel = 'ok';
+          logoMessage = `Level H recovers up to 30% damage — a ${sz}% logo leaves headroom.`;
+          if (logoStatusMsg) setLogoNote(logoStatusMsg, 'ok');
+          else setLogoNote(`Level H is on — enough error recovery for a ${sz}% centered logo.`, 'ok');
+        }
+      }
+      setCell(cellLogo, logoLevel, logoMessage);
+      levels.push(logoLevel);
+
+      const badCount = levels.filter((l) => l === 'bad').length;
+      const warnCount = levels.filter((l) => l === 'warn').length;
+      if (badCount > 0) {
+        qualityBadge.textContent = `${badCount} issue${badCount > 1 ? 's' : ''} to fix`;
+        qualityBadge.className = 'qrw-badge bad';
+      } else if (warnCount > 0) {
+        qualityBadge.textContent = `${warnCount} warning${warnCount > 1 ? 's' : ''}`;
+        qualityBadge.className = 'qrw-badge warn';
+      } else {
+        qualityBadge.textContent = 'Ready to scan';
+        qualityBadge.className = 'qrw-badge ok';
+      }
+    };
+
+    const compute = (): void => {
+      const payload = buildQrPayload(activeType, collectFields());
+      if (!payload.ok) {
+        fail(payload.error);
+        return;
+      }
+      payloadText = payload.text;
+      const built = buildQr(payloadText, ecSel.value as QrEc);
+      if (!built.ok) {
+        fail(built.error);
+        return;
+      }
+      code = built.value;
+      svgMarkup = buildQrSvg(code, currentStyle());
+      preview.innerHTML = svgMarkup;
+      errBox.hidden = true;
+      stage.classList.toggle('is-transparent', transparentChk.checked);
+      payloadEl.textContent = payloadText;
+      metaEl.textContent = `${code.bytes} bytes · ${code.size} × ${code.size} · EC ${code.ec}`;
+      specBadge.textContent = `v${code.version} · ${code.size} × ${code.size}`;
+      specBadge.className = 'qrw-badge';
+      updateQuality();
+    };
+
+    const downloadBlob = (blob: Blob, name: string): void => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = name;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
 
-    const downloadSvg = () => {
-      if (!matrix) run();
-      if (!matrix) return;
-      download(new Blob([svg], { type: 'image/svg+xml' }), 'qr-code.svg');
-      status.textContent = 'Downloaded qr-code.svg.';
-      status.className = 'tu-status qrg-status ok';
-    };
+    // ---- tabs ----
+    for (const btn of tabs) {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.type as QrContentType;
+        if (type === activeType) return;
+        activeType = type;
+        for (const b of tabs) {
+          const on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        }
+        for (const p of panels) p.hidden = p.dataset.panel !== type;
+        tabHint.textContent = QR_CONTENT_TYPES.find((t) => t.id === type)?.hint || '';
+        compute();
+      });
+    }
 
-    const downloadPng = () => {
-      if (!matrix) run();
-      if (!matrix) return;
-      const m = matrix;
-      const px = Number(sizeEl.value) || 256;
-      const margin = 4;
-      const total = m.size + margin * 2;
-      const scale = Math.max(1, Math.floor(px / total));
-      const dim = total * scale;
-      const canvas = document.createElement('canvas');
-      canvas.width = dim;
-      canvas.height = dim;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        status.textContent = 'Canvas is not available in this browser — use Download SVG.';
-        status.className = 'tu-status qrg-status bad';
+    // ---- content fields + controls (live) ----
+    const onField = (e: Event): void => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      if (t.matches('[data-field],[data-fg],[data-bg],[data-logosize],[data-ec],[data-transparent]')) {
+        if (t === fgInput || t === bgInput) {
+          syncColors();
+          matchPreset();
+        }
+        if (t === logoSize) logoSizeVal.textContent = `${logoSize.value}%`;
+        compute();
+      }
+    };
+    root.addEventListener('input', onField);
+    root.addEventListener('change', onField);
+
+    // ---- colors ----
+    for (const b of presets) {
+      b.addEventListener('click', () => {
+        fgInput.value = b.dataset.pfg || '#000000';
+        bgInput.value = b.dataset.pbg || '#ffffff';
+        transparentChk.checked = false;
+        syncColors();
+        matchPreset();
+        compute();
+      });
+    }
+    qs<HTMLButtonElement>('[data-swap]').addEventListener('click', () => {
+      const tmp = fgInput.value;
+      fgInput.value = bgInput.value;
+      bgInput.value = tmp;
+      syncColors();
+      matchPreset();
+      compute();
+    });
+
+    // ---- shape / eye ----
+    for (const b of shapeBtns) {
+      b.addEventListener('click', () => {
+        shape = (b.dataset.v as QrModuleShape) || 'square';
+        for (const x of shapeBtns) x.classList.toggle('active', x === b);
+        compute();
+      });
+    }
+    for (const b of eyeBtns) {
+      b.addEventListener('click', () => {
+        eye = (b.dataset.v as QrEyeShape) || 'square';
+        for (const x of eyeBtns) x.classList.toggle('active', x === b);
+        compute();
+      });
+    }
+
+    // ---- logo ----
+    logoInput.addEventListener('change', () => {
+      const file = logoInput.files && logoInput.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        logoNote.hidden = false;
+        logoNote.className = 'qrw-note warn';
+        logoNote.textContent = 'That file is not an image — choose PNG, JPG, SVG or WebP.';
+        logoInput.value = '';
         return;
       }
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, dim, dim);
-      ctx.fillStyle = '#000000';
-      for (let r = 0; r < m.size; r++) {
-        for (let c = 0; c < m.size; c++) {
-          if (m.modules[r][c]) ctx.fillRect((c + margin) * scale, (r + margin) * scale, scale, scale);
-        }
+      if (file.size > 3 * 1024 * 1024) {
+        logoNote.hidden = false;
+        logoNote.className = 'qrw-note warn';
+        logoNote.textContent = 'Image is larger than 3 MB — pick a smaller logo file.';
+        logoInput.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const url = String(reader.result);
+        const img = new Image();
+        img.onload = () => {
+          logoDataUrl = url;
+          logoImg = img;
+          logoName.textContent = file.name;
+          logoRemove.hidden = false;
+          logoSliderRow.hidden = false;
+          logoStatusMsg = '';
+          if (ecSel.value !== 'H') {
+            ecSel.value = 'H';
+            logoStatusMsg = 'Error correction switched to H — the best recovery for a centered logo.';
+          }
+          compute();
+        };
+        img.onerror = () => {
+          logoNote.hidden = false;
+          logoNote.className = 'qrw-note warn';
+          logoNote.textContent = 'Could not read that image — try a PNG or JPG file.';
+          logoInput.value = '';
+        };
+        img.src = url;
+      };
+      reader.onerror = () => {
+        logoNote.hidden = false;
+        logoNote.className = 'qrw-note warn';
+        logoNote.textContent = 'Could not read that file — please try again.';
+      };
+      reader.readAsDataURL(file);
+    });
+    logoRemove.addEventListener('click', () => {
+      logoDataUrl = '';
+      logoImg = null;
+      logoStatusMsg = '';
+      logoInput.value = '';
+      logoRemove.hidden = true;
+      logoSliderRow.hidden = true;
+      logoNote.hidden = true;
+      logoName.textContent = 'PNG, JPG, SVG or WebP · stays in this tab';
+      compute();
+    });
+
+    // ---- exports ----
+    qs<HTMLButtonElement>('[data-downloadpng]').addEventListener('click', () => {
+      if (!code) return;
+      const target = Number(pngSizeSel.value) || 1024;
+      const canvas = drawQrCanvas(code, currentStyle(), logoImg, target);
+      if (!canvas) {
+        showToast('Canvas unavailable — use Download SVG');
+        return;
       }
       canvas.toBlob((blob) => {
-        if (!blob) return;
-        download(blob, 'qr-code.png');
-        status.textContent = 'Downloaded qr-code.png (' + dim + ' × ' + dim + ' px).';
-        status.className = 'tu-status qrg-status ok';
+        if (!blob) {
+          showToast('PNG export failed — try Download SVG');
+          return;
+        }
+        downloadBlob(blob, 'qr-code.png');
+        showToast(`PNG saved · ${canvas.width} × ${canvas.height} px`);
       }, 'image/png');
-    };
-
-    root.querySelector('.qrg-run')!.addEventListener('click', run);
-    root.querySelector('.qrg-svg')!.addEventListener('click', downloadSvg);
-    root.querySelector('.qrg-png')!.addEventListener('click', downloadPng);
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
     });
-    if (input.value) run();
+    qs<HTMLButtonElement>('[data-downloadsvg]').addEventListener('click', () => {
+      if (!svgMarkup) return;
+      downloadBlob(new Blob([svgMarkup], { type: 'image/svg+xml' }), 'qr-code.svg');
+      showToast('SVG saved · scalable vector');
+    });
+    qs<HTMLButtonElement>('[data-copypng]').addEventListener('click', () => {
+      if (!code) return;
+      const target = Math.max(512, Number(pngSizeSel.value) || 1024);
+      const canvas = drawQrCanvas(code, currentStyle(), logoImg, Math.min(target, 1024));
+      if (!canvas) return;
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          showToast('PNG export failed — try Download PNG');
+          return;
+        }
+        try {
+          if (typeof ClipboardItem === 'undefined') throw new Error('no ClipboardItem');
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('PNG copied to clipboard');
+        } catch {
+          showToast('Copy blocked by browser — use Download PNG');
+        }
+      }, 'image/png');
+    });
+    qs<HTMLButtonElement>('[data-copysvg]').addEventListener('click', () => {
+      if (!svgMarkup) return;
+      navigator.clipboard.writeText(svgMarkup).then(
+        () => showToast('SVG code copied'),
+        () => showToast('Copy blocked by browser'),
+      );
+    });
+    qs<HTMLButtonElement>('[data-copypayload]').addEventListener('click', () => {
+      if (!payloadText) return;
+      navigator.clipboard.writeText(payloadText).then(
+        () => showToast('Encoded content copied'),
+        () => showToast('Copy blocked by browser'),
+      );
+    });
+
+    // init
+    syncColors();
+    matchPreset();
+    logoSizeVal.textContent = `${logoSize.value}%`;
+    compute();
   }
 </script>
 
-<style>
-  .qrg-opts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; }
-  .qrg-opts .tu-opt { margin-bottom: 0; }
-  .qrg-preview { min-height: 120px; display: flex; align-items: center; justify-content: center; }
-  .tu-preview.qrg-preview { max-width: none; max-height: none; border: 0; margin-top: 6px; }
-  .qrg-meta { overflow-wrap: anywhere; margin-top: 8px; }
+<style is:global>
+  .workspace:has(> .qrw) > .ws-status { display: none; }
+  .workspace:has(> .qrw) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  .qrw {
+    --qrw-ok: #15803d;
+    --qrw-ok-bg: #ecfdf3;
+    --qrw-ok-border: #bbf7d0;
+    --qrw-bad: #b91c1c;
+    --qrw-bad-bg: #fef2f2;
+    --qrw-bad-border: #fecaca;
+    --qrw-warn: #b45309;
+    --qrw-warn-bg: #fffbeb;
+    --qrw-warn-border: #fde68a;
+    margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 12px;
+    color: var(--fg); font-family: inherit;
+  }
+  html[data-theme="dark"] .qrw {
+    --qrw-ok: #4ade80; --qrw-ok-bg: rgba(34, 197, 94, 0.1); --qrw-ok-border: rgba(34, 197, 94, 0.28);
+    --qrw-bad: #fca5a5; --qrw-bad-bg: rgba(239, 68, 68, 0.1); --qrw-bad-border: rgba(239, 68, 68, 0.3);
+    --qrw-warn: #fbbf24; --qrw-warn-bg: rgba(251, 191, 36, 0.08); --qrw-warn-border: rgba(251, 191, 36, 0.28);
+  }
+  .qrw *, .qrw *::before, .qrw *::after { box-sizing: border-box; }
+  .qrw [hidden] { display: none !important; }
+  .qrw button, .qrw input, .qrw select, .qrw textarea { font: inherit; }
+  .qrw-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  .qrw code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+  .qrw-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .qrw-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft); }
+  .qrw-headtitle { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .qrw-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .qrw-headright { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .qrw-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--muted); background: var(--card); border: 1px solid var(--line); }
+  .qrw-badge.ok { color: var(--qrw-ok); background: var(--qrw-ok-bg); border-color: var(--qrw-ok-border); }
+  .qrw-badge.bad { color: var(--qrw-bad); background: var(--qrw-bad-bg); border-color: var(--qrw-bad-border); }
+  .qrw-badge.warn { color: var(--qrw-warn); background: var(--qrw-warn-bg); border-color: var(--qrw-warn-border); }
+
+  .qrw-tabs { display: flex; align-items: center; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--card); flex-wrap: wrap; }
+  .qrw-tab { display: inline-flex; align-items: center; height: 38px; padding: 0 11px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; min-width: 0; }
+  .qrw-tab:hover { color: var(--fg); background: var(--bg-hover); }
+  .qrw-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .qrw-tabhint { margin-left: auto; padding: 6px 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .qrw-grid { display: grid; grid-template-columns: 396px minmax(0, 1fr); align-items: stretch; }
+  .qrw-side { display: flex; flex-direction: column; gap: 12px; padding: 13px 14px 14px; border-right: 1px solid var(--line); background: var(--card); min-width: 0; }
+  .qrw-panel { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+  .qrw-twocol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .qrw-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .qrw-flabel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .qrw-flabel em { font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 11px; opacity: 0.85; }
+
+  .qrw-in, .qrw-ta, .qrw-sel { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--fg); outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+  .qrw-in { height: 36px; padding: 0 10px; font-size: 12.5px; }
+  .qrw-ta { padding: 8px 10px; font-size: 12.5px; line-height: 1.5; resize: vertical; }
+  .qrw-dt { padding: 0 8px; font-size: 12px; }
+  .qrw-sel { height: 38px; padding: 0 28px 0 10px; font-size: 12.5px; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
+  .qrw-sel-s { height: 36px; font-size: 12px; }
+  .qrw-in:focus, .qrw-ta:focus, .qrw-sel:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+  .qrw-hint { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+  .qrw-hint code { font-size: 11px; padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-soft); }
+
+  .qrw-stylesec { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
+  .qrw-seclabel { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .qrw-colors { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
+  .qrw-colorfield { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); flex: 1; min-width: 0; }
+  .qrw-colorbox { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 8px 0 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); min-width: 0; }
+  .qrw-colorbox input[type="color"] { width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: none; cursor: pointer; flex: none; }
+  .qrw-colorbox code { font-size: 11.5px; color: var(--fg); text-transform: lowercase; overflow: hidden; text-overflow: ellipsis; }
+  .qrw-swap { flex: none; width: 34px; height: 38px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+  .qrw-swap:hover { border-color: var(--accent); color: var(--accent); }
+
+  .qrw-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+  .qrw-preset { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px 0 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-soft); color: var(--fg); font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+  .qrw-preset i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+  .qrw-preset:hover { border-color: var(--accent); color: var(--accent); }
+  .qrw-preset.active { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); font-weight: 600; }
+
+  .qrw-check { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; color: var(--fg); cursor: pointer; }
+  .qrw-check input { width: 15px; height: 15px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+  .qrw-check em { font-style: normal; color: var(--muted); font-size: 11px; }
+  .qrw-check-inline { align-self: end; height: 38px; align-items: center; }
+  .qrw-check-inline input { margin: 0; }
+
+  .qrw-frow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+  .qrw-frow > .qrw-flabel { flex: none; }
+  .qrw-seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); }
+  .qrw-seg button { height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .qrw-seg button:hover { color: var(--fg); }
+  .qrw-seg button.active { background: var(--card); color: var(--accent); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+
+  .qrw-logoblock { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .qrw-logorow { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; min-width: 0; }
+  .qrw-upload { position: relative; overflow: hidden; }
+  .qrw-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .qrw-logname { font-size: 11px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 120px; }
+  .qrw-sliderrow { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); }
+  .qrw-sliderrow > span { flex: none; white-space: nowrap; }
+  .qrw-sliderrow b { color: var(--fg); font-weight: 700; }
+  .qrw-sliderrow input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); height: 22px; margin: 0; }
+  .qrw-note { font-size: 11.5px; line-height: 1.5; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); color: var(--muted); }
+  .qrw-note.ok { color: var(--qrw-ok); background: var(--qrw-ok-bg); border-color: var(--qrw-ok-border); }
+  .qrw-note.warn { color: var(--qrw-warn); background: var(--qrw-warn-bg); border-color: var(--qrw-warn-border); }
+
+  .qrw-primary, .qrw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; min-width: 0; }
+  .qrw-primary { border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+  .qrw-primary:hover { filter: brightness(1.05); }
+  .qrw-btn { border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+  .qrw-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* right column */
+  .qrw-outwrap { display: flex; flex-direction: column; min-width: 0; background: var(--card); }
+  .qrw-outbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+  .qrw-outtitle { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .qrw-meta { font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qrw-copied { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); padding: 2px 6px; border-radius: 5px; background: var(--card); font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--qrw-ok); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+  .qrw-copied.show { opacity: 1; }
+
+  .qrw-stage { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; min-height: 286px; padding: 20px 16px; background: var(--bg-soft); transition: background-color 0.15s ease; }
+  .qrw-stage.is-transparent {
+    background-color: #ffffff;
+    background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .qrw-qr { width: 100%; max-width: 296px; min-width: 0; }
+  .qrw-qr:empty { display: none; }
+  .qrw-qr svg { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12); }
+  .qrw-err { max-width: 340px; padding: 12px 14px; border: 1px dashed var(--qrw-bad-border); border-radius: 10px; background: var(--qrw-bad-bg); color: var(--qrw-bad); font-size: 12.5px; line-height: 1.55; }
+
+  .qrw-export { display: flex; flex-direction: column; gap: 9px; padding: 11px 14px 12px; border-top: 1px solid var(--line); }
+  .qrw-exrow { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+  .qrw-exfield { display: flex; flex-direction: column; gap: 4px; min-width: 118px; flex: 1 1 118px; }
+  .qrw-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .qrw-payload { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .qrw-payloadhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .qrw-copytext { height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-soft); color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; }
+  .qrw-copytext:hover { border-color: var(--accent); color: var(--accent); }
+  .qrw-payloadbox { display: block; max-height: 92px; overflow: auto; padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-soft); color: var(--fg); font-size: 11px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qrw-foot { padding: 9px 14px 11px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+  /* scannability card */
+  .qrw-qbody { padding: 13px 14px 14px; display: flex; flex-direction: column; gap: 11px; }
+  .qrw-qgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .qrw-qcell { display: flex; flex-direction: column; gap: 5px; padding: 11px 12px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); min-width: 0; }
+  .qrw-qlabel { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .qrw-qbig { font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--fg); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .qrw-qcell.is-ok .qrw-qbig { color: var(--qrw-ok); }
+  .qrw-qcell.is-warn .qrw-qbig { color: var(--qrw-warn); }
+  .qrw-qcell.is-bad .qrw-qbig { color: var(--qrw-bad); }
+  .qrw-qmsg { font-size: 11.5px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+  .qrw-meter { height: 5px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 1px 0 2px; }
+  .qrw-meter i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--qrw-ok); transition: width 0.18s ease, background-color 0.18s ease; }
+  .qrw-meter i.mid { background: var(--accent); }
+  .qrw-meter i.warn { background: var(--qrw-bad); }
+  .qrw-assump { margin: 0; font-size: 11px; line-height: 1.55; color: var(--muted); }
+
+  @media (max-width: 920px) {
+    .qrw-grid { grid-template-columns: minmax(0, 1fr); }
+    .qrw-side { border-right: 0; border-bottom: 1px solid var(--line); }
+    .qrw-tabhint { margin-left: 0; width: 100%; padding-top: 0; }
+    .qrw-tabs { padding-top: 4px; padding-bottom: 4px; }
+    .qrw-qgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .qrw-head { padding: 9px 12px; }
+    .qrw-tab { height: 36px; padding: 0 9px; font-size: 12.5px; }
+    .qrw-side { padding: 12px 12px 13px; }
+    .qrw-twocol { grid-template-columns: minmax(0, 1fr); }
+    .qrw-check-inline { align-self: auto; height: auto; }
+    .qrw-outbar, .qrw-export, .qrw-foot, .qrw-qbody { padding-left: 12px; padding-right: 12px; }
+    .qrw-stage { padding: 16px 12px; min-height: 250px; }
+    .qrw-qr { max-width: 260px; }
+    .qrw-qgrid { grid-template-columns: minmax(0, 1fr); }
+    .qrw-logname { flex-basis: 100%; }
+    .qrw-exfield .qrw-sel-s { font-size: 11.5px; padding-right: 24px; padding-left: 8px; }
+  }
 </style>

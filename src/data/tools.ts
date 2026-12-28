@@ -1225,36 +1225,52 @@ export const tools: Tool[] = [
     name: 'QR Code Generator',
     brand: 'QR Code',
     brandHtml: 'QR<span>Generator</span>',
-    title: 'QR Code Generator — Free, PNG & SVG Download Online',
+    title: 'QR Code Generator — Custom Colors, Logo, Wi-Fi & vCard',
     description:
-      'Create QR codes for any URL, text or Wi-Fi string. Choose error correction and PNG size up to 1024 px, preview instantly, download PNG or SVG. No signup.',
-    h1: 'Free QR code generator with PNG and SVG download',
+      'Make a custom QR code with colors, shapes and a center logo. Encode URLs, Wi-Fi, vCard, email, SMS, phone, location or events — download PNG or SVG free.',
+    h1: 'QR code generator with colors, logo, Wi-Fi & vCard',
     intro:
-      'Turn any URL, plain text or contact string into a crisp QR code right in your browser. Pick the error correction level (L to H) and the PNG export size, preview updates instantly, then download a scalable SVG for print or a PNG up to 1024 pixels wide. Full UTF-8 support means Chinese text and emoji encode correctly. No signup, no watermark, nothing uploaded.',
+      'Turn a link, Wi-Fi network, contact card or calendar event into a polished QR code right in your browser. Pick a content type, style the colors and module shapes, drop a logo in the center and watch the contrast, capacity and error-correction checks update live. Download a crisp PNG up to 2048 px, an infinitely scalable SVG, or copy the image straight to your clipboard — no signup, no watermark, nothing uploaded.',
     steps: [
-      'Paste a URL or any text to encode.',
-      'Choose error correction and PNG size.',
-      'Preview the code, then press Download PNG or Download SVG.',
+      'Pick a content type — URL, Text, Wi-Fi, vCard, Email, SMS, Phone, Location or Event — and fill in the fields.',
+      'Style the code with color presets, module and eye shapes, a transparent background or a center logo.',
+      'Check the contrast and recovery badges, then download PNG or SVG or copy the image.',
     ],
     faq: [
       {
-        q: 'Is the QR code permanent?',
-        a: 'Yes. The code stays valid as long as the encoded URL or text exists — it is generated locally and not a short link or redirect service.',
+        q: 'What content types can the QR code hold?',
+        a: 'Nine built-in types: URL (https:// is added when missing), plain UTF-8 text with emoji, Wi-Fi credentials (WPA/WPA2/WPA3, WEP or open, optional hidden network), vCard 3.0 contacts, pre-filled email (mailto with subject and body), SMS, phone numbers, map coordinates (geo:) and calendar events (VCALENDAR/VEVENT with start and end times). You can inspect and copy the exact encoded payload in the Encoded content box.',
       },
       {
-        q: 'Which error correction level should I pick?',
-        a: 'Level M (15%) is a good default. Use Q or H if the code will be printed small, placed on packaging, or might get partly covered; higher levels make the pattern denser.',
+        q: 'Is a custom logo safe for scanning?',
+        a: 'Yes when you follow two rules: keep the logo centered at 25% of the code width or less and keep error correction at level H (30% recovery). Uploading a logo raises error correction to H automatically, and the Logo & recovery card warns you if you lower it or push the logo past 25%. Always scan one test print before a large run.',
       },
       {
-        q: 'Why did my long text fail to generate?',
-        a: 'QR codes have a maximum capacity (roughly 2,900 bytes at the lowest error correction). Very long text can exceed it — shorten the content or lower the error correction level.',
+        q: 'Which colors scan reliably?',
+        a: 'Dark modules on a light background scan best. The live Contrast card measures your foreground and background with the WCAG ratio: 4.5:1 or higher is strong, 3:1 to 4.5:1 is a warning, and below 3:1 is likely to fail. Light-on-dark (inverted) codes work on most modern phones but some older scanners struggle. A transparent background is checked against white, so place the code on a plain light surface.',
       },
       {
-        q: 'Does the QR code have a watermark or expire?',
-        a: 'No. It is a plain static QR code generated in your browser, free for personal and commercial use, with no tracking and no expiry.',
+        q: 'What is the difference between the downloaded PNG and SVG?',
+        a: 'Both are generated locally with the same design. PNG is a ready-to-use raster image in 256, 512, 1024 or 2048 px targets (actual pixels are rounded up to whole modules so edges stay razor sharp) and supports a transparent background. SVG is a true vector file with no size limit — recommended for printing, packaging and large signs.',
+      },
+      {
+        q: 'Why did my text fail to generate a QR code?',
+        a: 'QR codes have a hard capacity limit: up to 2,953 bytes at error correction L, 2,331 at M, 1,663 at Q and 1,273 at H (UTF-8 bytes; CJK characters take 3 bytes and emoji 4). If the content is too long the generator tells you the exact byte count and which lighter error correction level would fit — shorten the text or switch level.',
+      },
+      {
+        q: 'Do these QR codes expire or use a redirect?',
+        a: 'No. Every code is a static QR code generated in your browser, with no short-link service, no redirect, no tracking and no expiry. It stays valid as long as the encoded URL, Wi-Fi password or contact details are valid, and may be used commercially without watermarks or attribution.',
+      },
+      {
+        q: 'How small can I print the QR code?',
+        a: 'As a rule keep a code at least 2 cm (0.8 in) wide for close phone scanning, and larger for posters read from farther away. The generator always adds a 4-module quiet zone (the minimum required by the QR spec), so leave that clear area empty on your design. Denser patterns from long content or level H need more physical space — keep the pattern as low-version as possible for small print.',
+      },
+      {
+        q: 'Is my data sent to a server?',
+        a: 'No. Encoding, styling, the logo embedding, SVG and PNG rendering all run in this tab with plain JavaScript and canvas. Your text, Wi-Fi password and logo image never leaves the browser — you can even load the page once and switch off the network.',
       },
     ],
-    updated: '2026-12-20',
+    updated: '2026-12-28',
   },
 
   {
