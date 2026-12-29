@@ -1,14 +1,16 @@
 ---
 import '../../styles/tool-ui.css';
+
 const sample = JSON.stringify(
   {
     project: 'CodeTiny',
     version: 2,
-    features: ['json', 'text', 'network'],
+    active: true,
+    tags: ['json', 'editor'],
     config: { theme: 'dark', autosave: true, maxRows: 500 },
     todos: [
-      { id: 1, done: true, title: 'Ship JSON viewer' },
-      { id: 2, done: false, title: 'Add JSON to Excel' },
+      { id: 1, done: true, title: 'Ship JSON editor' },
+      { id: 2, done: false, title: 'Test tree editing' },
     ],
   },
   null,
@@ -16,130 +18,1201 @@ const sample = JSON.stringify(
 );
 ---
 
-<div class="tu je">
+<div class="tu jx">
   <div class="tu-pane">
-    <div class="je-head">
-      <span class="tu-head">Online JSON editor</span>
-      <span class="je-meta"></span>
+    <div class="jx-head">
+      <div class="jx-headtext">
+        <span class="tu-head">Online JSON editor</span>
+        <p class="jx-sub">Edit source or tree · live validation · runs locally in your browser</p>
+      </div>
+      <span class="jx-badge jx-badge-ok">Valid JSON</span>
     </div>
-    <div class="tu-btns" style="margin-top:0">
-      <button class="tu-btn primary je-format" type="button">Format</button>
-      <button class="tu-btn je-minify" type="button">Minify</button>
-      <button class="tu-btn je-sort" type="button">Sort keys</button>
-      <button class="tu-btn je-copy" type="button">Copy</button>
-      <button class="tu-btn je-dl" type="button">Download</button>
-      <button class="tu-btn je-sample" type="button">Load sample</button>
-      <button class="tu-btn je-clear" type="button">Clear</button>
+
+    <div class="jx-toolbar">
+      <button class="tu-btn primary jx-format" type="button">Format</button>
+      <button class="tu-btn jx-minify" type="button">Minify</button>
+      <button class="tu-btn jx-sort" type="button">Sort keys</button>
+      <button class="tu-btn jx-undo" type="button" disabled>Undo</button>
+      <button class="tu-btn jx-redo" type="button" disabled>Redo</button>
+      <button class="tu-btn jx-copy" type="button">Copy</button>
+      <button class="tu-btn jx-dl" type="button">Download</button>
+      <label class="tu-btn jx-upload">Upload .json<input class="jx-file" type="file" accept=".json,.txt,.geojson,application/json,text/plain" hidden /></label>
+      <button class="tu-btn jx-sample" type="button">Load sample</button>
+      <button class="tu-btn jx-clear" type="button">Clear</button>
+      <label class="jx-indent-field">Indent
+        <select class="jx-indent" aria-label="Indent width">
+          <option value="2" selected>2 spaces</option>
+          <option value="4">4 spaces</option>
+          <option value="tab">Tab</option>
+        </select>
+      </label>
     </div>
-    <p class="tu-status je-status" role="status"></p>
+
+    <div class="jx-kpis">
+      <div class="jx-kpi">
+        <span class="jx-kpi-label">Document</span>
+        <strong class="jx-kpi-val jx-k-doc">Valid JSON</strong>
+        <span class="jx-kpi-sub jx-k-docsub">In sync</span>
+      </div>
+      <div class="jx-kpi">
+        <span class="jx-kpi-label">Size</span>
+        <strong class="jx-kpi-val jx-k-size">0 B</strong>
+        <span class="jx-kpi-sub jx-k-sizesub">0 lines</span>
+      </div>
+      <div class="jx-kpi">
+        <span class="jx-kpi-label">Nodes</span>
+        <strong class="jx-kpi-val jx-k-nodes">0</strong>
+        <span class="jx-kpi-sub jx-k-nodessub">0 keys · 0 arrays</span>
+      </div>
+      <div class="jx-kpi">
+        <span class="jx-kpi-label">Depth</span>
+        <strong class="jx-kpi-val jx-k-depth">0</strong>
+        <span class="jx-kpi-sub jx-k-depthsub">0 objects · 0 values</span>
+      </div>
+    </div>
+
+    <label class="jx-drop">
+      <strong>Drop a .json or .txt file here, or click to choose</strong>
+      <small>Max 5 MB · read locally in this browser tab — nothing is uploaded</small>
+      <input class="jx-file jx-file-drop" type="file" accept=".json,.txt,.geojson,application/json,text/plain" hidden />
+    </label>
+
+    <p class="tu-status jx-status" role="status"></p>
   </div>
 
-  <div class="je-grid">
-    <div class="tu-pane">
-      <div class="je-head">
+  <div class="jx-grid">
+    <section class="tu-pane jx-pane">
+      <div class="jx-panehead">
         <span class="tu-head">Source</span>
-        <span class="je-bytes"></span>
+        <span class="jx-meta jx-srcmeta"></span>
       </div>
-      <textarea class="tu-ta je-in" spellcheck="false" rows="20" aria-label="JSON source editor" set:text={sample}></textarea>
-    </div>
-    <div class="tu-pane">
-      <div class="je-head">
-        <span class="tu-head">Tree preview (live)</span>
-        <span class="je-stats"></span>
+      <div class="jx-code">
+        <pre class="jx-gutter" aria-hidden="true"></pre>
+        <textarea class="jx-src" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="JSON source editor" set:text={sample}></textarea>
       </div>
-      <div class="je-tree"><p class="tu-empty">Valid JSON appears here as an editable preview tree.</p></div>
-    </div>
+      <div class="jx-errbox" hidden>
+        <div class="jx-errhead">
+          <strong class="jx-errtitle">Invalid JSON</strong>
+          <button class="tu-btn jx-jump" type="button">Jump to error</button>
+        </div>
+        <p class="jx-errmsg"></p>
+        <pre class="jx-errpre"></pre>
+      </div>
+    </section>
+
+    <section class="tu-pane jx-pane">
+      <div class="jx-panehead">
+        <span class="tu-head">Editable tree</span>
+        <span class="jx-meta">Click a row to select · toggle ▾ to fold</span>
+      </div>
+      <div class="jx-searchbar">
+        <input class="jx-search" type="search" placeholder="Filter keys and values…" aria-label="Filter JSON tree" />
+        <span class="jx-match" aria-live="polite"></span>
+        <button class="tu-btn jx-expand" type="button">Expand all</button>
+        <button class="tu-btn jx-collapse" type="button">Collapse all</button>
+      </div>
+      <div class="jx-tree" role="tree" aria-label="Editable JSON tree"></div>
+
+      <div class="jx-inspector">
+        <div class="jx-insphead">
+          <span class="jx-insptitle">Selected node</span>
+          <code class="jx-path">$</code>
+          <span class="jx-typepill jx-tp-object">object</span>
+        </div>
+
+        <p class="jx-insp-off" hidden>Fix the source error to edit the tree.</p>
+
+        <div class="jx-inspbody">
+          <div class="jx-insp-row jx-rename-row" hidden>
+            <label>Key name
+              <input class="jx-rename-in" type="text" maxlength="120" />
+            </label>
+            <button class="tu-btn jx-rename-btn" type="button">Rename key</button>
+          </div>
+
+          <div class="jx-insp-row jx-value-row">
+            <label>Type
+              <select class="jx-type" aria-label="Value type">
+                <option value="string">string</option>
+                <option value="number">number</option>
+                <option value="boolean">boolean</option>
+                <option value="null">null</option>
+              </select>
+            </label>
+            <label class="jx-valwrap">Value
+              <input class="jx-valin" type="text" />
+            </label>
+            <button class="tu-btn primary jx-apply-btn" type="button">Apply value</button>
+          </div>
+
+          <div class="jx-insp-row jx-add-row" hidden>
+            <label class="jx-addkey-wrap">New key
+              <input class="jx-addkey" type="text" maxlength="120" placeholder="fieldName" />
+            </label>
+            <label>Type
+              <select class="jx-addtype" aria-label="New child type">
+                <option value="string">string</option>
+                <option value="number">number</option>
+                <option value="boolean">boolean</option>
+                <option value="null">null</option>
+                <option value="object">object</option>
+                <option value="array">array</option>
+              </select>
+            </label>
+            <label class="jx-addval-wrap">Value
+              <input class="jx-addval" type="text" placeholder="text, 42, true, {&quot;a&quot;:1}…" />
+            </label>
+            <button class="tu-btn primary jx-add-btn" type="button">Add child</button>
+          </div>
+
+          <div class="jx-insp-row jx-node-actions">
+            <button class="tu-btn jx-dup-btn" type="button">Duplicate</button>
+            <button class="tu-btn jx-del-btn" type="button">Delete node</button>
+          </div>
+          <p class="jx-insp-msg" role="status"></p>
+        </div>
+      </div>
+    </section>
   </div>
+
+  <p class="jx-foot">Tab inserts indentation in Source · ⌘/Ctrl+Enter formats · tree edits update the source immediately · drafts are never uploaded or saved to a server.</p>
 </div>
 
+<style is:global>
+  .jx {
+    --jx-ok-bg: #dcfce7;
+    --jx-ok-fg: #166534;
+    --jx-ok-border: #bbf7d0;
+    --jx-bad-bg: #fee2e2;
+    --jx-bad-fg: #b91c1c;
+    --jx-bad-border: #fecaca;
+    --jx-empty-bg: #f1f5f9;
+    --jx-empty-fg: #475569;
+    --jx-empty-border: #e2e8f0;
+    --jx-err-bg: #fef2f2;
+    --jx-err-border: #fecaca;
+    --jx-err-fg: #7f1d1d;
+    --jx-err-pre-bg: #fff1f2;
+    --jx-pill-string-bg: #dcfce7;
+    --jx-pill-string-fg: #166534;
+    --jx-pill-number-bg: #dbeafe;
+    --jx-pill-number-fg: #1d4ed8;
+    --jx-pill-boolean-bg: #f3e8ff;
+    --jx-pill-boolean-fg: #7e22ce;
+    --jx-pill-null-bg: #e2e8f0;
+    --jx-pill-null-fg: #475569;
+    --jx-pill-object-bg: #fef3c7;
+    --jx-pill-object-fg: #92400e;
+    --jx-pill-array-bg: #cffafe;
+    --jx-pill-array-fg: #155e75;
+    --jx-deliver-bg: #fef2f2;
+    --jx-mark-bg: rgba(250, 204, 21, 0.38);
+  }
+  html[data-theme="dark"] .jx {
+    --jx-ok-bg: rgba(22, 163, 74, 0.16);
+    --jx-ok-fg: #86efac;
+    --jx-ok-border: rgba(22, 163, 74, 0.4);
+    --jx-bad-bg: rgba(220, 38, 38, 0.16);
+    --jx-bad-fg: #fca5a5;
+    --jx-bad-border: rgba(220, 38, 38, 0.42);
+    --jx-empty-bg: rgba(148, 163, 184, 0.12);
+    --jx-empty-fg: #cbd5e1;
+    --jx-empty-border: var(--line);
+    --jx-err-bg: rgba(220, 38, 38, 0.1);
+    --jx-err-border: rgba(220, 38, 38, 0.45);
+    --jx-err-fg: #fecaca;
+    --jx-err-pre-bg: rgba(127, 29, 29, 0.3);
+    --jx-pill-string-bg: rgba(22, 163, 74, 0.16);
+    --jx-pill-string-fg: #86efac;
+    --jx-pill-number-bg: rgba(59, 130, 246, 0.18);
+    --jx-pill-number-fg: #93c5fd;
+    --jx-pill-boolean-bg: rgba(168, 85, 247, 0.18);
+    --jx-pill-boolean-fg: #d8b4fe;
+    --jx-pill-null-bg: rgba(148, 163, 184, 0.16);
+    --jx-pill-null-fg: #cbd5e1;
+    --jx-pill-object-bg: rgba(245, 158, 11, 0.18);
+    --jx-pill-object-fg: #fcd34d;
+    --jx-pill-array-bg: rgba(6, 182, 212, 0.16);
+    --jx-pill-array-fg: #67e8f9;
+    --jx-deliver-bg: rgba(220, 38, 38, 0.12);
+  }
+  .jx .jx-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .jx .jx-head .tu-head { margin-bottom: 2px; }
+  .jx .jx-sub {
+    margin: 0;
+    color: var(--muted, #64748b);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .jx .jx-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .jx .jx-badge-ok { background: var(--jx-ok-bg); color: var(--jx-ok-fg); border-color: var(--jx-ok-border); }
+  .jx .jx-badge-bad { background: var(--jx-bad-bg); color: var(--jx-bad-fg); border-color: var(--jx-bad-border); }
+  .jx .jx-badge-empty { background: var(--jx-empty-bg); color: var(--jx-empty-fg); border-color: var(--jx-empty-border); }
+  .jx .jx-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .jx .jx-toolbar .tu-btn { margin: 0; cursor: pointer; }
+  .jx .jx-toolbar .tu-btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+  .jx .jx-upload { display: inline-flex; align-items: center; }
+  .jx .jx-indent-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted, #64748b);
+    white-space: nowrap;
+  }
+  .jx .jx-indent {
+    border: 1px solid var(--line, #d8dee6);
+    border-radius: 8px;
+    padding: 6px 8px;
+    background: var(--card, #fff);
+    font-size: 12.5px;
+    color: var(--fg, #0f172a);
+  }
+  .jx .jx-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .jx .jx-kpi {
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: var(--code-bg, #f8fafc);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: var(--fg, #0f172a);
+  }
+  .jx .jx-kpi:first-child {
+    background: var(--accent-soft, #eff6ff);
+    border-color: var(--accent-border, #bfdbfe);
+  }
+  .jx .jx-kpi-label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted, #64748b);
+  }
+  .jx .jx-kpi-val {
+    font-size: 19px;
+    line-height: 1.2;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+  }
+  .jx .jx-kpi-sub {
+    font-size: 11.5px;
+    color: var(--muted, #64748b);
+    overflow-wrap: anywhere;
+  }
+  .jx .jx-drop {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 11px 14px;
+    border: 1px dashed var(--line-strong, #cbd5e1);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--fg, #0f172a);
+  }
+  .jx .jx-drop.dragover { border-color: var(--accent, #2563eb); background: var(--accent-soft, #eff6ff); }
+  .jx .jx-drop small { color: var(--muted, #64748b); font-size: 12px; }
+  .jx .jx-status {
+    min-height: 18px;
+    margin: 10px 0 0;
+    font-size: 12.5px;
+  }
+  html[data-theme="dark"] .jx .jx-status.ok { color: #4ade80; }
+  html[data-theme="dark"] .jx .jx-status.bad { color: #f87171; }
+  .jx .jx-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    margin-top: 16px;
+  }
+  .jx .jx-pane { min-width: 0; }
+  .jx .jx-panehead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .jx .jx-panehead .tu-head { margin-bottom: 0; }
+  .jx .jx-meta {
+    font-size: 12px;
+    color: var(--muted, #64748b);
+    line-height: 1.35;
+  }
+  .jx .jx-code {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--line, #dbe2ea);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    overflow: hidden;
+    height: 430px;
+  }
+  .jx .jx-gutter {
+    margin: 0;
+    padding: 10px 8px 10px 10px;
+    min-width: 40px;
+    max-width: 52px;
+    text-align: right;
+    color: var(--muted, #94a3b8);
+    background: var(--bg-soft, #f1f5f9);
+    border-right: 1px solid var(--line, #e2e8f0);
+    font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow: hidden;
+    user-select: none;
+    flex: none;
+  }
+  .jx .jx-gutter .jx-ln { display: inline-block; width: 100%; }
+  .jx .jx-gutter .jx-ln-err { background: var(--jx-bad-bg); color: var(--jx-bad-fg); font-weight: 700; border-radius: 3px; }
+  .jx .jx-src {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    resize: none;
+    padding: 10px 12px;
+    background: var(--card, #fff);
+    color: var(--fg, #0f172a);
+    caret-color: var(--fg, #0f172a);
+    font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre;
+    overflow: auto;
+    tab-size: 2;
+  }
+  .jx .jx-src:focus { box-shadow: inset 0 0 0 2px var(--accent-border, rgba(37, 99, 235, 0.25)); }
+  .jx .jx-errbox {
+    margin-top: 10px;
+    border: 1px solid var(--jx-err-border);
+    background: var(--jx-err-bg);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--jx-err-fg);
+  }
+  .jx .jx-errhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .jx .jx-errtitle { font-size: 13px; }
+  .jx .jx-errbox .jx-jump { padding: 4px 9px; font-size: 12px; margin: 0; }
+  .jx .jx-errmsg { margin: 5px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
+  .jx .jx-errpre {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--jx-err-pre-bg);
+    color: var(--jx-err-fg);
+    border: 1px solid var(--jx-err-border);
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .jx .jx-searchbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .jx .jx-search {
+    flex: 1 1 160px;
+    min-width: 0;
+    border: 1px solid var(--line, #d8dee6);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: var(--fg, #0f172a);
+    background: var(--card, #fff);
+  }
+  .jx .jx-search::placeholder { color: var(--muted, #94a3b8); }
+  .jx .jx-match { font-size: 12px; color: var(--muted, #64748b); white-space: nowrap; }
+  .jx .jx-searchbar .tu-btn { margin: 0; padding: 6px 10px; font-size: 12px; }
+  .jx .jx-tree {
+    max-height: 360px;
+    overflow: auto;
+    border: 1px solid var(--line, #dbe2ea);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    padding: 6px;
+    font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    max-width: 100%;
+    color: var(--fg, #0f172a);
+  }
+  .jx .jx-empty {
+    margin: 16px 8px;
+    color: var(--muted, #64748b);
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  .jx .jx-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: max-content;
+    padding: 3px 8px 3px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--fg, #0f172a);
+    outline: none;
+  }
+  .jx .jx-row:hover { background: var(--bg-hover, #eef2f7); }
+  .jx .jx-row:focus-visible { box-shadow: 0 0 0 2px var(--accent, rgba(37, 99, 235, 0.4)); }
+  .jx .jx-row.jx-row-sel { background: var(--accent-soft, #dbeafe); box-shadow: inset 0 0 0 1px var(--accent-border, #93c5fd); }
+  .jx .jx-row mark { background: var(--jx-mark-bg); color: inherit; border-radius: 3px; padding: 0 1px; }
+  .jx .jx-tw {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--muted, #64748b);
+    font-size: 11px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .jx .jx-tw:hover { background: var(--bg-hover, #e2e8f0); }
+  .jx .jx-tw-leaf { visibility: hidden; }
+  .jx .jx-key { flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--jv-key, #7c3aed); }
+  .jx .jx-key-root { color: var(--muted, #64748b); }
+  .jx .jx-colon { flex: none; color: var(--muted, #94a3b8); }
+  .jx .jx-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jx .jx-val-string { color: var(--jv-string, #15803d); }
+  .jx .jx-val-number { color: var(--jv-number, #c2410c); }
+  .jx .jx-val-boolean { color: var(--jv-bool, #9333ea); }
+  .jx .jx-val-null { color: var(--jv-null, #64748b); }
+  .jx .jx-val-object, .jx .jx-val-array { color: var(--muted, #475569); }
+  .jx .jx-trunc {
+    padding: 8px;
+    color: var(--muted, #64748b);
+    font: 12px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  .jx .jx-inspector {
+    margin-top: 12px;
+    border: 1px solid var(--line, #dbe2ea);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--card, #fff);
+    color: var(--fg, #0f172a);
+    min-width: 0;
+  }
+  .jx .jx-insphead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .jx .jx-insptitle { font-size: 12px; font-weight: 700; color: var(--muted, #64748b); text-transform: uppercase; letter-spacing: 0.05em; }
+  .jx .jx-path {
+    font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--code-bg, #f1f5f9);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 6px;
+    padding: 3px 7px;
+    color: var(--fg, #0f172a);
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .jx .jx-typepill {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--jx-pill-null-bg);
+    color: var(--jx-pill-null-fg);
+    font-weight: 700;
+  }
+  .jx .jx-tp-string { background: var(--jx-pill-string-bg); color: var(--jx-pill-string-fg); }
+  .jx .jx-tp-number { background: var(--jx-pill-number-bg); color: var(--jx-pill-number-fg); }
+  .jx .jx-tp-boolean { background: var(--jx-pill-boolean-bg); color: var(--jx-pill-boolean-fg); }
+  .jx .jx-tp-null { background: var(--jx-pill-null-bg); color: var(--jx-pill-null-fg); }
+  .jx .jx-tp-object { background: var(--jx-pill-object-bg); color: var(--jx-pill-object-fg); }
+  .jx .jx-tp-array { background: var(--jx-pill-array-bg); color: var(--jx-pill-array-fg); }
+  .jx .jx-insp-off { margin: 0; font-size: 12.5px; color: var(--muted, #64748b); }
+  .jx .jx-insp-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .jx .jx-insp-row label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--muted, #64748b);
+    min-width: 0;
+    flex: 1 1 130px;
+  }
+  .jx .jx-insp-row input,
+  .jx .jx-insp-row select {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--line, #d8dee6);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 13px;
+    background: var(--card, #fff);
+    color: var(--fg, #0f172a);
+    min-height: 34px;
+  }
+  .jx .jx-insp-row input::placeholder { color: var(--muted, #94a3b8); }
+  .jx .jx-insp-row input:disabled { background: var(--bg-soft, #f1f5f9); color: var(--muted, #94a3b8); }
+  .jx .jx-insp-row .tu-btn { margin: 0; padding: 8px 12px; font-size: 12.5px; cursor: pointer; }
+  .jx .jx-node-actions .jx-del-btn { color: var(--jx-bad-fg); border-color: var(--jx-bad-border); background: var(--jx-deliver-bg); }
+  .jx .jx-insp-msg { margin: 2px 0 0; font-size: 12.5px; min-height: 16px; color: var(--muted, #64748b); overflow-wrap: anywhere; }
+  .jx .jx-insp-msg.is-ok { color: var(--jx-ok-fg); }
+  .jx .jx-insp-msg.is-bad { color: var(--jx-bad-fg); }
+  .jx .jx-foot { margin: 14px 0 0; font-size: 12px; color: var(--muted, #64748b); line-height: 1.5; }
+  .jx .jx-hidden { display: none !important; }
+  .jx [hidden] { display: none !important; }
+
+  @media (max-width: 960px) {
+    .jx .jx-grid { grid-template-columns: 1fr; }
+    .jx .jx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .jx .jx-toolbar { gap: 6px; }
+    .jx .jx-toolbar .tu-btn { padding: 7px 10px; font-size: 12px; }
+    .jx .jx-indent-field { margin-left: 0; }
+    .jx .jx-kpi { padding: 10px 12px; }
+    .jx .jx-kpi-val { font-size: 16px; }
+    .jx .jx-code { height: 300px; }
+    .jx .jx-src { height: 100% !important; min-height: 0 !important; }
+    .jx .jx-tree { max-height: 300px; }
+    .jx .jx-insp-row label { flex: 1 1 100%; }
+    .jx .jx-insp-row .tu-btn { width: 100%; }
+    .jx .jx-panehead { align-items: flex-start; }
+  }
+</style>
+
 <script>
-  import { parseJson, sortKeysDeep, formatBytes } from '../../lib/json-format';
-  import { renderJsonTree } from '../../lib/json-tree';
+  import {
+    addChildAtPath,
+    buildEditorRows,
+    collectExpandablePaths,
+    decodeJsonPath,
+    deleteAtPath,
+    duplicateAtPath,
+    editorSize,
+    editorStats,
+    formatEditorJson,
+    formatJsonPath,
+    getAtPath,
+    nodeType,
+    parseEditorJson,
+    parseTypedValue,
+    renameKeyAtPath,
+    setAtPath,
+    type Indent,
+    type JsonPath,
+    type NewValueType,
+  } from '../../lib/json-editor';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.je')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.je-in')!;
-    const status = root.querySelector<HTMLElement>('.je-status')!;
-    const meta = root.querySelector<HTMLElement>('.je-meta')!;
-    const bytesEl = root.querySelector<HTMLElement>('.je-bytes')!;
-    const statsEl = root.querySelector<HTMLElement>('.je-stats')!;
-    const treeEl = root.querySelector<HTMLElement>('.je-tree')!;
-    let timer = 0;
+  for (const root of document.querySelectorAll<HTMLElement>('.jx')) {
+    const q = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel)!;
+    const src = q<HTMLTextAreaElement>('.jx-src');
+    const gutter = q<HTMLElement>('.jx-gutter');
+    const srcMeta = q<HTMLElement>('.jx-srcmeta');
+    const statusEl = q<HTMLElement>('.jx-status');
+    const badge = q<HTMLElement>('.jx-badge');
+    const errBox = q<HTMLElement>('.jx-errbox');
+    const errTitle = q<HTMLElement>('.jx-errtitle');
+    const errMsg = q<HTMLElement>('.jx-errmsg');
+    const errPre = q<HTMLElement>('.jx-errpre');
+    const jumpBtn = q<HTMLButtonElement>('.jx-jump');
+    const treeEl = q<HTMLElement>('.jx-tree');
+    const searchInput = q<HTMLInputElement>('.jx-search');
+    const matchEl = q<HTMLElement>('.jx-match');
+    const expandBtn = q<HTMLButtonElement>('.jx-expand');
+    const collapseBtn = q<HTMLButtonElement>('.jx-collapse');
+    const inspector = q<HTMLElement>('.jx-inspector');
+    const inspOff = q<HTMLElement>('.jx-insp-off');
+    const inspHead = q<HTMLElement>('.jx-insphead');
+    const inspBody = q<HTMLElement>('.jx-inspbody');
+    const pathEl = q<HTMLElement>('.jx-path');
+    const typePill = q<HTMLElement>('.jx-typepill');
+    const renameRow = q<HTMLElement>('.jx-rename-row');
+    const renameIn = q<HTMLInputElement>('.jx-rename-in');
+    const renameBtn = q<HTMLButtonElement>('.jx-rename-btn');
+    const valueRow = q<HTMLElement>('.jx-value-row');
+    const typeSel = q<HTMLSelectElement>('.jx-type');
+    const valIn = q<HTMLInputElement>('.jx-valin');
+    const applyBtn = q<HTMLButtonElement>('.jx-apply-btn');
+    const addRow = q<HTMLElement>('.jx-add-row');
+    const addKeyWrap = q<HTMLElement>('.jx-addkey-wrap');
+    const addKey = q<HTMLInputElement>('.jx-addkey');
+    const addType = q<HTMLSelectElement>('.jx-addtype');
+    const addVal = q<HTMLInputElement>('.jx-addval');
+    const addBtn = q<HTMLButtonElement>('.jx-add-btn');
+    const dupBtn = q<HTMLButtonElement>('.jx-dup-btn');
+    const delBtn = q<HTMLButtonElement>('.jx-del-btn');
+    const inspMsg = q<HTMLElement>('.jx-insp-msg');
+    const undoBtn = q<HTMLButtonElement>('.jx-undo');
+    const redoBtn = q<HTMLButtonElement>('.jx-redo');
+    const indentSel = q<HTMLSelectElement>('.jx-indent');
+    const kDoc = q<HTMLElement>('.jx-k-doc');
+    const kDocSub = q<HTMLElement>('.jx-k-docsub');
+    const kSize = q<HTMLElement>('.jx-k-size');
+    const kSizeSub = q<HTMLElement>('.jx-k-sizesub');
+    const kNodes = q<HTMLElement>('.jx-k-nodes');
+    const kNodesSub = q<HTMLElement>('.jx-k-nodessub');
+    const kDepth = q<HTMLElement>('.jx-k-depth');
+    const kDepthSub = q<HTMLElement>('.jx-k-depthsub');
+    const fileInputs = Array.from(root.querySelectorAll<HTMLInputElement>('.jx-file'));
+    const dropZone = q<HTMLElement>('.jx-drop');
+
+    const MAX_FILE = 5 * 1024 * 1024;
+    const MAX_TREE_NODES = 4000;
+    let value: unknown = undefined;
     let valid = false;
+    let errorLine = 0;
+    let errorColumn = 0;
+    let selectedPath: JsonPath = [];
+    let expanded = new Set<string>();
+    let filterQuery = '';
+    let pendingExpandReset = true;
+    let inspMessage = '';
+    let inspKind: '' | 'ok' | 'bad' = '';
+    let timer = 0;
+    const sampleText = src.value;
+    let history: string[] = [sampleText];
+    let histIndex = 0;
 
-    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
-      status.textContent = msg;
-      status.className = 'tu-status je-status ' + kind;
+    const indentValue = (): Indent => (indentSel.value === 'tab' ? 'tab' : Number(indentSel.value) === 4 ? 4 : 2);
+    const indentSpace = (): string | number => (indentValue() === 'tab' ? '\t' : (indentValue() as number));
+    const indentLabel = (): string => (indentValue() === 'tab' ? 'Tab' : `${indentValue()} spaces`);
+    const byteLen = (text: string): number => new TextEncoder().encode(text).length;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = ''): void => {
+      statusEl.textContent = msg;
+      statusEl.className = 'tu-status jx-status ' + kind;
+    };
+    const setInspMessage = (msg: string, kind: '' | 'ok' | 'bad' = ''): void => {
+      inspMessage = msg;
+      inspKind = kind;
+      inspMsg.textContent = msg;
+      inspMsg.className = 'jx-insp-msg ' + (kind === 'bad' ? 'is-bad' : kind === 'ok' ? 'is-ok' : '');
+    };
+    const updateHistoryButtons = (): void => {
+      undoBtn.disabled = histIndex <= 0;
+      redoBtn.disabled = histIndex >= history.length - 1;
+    };
+    const recordHistory = (next: string): void => {
+      if (history[histIndex] === next) return;
+      history = history.slice(0, histIndex + 1);
+      history.push(next);
+      if (history.length > 60) history.shift();
+      histIndex = history.length - 1;
+      updateHistoryButtons();
     };
 
-    const update = () => {
-      const raw = input.value;
-      bytesEl.textContent = formatBytes(new Blob([raw]).size);
-      meta.textContent = valid ? 'Valid JSON' : 'Waiting for valid JSON';
+    const renderGutter = (raw: string, errLine: number): void => {
+      const rows = raw.split('\n');
+      if (rows.length <= 2000) {
+        gutter.innerHTML = rows
+          .map((_, i) => `<span class="jx-ln${i + 1 === errLine ? ' jx-ln-err' : ''}">${i + 1}</span>`)
+          .join('\n');
+      } else {
+        gutter.textContent = rows.map((_, i) => i + 1).join('\n');
+      }
+      gutter.scrollTop = src.scrollTop;
+    };
+
+    const appendHighlighted = (el: HTMLElement, text: string, query: string): void => {
+      if (!query) {
+        el.textContent = text;
+        return;
+      }
+      const lower = text.toLowerCase();
+      let from = 0;
+      let found = lower.indexOf(query);
+      while (found >= 0) {
+        if (found > from) el.append(document.createTextNode(text.slice(from, found)));
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(found, found + query.length);
+        el.append(mark);
+        from = found + query.length;
+        found = lower.indexOf(query, from);
+      }
+      if (from < text.length) el.append(document.createTextNode(text.slice(from)));
+      if (!el.childNodes.length) el.textContent = text;
+    };
+
+    const selectPath = (path: JsonPath): void => {
+      selectedPath = path;
+      setInspMessage('');
+      renderTree();
+      renderInspector();
+    };
+
+    const setTreePlaceholder = (msg: string): void => {
+      treeEl.innerHTML = '';
+      const p = document.createElement('p');
+      p.className = 'jx-empty';
+      p.textContent = msg;
+      treeEl.append(p);
+    };
+
+    const renderTree = (): void => {
+      if (!valid) return;
+      const build = buildEditorRows(value, {
+        expanded,
+        filter: filterQuery,
+        maxNodes: MAX_TREE_NODES,
+      });
+      treeEl.innerHTML = '';
+      if (filterQuery) {
+        matchEl.textContent = build.matches
+          ? `${build.matches} ${build.matches === 1 ? 'match' : 'matches'}`
+          : 'No matches';
+      } else {
+        matchEl.textContent = '';
+      }
+      if (!build.rows.length) {
+        setTreePlaceholder(filterQuery ? `No keys or values match “${searchInput.value.trim()}”.` : 'Paste JSON to start editing.');
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      for (const item of build.rows) {
+        const isSel = formatJsonPath(item.path) === formatJsonPath(selectedPath);
+        const row = document.createElement('div');
+        row.className = 'jx-row' + (isSel ? ' jx-row-sel' : '') + (item.matched ? ' jx-row-match' : '');
+        row.setAttribute('role', 'treeitem');
+        row.tabIndex = 0;
+        row.dataset.path = JSON.stringify(item.path);
+        row.setAttribute('aria-selected', isSel ? 'true' : 'false');
+        if (item.isBranch) row.setAttribute('aria-expanded', item.expanded ? 'true' : 'false');
+        row.style.paddingLeft = `${4 + item.depth * 16}px`;
+
+        if (item.isBranch) {
+          const tw = document.createElement('button');
+          tw.type = 'button';
+          tw.className = 'jx-tw';
+          tw.textContent = item.expanded ? '▾' : '▸';
+          tw.setAttribute('aria-label', item.expanded ? `Collapse ${item.keyLabel}` : `Expand ${item.keyLabel}`);
+          tw.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if (expanded.has(item.pathKey)) expanded.delete(item.pathKey);
+            else expanded.add(item.pathKey);
+            renderTree();
+          });
+          row.append(tw);
+        } else {
+          const tw = document.createElement('span');
+          tw.className = 'jx-tw jx-tw-leaf';
+          tw.textContent = '▸';
+          row.append(tw);
+        }
+
+        const key = document.createElement('span');
+        key.className = 'jx-key' + (item.depth === 0 ? ' jx-key-root' : '');
+        appendHighlighted(key, item.keyLabel, filterQuery);
+        row.append(key);
+        if (item.depth > 0) {
+          const colon = document.createElement('span');
+          colon.className = 'jx-colon';
+          colon.textContent = ':';
+          row.append(colon);
+        }
+        const val = document.createElement('span');
+        val.className = 'jx-val jx-val-' + item.type;
+        appendHighlighted(val, item.preview, filterQuery);
+        row.append(val);
+
+        row.addEventListener('click', () => {
+          const path = decodeJsonPath(row.dataset.path || '') || [];
+          selectPath(path);
+        });
+        row.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            const path = decodeJsonPath(row.dataset.path || '') || [];
+            selectPath(path);
+          }
+          if (item.isBranch && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')) {
+            ev.preventDefault();
+            const open = ev.key === 'ArrowRight';
+            if (open) expanded.add(item.pathKey);
+            else expanded.delete(item.pathKey);
+            renderTree();
+          }
+        });
+        frag.append(row);
+      }
+      treeEl.append(frag);
+      if (build.truncated) {
+        const note = document.createElement('div');
+        note.className = 'jx-trunc';
+        note.textContent = `Tree preview capped at ${MAX_TREE_NODES.toLocaleString()} nodes — Source and downloads still contain the full document.`;
+        treeEl.append(note);
+      }
+    };
+
+    const renderInspector = (): void => {
+      if (!valid) {
+        inspector.hidden = false;
+        inspHead.hidden = true;
+        inspBody.hidden = true;
+        inspOff.hidden = false;
+        return;
+      }
+      inspector.hidden = false;
+      inspHead.hidden = false;
+      inspOff.hidden = true;
+      inspBody.hidden = false;
+      let res = getAtPath(value, selectedPath);
+      if (!res.ok) {
+        selectedPath = [];
+        res = getAtPath(value, selectedPath);
+      }
+      if (!res.ok) return;
+      const current = res.value;
+      const type = nodeType(current);
+      const isBranch = type === 'object' || type === 'array';
+      pathEl.textContent = formatJsonPath(selectedPath);
+      typePill.textContent = type;
+      typePill.className = 'jx-typepill jx-tp-' + type;
+
+      const last = selectedPath[selectedPath.length - 1];
+      const canRename = selectedPath.length > 0 && typeof last === 'string';
+      renameRow.hidden = !canRename;
+      if (canRename) renameIn.value = String(last);
+
+      valueRow.hidden = isBranch;
+      if (!isBranch) {
+        const scalar = type === 'string' || type === 'number' || type === 'boolean' || type === 'null';
+        typeSel.value = scalar ? type : 'string';
+        if (type === 'null') {
+          valIn.value = '';
+          valIn.disabled = true;
+          valIn.placeholder = 'null';
+        } else {
+          valIn.disabled = false;
+          valIn.value = type === 'string' ? String(current) : String(current);
+          valIn.placeholder = type === 'boolean' ? 'true or false' : type === 'number' ? '42' : 'text value';
+        }
+      }
+
+      addRow.hidden = !isBranch;
+      if (isBranch) {
+        const isObject = type === 'object';
+        addKeyWrap.hidden = !isObject;
+        addKey.disabled = !isObject;
+        if (isObject) addKey.value = '';
+        addType.value = 'string';
+        addVal.value = '';
+        addVal.placeholder = 'text, 42, true, {"a":1}…';
+      }
+      dupBtn.disabled = selectedPath.length === 0;
+      delBtn.disabled = selectedPath.length === 0;
+      setInspMessage(inspMessage, inspKind);
+    };
+
+    const refresh = (message?: string, kind: '' | 'ok' | 'bad' = ''): void => {
+      const raw = src.value;
+      const bytes = byteLen(raw);
+      const lines = raw ? raw.split('\n').length : 0;
+      const res = parseEditorJson(raw);
+      srcMeta.textContent = `${lines} ${lines === 1 ? 'line' : 'lines'} · ${editorSize(bytes)}`;
+
       if (!raw.trim()) {
         valid = false;
-        treeEl.innerHTML = '<p class="tu-empty">Paste or type JSON on the left.</p>';
-        statsEl.textContent = '';
-        setStatus('Empty document.', '');
+        value = undefined;
+        errorLine = 0;
+        errorColumn = 0;
+        badge.textContent = 'Empty';
+        badge.className = 'jx-badge jx-badge-empty';
+        errBox.hidden = true;
+        kDoc.textContent = 'Empty';
+        kDocSub.textContent = 'Nothing loaded';
+        kSize.textContent = editorSize(bytes);
+        kSizeSub.textContent = `${lines} lines`;
+        kNodes.textContent = '—';
+        kNodesSub.textContent = '0 keys · 0 arrays';
+        kDepth.textContent = '—';
+        kDepthSub.textContent = '0 objects · 0 values';
+        searchInput.disabled = true;
+        expandBtn.disabled = true;
+        collapseBtn.disabled = true;
+        searchInput.value = '';
+        filterQuery = '';
+        matchEl.textContent = '';
+        renderGutter(raw, 0);
+        setTreePlaceholder('Paste JSON or drop a .json file to start editing.');
+        inspector.hidden = false;
+        inspHead.hidden = true;
+        inspBody.hidden = true;
+        inspOff.hidden = false;
+        inspOff.textContent = 'Paste JSON or load the sample to start editing.';
+        setStatus(message ?? 'Empty document — paste JSON or load the sample.', kind);
         return;
       }
-      const res = parseJson(raw);
+
       if (!res.ok) {
         valid = false;
-        setStatus(
-          'Invalid JSON' + (res.line ? ` at line ${res.line}, column ${res.column}` : '') + ': ' + res.message,
-          'bad'
-        );
-        meta.textContent = 'Invalid JSON';
+        value = undefined;
+        errorLine = res.line || 0;
+        errorColumn = res.column || 0;
+        badge.textContent = 'Invalid JSON';
+        badge.className = 'jx-badge jx-badge-bad';
+        const where = res.line ? `line ${res.line}, column ${res.column}` : 'an unknown position';
+        errBox.hidden = false;
+        errTitle.textContent = `Invalid JSON at ${where}`;
+        errMsg.textContent = res.message;
+        errPre.textContent = res.snippet || 'No code snippet is available for this error.';
+        jumpBtn.disabled = !res.line;
+        kDoc.textContent = 'Invalid JSON';
+        kDocSub.textContent = res.line ? `Line ${res.line}, col ${res.column}` : 'Syntax error';
+        kSize.textContent = editorSize(bytes);
+        kSizeSub.textContent = `${lines} ${lines === 1 ? 'line' : 'lines'}`;
+        kNodes.textContent = '—';
+        kNodesSub.textContent = 'Fix the source first';
+        kDepth.textContent = '—';
+        kDepthSub.textContent = 'Tree paused';
+        searchInput.disabled = true;
+        expandBtn.disabled = true;
+        collapseBtn.disabled = true;
+        matchEl.textContent = '';
+        renderGutter(raw, errorLine);
+        setTreePlaceholder('Fix the syntax error in the source to refresh the editable tree.');
+        inspector.hidden = false;
+        inspHead.hidden = true;
+        inspBody.hidden = true;
+        inspOff.hidden = false;
+        inspOff.textContent = 'Fix the source error to edit the tree.';
+        setStatus(message ?? `Invalid JSON at ${where} — fix the source to edit the tree.`, 'bad');
         return;
       }
+
       valid = true;
-      const h = renderJsonTree(treeEl, res.value, 2, 3000);
-      const s = h.stats;
-      statsEl.textContent = `${s.nodes.toLocaleString()} nodes · depth ${s.depth}`;
-      setStatus('Valid JSON — live preview updated. Nothing left your browser.', 'ok');
-    };
-
-    const debounced = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(update, 280);
-    };
-
-    input.addEventListener('input', debounced);
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        const start = input.selectionStart;
-        const end = input.selectionEnd;
-        input.value = input.value.slice(0, start) + '  ' + input.value.slice(end);
-        input.selectionStart = input.selectionEnd = start + 2;
-        debounced();
+      value = res.value;
+      errorLine = 0;
+      errorColumn = 0;
+      badge.textContent = 'Valid JSON';
+      badge.className = 'jx-badge jx-badge-ok';
+      errBox.hidden = true;
+      if (pendingExpandReset) {
+        expanded = collectExpandablePaths(value, 2, MAX_TREE_NODES);
+        pendingExpandReset = false;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') update();
-    });
+      if (!getAtPath(value, selectedPath).ok) selectedPath = [];
+      searchInput.disabled = false;
+      expandBtn.disabled = false;
+      collapseBtn.disabled = false;
+      const stats = editorStats(value);
+      kDoc.textContent = 'Valid JSON';
+      kDocSub.textContent = 'Source & tree in sync';
+      kSize.textContent = editorSize(bytes);
+      kSizeSub.textContent = `${lines} ${lines === 1 ? 'line' : 'lines'}`;
+      kNodes.textContent = stats.nodes.toLocaleString();
+      kNodesSub.textContent = `${stats.keys.toLocaleString()} keys · ${stats.arrays.toLocaleString()} arrays`;
+      kDepth.textContent = String(stats.maxDepth);
+      kDepthSub.textContent = `${stats.objects} objects · ${stats.values} values`;
+      renderGutter(raw, 0);
+      renderTree();
+      renderInspector();
+      setStatus(message ?? 'Valid JSON — source and tree are in sync. Nothing leaves your browser.', kind || 'ok');
+    };
 
-    const applyTransform = (fn: (v: unknown) => string, label: string) => {
-      const res = parseJson(input.value);
-      if (!res.ok) {
-        setStatus('Fix the JSON error before ' + label + '.', 'bad');
+    const loadSource = (
+      next: string,
+      opts: { record?: boolean; message?: string; kind?: '' | 'ok' | 'bad'; resetView?: boolean; clearInsp?: boolean } = {}
+    ): void => {
+      src.value = next;
+      if (opts.record !== false) recordHistory(next);
+      if (opts.resetView) {
+        selectedPath = [];
+        expanded = new Set<string>();
+        pendingExpandReset = true;
+        searchInput.value = '';
+        filterQuery = '';
+      }
+      if (opts.clearInsp !== false) setInspMessage('');
+      refresh(opts.message, opts.kind);
+    };
+
+    const applyRoot = (nextValue: unknown, message: string, newPath: JsonPath): void => {
+      const out = JSON.stringify(nextValue, null, indentSpace());
+      selectedPath = newPath;
+      setInspMessage(message, 'ok');
+      src.value = out;
+      recordHistory(out);
+      pendingExpandReset = false;
+      expanded.add(formatJsonPath(newPath.slice(0, -1)));
+      if (newPath.length) expanded.add(formatJsonPath(newPath));
+      refresh(`Tree edit applied — source updated with ${indentLabel()} indentation.`, 'ok');
+    };
+
+    const runFormat = (mode: 'pretty' | 'min' | 'sort'): void => {
+      clearTimeout(timer);
+      const raw = src.value;
+      if (!raw.trim()) {
+        setStatus('Nothing to format — paste JSON or load the sample first.', 'bad');
         return;
       }
-      input.value = fn(res.value);
-      update();
+      const res = formatEditorJson(raw, {
+        indent: indentValue(),
+        minify: mode === 'min',
+        sortKeys: mode === 'sort',
+      });
+      if (!res.ok) {
+        refresh();
+        setStatus(`Fix the JSON error before ${mode === 'min' ? 'minifying' : mode === 'sort' ? 'sorting' : 'formatting'}: ${res.message}`, 'bad');
+        return;
+      }
+      if (res.output === raw) {
+        setStatus(mode === 'min' ? 'Already minified — no change needed.' : mode === 'sort' ? 'Keys are already sorted.' : `Already formatted with ${indentLabel()}.`, 'ok');
+        return;
+      }
+      const label = mode === 'min' ? 'Minified' : mode === 'sort' ? 'Sorted keys and formatted' : 'Formatted';
+      loadSource(res.output, {
+        record: true,
+        message: `${label} with ${indentLabel()} indentation — ${editorSize(byteLen(res.output))}. Nothing left your browser.`,
+        kind: 'ok',
+      });
     };
 
-    root.querySelector('.je-format')!.addEventListener('click', () => applyTransform((v) => JSON.stringify(v, null, 2), 'formatting'));
-    root.querySelector('.je-minify')!.addEventListener('click', () => applyTransform((v) => JSON.stringify(v), 'minifying'));
-    root.querySelector('.je-sort')!.addEventListener('click', () => applyTransform((v) => JSON.stringify(sortKeysDeep(v), null, 2), 'sorting'));
-    root.querySelector('.je-copy')!.addEventListener('click', async () => {
+    const copyText = async (text: string): Promise<boolean> => {
       try {
-        await navigator.clipboard.writeText(input.value);
-        setStatus('Copied.', 'ok');
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+        throw new Error('clipboard unavailable');
       } catch {
-        setStatus('Copy blocked — select the text manually.', 'bad');
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch {
+          return false;
+        }
       }
+    };
+
+    const scheduleInput = (): void => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        recordHistory(src.value);
+        pendingExpandReset = false;
+        setInspMessage('');
+        refresh();
+      }, 220);
+    };
+
+    const loadFile = async (file: File): Promise<void> => {
+      if (!/\.(json|txt|geojson)$/i.test(file.name)) {
+        setStatus(`Unsupported file type — choose a .json, .txt or .geojson file (${file.name} was not loaded).`, 'bad');
+        return;
+      }
+      if (file.size > MAX_FILE) {
+        setStatus(`That file is ${(file.size / (1024 * 1024)).toFixed(1)} MB — the source editor limit is 5 MB. Use Large JSON Formatter for bigger files.`, 'bad');
+        return;
+      }
+      try {
+        const text = await file.text();
+        if (!text.trim()) {
+          setStatus(`${file.name} is empty — nothing to load.`, 'bad');
+          return;
+        }
+        loadSource(text, {
+          record: true,
+          resetView: true,
+          message: `Loaded ${file.name} (${editorSize(file.size)}) — parsed and editable locally.`,
+          kind: 'ok',
+        });
+      } catch {
+        setStatus(`Could not read ${file.name}. Save it as UTF-8 JSON or text and try again.`, 'bad');
+      }
+    };
+
+    // Toolbar actions
+    q<HTMLButtonElement>('.jx-format').addEventListener('click', () => runFormat('pretty'));
+    q<HTMLButtonElement>('.jx-minify').addEventListener('click', () => runFormat('min'));
+    q<HTMLButtonElement>('.jx-sort').addEventListener('click', () => runFormat('sort'));
+
+    undoBtn.addEventListener('click', () => {
+      if (histIndex <= 0) return;
+      histIndex--;
+      src.value = history[histIndex];
+      pendingExpandReset = false;
+      setInspMessage('');
+      refresh('Undid the last change.', 'ok');
+      updateHistoryButtons();
     });
-    root.querySelector('.je-dl')!.addEventListener('click', () => {
-      const blob = new Blob([input.value], { type: 'application/json' });
+    redoBtn.addEventListener('click', () => {
+      if (histIndex >= history.length - 1) return;
+      histIndex++;
+      src.value = history[histIndex];
+      pendingExpandReset = false;
+      setInspMessage('');
+      refresh('Redid the change.', 'ok');
+      updateHistoryButtons();
+    });
+
+    q<HTMLButtonElement>('.jx-copy').addEventListener('click', async () => {
+      if (!src.value.trim()) {
+        setStatus('Nothing to copy yet — paste JSON or load the sample first.', 'bad');
+        return;
+      }
+      const ok = await copyText(src.value);
+      setStatus(ok ? `Copied ${src.value.length.toLocaleString()} characters from the source editor.` : 'Copy was blocked by the browser — select the source text and press Ctrl/Cmd+C.', ok ? 'ok' : 'bad');
+    });
+
+    q<HTMLButtonElement>('.jx-dl').addEventListener('click', () => {
+      if (!src.value.trim()) {
+        setStatus('Nothing to download yet — paste JSON or load the sample first.', 'bad');
+        return;
+      }
+      const blob = new Blob([src.value], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -148,9 +1221,182 @@ const sample = JSON.stringify(
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+      setStatus(`Downloaded data.json (${editorSize(blob.size)}).`, 'ok');
     });
-    root.querySelector('.je-sample')!.addEventListener('click', () => { input.value = sample; update(); });
-    root.querySelector('.je-clear')!.addEventListener('click', () => { input.value = ''; update(); });
-    update();
+
+    q<HTMLButtonElement>('.jx-sample').addEventListener('click', () => {
+      loadSource(sampleText, {
+        record: true,
+        resetView: true,
+        message: 'Sample loaded — click any tree row to edit it, or use Add child on an object or array.',
+        kind: 'ok',
+      });
+    });
+
+    q<HTMLButtonElement>('.jx-clear').addEventListener('click', () => {
+      loadSource('', { record: true, resetView: true, message: 'Document cleared.', kind: '', clearInsp: true });
+    });
+
+    for (const input of fileInputs) {
+      input.addEventListener('change', () => {
+        const f = input.files && input.files[0];
+        if (f) void loadFile(f);
+        input.value = '';
+      });
+    }
+
+    root.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    root.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    root.addEventListener('dragleave', (e) => {
+      const related = (e as DragEvent).relatedTarget as Node | null;
+      if (!related || !root.contains(related)) dropZone.classList.remove('dragover');
+    });
+    root.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const dt = (e as DragEvent).dataTransfer;
+      const f = dt && dt.files ? dt.files[0] : null;
+      if (f) void loadFile(f);
+    });
+
+    // Source editing
+    src.addEventListener('input', scheduleInput);
+    src.addEventListener('scroll', () => { gutter.scrollTop = src.scrollTop; });
+    src.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = src.selectionStart;
+        const end = src.selectionEnd;
+        const ins = indentSpace() as string;
+        src.value = src.value.slice(0, start) + ins + src.value.slice(end);
+        src.selectionStart = src.selectionEnd = start + ins.length;
+        scheduleInput();
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runFormat('pretty');
+      }
+    });
+
+    // Tree search and expand / collapse
+    searchInput.addEventListener('input', () => {
+      filterQuery = searchInput.value.trim().toLowerCase();
+      if (valid) renderTree();
+    });
+    expandBtn.addEventListener('click', () => {
+      if (!valid) return;
+      expanded = collectExpandablePaths(value, 100, MAX_TREE_NODES);
+      renderTree();
+    });
+    collapseBtn.addEventListener('click', () => {
+      if (!valid) return;
+      expanded.clear();
+      renderTree();
+    });
+
+    // Error helper
+    jumpBtn.addEventListener('click', () => {
+      if (!errorLine) return;
+      const rows = src.value.split('\n');
+      let pos = 0;
+      for (let i = 0; i < errorLine - 1 && i < rows.length; i++) pos += rows[i].length + 1;
+      pos += Math.max(0, errorColumn - 1);
+      pos = Math.min(pos, src.value.length);
+      src.focus();
+      src.setSelectionRange(pos, Math.min(pos + 1, src.value.length));
+    });
+
+    // Inspector actions
+    typeSel.addEventListener('change', () => {
+      const t = typeSel.value;
+      if (t === 'null') {
+        valIn.value = '';
+        valIn.disabled = true;
+        valIn.placeholder = 'null';
+      } else {
+        valIn.disabled = false;
+        if (t === 'boolean' && !/^(true|false)$/i.test(valIn.value.trim())) valIn.value = 'true';
+        if (t === 'number' && (valIn.value.trim() === '' || valIn.value.trim() === 'true' || valIn.value.trim() === 'false')) valIn.value = '0';
+        valIn.placeholder = t === 'boolean' ? 'true or false' : t === 'number' ? '42' : 'text value';
+        if (t === 'string' && valIn.value.trim() === '0') valIn.value = '';
+      }
+      setInspMessage('');
+    });
+
+    applyBtn.addEventListener('click', () => {
+      if (!valid) return;
+      const parsed = parseTypedValue(typeSel.value === 'null' ? '' : valIn.value, typeSel.value as NewValueType);
+      if (!parsed.ok) {
+        setInspMessage(parsed.message, 'bad');
+        return;
+      }
+      const res = setAtPath(value, selectedPath, parsed.value);
+      if (!res.ok) {
+        setInspMessage(res.message, 'bad');
+        return;
+      }
+      applyRoot(res.value, `Updated ${formatJsonPath(selectedPath)} to a ${nodeType(parsed.value)} value.`, selectedPath);
+    });
+
+    renameBtn.addEventListener('click', () => {
+      if (!valid) return;
+      const res = renameKeyAtPath(value, selectedPath, renameIn.value);
+      if (!res.ok) {
+        setInspMessage(res.message, 'bad');
+        return;
+      }
+      applyRoot(res.value, `Renamed key to ${JSON.stringify(String(res.newPath[res.newPath.length - 1]))}.`, res.newPath);
+    });
+
+    addBtn.addEventListener('click', () => {
+      if (!valid) return;
+      const target = getAtPath(value, selectedPath);
+      const isArray = target.ok && Array.isArray(target.value);
+      const parsed = parseTypedValue(addVal.value, addType.value as NewValueType);
+      if (!parsed.ok) {
+        setInspMessage(parsed.message, 'bad');
+        return;
+      }
+      const res = addChildAtPath(value, selectedPath, isArray ? '' : addKey.value, parsed.value);
+      if (!res.ok) {
+        setInspMessage(res.message, 'bad');
+        return;
+      }
+      applyRoot(res.value, `Added ${formatJsonPath(res.path)}.`, res.path);
+    });
+
+    dupBtn.addEventListener('click', () => {
+      if (!valid) return;
+      const res = duplicateAtPath(value, selectedPath);
+      if (!res.ok) {
+        setInspMessage(res.message, 'bad');
+        return;
+      }
+      applyRoot(res.value, `Duplicated as ${formatJsonPath(res.newPath)}.`, res.newPath);
+    });
+
+    delBtn.addEventListener('click', () => {
+      if (!valid) return;
+      const oldPath = selectedPath.slice();
+      const res = deleteAtPath(value, selectedPath);
+      if (!res.ok) {
+        setInspMessage(res.message, 'bad');
+        return;
+      }
+      applyRoot(res.value, `Deleted ${formatJsonPath(oldPath)}.`, oldPath.slice(0, -1));
+    });
+
+    indentSel.addEventListener('change', () => {
+      if (valid) setStatus(`Indent set to ${indentLabel()} — press Format to apply it, or use it on the next tree edit.`, 'ok');
+    });
+
+    updateHistoryButtons();
+    refresh();
   }
 </script>

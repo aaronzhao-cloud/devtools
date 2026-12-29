@@ -885,36 +885,71 @@ export const tools: Tool[] = [
     name: 'Online JSON Editor',
     brand: 'JSON Editor',
     brandHtml: 'JSON<span>Editor</span>',
-    title: 'Online JSON Editor — Live Tree Preview, Validate, Format',
+    title: "Online JSON Editor — Edit Source or Tree, Validate, Format",
     description:
-      'Edit JSON online with live validation, error line and column, a live collapsible tree preview, format, minify, sort keys, copy and download. Runs in your browser.',
-    h1: 'Online JSON editor with live tree preview',
+      "Edit JSON online by typing source or editing a live tree: add, rename, duplicate or delete nodes, fix errors by line and column, format, sort, copy, download.",
+    h1: 'Online JSON editor with an editable tree and live validation',
     intro:
-      'A clean two-pane JSON editor: type or paste on the left, and watch the right side turn into a collapsible tree as soon as the document is valid. Mistakes are pointed out with the exact line and column, while Format, Minify, Sort keys, Copy and Download sit one click away. Nothing is uploaded or autosaved to a server.',
+      'A two-pane JSON editor where both sides are editable: type or paste in Source on the left, or click any row in the tree on the right to change a value, rename an object key, add a child to an object or array, duplicate or delete a node. Tree edits write straight back to the source with your chosen indentation. Invalid JSON is reported with the exact line and column, a caret snippet and a Jump to error button. Format, Minify, Sort keys, Undo/Redo, file upload, copy and download are one click away, and nothing is uploaded or autosaved to a server.',
     steps: [
-      'Type or paste JSON in the Source panel — the tree preview updates automatically.',
-      'Fix any red validation message; the line and column are shown.',
-      'Use Format, Minify or Sort keys, then Copy or Download data.json.',
+      'Type or paste JSON in Source, drop a .json or .txt file (max 5 MB), or start from the sample — validation and the tree refresh as you type.',
+      'Click any tree row to edit its value or add a child, rename an object key, duplicate or delete a node; every tree edit syncs Source, and Undo/Redo covers up to 60 steps.',
+      'Format, Minify or Sort keys with 2-space, 4-space or Tab indentation, filter the tree to find keys, then Copy or Download data.json.',
     ],
     faq: [
       {
-        q: 'Does the editor validate as I type?',
-        a: 'Yes. Input is checked after a short pause; valid JSON refreshes the tree preview, invalid JSON shows the parser message with line and column so you can fix it quickly.',
+        q: 'Does the editor validate JSON as I type?',
+        a: 'Yes. Input is checked after a short 220 ms pause. Valid JSON refreshes the editable tree and the document stats; invalid JSON shows the parser message with line and column, a three-line caret snippet and a Jump to error button that selects the problem character. The tree and inspector pause until the syntax is fixed.',
       },
       {
-        q: 'Why is there no syntax highlighting in the text box?',
-        a: 'A plain textarea keeps the page light, fast and accessible, and avoids loading a heavy code-editor bundle. The tree preview provides the colour and structure as you work.',
+        q: 'Can I edit the JSON directly in the tree instead of the text box?',
+        a: 'Yes. Click any tree row to select it. Leaf values (string, number, boolean, null) can be changed in the inspector; object keys can be renamed while keeping their position; objects accept a new unique key name and arrays append a new item; any non-root node can be duplicated or deleted. Each action writes the updated JSON back to Source and adds an Undo step.',
       },
       {
-        q: 'Where is my draft stored?',
-        a: 'Nowhere — drafts are not saved to localStorage or a server. Reloading the page clears your edits, so use Download before closing the tab.',
+        q: 'Is there a size limit for large JSON files?',
+        a: 'Uploads and dropped files are limited to 5 MB of JSON or text. The tree renders up to 4,000 nodes at once and shows a notice when the preview is capped — Source, Format and Download still contain the full document. For much larger files, use the Large JSON Formatter, which formats big documents in a background worker.',
       },
       {
-        q: 'Is my data sent anywhere?',
-        a: 'No. Validation, formatting and tree rendering all run locally in your browser.',
+        q: 'Why is there no syntax highlighting in the Source text box?',
+        a: 'A plain textarea keeps the page light and accessible and avoids loading a heavy code-editor bundle. The gutter highlights the error line, the caret snippet shows the exact character, and the editable tree provides colour and structure for each value type on the right.',
+      },
+      {
+        q: 'Where is my draft stored? Is it autosaved?',
+        a: 'Nowhere — drafts are not saved to localStorage, cookies or a server. Reloading or closing the tab clears your edits, and the Undo history lives only in the current tab for up to 60 steps. Use Download to keep a copy of data.json before leaving.',
+      },
+      {
+        q: 'Is my JSON uploaded, and can I use the output commercially?',
+        a: 'No upload happens: validation, tree editing, formatting and downloads all run as JavaScript in your browser tab. The JSON you produce is yours to use commercially, including in apps, configs, documentation and client projects, with no attribution required.',
       },
     ],
-    updated: '2026-12-19',
+    troubleshoot: [
+      { symptom: 'The editor says Invalid JSON and the tree will not edit', cause: 'Strict JSON rejects trailing commas, single quotes, comments, unquoted keys and missing commas or quotes.', fix: 'Read the line and column in the red error box, click Jump to error to select the character shown in the caret snippet, fix it, then edit the tree once the badge turns green.' },
+      { symptom: 'Add child or Rename key reports that a key already exists or the name is empty', cause: 'Object keys must be unique and non-blank; array items do not take a key name.', fix: 'Enter a different non-empty key name. To copy an existing field instead, select it and press Duplicate — the copy is named key_copy (or key_copy_2 if that is taken).' },
+      { symptom: 'An uploaded or dropped file is rejected', cause: 'Only .json, .txt and .geojson files up to 5 MB are accepted; other file types and larger files are blocked to keep the editor responsive.', fix: 'Save or rename the file as UTF-8 .json/.txt, trim the document, or paste a sample into Source. Use Large JSON Formatter for files above 5 MB.' },
+      { symptom: 'The tree stops with a “capped at 4,000 nodes” notice', cause: 'The tree preview renders at most 4,000 nodes so the page stays responsive on very wide or deep documents.', fix: 'Use the tree search to narrow keys and values, or edit and download the complete document from Source — no data is removed by the preview cap.' },
+      { symptom: 'Delete node is disabled or says the root cannot be deleted', cause: 'The root node ($) is the whole document and has no parent to remove it from.', fix: 'Select a child key or array item and delete that instead, or press Clear to empty the editor and start again.' },
+    ],
+    examples: [
+      {
+        title: 'Format and sort keys alphabetically',
+        input: "{\"project\":\"CodeTiny\",\"tags\":[\"json\",\"editor\"],\"config\":{\"theme\":\"dark\",\"autosave\":true}}",
+        output: "{\n  \"config\": {\n    \"autosave\": true,\n    \"theme\": \"dark\"\n  },\n  \"project\": \"CodeTiny\",\n  \"tags\": [\n    \"json\",\n    \"editor\"\n  ]\n}",
+        note: 'Computed with Format + Sort keys and 2-space indentation.',
+      },
+      {
+        title: 'Add an autosave field to a nested config object',
+        input: "{\"project\":\"CodeTiny\",\"config\":{\"theme\":\"dark\"}}",
+        output: "{\n  \"project\": \"CodeTiny\",\n  \"config\": {\n    \"theme\": \"dark\",\n    \"autosave\": true\n  }\n}",
+        note: 'Computed with Add child on $.config, key autosave, type boolean and value true.',
+      },
+      {
+        title: 'Duplicate an array item and rename a key on the copy',
+        input: "{\"presets\":[{\"name\":\"compact\"}]}",
+        output: "{\n  \"presets\": [\n    {\n      \"name\": \"compact\"\n    },\n    {\n      \"label\": \"compact\"\n    }\n  ]\n}",
+        note: 'Computed by duplicating $.presets[0] into $.presets[1], then renaming its name key to label.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'json-escape-unescape',
