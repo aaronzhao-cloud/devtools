@@ -275,16 +275,18 @@ function matchClause(tokens: SqlTok[], i: number): { words: string[]; len: numbe
         break;
       }
     }
-    if (ok) return { words: seq, len: seq.length };
+    if (ok) return { words: seq.map((_, k) => tokens[i + k].value), len: seq.length };
   }
-  if (CLAUSE_SINGLE.has(up)) return { words: [up], len: 1 };
+  if (CLAUSE_SINGLE.has(up)) return { words: [tokens[i].value], len: 1 };
   return null;
 }
 
-export function formatSql(sql: string, opts: { uppercase?: boolean; indent?: string } = {}): { ok: true; value: string } | { ok: false; message: string } {
+export function formatSql(sql: string, opts: { uppercase?: boolean; indent?: string; caseMode?: 'upper' | 'lower' | 'preserve' } = {}): { ok: true; value: string } | { ok: false; message: string } {
   const tokens = tokenizeSql(sql);
   if (!tokens.length) return { ok: false, message: 'Paste some SQL first.' };
   const upper = opts.uppercase !== false;
+  const caseMode = opts.caseMode ?? (upper ? 'upper' : 'lower');
+  const kwCase = (w: string) => (caseMode === 'upper' ? w.toUpperCase() : caseMode === 'lower' ? w.toLowerCase() : w);
   const ind = opts.indent ?? '  ';
   let out = '';
   let depth = 0;
@@ -313,11 +315,11 @@ export function formatSql(sql: string, opts: { uppercase?: boolean; indent?: str
     if (depth === 0 && t.type === 'word' && prevType !== '.') {
       const m = matchClause(tokens, i);
       if (m) {
-        const words = m.words.map((w) => (upper ? w : w.toLowerCase()));
+        const words = m.words.map((w) => kwCase(w));
         const text = words.join(' ');
         if (out.trim()) newline();
         out += text + '\n' + ind;
-        clause = m.words.join(' ');
+        clause = m.words.map((w) => w.toUpperCase()).join(' ');
         prevWord = m.words[m.words.length - 1];
         prevType = 'word';
         i += m.len;
@@ -326,7 +328,7 @@ export function formatSql(sql: string, opts: { uppercase?: boolean; indent?: str
     }
     if (t.type === 'word' && depth === 0 && (t.value.toUpperCase() === 'AND' || t.value.toUpperCase() === 'OR') && out.trim()) {
       newline(ind);
-      out += upper ? t.value.toUpperCase() : t.value;
+      out += kwCase(t.value);
       prevWord = t.value;
       prevType = 'word';
       i++;
@@ -346,7 +348,7 @@ export function formatSql(sql: string, opts: { uppercase?: boolean; indent?: str
     }
     if (t.type === 'string' || t.type === 'quoted' || t.type === 'number' || t.type === 'word') {
       let val = t.value;
-      if (t.type === 'word' && upper && SQL_KEYWORDS.has(val.toUpperCase()) && prevType !== '.') val = val.toUpperCase();
+      if (t.type === 'word' && caseMode !== 'preserve' && SQL_KEYWORDS.has(val.toUpperCase()) && prevType !== '.') val = kwCase(val);
       if (prevType === 'word' || prevType === 'number' || prevType === 'string' || prevType === 'quoted' || prevType === 'close') space();
       else if (/[\s(.\n]$/.test(out) || out === '') {
         // no space needed
@@ -415,6 +417,25 @@ export function formatSql(sql: string, opts: { uppercase?: boolean; indent?: str
   }
   const result = out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   return { ok: true, value: result };
+}
+
+/** Lightweight SQL syntax highlighting for a read-only preview; returns safe HTML. */
+export function highlightSqlHtml(sql: string): string {
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const re = /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|\\.|[^'])*'|"(?:""|[^"])*"|`[^`]*`|[A-Za-z_@][A-Za-z0-9_$@#]*|\d+(?:\.\d+)?|\s+|.)/g;
+  let out = '';
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(sql)) !== null) {
+    const v = m[0];
+    const e = esc(v);
+    if (v.startsWith('--') || v.startsWith('/*')) out += `<span class="sql-c">${e}</span>`;
+    else if (v.startsWith("'")) out += `<span class="sql-s">${e}</span>`;
+    else if (v.startsWith('"') || v.startsWith('`')) out += `<span class="sql-q">${e}</span>`;
+    else if (/^\d/.test(v)) out += `<span class="sql-n">${e}</span>`;
+    else if (/^[A-Za-z_@]/.test(v) && SQL_KEYWORDS.has(v.toUpperCase())) out += `<span class="sql-k">${e}</span>`;
+    else out += e;
+  }
+  return out;
 }
 
 export function minifySql(sql: string): { ok: true; value: string } | { ok: false; message: string } {

@@ -1,106 +1,179 @@
 ---
 import '../../styles/tool-ui.css';
-const sample = "SELECT u.id, u.name, COUNT(o.id) AS orders\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nWHERE u.active = 1 AND u.created_at > '2026-01-01'\nGROUP BY u.id, u.name\nORDER BY orders DESC\nLIMIT 50";
+const sample = "select u.id, u.name, count(o.id) as orders from users u left join orders o on o.user_id = u.id where u.active = 1 and u.created_at > '2026-01-01' group by u.id, u.name order by orders desc limit 50";
 ---
 
 <div class="tu sf">
-  <div class="tu-grid even">
-    <label class="tu-pane">
-      <span class="tu-head">SQL input</span>
-      <textarea class="tu-ta sf-in" spellcheck="false" rows="12" placeholder="Paste a SQL query here…" set:text={sample}></textarea>
-    </label>
-    <div class="tu-pane">
-      <div class="tu-outhead">
-        <span class="tu-head">Formatted SQL</span>
-        <div class="tu-actions"><button class="tu-btn sf-copy" type="button">Copy</button></div>
+  <div class="sf-grid">
+    <div class="sf-pane">
+      <div class="sf-head">
+        <span class="tu-head">SQL input</span>
+        <div class="sf-head-actions">
+          <label class="tu-btn sf-upload-label">Upload .sql<input class="sf-file" type="file" accept=".sql,.txt,text/plain" hidden /></label>
+          <button class="tu-btn sf-clear" type="button">Clear</button>
+        </div>
       </div>
-      <textarea class="tu-ta sf-out" spellcheck="false" rows="12" placeholder="Result appears here…"></textarea>
+      <textarea class="tu-ta sf-in" spellcheck="false" rows="12" placeholder="Paste a SQL query here…">{sample}</textarea>
+    </div>
+    <div class="sf-pane">
+      <div class="sf-head">
+        <span class="tu-head">Result <small class="sf-mode">formatted</small></span>
+        <div class="sf-head-actions">
+          <button class="tu-btn sf-copy" type="button">Copy</button>
+          <button class="tu-btn sf-dl" type="button">Download .sql</button>
+        </div>
+      </div>
+      <pre class="sf-highlight" aria-hidden="true"><code class="sf-code"></code></pre>
+      <textarea class="tu-ta sf-out" spellcheck="false" rows="12" aria-label="SQL result" placeholder="Result appears here…"></textarea>
     </div>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-row2">
-      <label class="tu-opt"><input class="sf-upper" type="checkbox" checked /> <span>Uppercase keywords</span></label>
+  <div class="sf-pane sf-options">
+    <div class="sf-opts">
+      <label class="tu-opt">
+        <span>Keywords</span>
+        <select class="sf-case">
+          <option value="upper">UPPERCASE</option>
+          <option value="lower">lowercase</option>
+          <option value="preserve">Preserve</option>
+        </select>
+      </label>
       <label class="tu-opt">
         <span>Indent</span>
         <select class="sf-indent">
           <option value="  ">2 spaces</option>
           <option value="    ">4 spaces</option>
-          <option value="	">Tab</option>
+          <option value="&#9;">Tab</option>
         </select>
       </label>
+      <label class="tu-opt"><input class="sf-highlight-toggle" type="checkbox" checked /> <span>Highlight preview</span></label>
     </div>
     <div class="tu-btns">
       <button class="tu-btn primary sf-fmt" type="button">Format SQL</button>
       <button class="tu-btn sf-min" type="button">Minify</button>
       <button class="tu-btn sf-swap" type="button">Use result as input</button>
-      <button class="tu-btn sf-clear" type="button">Clear</button>
+      <button class="tu-btn sf-sample" type="button">Load sample</button>
     </div>
     <p class="tu-status sf-status" role="status"></p>
   </div>
 </div>
 
+<style>
+  .sf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .sf-grid { grid-template-columns: 1fr; } }
+  .sf-pane { min-width: 0; }
+  .sf-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .sf-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sf-mode { font-weight: 400; color: #667085; font-size: 12px; margin-left: 4px; }
+  .sf-in, .sf-out { width: 100%; box-sizing: border-box; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; line-height: 1.55; }
+  .sf-highlight { margin: 0; min-height: 240px; max-height: 360px; overflow: auto; border: 1px solid #e3e7ef; border-radius: 10px; padding: 10px 12px; background: #fbfcfe; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; line-height: 1.55; white-space: pre; color: #182033; box-sizing: border-box; }
+  .sf-highlight.hidden { display: none; }
+  .sf-out.hidden { display: none; }
+  :global(.sql-k) { color: #1d4ed8; font-weight: 650; }
+  :global(.sql-s) { color: #067647; }
+  :global(.sql-c) { color: #98a2b3; font-style: italic; }
+  :global(.sql-n) { color: #b54708; }
+  :global(.sql-q) { color: #7c3aed; }
+  .sf-options { margin-top: 14px; border: 1px solid #e3e7ef; border-radius: 14px; padding: 14px; background: #fff; }
+  .sf-opts { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px; }
+  .sf-opts .tu-opt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #344054; margin: 0; }
+  .sf-upload-label { display: inline-flex; align-items: center; cursor: pointer; }
+  @media (max-width: 480px) { .sf-highlight { min-height: 180px; } }
+</style>
+
 <script>
-  import { formatSql, minifySql } from '../../lib/markup';
+  import { formatSql, minifySql, highlightSqlHtml } from '../../lib/markup';
+
+  const copyText = async (text: string): Promise<boolean> => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove(); return ok;
+      } catch { return false; }
+    }
+  };
 
   for (const root of document.querySelectorAll<HTMLElement>('.sf')) {
     const input = root.querySelector<HTMLTextAreaElement>('.sf-in')!;
     const out = root.querySelector<HTMLTextAreaElement>('.sf-out')!;
-    const upper = root.querySelector<HTMLInputElement>('.sf-upper')!;
+    const caseSel = root.querySelector<HTMLSelectElement>('.sf-case')!;
     const indent = root.querySelector<HTMLSelectElement>('.sf-indent')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.sf-file')!;
+    const codeEl = root.querySelector<HTMLElement>('.sf-code')!;
+    const hl = root.querySelector<HTMLElement>('.sf-highlight')!;
+    const hlToggle = root.querySelector<HTMLInputElement>('.sf-highlight-toggle')!;
+    const modeEl = root.querySelector<HTMLElement>('.sf-mode')!;
     const status = root.querySelector<HTMLElement>('.sf-status')!;
+    const DEFAULT_SAMPLE = input.value;
 
     const setStatus = (msg: string, k: '' | 'ok' | 'bad' = '') => {
       status.textContent = msg;
       status.className = 'tu-status sf-status ' + k;
     };
-
-    const format = () => {
-      const res = formatSql(input.value, { uppercase: upper.checked, indent: indent.value });
+    const paint = (mode?: string) => {
+      const showHl = hlToggle.checked;
+      hl.classList.toggle('hidden', !showHl);
+      out.classList.toggle('hidden', showHl);
+      if (showHl) codeEl.innerHTML = highlightSqlHtml(out.value);
+      if (mode) modeEl.textContent = mode;
+    };
+    const runWith = (kind: 'format' | 'minify') => {
+      if (!input.value.trim()) {
+        out.value = ''; codeEl.innerHTML = '';
+        setStatus('Paste some SQL first, or press Load sample.', 'bad');
+        return;
+      }
+      const res = kind === 'format'
+        ? formatSql(input.value, { caseMode: caseSel.value as 'upper' | 'lower' | 'preserve', indent: indent.value })
+        : minifySql(input.value);
       if (!res.ok) {
-        out.value = '';
+        out.value = ''; codeEl.innerHTML = '';
         setStatus(res.message, 'bad');
         return;
       }
       out.value = res.value;
-      setStatus('Formatted — nothing left your browser.', 'ok');
-    };
-    const minify = () => {
-      const res = minifySql(input.value);
-      if (!res.ok) {
-        out.value = '';
-        setStatus(res.message, 'bad');
-        return;
-      }
-      out.value = res.value;
-      setStatus('Minified — nothing left your browser.', 'ok');
+      paint(kind === 'format' ? 'formatted' : 'minified');
+      const lines = res.value.split('\n').length;
+      setStatus(`${kind === 'format' ? 'Formatted' : 'Minified'} — ${lines} line${lines > 1 ? 's' : ''}, ${res.value.length} characters. Nothing left your browser.`, 'ok');
     };
 
-    root.querySelector('.sf-fmt')!.addEventListener('click', format);
-    root.querySelector('.sf-min')!.addEventListener('click', minify);
+    root.querySelector('.sf-fmt')!.addEventListener('click', () => runWith('format'));
+    root.querySelector('.sf-min')!.addEventListener('click', () => runWith('minify'));
+    root.querySelector('.sf-sample')!.addEventListener('click', () => { input.value = DEFAULT_SAMPLE; runWith('format'); });
+    root.querySelector('.sf-clear')!.addEventListener('click', () => { input.value = ''; out.value = ''; codeEl.innerHTML = ''; setStatus(''); input.focus(); });
+    caseSel.addEventListener('change', () => runWith('format'));
+    indent.addEventListener('change', () => runWith('format'));
+    hlToggle.addEventListener('change', () => paint());
+    input.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); runWith('format'); } });
+    fileIn.addEventListener('change', () => {
+      const f = fileIn.files?.[0]; if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { setStatus('That file is larger than 2 MB — paste a shorter query.', 'bad'); return; }
+      const reader = new FileReader();
+      reader.onload = () => { input.value = String(reader.result || ''); runWith('format'); setStatus(`Loaded ${f.name} and formatted it locally.`, 'ok'); };
+      reader.onerror = () => setStatus('Could not read that file.', 'bad');
+      reader.readAsText(f); fileIn.value = '';
+    });
     root.querySelector('.sf-copy')!.addEventListener('click', async () => {
-      if (!out.value) {
-        setStatus('Nothing to copy yet — format or minify first.', 'bad');
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(out.value);
-        setStatus('Copied formatted SQL.', 'ok');
-      } catch {
-        setStatus('Copy blocked — select the text manually.', 'bad');
-      }
+      if (!out.value) { setStatus('Nothing to copy yet — format or minify first.', 'bad'); return; }
+      const ok = await copyText(out.value);
+      setStatus(ok ? 'Copied SQL.' : 'Copy blocked — select the text manually.', ok ? 'ok' : 'bad');
+    });
+    root.querySelector('.sf-dl')!.addEventListener('click', () => {
+      if (!out.value) { setStatus('Nothing to download yet — format or minify first.', 'bad'); return; }
+      const blob = new Blob([out.value + '\n'], { type: 'application/sql' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'query.sql';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded query.sql.', 'ok');
     });
     root.querySelector('.sf-swap')!.addEventListener('click', () => {
       if (!out.value) return;
-      input.value = out.value;
-      out.value = '';
-      setStatus('');
+      input.value = out.value; out.value = ''; codeEl.innerHTML = '';
+      setStatus('Moved result back into the input.');
     });
-    root.querySelector('.sf-clear')!.addEventListener('click', () => {
-      input.value = '';
-      out.value = '';
-      setStatus('');
-    });
-    format();
+    runWith('format');
   }
 </script>

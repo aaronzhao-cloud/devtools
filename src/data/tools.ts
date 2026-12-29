@@ -1473,30 +1473,35 @@ export const tools: Tool[] = [
     brandHtml: 'SQL<span>Formatter</span>',
     title: 'SQL Formatter & Minifier — Format SQL Queries Online Free',
     description:
-      'Format messy SQL queries into clean, readable statements with uppercase keywords and aligned clauses, or minify them to one line. Runs in your browser.',
-    h1: 'Format or minify SQL right in your browser',
+      'Format messy SQL into readable clauses with syntax highlighting, keyword case and indent options, or minify to one line. Upload or paste — runs in your browser.',
+    h1: 'SQL formatter and minifier — clean up queries in your browser',
     intro:
-      'Paste a long one-line query and get a readable layout: SELECT, FROM, WHERE, JOIN, GROUP BY, ORDER BY, LIMIT and other clauses each start on their own line, lists break one item per line, and AND/OR conditions line up. String literals, quoted identifiers and comments are preserved exactly. Minify goes the other way and squeezes the query onto a single line.',
+      'Paste or upload a SQL query and get a readable layout: SELECT, FROM, WHERE, JOIN, GROUP BY, ORDER BY, LIMIT and other clauses each start on their own line, lists break one item per line, and AND/OR conditions line up. Choose uppercase, lowercase or preserved keyword case, pick 2 spaces, 4 spaces or tabs, and switch between a highlighted preview and a plain editable result. Minify goes the other way and squeezes the query onto one line. String literals, quoted identifiers and comments are preserved, and everything runs locally in your browser.',
     steps: [
-      'Paste your SQL query into the left box.',
-      'Pick 2 spaces, 4 spaces or a tab, and toggle uppercase keywords.',
-      'Press Format SQL or Minify, then Copy the result.',
+      'Paste your SQL query or upload a .sql file.',
+      'Choose keyword case and indentation; the highlighted result updates as you change options.',
+      'Press Copy or Download .sql, or switch to Minify for a one-line version.',
     ],
     faq: [
-      {
-        q: 'Which SQL dialects does the formatter support?',
-        a: 'The layout rules are dialect-agnostic and work well for PostgreSQL, MySQL, MariaDB, SQL Server, SQLite and BigQuery-style queries. It formats common statements (SELECT, INSERT, UPDATE, DELETE, joins, subqueries) rather than validating vendor-specific syntax.',
-      },
-      {
-        q: 'Will formatting change my strings or data?',
-        a: 'No. Single-quoted strings, double-quoted and backtick identifiers, numbers and block comments are kept byte-for-byte; only whitespace and keyword casing change.',
-      },
-      {
-        q: 'Is my query uploaded anywhere?',
-        a: 'No. Formatting and minifying run locally in your browser tab, which matters when the SQL contains real table or column names.',
-      },
+      { q: 'Which SQL dialects does the formatter support?', a: 'The layout rules are dialect-agnostic and work well for PostgreSQL, MySQL, MariaDB, SQL Server, SQLite and BigQuery-style queries. It formats common statements (SELECT, INSERT, UPDATE, DELETE, joins, subqueries, CTEs) rather than validating vendor-specific syntax.' },
+      { q: 'Will formatting change my strings or data?', a: 'No. Single-quoted strings, double-quoted and backtick identifiers, numbers and block comments are kept byte-for-byte; only whitespace and keyword casing change, and only when you pick uppercase or lowercase keywords.' },
+      { q: 'What does Minify do?', a: 'Minify removes line breaks and extra spaces so the query fits on one line, removing -- line comments while keeping block comments and string literals intact. It is useful for logs, URLs or embedding queries in code.' },
+      { q: 'Can I keep my original keyword casing?', a: 'Yes. Set Keywords to Preserve and the formatter keeps your original uppercase or lowercase keywords while still laying out clauses, lists and AND/OR conditions.' },
+      { q: 'Is my query uploaded anywhere?', a: 'No. Formatting, minifying and syntax highlighting run locally in your browser tab, which matters when the SQL contains real table or column names.' },
+      { q: 'Can I use the formatted SQL commercially?', a: 'Yes. Your queries stay yours and the formatted or minified output can be used in code, documentation and client work with no attribution.' },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      { symptom: 'A keyword inside a string or column name got uppercased', cause: 'Keywords are only rewritten outside strings and quoted identifiers, but an unquoted alias that happens to match a keyword will still be treated as a keyword.', fix: 'Wrap the identifier in double quotes or backticks (for example "order" or `limit`) so it is treated as a quoted identifier and left untouched.' },
+      { symptom: 'A subquery is not indented the way I expect', cause: 'Subqueries inside parentheses stay inline or use a single indent level, because the formatter focuses on clause layout rather than full nested-pretty-printing.', fix: 'Format the outer query first, then paste the subquery separately if you need deep nested indentation.' },
+      { symptom: 'The result looks empty or says to paste SQL', cause: 'The input is empty or only whitespace/comments with no tokens to format.', fix: 'Paste a statement such as SELECT * FROM users;, or press Load sample to see a formatted example.' },
+      { symptom: 'Copy did not work', cause: 'Some browsers block clipboard writes when the page is not focused or without a direct click.', fix: 'Turn off Highlight preview to use the editable textarea, select the text and copy it with your keyboard.' },
+    ],
+    examples: [
+      { title: 'One-line SELECT to formatted clauses', input: 'select id, name from users where id = 1 and active = true order by name limit 10', output: 'SELECT\n  id,\n  name\nFROM\n  users\nWHERE\n  id = 1\n  AND active = TRUE\nORDER BY\n  name\nLIMIT\n  10', note: 'Keywords are uppercased and SELECT/ORDER BY lists break one item per line.' },
+      { title: 'Keep the original keyword case', input: 'select a from t where x = 1', output: 'select\n  a\nfrom\n  t\nwhere\n  x = 1', note: 'With Keywords set to Preserve the original lowercase stays lowercase while clauses still get their own lines.' },
+      { title: 'Minify to one line', input: "SELECT  a , b\nFROM t WHERE x = 'a  b';", output: "SELECT a, b FROM t WHERE x = 'a  b';", note: 'Spaces inside string literals are preserved.' },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'xml-formatter',
