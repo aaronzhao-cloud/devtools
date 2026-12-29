@@ -1097,36 +1097,68 @@ export const tools: Tool[] = [
     name: 'Large JSON Formatter',
     brand: 'Large JSON',
     brandHtml: 'Large<span>JSON</span>',
-    title: 'Large JSON Formatter — Format Big JSON Files (10MB+) Free',
+    title: 'Large JSON Formatter — Format Big JSON Files in Browser',
     description:
-      'Format or minify large JSON files in your browser using a background Web Worker. Load a .json file or paste, preview the output, then copy or download the full result.',
-    h1: 'Formatter for large JSON files, without freezing the tab',
+      'Format or minify JSON files up to 100 MB in a background Web Worker. Preview with syntax highlighting, sort keys, then copy or download the full output locally.',
+    h1: 'Format large JSON files without freezing your browser',
     intro:
-      'Big JSON is where ordinary formatters lock up the page. This tool parses and formats in a Web Worker, so scrolling and buttons stay responsive while a multi-megabyte file is processed. Load a .json file or paste text, choose the indent, then copy or download the full formatted result — the preview only shows the first 150,000 characters to keep rendering fast.',
+      'Paste JSON or drop a .json file up to 100 MB and get pretty-printed or minified output from a background Web Worker, so scrolling and buttons keep working while a big file is processed. The preview shows the first few hundred lines with syntax highlighting, while Copy all and Download always return the complete result. Validation also runs locally, with line, column and a caret snippet when the syntax is wrong.',
     steps: [
-      'Load a .json file or paste JSON into the input box.',
-      'Pick an indent and press Format (or Minify). Processing runs in a background worker.',
-      'Copy all or Download .json to save the complete result.',
+      'Paste JSON or drop a .json / .geojson / .txt file (up to 100 MB) — it is read locally in your browser.',
+      'Choose Format or Minify, then pick the indent, preview size or Sort keys A→Z if you need them.',
+      'Use Copy all or Download .json to save the complete output; the preview is capped only for display.',
     ],
     faq: [
       {
         q: 'How large a file can it handle?',
-        a: 'It depends on your device memory, since JSON.parse builds the whole object in memory. Files of tens of megabytes usually work on a laptop; very large files may still fail with an out-of-memory error.',
+        a: 'The upload picker accepts JSON text files up to 100 MB, and formatting runs in a Web Worker so the page stays responsive. The practical ceiling still depends on your device memory, because JSON.parse builds the full object in memory; if a near-100 MB file triggers a browser out-of-memory error, split the array or use the regular JSON Formatter on a smaller slice.',
       },
       {
-        q: 'Why does the output box stop after a certain point?',
-        a: 'Only the first 150,000 characters are placed in the preview box to keep the page responsive. Copy all and Download use the full output stored in memory.',
+        q: 'Why does the output preview stop after a few hundred lines?',
+        a: 'Only the first 300, 800 or 1,500 lines (and a character cap) are rendered in the page so the browser stays fast. The complete formatted output stays in worker memory, and Copy all and Download always use the full text — not the preview.',
       },
       {
-        q: 'Is my file uploaded to a server?',
-        a: 'No. The file is read locally with the File API, and parsing/formatting runs in a Web Worker inside your browser.',
+        q: 'Is my JSON uploaded to a server?',
+        a: 'No. The file is read with the browser File API and parsed, sorted and stringified inside a Web Worker on this device. There is no upload endpoint and no third-party request, so internal payloads and customer data never leave the tab.',
       },
       {
-        q: 'What is different from the regular JSON Formatter?',
-        a: 'The regular formatter handles everyday payloads with sorting and extra options. This page adds file loading, worker-based processing and full-file download for large inputs.',
+        q: 'What does Sort keys A→Z do?',
+        a: 'It recursively sorts object keys alphabetically at every nesting level while keeping array order unchanged. Sorting walks the whole parsed value, so it adds time on very large files; leave it off when key order does not matter.',
+      },
+      {
+        q: 'Does it validate JSON and show where an error is?',
+        a: 'Yes. Invalid input shows the parser message plus line, column and a caret snippet with nearby lines. When the JSON was pasted, Jump to error moves the cursor to that spot; uploaded files show the same location snippet without changing the file.',
+      },
+      {
+        q: 'Can I use the formatted output commercially?',
+        a: 'Yes. There is no signup, watermark or license restriction on the output you generate, and the tool is free for personal and commercial work. Your input and output remain on your device; you are responsible for having the right to process that data.',
+      },
+      {
+        q: 'How is this different from JSON Formatter or JSON Editor?',
+        a: 'JSON Formatter is for everyday payloads with quick options, and JSON Editor lets you edit values in a tree. This page is tuned for large files: a 100 MB picker, Web Worker processing, a line-numbered syntax-highlighted preview with size controls, deep validation snippets and full-file Copy / Download.',
       },
     ],
-    updated: '2026-12-19',
+    troubleshoot: [
+      { symptom: 'The file picker says the file is too large', cause: 'The selected file is over the 100 MB upload limit set for this browser tool.', fix: 'Split the JSON into smaller files, remove fields you do not need, or run the regular JSON Formatter on a representative slice. Minify first in another copy of the file if you only need to inspect structure.' },
+      { symptom: 'The output preview stops part-way through', cause: 'The preview is capped by the Preview lines selector and a character budget to keep the DOM light.', fix: 'Choose 800 or 1,500 preview lines to see more, then use Copy all or Download .json to get the complete output. The preview cap never affects the downloaded file.' },
+      { symptom: 'An error says Invalid JSON at a line and column', cause: 'The pasted text or file contains a syntax error such as a trailing comma, an unclosed quote, a missing brace or comments, which JSON does not allow.', fix: 'Read the caret snippet under the error, fix that character, and the tool validates again after a short pause. For pasted text, Jump to error selects the exact position in the input box.' },
+      { symptom: 'Processing fails with a worker error or takes very long', cause: 'The browser may block Web Workers, the JSON may be nested hundreds of levels deep, or the device may be low on memory for a very large document.', fix: 'Try a smaller file or close other heavy tabs, keep Sort keys off, and switch to the JSON Editor or JSON Formatter if the browser cannot run the worker. Processing stays on this device.' },
+    ],
+    examples: [
+      {
+        title: 'Format with 2-space indent and sorted keys',
+        input: '{"b":2,"a":{"z":1,"y":[3,4]}}',
+        output: '{\n  "a": {\n    "y": [\n      3,\n      4\n    ],\n    "z": 1\n  },\n  "b": 2\n}',
+        note: 'Format with Indent 2 spaces and Sort keys A→Z enabled — generated by the same core that runs in the Web Worker.',
+      },
+      {
+        title: 'Minify a JSON response',
+        input: '{ "active": true, "items": [1, 2, 3] }',
+        output: '{"active":true,"items":[1,2,3]}',
+        note: 'Minify strips all whitespace without changing values or array order.',
+      },
+    ],
+    updated: '2026-12-30',
   },
 
   {
