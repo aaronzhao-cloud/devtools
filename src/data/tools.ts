@@ -2057,16 +2057,16 @@ export const tools: Tool[] = [
     name: 'JSON to YAML Converter',
     brand: 'JSON ↔ YAML',
     brandHtml: 'JSON<span>↔YAML</span>',
-    title: 'JSON to YAML Converter — and YAML to JSON, Free Online',
+    title: 'JSON to YAML Converter — Free Online JSON ↔ YAML & Back',
     description:
-      'Convert JSON to clean YAML or YAML back to JSON with a chosen indent size. Nested lists, quoted strings and special values are handled properly — right in your browser.',
+      'Convert JSON to YAML or YAML to JSON with indent, line-width and key-sorting options. Clear error lines and snippets; everything runs locally in your browser.',
     h1: 'Convert JSON to YAML and YAML to JSON',
     intro:
-      'Turn a JSON object into readable YAML — for Kubernetes manifests, GitHub Actions workflows or docker-compose files — or parse YAML back into JSON. Choose a 2- or 4-space indent, and long strings are kept on one line instead of being awkwardly wrapped. Conversion happens locally in your browser with a full YAML parser.',
+      'Turn a JSON object into readable YAML — for Kubernetes manifests, GitHub Actions workflows or docker-compose files — or parse YAML back into formatted JSON. Choose 2- or 4-space indentation, sort object keys, wrap or keep long YAML lines, and drop a .json/.yaml file to load it locally. Invalid input points at the exact line and column with a code snippet. Conversion runs entirely in your browser, so secrets in config files never leave your machine.',
     steps: [
-      'Pick the direction: JSON → YAML or YAML → JSON.',
-      'Paste your config and choose an indent size.',
-      'Click Convert and copy the result.',
+      'Paste JSON or YAML, or drop a .json / .yaml / .yml file into the upload box — the direction switches automatically from the file extension.',
+      'Pick indent, line width and whether object keys should be sorted; the result updates as you type.',
+      'Copy or download the result, or press Use result as input to convert it straight back the other way.',
     ],
     faq: [
       {
@@ -2075,14 +2075,62 @@ export const tools: Tool[] = [
       },
       {
         q: 'Does it support multi-document YAML?',
-        a: 'Single-document YAML is fully supported. If a file has multiple documents separated by ---, the parser returns the first document or throws an error depending on structure — split them before converting if needed.',
+        a: 'Single-document YAML is fully supported. If a file has multiple documents separated by ---, the parser reports an error — split the file and convert each document separately.',
+      },
+      {
+        q: 'Does it keep numbers, booleans and null values intact?',
+        a: 'Yes. JSON numbers, true/false and null are emitted as YAML scalars, and strings that look like booleans or numbers are quoted where needed so they stay strings.',
       },
       {
         q: 'Is my config sent to a server?',
         a: 'No. Parsing and emitting happen in your browser tab, so secrets in Kubernetes manifests or CI configs never leave your device.',
       },
+      {
+        q: 'Can I use the converted YAML commercially?',
+        a: 'Yes. The input and output are yours to use in any project, including commercial ones; no attribution is required.',
+      },
+      {
+        q: 'What is the file size limit?',
+        a: 'Files uploaded through the drop box are limited to 2 MB; larger configs can be pasted in parts. The converter itself has no server-side limits.',
+      },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      {
+        symptom: 'Nothing appears in the result box',
+        cause: 'The input is empty, or the page is still waiting for the 200 ms typing debounce.',
+        fix: 'Type or paste JSON/YAML, then press Convert or ⌘/Ctrl+Enter; check the status line for an empty-input message.',
+      },
+      {
+        symptom: 'YAML conversion fails at a line number',
+        cause: 'YAML is indentation-sensitive: tabs or misaligned sibling keys stop the parser.',
+        fix: 'Open the error box, look at the line and column shown, replace tabs with spaces and align keys at the same level, then convert again.',
+      },
+      {
+        symptom: 'Long strings are wrapped across several lines',
+        cause: 'The YAML line width option is set to 80 or 120 characters.',
+        fix: 'Set YAML line width to No wrap to keep long strings and URLs on a single line.',
+      },
+      {
+        symptom: 'The uploaded file does not load',
+        cause: 'The file is larger than 2 MB or is not plain text.',
+        fix: 'Trim the file or paste the relevant section as text; binary files such as .docx or .zip cannot be converted as YAML.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Convert a small JSON config to YAML',
+        input: '{\n  "name": "codetiny",\n  "version": "1.0.0",\n  "private": true,\n  "keywords": ["json", "yaml", "devtools"],\n  "config": {\n    "port": 8080,\n    "retries": 3\n  }\n}',
+        output: 'name: codetiny\nversion: 1.0.0\nprivate: true\nkeywords:\n  - json\n  - yaml\n  - devtools\nconfig:\n  port: 8080\n  retries: 3',
+        note: 'Two-space indent, no line wrapping. The default page loads this sample and converts it live.',
+      },
+      {
+        title: 'Turn an array of service configs into YAML',
+        input: '[\n  {"service": "web", "port": 80, "env": {"NODE_ENV": "production", "DEBUG": "false"}},\n  {"service": "db", "port": 5432, "env": {"POSTGRES_DB": "app"}}\n]',
+        output: '- service: web\n  port: 80\n  env:\n    NODE_ENV: production\n    DEBUG: "false"\n- service: db\n  port: 5432\n  env:\n    POSTGRES_DB: app',
+        note: 'The string "false" stays quoted so it does not become a boolean; numbers stay unquoted.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'password-generator',
@@ -3225,24 +3273,76 @@ export const tools: Tool[] = [
     name: 'YAML to JSON',
     brand: 'YAML to JSON',
     brandHtml: 'YAML<span>→JSON</span>',
-    title: 'YAML to JSON Converter — Free, Private, Instant Online',
+    title: 'YAML to JSON Converter — Free, Private, Instant Online Tool',
     description:
-      'Convert YAML to JSON online with clear error messages for invalid indentation. Nested maps, lists and anchors are handled in your browser — nothing uploaded.',
+      'Convert YAML to formatted JSON with clear line and column errors, indent and key sorting. Nested maps, lists, anchors and aliases parse locally in your browser.',
     h1: 'YAML to JSON converter — turn YAML config into formatted JSON',
     intro:
-      'Paste YAML configuration, Kubernetes manifests, GitHub Actions workflows or Docker Compose snippets and get formatted JSON instantly. Nested mappings, lists, anchors and aliases, quoted strings, booleans, numbers and null values are handled by a full YAML parser, and you can choose a JSON indent of 2 or 4 spaces. Invalid YAML shows a clear error message instead of a broken result. The converter runs entirely in your browser, so secrets from config files never leave your machine. You can also switch direction to convert JSON back to YAML on the same page.',
+      'Paste YAML configuration, Kubernetes manifests, GitHub Actions workflows or Docker Compose snippets and get formatted JSON instantly. Nested mappings, lists, anchors and aliases, quoted strings, booleans, numbers and null values are handled by a full YAML parser. Choose a 2- or 4-space JSON indent, sort object keys, or switch direction to convert JSON back to YAML. Invalid YAML shows the line, column and code snippet instead of a broken result, and everything runs in your browser.',
     steps: [
-      'Paste YAML into the input box (the page opens in YAML → JSON mode).',
-      'Choose the JSON indent — 2 or 4 spaces.',
-      'Press Convert, then use Copy result to grab the JSON.',
+      'Paste YAML into the input box, or drop a .yaml / .yml file — the page opens in YAML → JSON mode.',
+      'Choose JSON indent and optionally sort object keys; the formatted JSON updates as you type.',
+      'Copy or download data.json, or press Use result as input to convert the JSON back to YAML.',
     ],
     faq: [
-      { q: 'How do I convert YAML to JSON online?', a: 'Paste your YAML into the input box above and press Convert. You get pretty-printed JSON immediately; the page defaults to YAML → JSON direction, and you can switch to JSON → YAML with the Direction dropdown at any time.' },
-      { q: 'Is my YAML uploaded to a server?', a: 'No. Parsing and formatting run in JavaScript inside your browser tab, so Kubernetes secrets, API keys and private config values never leave your machine.' },
-      { q: 'Which YAML features are supported?', a: 'The parser handles nested mappings and sequences, comments, anchors and aliases, multi-line strings, quoted scalars and typed values such as numbers, booleans and null. Multi-document streams with --- separators are not supported and show a parse error.' },
-      { q: 'Why does YAML to JSON fail with an indentation error?', a: 'YAML relies on consistent spaces for nesting. Tabs are not allowed for indentation and sibling keys must line up exactly; the error message names the line where the parser stopped so you can fix the spacing.' },
+      {
+        q: 'How do I convert YAML to JSON online?',
+        a: 'Paste your YAML into the input box above and press Convert. You get pretty-printed JSON immediately; the page defaults to YAML → JSON direction, and you can switch to JSON → YAML with the Direction dropdown at any time.',
+      },
+      {
+        q: 'Is my YAML uploaded to a server?',
+        a: 'No. Parsing and formatting run in JavaScript inside your browser tab, so Kubernetes secrets, API keys and private config values never leave your machine.',
+      },
+      {
+        q: 'Which YAML features are supported?',
+        a: 'The parser handles nested mappings and sequences, comments, anchors and aliases, multi-line strings, quoted scalars and typed values such as numbers, booleans and null. Multi-document streams with --- separators are not supported and show a parse error.',
+      },
+      {
+        q: 'Why does YAML to JSON fail with an indentation error?',
+        a: 'YAML relies on consistent spaces for nesting. Tabs are not allowed for indentation and sibling keys must line up exactly; the error box shows the line, column and a snippet so you can fix the spacing.',
+      },
+      {
+        q: 'Can I use the converted JSON commercially?',
+        a: 'Yes. The input and output are yours to use in any project, including commercial ones; no attribution is required.',
+      },
     ],
-    updated: '2026-12-21',
+    troubleshoot: [
+      {
+        symptom: 'The result is blank after I paste YAML',
+        cause: 'The parser is still waiting for the 200 ms debounce, or the input is only comments or whitespace.',
+        fix: 'Press Convert or ⌘/Ctrl+Enter; check the status line for an empty-input message.',
+      },
+      {
+        symptom: 'Error mentions a line and column but I cannot see the problem',
+        cause: 'YAML is indentation-sensitive; a tab or a misaligned list item stops the parser several lines earlier than the visible mistake.',
+        fix: 'Read the snippet in the red error box, replace tabs with spaces and align keys or dashes at the same column, then convert again.',
+      },
+      {
+        symptom: 'The YAML file loads but JSON looks empty',
+        cause: 'The YAML document may contain only comments or a null value, which becomes null in JSON.',
+        fix: 'Check the document has actual keys; a document with only comments is not a valid JSON object.',
+      },
+      {
+        symptom: 'Downloaded JSON is missing keys',
+        cause: 'Object keys are present but may be sorted if Sort object keys is on, or duplicates in YAML were overwritten by the parser.',
+        fix: 'Turn off Sort object keys to keep the original order; remove duplicate keys in the YAML source if a value is missing.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Convert a small YAML config to formatted JSON',
+        input: 'name: codetiny\nversion: 1.0.0\nprivate: true\nkeywords:\n  - json\n  - yaml\n  - devtools\nconfig:\n  port: 8080\n  retries: 3',
+        output: '{\n  "name": "codetiny",\n  "version": "1.0.0",\n  "private": true,\n  "keywords": [\n    "json",\n    "yaml",\n    "devtools"\n  ],\n  "config": {\n    "port": 8080,\n    "retries": 3\n  }\n}',
+        note: 'Two-space JSON indent. The default page loads this sample and converts it live.',
+      },
+      {
+        title: 'Parse a Kubernetes Deployment manifest',
+        input: 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  labels:\n    app: web\nspec:\n  replicas: 2\n  template:\n    spec:\n      containers:\n        - name: web\n          image: nginx:1.27\n          ports:\n            - containerPort: 80\n',
+        output: '{\n  "apiVersion": "apps/v1",\n  "kind": "Deployment",\n  "metadata": {\n    "name": "web",\n    "labels": {\n      "app": "web"\n    }\n  },\n  "spec": {\n    "replicas": 2,\n    "template": {\n      "spec": {\n        "containers": [\n          {\n            "name": "web",\n            "image": "nginx:1.27",\n            "ports": [\n              {\n                "containerPort": 80\n              }\n            ]\n          }\n        ]\n      }\n    }\n  }\n}',
+        note: 'Lists and nested mappings are preserved as JSON arrays and objects; numbers stay numeric.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'curl-to-code',
