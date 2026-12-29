@@ -26,10 +26,19 @@ const sample = JSON.stringify(
 
 <div class="jt" data-format={format}>
   <div class="jt-grid">
-    <label class="pane">
-      <span class="pane-head">JSON in</span>
-      <textarea class="jt-in" spellcheck="false" rows="16" placeholder="Paste any JSON object or array…" set:html={sample}></textarea>
-    </label>
+    <div class="pane">
+      <div class="pane-top">
+        <span class="pane-head">JSON input</span>
+        <div class="pane-actions">
+          <label class="jt-upload-label">Upload .json<input class="jt-file" type="file" accept=".json,.txt,application/json,text/plain" hidden /></label>
+          <button class="jt-clear" type="button">Clear</button>
+        </div>
+      </div>
+      <div class="jt-drop" tabindex="0">
+        <textarea class="jt-in" spellcheck="false" rows="16" placeholder="Paste JSON, drop a .json file here, or use Load sample…" set:html={sample}></textarea>
+      </div>
+      <p class="jt-error" role="alert"></p>
+    </div>
 
     <div class="pane pane-opts">
       <span class="pane-head">Options</span>
@@ -41,6 +50,14 @@ const sample = JSON.stringify(
       <label class="opt check">
         <input type="checkbox" class="jt-optional" /> Mark nullable fields optional
       </label>
+      <label class="opt check">
+        <input type="checkbox" class="jt-sort" /> Sort fields alphabetically
+      </label>
+      {format === 'ts' && (
+        <label class="opt check">
+          <input type="checkbox" class="jt-export" checked /> Add export keyword
+        </label>
+      )}
       {format === 'kotlin' && (
         <label class="opt">Serialization
           <select class="jt-lib">
@@ -62,36 +79,75 @@ const sample = JSON.stringify(
         <button class="jt-sample" type="button" data-sample={sample}>Load sample</button>
       </div>
       <p class="jt-status" role="status"></p>
+      <p class="jt-stats"></p>
     </div>
   </div>
 
   <div class="pane out">
     <div class="out-head">
       <span class="pane-head">{format === 'java' ? 'Java records' : format === 'schema' ? 'JSON Schema' : format === 'csharp' ? 'C# classes' : format === 'go' ? 'Go structs' : format === 'kotlin' ? 'Kotlin data classes' : format === 'python' ? 'Python models' : format === 'dart' ? 'Dart classes' : format === 'swift' ? 'Swift structs' : format === 'zod' ? 'Zod schema' : 'TypeScript'}</span>
-      <button class="jt-copy" type="button">Copy</button>
+      <div class="out-actions">
+        <button class="jt-copy" type="button">Copy</button>
+        <button class="jt-dl" type="button">Download</button>
+      </div>
     </div>
     <pre class="jt-out" aria-live="polite"><code></code></pre>
   </div>
 </div>
 
 <script>
-  import { infer, toTypeScript, toJavaRecords, toJsonSchema, toCSharpClasses, toGoStruct, toKotlinDataClasses, toPythonDataclasses, toDartClasses, toSwiftStructs, toZodSchema } from '../../lib/json-code';
+  import { infer, toTypeScript, toJavaRecords, toJsonSchema, toCSharpClasses, toGoStruct, toKotlinDataClasses, toPythonDataclasses, toDartClasses, toSwiftStructs, toZodSchema, sortTreeFields, jsonErrorLocation, codeFileExtension } from '../../lib/json-code';
+
+  const copyText = async (text: string): Promise<boolean> => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove(); return ok;
+      } catch { return false; }
+    }
+  };
 
   for (const root of document.querySelectorAll<HTMLElement>('.jt')) {
     const format = root.dataset.format as 'ts' | 'java' | 'schema' | 'csharp' | 'go' | 'kotlin' | 'python' | 'dart' | 'swift' | 'zod';
     const input = root.querySelector<HTMLTextAreaElement>('.jt-in')!;
     const title = root.querySelector<HTMLInputElement>('.jt-title')!;
     const opt = root.querySelector<HTMLInputElement>('.jt-optional')!;
+    const sortChk = root.querySelector<HTMLInputElement>('.jt-sort')!;
+    const exportChk = root.querySelector<HTMLInputElement>('.jt-export');
     const libSel = root.querySelector<HTMLSelectElement>('.jt-lib');
     const modelSel = root.querySelector<HTMLSelectElement>('.jt-model');
     const out = root.querySelector<HTMLElement>('.jt-out code')!;
     const status = root.querySelector<HTMLElement>('.jt-status')!;
+    const errorEl = root.querySelector<HTMLElement>('.jt-error')!;
+    const statsEl = root.querySelector<HTMLElement>('.jt-stats')!;
+    const dropZone = root.querySelector<HTMLElement>('.jt-drop')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.jt-file')!;
+    const sampleText = root.querySelector<HTMLElement>('.jt-sample')!.dataset.sample || '';
+    let timer: number | undefined;
+
+    // null 出现在联合类型里时，按“可选”处理
+    function markNullable(n: any) {
+      if (!n || typeof n !== 'object') return;
+      if (n.t === 'object') {
+        for (const f of n.fields) {
+          if (f.node && f.node.t === 'null') f.optional = true;
+          markNullable(f.node);
+        }
+      } else if (n.t === 'array') {
+        markNullable(n.of);
+      }
+    }
 
     const run = () => {
+      errorEl.textContent = '';
       const raw = input.value.trim();
       if (!raw) {
         out.textContent = '';
-        status.textContent = 'Paste some JSON first.';
+        status.textContent = 'Paste some JSON first, upload a .json file, or press Load sample.';
+        status.className = 'jt-status bad';
+        statsEl.textContent = '';
         return;
       }
       let data: unknown;
@@ -99,13 +155,19 @@ const sample = JSON.stringify(
         data = JSON.parse(raw);
       } catch (e) {
         out.textContent = '';
-        status.textContent = 'Not valid JSON: ' + (e as Error).message;
+        const msg = (e as Error).message;
+        const loc = jsonErrorLocation(input.value, msg);
+        errorEl.textContent = `Line ${loc.line}, column ${loc.column}: ${msg}${loc.snippet ? '\n' + loc.snippet : ''}`;
+        status.textContent = 'Not valid JSON — see the exact location below the input.';
+        status.className = 'jt-status bad';
+        statsEl.textContent = '';
         return;
       }
       const name = (title.value.trim() || 'Root').replace(/[^A-Za-z0-9_]/g, '') || 'Root';
-      const tree = infer(data);
+      let tree = infer(data);
       if (opt.checked) markNullable(tree);
-      out.textContent =
+      if (sortChk.checked) tree = sortTreeFields(tree);
+      let code =
         format === 'ts'
           ? toTypeScript(tree, name.charAt(0).toUpperCase() + name.slice(1))
           : format === 'java'
@@ -125,40 +187,66 @@ const sample = JSON.stringify(
                         : format === 'zod'
                           ? toZodSchema(tree, name.charAt(0).toUpperCase() + name.slice(1))
                           : toJsonSchema(tree, name);
-      const libNote = format === 'kotlin' ? (libSel?.value === 'kotlinx' ? ' (kotlinx.serialization)' : ' (Gson)') : format === 'python' ? (modelSel?.value === 'pydantic' ? ' (Pydantic v2)' : ' (dataclasses)') : '';
-      status.textContent = 'Done — nothing left your browser.' + libNote;
-    };
-
-    // null 出现在联合类型里时，按“可选”处理
-    function markNullable(n: any) {
-      if (!n || typeof n !== 'object') return;
-      if (n.t === 'object') {
-        for (const f of n.fields) {
-          if (f.node && f.node.t === 'null') f.optional = true;
-          markNullable(f.node);
-        }
-      } else if (n.t === 'array') {
-        markNullable(n.of);
+      if (format === 'ts' && exportChk && !exportChk.checked) {
+        code = code.replace(/^export /gm, '');
       }
-    }
+      out.textContent = code;
+      const libNote = format === 'kotlin' ? (libSel?.value === 'kotlinx' ? ' (kotlinx.serialization)' : ' (Gson)') : format === 'python' ? (modelSel?.value === 'pydantic' ? ' (Pydantic v2)' : ' (dataclasses)') : '';
+      status.textContent = 'Converted — nothing left your browser.' + libNote;
+      status.className = 'jt-status ok';
+      const lines = code.split('\n').length;
+      statsEl.textContent = `${lines} lines · ${code.length} characters · root "${name}"`;
+    };
+    const schedule = () => { window.clearTimeout(timer); timer = window.setTimeout(run, 250); };
+
+    const readFile = (f: File | undefined | null) => {
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { status.textContent = 'That file is larger than 2 MB — paste a smaller JSON sample.'; status.className = 'jt-status bad'; return; }
+      const reader = new FileReader();
+      reader.onload = () => { input.value = String(reader.result || ''); run(); status.textContent = `Loaded ${f.name} — converted locally.`; status.className = 'jt-status ok'; };
+      reader.onerror = () => { status.textContent = 'Could not read that file.'; status.className = 'jt-status bad'; };
+      reader.readAsText(f);
+    };
 
     libSel?.addEventListener('change', run);
     modelSel?.addEventListener('change', run);
+    title.addEventListener('input', schedule);
+    opt.addEventListener('change', run);
+    sortChk.addEventListener('change', run);
+    exportChk?.addEventListener('change', run);
+    input.addEventListener('input', schedule);
     root.querySelector('.jt-run')!.addEventListener('click', run);
-    root.querySelector('.jt-sample')!.addEventListener('click', (e) => {
-      input.value = (e.currentTarget as HTMLElement).dataset.sample || '';
-      run();
+    root.querySelector('.jt-sample')!.addEventListener('click', () => { input.value = sampleText; run(); });
+    root.querySelector('.jt-clear')!.addEventListener('click', () => { input.value = ''; out.textContent = ''; errorEl.textContent = ''; statsEl.textContent = ''; status.textContent = ''; input.focus(); });
+    fileIn.addEventListener('change', () => { readFile(fileIn.files?.[0]); fileIn.value = ''; });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+    dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('over'); readFile(e.dataTransfer?.files?.[0]); });
+    window.addEventListener('paste', (e) => {
+      const f = e.clipboardData?.files?.[0];
+      if (f && !input.value.trim()) readFile(f);
     });
     root.querySelector('.jt-copy')!.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(out.textContent || '');
-        status.textContent = 'Copied.';
-      } catch {
-        status.textContent = 'Copy blocked by the browser — select the text manually.';
-      }
+      if (!out.textContent) { status.textContent = 'Nothing to copy yet — convert some JSON first.'; status.className = 'jt-status bad'; return; }
+      const ok = await copyText(out.textContent);
+      status.textContent = ok ? 'Copied.' : 'Copy blocked by the browser — select the text manually.';
+      status.className = 'jt-status ' + (ok ? 'ok' : 'bad');
+    });
+    root.querySelector('.jt-dl')!.addEventListener('click', () => {
+      if (!out.textContent) { status.textContent = 'Nothing to download yet — convert some JSON first.'; status.className = 'jt-status bad'; return; }
+      const ext = codeFileExtension(format);
+      const base = (title.value.trim() || 'root').replace(/[^A-Za-z0-9_-]/g, '') || 'root';
+      const fname = `${base.toLowerCase()}.${ext}`;
+      const blob = new Blob([out.textContent + '\n'], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = fname;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = `Downloaded ${fname}.`;
+      status.className = 'jt-status ok';
     });
     input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); }
     });
     if (input.value.trim()) run();
   }
@@ -166,78 +254,32 @@ const sample = JSON.stringify(
 
 <style>
   .jt { margin: 26px 0 8px; }
-  .jt-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 16px;
-    align-items: start;
-  }
-  @media (max-width: 760px) {
-    .jt-grid { grid-template-columns: 1fr; }
-  }
-  .pane {
-    display: block;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--card, #fff);
-    padding: 12px 14px 14px;
-  }
-  .pane-head {
-    display: block;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
-  textarea {
-    width: 100%;
-    border: 0;
-    resize: vertical;
-    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
-    color: inherit;
-    background: transparent;
-    outline: none;
-  }
-  .opt {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    margin-bottom: 10px;
-  }
-  .opt input:not([type="checkbox"]),
-  .opt select {
-    flex: 1;
-    min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 7px 9px;
-    font: inherit;
-    background: transparent;
-    color: inherit;
-  }
+  .jt-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .jt-grid { grid-template-columns: 1fr; } }
+  .pane { display: block; border: 1px solid #e3e7ef; border-radius: 14px; background: #fff; padding: 12px 14px 14px; min-width: 0; }
+  .pane-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .pane-head { display: block; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #667085; margin-bottom: 8px; }
+  .pane-top .pane-head { margin-bottom: 0; }
+  .pane-actions, .out-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .jt-upload-label { display: inline-flex; align-items: center; border: 1px solid #e3e7ef; border-radius: 9px; padding: 7px 12px; font-size: 13.5px; cursor: pointer; }
+  .jt-drop { border-radius: 10px; }
+  .jt-drop.over { outline: 2px solid #2563eb; outline-offset: 2px; background: #eef4ff; }
+  textarea { width: 100%; box-sizing: border-box; border: 0; resize: vertical; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: inherit; background: transparent; outline: none; min-width: 0; }
+  .jt-error { white-space: pre-wrap; font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #b42318; margin: 8px 0 0; min-height: 0; }
+  .jt-error:empty { display: none; }
+  .opt { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 10px; }
+  .opt input:not([type="checkbox"]), .opt select { flex: 1; min-width: 0; border: 1px solid #e3e7ef; border-radius: 8px; padding: 7px 9px; font: inherit; background: transparent; color: inherit; }
   .check { gap: 6px; }
   .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-  button {
-    font: inherit;
-    font-size: 14px;
-    padding: 8px 14px;
-    border-radius: 9px;
-    border: 1px solid var(--line);
-    background: transparent;
-    cursor: pointer;
-  }
-  button.jt-run { background: var(--accent, #111); color: #fff; border-color: transparent; }
-  .jt-status { font-size: 13px; color: var(--muted); margin: 10px 0 0; min-height: 18px; }
+  button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 9px; border: 1px solid #e3e7ef; background: transparent; cursor: pointer; }
+  button.jt-run { background: #111; color: #fff; border-color: transparent; }
+  .jt-status { font-size: 13px; color: #667085; margin: 10px 0 0; min-height: 18px; }
+  .jt-status.ok { color: #067647; }
+  .jt-status.bad { color: #b42318; }
+  .jt-stats { font-size: 12px; color: #667085; margin: 4px 0 0; }
   .out { margin-top: 16px; }
-  .out-head { display: flex; align-items: center; justify-content: space-between; }
+  .out-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .out-head .pane-head { margin-bottom: 0; }
-  pre {
-    margin: 10px 0 0;
-    overflow: auto;
-    max-height: 460px;
-    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
+  pre { margin: 10px 0 0; overflow: auto; max-height: 520px; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
   pre code { white-space: pre; }
 </style>

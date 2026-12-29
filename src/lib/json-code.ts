@@ -860,3 +860,59 @@ export function toZodSchema(root: Node, rootName = 'Root'): string {
   const body = expr(root, '');
   return `import { z } from 'zod';\n\nexport const ${schemaName} = ${body};\n\nexport type ${cleanRoot} = z.infer<typeof ${schemaName}>;\n`;
 }
+
+/** Recursively sort object fields alphabetically (stable copy for generator output). */
+export function sortTreeFields<T>(tree: T): T {
+  const walk = (n: any): any => {
+    if (!n || typeof n !== 'object') return n;
+    if (n.t === 'object') {
+      const fields = [...n.fields].sort((a: any, b: any) => String(a.key).localeCompare(String(b.key))).map((f: any) => ({ ...f, node: walk(f.node) }));
+      return { ...n, fields };
+    }
+    if (n.t === 'array') return { ...n, of: walk(n.of) };
+    return n;
+  };
+  return walk(tree);
+}
+
+/** Turn a JSON.parse error into a line/column + snippet for inline feedback. */
+export function jsonErrorLocation(input: string, message: string): { line: number; column: number; snippet: string } {
+  let pos = -1;
+  const pm = /position (\d+)/i.exec(message);
+  const direct = /line (\d+) column (\d+)/i.exec(message);
+  if (direct) {
+    const line = Number(direct[1]); const column = Number(direct[2]);
+    return { line, column, snippet: snippetAt(input, line) };
+  }
+  if (pm) pos = Number(pm[1]);
+  if (pos < 0) pos = 0;
+  pos = Math.min(pos, input.length);
+  const before = input.slice(0, pos);
+  const line = before.split('\n').length;
+  const column = pos - before.lastIndexOf('\n');
+  return { line, column, snippet: snippetAt(input, line) };
+}
+
+function snippetAt(input: string, line: number): string {
+  const lines = input.split('\n');
+  const idx = Math.max(0, Math.min(lines.length - 1, line - 1));
+  const text = lines[idx] || '';
+  return text.length > 120 ? text.slice(0, 117) + '…' : text;
+}
+
+/** Download extension for each generator format. */
+export function codeFileExtension(format: string): string {
+  switch (format) {
+    case 'ts': return 'ts';
+    case 'java': return 'java';
+    case 'schema': return 'schema.json';
+    case 'csharp': return 'cs';
+    case 'go': return 'go';
+    case 'kotlin': return 'kt';
+    case 'python': return 'py';
+    case 'dart': return 'dart';
+    case 'swift': return 'swift';
+    case 'zod': return 'ts';
+    default: return 'txt';
+  }
+}
