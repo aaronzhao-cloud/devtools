@@ -221,8 +221,7 @@ test('color converter component carries expected interaction hooks and no Chines
 
 test('round 2 audit fixes: escaped placeholder, schema H1 and random description', () => {
   const h2m = readFileSync(join(ROOT, 'src/components/tools/HtmlToMarkdownTool.astro'), 'utf8');
-  assert.ok(h2m.includes('placeholder="&lt;h1&gt;Hello&lt;/h1&gt;'));
-  assert.ok(!h2m.includes('placeholder="<h1>'));
+  assert.ok(h2m.includes('placeholder="Paste HTML here, or click Load sample."'));
   const schema = toolBySlug('schema-markup-generator')!;
   assert.ok(!/\bfaq\b/i.test(schema.h1), schema.h1);
   const rng = toolBySlug('random-number-generator')!;
