@@ -1588,36 +1588,38 @@ export const tools: Tool[] = [
     name: 'Image Converter',
     brand: 'Image',
     brandHtml: 'Image<span>Converter</span>',
-    title: 'Image Converter — PNG, JPEG & WebP Convert Online Free',
+    title: 'Image Converter — PNG, JPG & WebP Convert Online Free',
     description:
-      'Convert PNG, JPEG, WebP and more right in your browser. Resize by max width, adjust quality and download the result — images never leave your device.',
-    h1: 'Convert images between PNG, JPEG and WebP',
+      'Convert PNG, JPG, WebP and GIF images in your browser. Batch convert, keep transparency, pick a JPEG background, resize and compare sizes — no upload.',
+    h1: 'Image converter — convert PNG, JPG, WebP and GIF in your browser',
     intro:
-      'Drop in a PNG, JPEG, WebP, GIF or BMP and convert it to PNG, JPEG or WebP with a quality slider and an optional maximum width. The converted image is previewed with before/after dimensions and file size, then downloaded with the right extension. Conversion uses the browser canvas, so the image never gets uploaded.',
+      'Drop one or many images and convert them to WebP, PNG or JPEG in a single pass. Choose whether transparency should be kept (WebP and PNG) or flattened onto a custom JPEG background color, optionally cap the max width and height while keeping the aspect ratio, and set quality for lossy formats. Each image gets a side-by-side original and converted preview with dimensions, size change and a download button — all processing stays in this browser tab.',
     steps: [
-      'Drop an image into the box or click to choose a file.',
-      'Pick PNG, JPEG or WebP, adjust quality, and set a max width if you want to resize.',
-      'Press Convert, check the size comparison, then Download.',
+      'Drop images onto the box, paste from the clipboard, or press Try sample to load a transparent PNG sample.',
+      'Pick WebP, PNG or JPEG, then set quality, max width/height and (for JPEG) a background color if needed.',
+      'Press Convert, compare the original and converted previews and sizes, then Download one file or Download all.',
     ],
     faq: [
-      {
-        q: 'Which formats can I convert from and to?',
-        a: 'Any image your browser can open — typically PNG, JPEG, WebP, GIF and BMP — can be converted to PNG (lossless), JPEG (small photo files) or WebP (smallest at similar quality).',
-      },
-      {
-        q: 'Why does JPEG lose transparency?',
-        a: 'JPEG has no alpha channel, so transparent areas are filled with white before encoding. If you need transparency, choose PNG or WebP.',
-      },
-      {
-        q: 'Does resizing keep the aspect ratio?',
-        a: 'Yes. Setting a max width only shrinks wider images proportionally; smaller images are left at their original size unless you pick a larger output format.',
-      },
-      {
-        q: 'Are my images uploaded?',
-        a: 'No. Decoding, drawing to canvas and encoding all happen in your browser tab; the file never leaves your device.',
-      },
+      { q: 'Which formats can I convert from and to?', a: 'Any image the browser can open — typically PNG, JPEG, WebP, GIF, BMP and AVIF — can be converted to WebP (smallest while keeping transparency), PNG (lossless and transparent) or JPEG (small, no transparency). The converted file gets the matching extension automatically.' },
+      { q: 'Why does JPEG lose transparency?', a: 'JPEG has no alpha channel, so transparent areas must be filled with a solid color. This tool fills them with the JPEG background color you set (white by default). Choose WebP or PNG when you need to keep transparency.' },
+      { q: 'Does resizing keep the aspect ratio?', a: 'Yes. Max width and max height form a bounding box: the image is scaled down proportionally to fit inside it and is never enlarged. For example, 3000 × 2000 with max width 1200 becomes 1200 × 800.' },
+      { q: 'Are my images uploaded to a server?', a: 'No. Decoding, drawing to canvas, background painting, resizing and re-encoding all happen in your browser tab. Images never leave your device, and the page does not send them to any server.' },
+      { q: 'Does converting strip EXIF metadata?', a: 'Yes. The image is redrawn onto a canvas and re-encoded, so EXIF fields such as camera model and GPS location are not copied into the output. That is useful for privacy, but it also means orientation is already applied by the browser before drawing.' },
+      { q: 'Can I use converted images commercially?', a: 'Yes. Your images stay yours and the converted files can be used in websites, stores, documents and client work with no watermark or attribution.' },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      { symptom: 'The converted file is larger than the original', cause: 'Re-encoding an already optimized image — especially converting JPEG to PNG or PNG to PNG — can add bytes.', fix: 'Convert to WebP or JPEG at quality 75–85%, or set a max width/height to reduce pixels first.' },
+      { symptom: 'A transparent image gets a white or black background', cause: 'The output is JPEG, which cannot store transparency, so transparent pixels are painted with the JPEG background/matte color.', fix: 'Choose WebP or PNG to preserve transparency, or set the JPEG background box to the color you want (for example #ffffff or rgb(255, 255, 255)).' },
+      { symptom: 'The matte color is rejected', cause: 'The value is not a 3/6-digit hex code or a valid rgb() triplet.', fix: 'Enter a value like #ffffff, #000, or rgb(255, 255, 255); empty falls back to white.' },
+      { symptom: 'The browser says it could not encode that format', cause: 'Some browsers or older versions do not support a requested canvas format such as WebP or AVIF output.', fix: 'Switch the output format to JPEG, which is supported everywhere, or update the browser.' },
+      { symptom: 'Output dimensions are smaller than expected', cause: 'Max width and max height both apply as a bounding box, so the stricter limit wins, and images smaller than the limits are not upscaled.', fix: 'Clear max width or max height, or raise both values above the original dimensions shown on the original preview.' },
+    ],
+    examples: [
+      { title: 'Resize a 3000 × 2000 photo for the web', input: '3000 × 2000, max width 1200', output: 'Output size: 1200 × 800 (aspect ratio kept)', note: 'fitDimensions scales down proportionally and never upscales.' },
+      { title: 'PNG with transparency to JPEG on white', input: 'Transparent PNG, output JPEG, matte #ffffff', output: 'photo.jpg — transparent pixels flattened onto white; dimensions unchanged', note: 'JPEG has no alpha channel; the tool fills the canvas with the matte color first.' },
+      { title: 'Check a matte color value', input: 'rgb(300, 0, 0)', output: 'Matte color must be a hex value like #ffffff or rgb(255, 255, 255).', note: 'Each channel must be between 0 and 255.' },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'image-to-base64',

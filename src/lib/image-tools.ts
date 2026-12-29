@@ -186,3 +186,16 @@ export function compressedFileName(name: string, mime: string): string {
   const base = (name || 'image').replace(/\.[^./\\]+$/, '') || 'image';
   return `${base}-compressed.${mimeToExt(mime)}`;
 }
+
+/** Normalize a user-entered matte/background color: empty → default; accepts #rgb/#rrggbb or rgb(). */
+export function parseMatteColor(raw: string): { ok: true; value: string | null } | { ok: false; message: string } {
+  const s = raw.trim();
+  if (!s) return { ok: true, value: null };
+  if (/^#[0-9a-fA-F]{3}$/.test(s) || /^#[0-9a-fA-F]{6}$/.test(s)) return { ok: true, value: s.toLowerCase() };
+  const m = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i.exec(s);
+  if (m) {
+    const parts = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (parts.every((n) => n >= 0 && n <= 255)) return { ok: true, value: `rgb(${parts.join(', ')})` };
+  }
+  return { ok: false, message: 'Matte color must be a hex value like #ffffff or rgb(255, 255, 255).' };
+}
