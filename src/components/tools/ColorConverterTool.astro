@@ -2,101 +2,620 @@
 import '../../styles/tool-ui.css';
 ---
 
-<div class="tu cc">
-  <div class="tu-pane">
-    <span class="tu-head">Colour value — HEX, RGB, HSL or a CSS colour name</span>
-    <div class="tu-row2">
-      <input class="tu-input cc-in" style="flex:1;min-width:220px" type="text" spellcheck="false" value="#336699" placeholder="#336699 · rgb(51, 102, 153) · hsl(210, 50%, 40%)" aria-label="Colour value" />
-      <input class="cc-pick" type="color" value="#336699" aria-label="Pick a colour" style="width:48px;height:40px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--code-bg,#f8fafc);cursor:pointer" />
-      <button class="tu-btn cc-clear" type="button">Clear</button>
+<div class="cl-root">
+  <div class="cl-top">
+    <div class="cl-preview-wrap">
+      <div class="cl-preview" aria-hidden="true">
+        <div class="cl-preview-fill"></div>
+        <div class="cl-preview-text">
+          <span class="cl-preview-hex">#336699</span>
+          <span class="cl-preview-rgba">rgba(51, 102, 153, 1)</span>
+        </div>
+      </div>
+      <div class="cl-preview-meta">
+        <span class="cl-closest">Closest CSS name: <b>—</b></span>
+        <span class="cl-lum">Luminance: —</span>
+      </div>
     </div>
-    <div class="cc-swatch" style="margin-top:14px;height:64px;border-radius:12px;border:1px solid var(--line);background:#336699"></div>
-    <p class="tu-status cc-status" role="status"></p>
+
+    <div class="cl-controls">
+      <label class="cl-field">
+        <span class="cl-label">Color value — HEX, RGB, HSL, HSV, HWB, CMYK or CSS name</span>
+        <div class="cl-input-row">
+          <input class="cl-input" type="text" spellcheck="false" autocomplete="off" value="#336699" placeholder="#336699 · rgb(51 102 153) · hsl(210 50% 40%) · tomato" aria-label="Color value" />
+          <input class="cl-picker" type="color" value="#336699" aria-label="Pick a color" />
+          <button class="cl-eyedrop cl-btn" type="button">Eyedropper</button>
+          <button class="cl-random cl-btn" type="button">Random</button>
+        </div>
+      </label>
+
+      <div class="cl-slider-block">
+        <div class="cl-slider-head">
+          <label for="cl-opacity">Opacity</label>
+          <input class="cl-num cl-opacity-num" type="number" min="0" max="100" step="1" value="100" aria-label="Opacity percent" />
+          <span class="cl-pct">%</span>
+        </div>
+        <input id="cl-opacity" class="cl-range cl-opacity" type="range" min="0" max="100" step="1" value="100" />
+      </div>
+
+      <div class="cl-rgb-grid">
+        <label class="cl-rgb-row cl-r-red">
+          <span class="cl-ch">R</span>
+          <input class="cl-range cl-r-range" type="range" min="0" max="255" value="51" />
+          <input class="cl-num cl-r-num" type="number" min="0" max="255" value="51" aria-label="Red channel" />
+        </label>
+        <label class="cl-rgb-row cl-r-green">
+          <span class="cl-ch">G</span>
+          <input class="cl-range cl-g-range" type="range" min="0" max="255" value="102" />
+          <input class="cl-num cl-g-num" type="number" min="0" max="255" value="102" aria-label="Green channel" />
+        </label>
+        <label class="cl-rgb-row cl-r-blue">
+          <span class="cl-ch">B</span>
+          <input class="cl-range cl-b-range" type="range" min="0" max="255" value="153" />
+          <input class="cl-num cl-b-num" type="number" min="0" max="255" value="153" aria-label="Blue channel" />
+        </label>
+      </div>
+
+      <div class="cl-presets" aria-label="Color presets">
+        <button class="cl-preset" type="button" data-hex="#336699" style="background:#336699" aria-label="Use #336699"></button>
+        <button class="cl-preset" type="button" data-hex="#ff5733" style="background:#ff5733" aria-label="Use #ff5733"></button>
+        <button class="cl-preset" type="button" data-hex="#22c55e" style="background:#22c55e" aria-label="Use #22c55e"></button>
+        <button class="cl-preset" type="button" data-hex="#e11d48" style="background:#e11d48" aria-label="Use #e11d48"></button>
+        <button class="cl-preset" type="button" data-hex="#f59e0b" style="background:#f59e0b" aria-label="Use #f59e0b"></button>
+        <button class="cl-preset" type="button" data-hex="#6366f1" style="background:#6366f1" aria-label="Use #6366f1"></button>
+        <button class="cl-preset" type="button" data-hex="#0f172a" style="background:#0f172a" aria-label="Use #0f172a"></button>
+        <button class="cl-preset" type="button" data-hex="#ffffff" style="background:#ffffff" aria-label="Use #ffffff"></button>
+      </div>
+
+      <div class="cl-actions">
+        <button class="cl-copy-all cl-btn primary" type="button">Copy all formats</button>
+        <button class="cl-dl-json cl-btn" type="button">Download JSON</button>
+        <button class="cl-dl-css cl-btn" type="button">Download CSS</button>
+        <button class="cl-share cl-btn" type="button">Copy share link</button>
+        <button class="cl-sample cl-btn" type="button">Load sample</button>
+        <button class="cl-clear cl-btn" type="button">Clear</button>
+      </div>
+      <p class="cl-status" role="status"></p>
+    </div>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Same colour in every format</span>
-    <div class="tu-rows cc-rows"></div>
+  <div class="cl-grid">
+    <section class="cl-card cl-formats-card" aria-label="Converted color values">
+      <div class="cl-card-head">
+        <span class="cl-label">Every format</span>
+        <span class="cl-badges"></span>
+      </div>
+      <div class="cl-formats"></div>
+    </section>
+
+    <div class="cl-side">
+      <section class="cl-card" aria-label="WCAG contrast">
+        <div class="cl-card-head">
+          <span class="cl-label">WCAG contrast</span>
+          <span class="cl-best cl-badge"></span>
+        </div>
+        <div class="cl-contrast"></div>
+      </section>
+
+      <section class="cl-card" aria-label="Tints and shades">
+        <div class="cl-card-head">
+          <span class="cl-label">Tints &amp; shades</span>
+          <span class="cl-sub">Click a swatch to use</span>
+        </div>
+        <div class="cl-scale"></div>
+      </section>
+
+      <section class="cl-card" aria-label="Color harmonies">
+        <div class="cl-card-head">
+          <span class="cl-label">Harmonies</span>
+          <span class="cl-sub">Click a swatch to use</span>
+        </div>
+        <div class="cl-harmonies"></div>
+      </section>
+    </div>
   </div>
 </div>
 
+<style is:global>
+  .cl-root {
+    --cl-line: var(--line, #e2e8f0);
+    --cl-card: var(--card, #ffffff);
+    --cl-code: var(--code-bg, #f8fafc);
+    --cl-muted: var(--muted, #64748b);
+    --cl-accent: var(--accent, #2563eb);
+    --cl-soft: var(--accent-soft, rgba(37, 99, 235, 0.1));
+    --cl-fg: var(--fg, #0f172a);
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    color: var(--cl-fg);
+    font-size: 14px;
+    line-height: 1.45;
+    box-sizing: border-box;
+  }
+  .cl-root *, .cl-root *::before, .cl-root *::after { box-sizing: border-box; }
+  .cl-root button, .cl-root input { font: inherit; }
+  .cl-root .cl-top { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .cl-root .cl-side { display: grid; gap: 12px; min-width: 0; }
+  .cl-root .cl-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 14px; margin-top: 14px; align-items: start; }
+
+  .cl-preview { position: relative; height: 170px; border-radius: 16px; border: 1px solid var(--cl-line); overflow: hidden; background-color: #fff; background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%); background-size: 18px 18px; background-position: 0 0, 0 9px, 9px -9px, -9px 0; }
+  .cl-preview-fill { position: absolute; inset: 0; background: #336699; transition: background-color .12s ease; }
+  .cl-preview-text { position: absolute; left: 14px; bottom: 12px; right: 14px; display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); color: #fff; backdrop-filter: blur(4px); width: fit-content; max-width: calc(100% - 28px); }
+  .cl-preview-hex { font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 24px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15; }
+  .cl-preview-rgba { font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 12px; opacity: 0.92; overflow-wrap: anywhere; }
+  .cl-preview-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--cl-muted); }
+  .cl-preview-meta b { color: var(--cl-fg); font-weight: 600; }
+
+  .cl-controls { display: grid; gap: 10px; min-width: 0; }
+  .cl-label { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--cl-muted); text-transform: uppercase; }
+  .cl-field { display: grid; gap: 6px; min-width: 0; }
+  .cl-input-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+  .cl-input { flex: 1 1 220px; width: auto; min-width: 0; height: 42px; padding: 8px 12px; border: 1px solid var(--cl-line); border-radius: 10px; background: var(--cl-code); color: var(--cl-fg); font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 14px; outline: none; }
+  .cl-input:focus { border-color: var(--cl-accent); box-shadow: 0 0 0 3px var(--cl-soft); }
+  .cl-input[aria-invalid="true"] { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+  .cl-picker { flex: 0 0 46px; width: 46px; height: 42px; padding: 2px; border: 1px solid var(--cl-line); border-radius: 10px; background: var(--cl-card); cursor: pointer; }
+  .cl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 38px; padding: 7px 12px; border: 1px solid var(--cl-line); border-radius: 10px; background: var(--cl-card); color: var(--cl-fg); font-size: 13px; font-weight: 500; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+  .cl-btn:hover { border-color: var(--cl-accent); background: var(--cl-soft); }
+  .cl-btn.primary { background: var(--cl-accent); border-color: var(--cl-accent); color: #fff; }
+  .cl-btn.primary:hover { filter: brightness(0.96); background: var(--cl-accent); }
+
+  .cl-slider-block { display: grid; gap: 4px; }
+  .cl-slider-head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--cl-muted); }
+  .cl-slider-head label { font-weight: 600; }
+  .cl-pct { color: var(--cl-muted); font-size: 12.5px; }
+  .cl-range { width: 100%; max-width: 100%; min-width: 0; accent-color: var(--cl-accent); margin: 0; }
+  .cl-num { width: 58px; min-width: 0; height: 30px; padding: 4px 6px; border: 1px solid var(--cl-line); border-radius: 8px; background: var(--cl-code); color: var(--cl-fg); font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 12.5px; text-align: center; }
+  .cl-num:focus { outline: none; border-color: var(--cl-accent); box-shadow: 0 0 0 2px var(--cl-soft); }
+  .cl-rgb-grid { display: grid; gap: 4px; }
+  .cl-rgb-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 58px; gap: 8px; align-items: center; }
+  .cl-ch { font-size: 12px; font-weight: 700; color: var(--cl-muted); text-align: center; }
+
+  .cl-presets { display: flex; flex-wrap: wrap; gap: 7px; }
+  .cl-preset { width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 1px solid rgba(15, 23, 42, 0.18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); cursor: pointer; }
+  .cl-preset:hover { transform: translateY(-1px); }
+  .cl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .cl-card { border: 1px solid var(--cl-line); border-radius: 14px; background: var(--cl-card); padding: 13px 14px; min-width: 0; }
+  .cl-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 10px; }
+  .cl-sub { font-size: 12px; color: var(--cl-muted); }
+  .cl-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cl-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--cl-line); background: var(--cl-code); font-size: 11.5px; font-weight: 600; color: var(--cl-muted); white-space: nowrap; }
+  .cl-badge.ok { border-color: rgba(22, 163, 74, 0.35); background: rgba(22, 163, 74, 0.1); color: #15803d; }
+  .cl-badge.warn { border-color: rgba(217, 119, 6, 0.35); background: rgba(217, 119, 6, 0.1); color: #b45309; }
+  .cl-badge.bad { border-color: rgba(220, 38, 38, 0.35); background: rgba(220, 38, 38, 0.1); color: #b91c1c; }
+
+  .cl-formats { display: grid; gap: 6px; }
+  .cl-fmt { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border: 1px solid var(--cl-line); border-radius: 10px; background: var(--cl-code); min-width: 0; }
+  .cl-fmt-info { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .cl-fmt-key { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--cl-muted); text-transform: uppercase; }
+  .cl-fmt-val { display: block; font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 13px; color: var(--cl-fg); overflow-wrap: anywhere; word-break: break-word; white-space: normal; line-height: 1.35; }
+  .cl-fmt .cl-btn { min-height: 30px; padding: 4px 9px; font-size: 12px; flex: none; }
+
+  .cl-contrast { display: grid; gap: 8px; }
+  .cl-c-row { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border: 1px solid var(--cl-line); border-radius: 10px; }
+  .cl-c-sample { flex: none; width: 74px; height: 48px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; border: 1px solid rgba(15, 23, 42, 0.12); }
+  .cl-c-sample.light { background: #ffffff; }
+  .cl-c-sample.dark { background: #000000; }
+  .cl-c-info { min-width: 0; display: grid; gap: 2px; }
+  .cl-c-info b { font-size: 13px; }
+  .cl-c-ratio { font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 12.5px; color: var(--cl-muted); }
+  .cl-c-info .cl-badge { justify-self: start; margin-top: 2px; }
+
+  .cl-scale { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cl-sw { display: grid; gap: 3px; width: 52px; padding: 0; border: 0; background: transparent; cursor: pointer; text-align: left; color: var(--cl-muted); font-size: 10px; line-height: 1.2; }
+  .cl-sw i { display: block; height: 34px; border-radius: 8px; border: 1px solid rgba(15, 23, 42, 0.14); }
+  .cl-sw span { font-family: var(--mono, ui-monospace, Menlo, monospace); font-size: 9.5px; white-space: nowrap; }
+  .cl-sw:hover i { outline: 2px solid var(--cl-accent); outline-offset: 1px; }
+
+  .cl-harmonies { display: grid; gap: 8px; }
+  .cl-harm-row { display: grid; gap: 4px; }
+  .cl-harm-name { font-size: 12px; color: var(--cl-muted); font-weight: 600; }
+  .cl-harm-sw { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cl-harm-sw .cl-sw { width: 64px; }
+
+  .cl-status { min-height: 18px; margin: 0; font-size: 12.5px; color: var(--cl-muted); }
+  .cl-status.ok { color: #15803d; }
+  .cl-status.bad { color: #b91c1c; }
+
+  @media (max-width: 900px) {
+    .cl-root .cl-top { grid-template-columns: minmax(0, 1fr); }
+    .cl-root .cl-grid { grid-template-columns: minmax(0, 1fr); }
+    .cl-preview { height: 150px; }
+  }
+  @media (max-width: 460px) {
+    .cl-btn { padding: 7px 10px; font-size: 12.5px; }
+    .cl-preview-hex { font-size: 20px; }
+    .cl-sw { width: 48px; }
+    .cl-sw span { font-size: 9px; }
+    .cl-c-sample { width: 60px; height: 42px; }
+    .cl-actions .cl-btn { flex: 1 1 calc(50% - 8px); }
+  }
+</style>
+
 <script>
-  import { parseColor } from '../../lib/converters';
+  import {
+    parseColorAny,
+    buildColor,
+    formatAllText,
+    buildCssSnippet,
+    buildJsonSnippet,
+    wcagGrade,
+    tintsAndShades,
+    colorHarmonies,
+    type DetailedColor,
+    type RGBA,
+  } from '../../lib/color-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.cc')) {
-    const input = root.querySelector<HTMLInputElement>('.cc-in')!;
-    const picker = root.querySelector<HTMLInputElement>('.cc-pick')!;
-    const swatch = root.querySelector<HTMLElement>('.cc-swatch')!;
-    const rowsEl = root.querySelector<HTMLElement>('.cc-rows')!;
-    const status = root.querySelector<HTMLElement>('.cc-status')!;
-    let rows: Array<{ k: string; v: string }> = [];
+  const SAMPLE = '#ff5733';
 
-    const render = () => {
-      rowsEl.innerHTML = '';
-      for (const r of rows) {
-        const row = document.createElement('div');
-        row.className = 'tu-row';
-        const left = document.createElement('div');
-        const k = document.createElement('div');
-        k.className = 'k';
-        k.textContent = r.k;
-        const v = document.createElement('div');
-        v.className = 'v';
-        v.textContent = r.v;
-        left.append(k, v);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tu-btn';
-        btn.textContent = 'Copy';
-        btn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(r.v);
-            status.textContent = 'Copied ' + r.k + '.';
-            status.className = 'tu-status cc-status ok';
-          } catch {
-            status.textContent = 'Copy blocked — select the text manually.';
-            status.className = 'tu-status cc-status bad';
-          }
-        });
-        row.append(left, btn);
-        rowsEl.append(row);
+  for (const root of document.querySelectorAll<HTMLElement>('.cl-root')) {
+    const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const input = q<HTMLInputElement>('.cl-input');
+    const picker = q<HTMLInputElement>('.cl-picker');
+    const eyedrop = q<HTMLButtonElement>('.cl-eyedrop');
+    const randomBtn = q<HTMLButtonElement>('.cl-random');
+    const opacityRange = q<HTMLInputElement>('.cl-opacity');
+    const opacityNum = q<HTMLInputElement>('.cl-opacity-num');
+    const rRange = q<HTMLInputElement>('.cl-r-range');
+    const gRange = q<HTMLInputElement>('.cl-g-range');
+    const bRange = q<HTMLInputElement>('.cl-b-range');
+    const rNum = q<HTMLInputElement>('.cl-r-num');
+    const gNum = q<HTMLInputElement>('.cl-g-num');
+    const bNum = q<HTMLInputElement>('.cl-b-num');
+    const previewFill = q<HTMLElement>('.cl-preview-fill');
+    const previewHex = q<HTMLElement>('.cl-preview-hex');
+    const previewRgba = q<HTMLElement>('.cl-preview-rgba');
+    const closestEl = q<HTMLElement>('.cl-closest');
+    const lumEl = q<HTMLElement>('.cl-lum');
+    const formatsEl = q<HTMLElement>('.cl-formats');
+    const badgesEl = q<HTMLElement>('.cl-badges');
+    const contrastEl = q<HTMLElement>('.cl-contrast');
+    const bestEl = q<HTMLElement>('.cl-best');
+    const scaleEl = q<HTMLElement>('.cl-scale');
+    const harmoniesEl = q<HTMLElement>('.cl-harmonies');
+    const status = q<HTMLElement>('.cl-status');
+
+    let current: DetailedColor | null = null;
+
+    const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      status.textContent = msg;
+      status.className = 'cl-status' + (kind ? ' ' + kind : '');
+    };
+
+    const fallbackCopy = (text: string): boolean => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      ta.remove();
+      return ok;
+    };
+
+    const copyText = async (text: string, okMsg: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus(okMsg, 'ok');
+      } catch {
+        if (fallbackCopy(text)) setStatus(okMsg, 'ok');
+        else setStatus('Copy was blocked by the browser — select the value and copy it manually.', 'bad');
       }
     };
 
-    const run = () => {
-      const res = parseColor(input.value);
-      if (!res.ok) {
-        rows = [];
-        render();
-        swatch.style.background = 'transparent';
-        status.textContent = input.value.trim() ? res.message : '';
-        status.className = 'tu-status cc-status bad';
+    const download = (text: string, filename: string, type: string, okMsg: string) => {
+      const url = URL.createObjectURL(new Blob([text], { type }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(okMsg, 'ok');
+    };
+
+    const syncInputs = (c: DetailedColor) => {
+      picker.value = c.hex;
+      const pct = Math.round(c.rgba.a * 100);
+      opacityRange.value = String(pct);
+      opacityNum.value = String(pct);
+      for (const [range, num, value] of [[rRange, rNum, c.rgb.r], [gRange, gNum, c.rgb.g], [bRange, bNum, c.rgb.b]] as [HTMLInputElement, HTMLInputElement, number][]) {
+        range.value = String(value);
+        num.value = String(value);
+      }
+    };
+
+    const renderEmpty = () => {
+      current = null;
+      previewFill.style.background = 'transparent';
+      previewHex.textContent = '—';
+      previewRgba.textContent = 'Enter a color to start';
+      closestEl.innerHTML = 'Closest CSS name: <b>—</b>';
+      lumEl.textContent = 'Luminance: —';
+      formatsEl.innerHTML = '<p class="cl-sub">Paste a color above, pick one, or click Load sample.</p>';
+      badgesEl.innerHTML = '';
+      contrastEl.innerHTML = '';
+      bestEl.textContent = '';
+      bestEl.className = 'cl-best cl-badge';
+      scaleEl.innerHTML = '';
+      harmoniesEl.innerHTML = '';
+    };
+
+    const copyBtn = (value: string, label: string) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cl-btn cl-copy-one';
+      b.textContent = 'Copy';
+      b.setAttribute('aria-label', `Copy ${label}`);
+      b.addEventListener('click', () => copyText(value, `Copied ${label}.`));
+      return b;
+    };
+
+    const swatchButton = (hex: string, title: string, label: string): HTMLButtonElement => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cl-sw cl-swatch-btn';
+      b.dataset.hex = hex;
+      b.title = `${title} · ${hex}`;
+      b.setAttribute('aria-label', `Use ${title} ${hex}`);
+      b.innerHTML = `<i style="background:${esc(hex)}"></i><span>${esc(label)}</span>`;
+      b.addEventListener('click', () => applyColor(hex, 1, `Loaded ${hex} from ${title}.`));
+      return b;
+    };
+
+    const renderAll = (c: DetailedColor) => {
+      current = c;
+      previewFill.style.background = c.rgbaCss;
+      previewHex.textContent = c.hex;
+      previewRgba.textContent = c.rgbaCss;
+      const nameText = c.exactName ? `${c.exactName} (exact match)` : `${c.nearestName.name} (${c.nearestName.hex})`;
+      closestEl.innerHTML = `Closest CSS name: <b>${esc(nameText)}</b>`;
+      lumEl.textContent = `Luminance: ${c.luminance.toFixed(3)}`;
+      syncInputs(c);
+
+      badgesEl.innerHTML = [
+        `<span class="cl-badge ok">${esc(c.hex)}</span>`,
+        `<span class="cl-badge">${c.rgba.a < 1 ? `Alpha ${Math.round(c.rgba.a * 100)}%` : 'Opaque'}</span>`,
+      ].join('');
+
+      const rows: [string, string][] = [
+        ['HEX', c.hex],
+        ['HEX 8-digit', c.hex8],
+        ['RGB', c.rgbCss],
+        ['RGBA', c.rgbaCss],
+        ['HSL', c.hslCss],
+        ['HSLA', c.hslaCss],
+        ['HSV / HSB', c.hsvCss],
+        ['HWB', c.hwbCss],
+        ['CMYK', c.cmykCss],
+      ];
+      formatsEl.innerHTML = '';
+      for (const [key, value] of rows) {
+        const row = document.createElement('div');
+        row.className = 'cl-fmt';
+        row.dataset.key = key;
+        const info = document.createElement('div');
+        info.className = 'cl-fmt-info';
+        info.innerHTML = `<span class="cl-fmt-key">${esc(key)}</span><code class="cl-fmt-val">${esc(value)}</code>`;
+        row.append(info, copyBtn(value, key));
+        formatsEl.append(row);
+      }
+
+      const gW = wcagGrade(c.contrastWhite);
+      const gB = wcagGrade(c.contrastBlack);
+      const gradeClass = (g: string) => (g === 'Fail' ? 'bad' : g === 'AAA' || g === 'AA' ? 'ok' : 'warn');
+      const bestName = c.contrastWhite >= c.contrastBlack ? 'white' : 'black';
+      const bestRatio = Math.max(c.contrastWhite, c.contrastBlack);
+      const bestGrade = wcagGrade(bestRatio);
+      bestEl.textContent = `Best text: ${bestName} · ${bestRatio.toFixed(2)}:1 ${bestGrade}`;
+      bestEl.className = 'cl-best cl-badge ' + gradeClass(bestGrade);
+      contrastEl.innerHTML = `
+        <div class="cl-c-row">
+          <div class="cl-c-sample light" style="color:${esc(c.hex)}"><span style="opacity:${esc(String(c.rgba.a))}">Aa</span></div>
+          <div class="cl-c-info">
+            <b>On white</b>
+            <span class="cl-c-ratio">${c.contrastWhite.toFixed(2)}:1 · ${esc(gW)}</span>
+            <span class="cl-badge ${gradeClass(gW)}">${gW === 'Fail' ? 'Fails AA' : gW === 'AA Large' ? 'Large text only' : gW}</span>
+          </div>
+        </div>
+        <div class="cl-c-row">
+          <div class="cl-c-sample dark" style="color:${esc(c.hex)}"><span style="opacity:${esc(String(c.rgba.a))}">Aa</span></div>
+          <div class="cl-c-info">
+            <b>On black</b>
+            <span class="cl-c-ratio">${c.contrastBlack.toFixed(2)}:1 · ${esc(gB)}</span>
+            <span class="cl-badge ${gradeClass(gB)}">${gB === 'Fail' ? 'Fails AA' : gB === 'AA Large' ? 'Large text only' : gB}</span>
+          </div>
+        </div>`;
+
+      scaleEl.innerHTML = '';
+      for (const sw of tintsAndShades(c.rgb)) {
+        scaleEl.append(swatchButton(sw.hex, sw.label, sw.hex));
+      }
+
+      harmoniesEl.innerHTML = '';
+      for (const group of colorHarmonies(c.rgb)) {
+        const wrap = document.createElement('div');
+        wrap.className = 'cl-harm-row';
+        const name = document.createElement('span');
+        name.className = 'cl-harm-name';
+        name.textContent = group.name;
+        const swRow = document.createElement('div');
+        swRow.className = 'cl-harm-sw';
+        for (const sw of group.colors) swRow.append(swatchButton(sw.hex, `${group.name} ${sw.label}`, sw.hex));
+        wrap.append(name, swRow);
+        harmoniesEl.append(wrap);
+      }
+    };
+
+    const applyColor = (text: string, alphaOverride?: number, okMsg?: string) => {
+      if (!text.trim()) {
+        input.removeAttribute('aria-invalid');
+        renderEmpty();
+        setStatus('Enter a color or click Load sample.');
         return;
       }
-      const c = res.value;
-      rows = [
-        { k: 'HEX', v: c.hex },
-        { k: 'RGB', v: c.rgbCss },
-        { k: 'HSL', v: c.hslCss },
-        { k: 'HSV', v: 'hsv(' + c.hsv.h + ', ' + c.hsv.s + '%, ' + c.hsv.v + '%)' },
-        { k: 'CMYK', v: c.cmykCss },
-      ];
-      render();
-      swatch.style.background = c.hex;
-      picker.value = c.hex;
-      status.textContent = 'Converted — nothing left your browser.';
-      status.className = 'tu-status cc-status ok';
+      const res = parseColorAny(text);
+      if (!res.ok) {
+        input.setAttribute('aria-invalid', 'true');
+        setStatus(res.message, 'bad');
+        return;
+      }
+      let color = res.value;
+      if (alphaOverride !== undefined && alphaOverride !== color.rgba.a) {
+        color = buildColor({ ...color.rgb, a: alphaOverride });
+      }
+      input.removeAttribute('aria-invalid');
+      input.value = alphaOverride !== undefined ? (color.rgba.a < 1 ? color.hex8 : color.hex) : text;
+      renderAll(color);
+      if (okMsg) setStatus(okMsg, 'ok');
+      else setStatus('Live conversion — nothing leaves your browser.', 'ok');
     };
 
-    input.addEventListener('input', run);
+    const readInput = (okMsg?: string) => {
+      const txt = input.value.trim();
+      if (!txt) {
+        applyColor('');
+        return;
+      }
+      const res = parseColorAny(txt);
+      if (!res.ok) {
+        input.setAttribute('aria-invalid', 'true');
+        setStatus(res.message, 'bad');
+        return;
+      }
+      input.removeAttribute('aria-invalid');
+      renderAll(res.value);
+      if (okMsg) setStatus(okMsg, 'ok');
+      else setStatus('Live conversion — nothing leaves your browser.', 'ok');
+    };
+
+    const setFromRgb = (rgba: RGBA) => {
+      const c = buildColor(rgba);
+      input.value = c.rgba.a < 1 ? c.hex8 : c.hex;
+      renderAll(c);
+      setStatus('Live conversion — nothing leaves your browser.', 'ok');
+    };
+
+    input.addEventListener('input', () => readInput());
+
     picker.addEventListener('input', () => {
-      input.value = picker.value;
-      run();
+      const a = current ? current.rgba.a : 1;
+      applyColor(picker.value, a, 'Color picker updated the color.');
     });
-    root.querySelector('.cc-clear')!.addEventListener('click', () => {
+
+    opacityRange.addEventListener('input', () => {
+      const pct = Number(opacityRange.value);
+      opacityNum.value = String(pct);
+      if (!current) return;
+      setFromRgb({ ...current.rgb, a: pct / 100 });
+    });
+    opacityNum.addEventListener('input', () => {
+      const n = Number(opacityNum.value);
+      if (!Number.isFinite(n)) return;
+      const pct = Math.max(0, Math.min(100, n));
+      opacityRange.value = String(pct);
+      if (!current) return;
+      setFromRgb({ ...current.rgb, a: pct / 100 });
+    });
+
+    for (const [range, num, channel] of [[rRange, rNum, 'r'], [gRange, gNum, 'g'], [bRange, bNum, 'b']] as [HTMLInputElement, HTMLInputElement, 'r' | 'g' | 'b'][]) {
+      const update = (value: number) => {
+        if (!current) return;
+        const v = Math.max(0, Math.min(255, Math.round(value)));
+        const next = { ...current.rgb, [channel]: v };
+        setFromRgb({ ...next, a: current.rgba.a });
+      };
+      range.addEventListener('input', () => {
+        num.value = range.value;
+        update(Number(range.value));
+      });
+      num.addEventListener('input', () => {
+        const v = Number(num.value);
+        if (!Number.isFinite(v)) return;
+        range.value = String(Math.max(0, Math.min(255, v)));
+        update(v);
+      });
+    }
+
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('.cl-preset')) {
+      btn.addEventListener('click', () => applyColor(btn.dataset.hex!, 1, `Preset ${btn.dataset.hex} loaded.`));
+    }
+
+    eyedrop.addEventListener('click', async () => {
+      const EyeDropperCtor = (window as unknown as { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper;
+      if (!EyeDropperCtor) {
+        setStatus('Eyedropper is not available in this browser — use the color picker or paste a value instead.', 'bad');
+        return;
+      }
+      try {
+        const result = await new EyeDropperCtor().open();
+        applyColor(result.sRGBHex, 1, `Picked ${result.sRGBHex} from the screen.`);
+      } catch {
+        setStatus('Eyedropper cancelled.', '');
+      }
+    });
+
+    randomBtn.addEventListener('click', () => {
+      const bytes = new Uint8Array(3);
+      crypto.getRandomValues(bytes);
+      const hex = '#' + [...bytes].map((n) => n.toString(16).padStart(2, '0')).join('');
+      applyColor(hex, 1, `Random color ${hex} generated.`);
+    });
+
+    q<HTMLButtonElement>('.cl-copy-all').addEventListener('click', () => {
+      if (!current) { setStatus('Nothing to copy yet — enter a color first.', 'bad'); return; }
+      copyText(formatAllText(current), 'All formats copied to the clipboard.');
+    });
+
+    q<HTMLButtonElement>('.cl-dl-json').addEventListener('click', () => {
+      if (!current) { setStatus('Nothing to download yet — enter a color first.', 'bad'); return; }
+      download(buildJsonSnippet(current), `color-${current.hex.slice(1)}.json`, 'application/json;charset=utf-8', `Downloaded color-${current.hex.slice(1)}.json.`);
+    });
+    q<HTMLButtonElement>('.cl-dl-css').addEventListener('click', () => {
+      if (!current) { setStatus('Nothing to download yet — enter a color first.', 'bad'); return; }
+      download(buildCssSnippet(current), `color-${current.hex.slice(1)}.css`, 'text/css;charset=utf-8', `Downloaded color-${current.hex.slice(1)}.css.`);
+    });
+
+    q<HTMLButtonElement>('.cl-share').addEventListener('click', () => {
+      if (!current) { setStatus('Nothing to share yet — enter a color first.', 'bad'); return; }
+      const url = new URL(window.location.href);
+      url.searchParams.set('c', current.rgba.a < 1 ? current.hex8 : current.hex);
+      url.hash = '';
+      window.history.replaceState(null, '', url.toString());
+      copyText(url.toString(), 'Share link copied — reopen it to load this exact color.');
+    });
+
+    q<HTMLButtonElement>('.cl-sample').addEventListener('click', () => applyColor(SAMPLE, 1, `Sample ${SAMPLE} loaded.`));
+
+    q<HTMLButtonElement>('.cl-clear').addEventListener('click', () => {
       input.value = '';
-      run();
+      input.removeAttribute('aria-invalid');
+      renderEmpty();
+      setStatus('Cleared — enter a color or click Load sample.');
+      input.focus();
     });
-    run();
+
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        if (current) copyText(formatAllText(current), 'All formats copied to the clipboard.');
+      }
+    });
+
+    const initialParam = new URLSearchParams(window.location.search).get('c');
+    if (initialParam && parseColorAny(initialParam).ok) {
+      input.value = initialParam;
+      readInput();
+    } else {
+      input.value = '#336699';
+      readInput();
+    }
   }
 </script>

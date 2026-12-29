@@ -1300,32 +1300,96 @@ export const tools: Tool[] = [
     name: 'Color Converter',
     brand: 'Color',
     brandHtml: 'Color<span>Converter</span>',
-    title: 'Color Converter — HEX, RGB, HSL, HSV & CMYK Online',
+    title: "Color Converter — HEX, RGB, HSL, HSV, CMYK & HWB Online",
     description:
-      'Convert any color between HEX, RGB, HSL, HSV and CMYK instantly. Paste a hex code, rgb() or hsl() value or pick a shade, then copy each format in one click.',
-    h1: 'HEX, RGB, HSL and CMYK color converter',
+      "Convert any color between HEX, RGB, HSL, HSV, HWB and CMYK. Paste a code or pick a shade, check WCAG contrast, tints and harmonies, then copy.",
+    h1: 'Color converter — HEX, RGB, HSL, HSV, HWB and CMYK in one place',
     intro:
-      'Type a color as a hex code, rgb()/rgba(), hsl()/hsla() or one of the common CSS color names, and see the same color in HEX, RGB, HSL, HSV and CMYK at once. A live swatch shows the result and every row has its own copy button. Pick a shade with the color picker if you are starting from scratch.',
+      "Type or paste any color — HEX, RGB(A), HSL(A), HSV/HSB, HWB, CMYK or a CSS color name — and get every format at once, with transparency, a live preview over a checkerboard, WCAG contrast grades on white and black, tints, shades and color harmonies. Adjust channels with the sliders, pick from the screen with the eyedropper, then copy one value, all formats, JSON or CSS. Everything runs in your browser.",
     steps: [
-      'Type or paste a color like #336699, rgb(51, 102, 153) or hsl(210, 50%, 40%).',
-      'Check the live swatch and the five converted formats.',
-      'Hit Copy on the format you need.',
+      "Type or paste a color such as #336699, rgba(255, 99, 71, 0.6), hsl(210 50% 40%) or tomato — or pick one with the color picker or eyedropper.",
+      "Fine-tune opacity and RGB sliders, check the WCAG contrast cards, and click any tint, shade or harmony swatch to load it.",
+      "Copy a single format or all formats, download JSON/CSS, or copy a share link that reopens with the exact color.",
     ],
     faq: [
       {
-        q: 'Which color formats does it convert between?',
-        a: 'HEX (#rrggbb), RGB, HSL, HSV and CMYK. It also accepts CSS named colors such as red, navy or teal, plus rgba() and hsla() values — any alpha channel is ignored.',
+        q: "Which color formats does it convert between?",
+        a: "HEX (3, 4, 6 and 8 digits), RGB, RGBA, HSL, HSLA, HSV/HSB, HWB, CMYK and all 148 CSS named colors such as tomato or rebeccapurple. Type a value and the format is detected automatically — paste #336699, rgb(51 102 153), hsl(210 50% 40%), cmyk(0%, 66%, 80%, 0%) or a name.",
       },
       {
-        q: 'Are the converted values rounded?',
-        a: 'Yes. HSL, HSV and CMYK are rounded to whole numbers for readability, and HEX channels are rounded and clamped to 0–255. That is precise enough for CSS and design work.',
+        q: "Does it preserve transparency?",
+        a: "Yes. Four- and eight-digit HEX, rgba() and hsla() alpha values are read and kept, and the Opacity slider updates the preview, HEX8, RGBA and HSLA output together. The contrast checker composites translucent colors over white and black the same way a browser renders them.",
       },
       {
-        q: 'Is my input sent to a server?',
-        a: 'No. Parsing, conversion and the color picker all run in this tab, so the page works offline once loaded and nothing is uploaded.',
+        q: "How are the WCAG contrast numbers calculated?",
+        a: "Each ratio compares the relative luminance of your color with pure white and with pure black using the WCAG 2.1 formula. AAA means 7:1 or higher, AA means 4.5:1 or higher, AA Large means 3:1 or higher for large text, and Fail means it does not reach 3:1.",
+      },
+      {
+        q: "Is the CMYK value accurate enough for print?",
+        a: "CMYK is a direct mathematical conversion without an ICC profile, ink limit or paper simulation, so treat it as a starting point. For a real print job, convert the color in a color-managed app with your printer profile; HEX, RGB and HSL are exact for screen use.",
+      },
+      {
+        q: "Why are HSL, HSV and CMYK values rounded?",
+        a: "Hue, saturation, lightness, value and ink percentages are rounded to whole numbers for readability. HEX and RGB stay exact; converting HSL or HSV back can differ by one channel step because of that rounding.",
+      },
+      {
+        q: "Is my input uploaded anywhere?",
+        a: "No. Parsing, conversion, contrast math, palettes, downloads and share links all run in your browser tab. The page works offline after it loads and nothing is sent to a server.",
+      },
+      {
+        q: "Can I use the generated values in commercial work?",
+        a: "Yes. Color codes, CSS variables and JSON exports are yours to use in client projects, design systems and commercial products with no attribution required.",
       },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      {
+        symptom: "CMYK does not match my printed proof",
+        cause: "CMYK here is a plain formula with no ICC profile, so it cannot model ink, paper or press conditions.",
+        fix: "Use the value as a starting point, then convert the color with your printer profile in Photoshop, Illustrator or another color-managed tool before sending files to press.",
+      },
+      {
+        symptom: "HSL or HSV looks slightly different after converting back",
+        cause: "Those formats are rounded to whole numbers, so a round trip can shift one channel by one step.",
+        fix: "Keep HEX or RGB as the source of truth for screen colors; use HSL/HSV for adjusting hue, saturation or brightness by hand.",
+      },
+      {
+        symptom: "The input says Unrecognised color",
+        cause: "The value may be missing percent signs, use a function this page does not support, or have a typo such as rgb(51, 102).",
+        fix: "Check the examples under the input: rgb(51, 102, 153), hsl(210, 50%, 40%), hsv(210, 67%, 60%), hwb(210, 20%, 40%), cmyk(67%, 33%, 0%, 40%) or a CSS color name.",
+      },
+      {
+        symptom: "Alpha disappears after I paste a hex code",
+        cause: "A 3- or 6-digit hex value is fully opaque; only a 4- or 8-digit hex or rgba()/hsla() carries transparency.",
+        fix: "Use #33669999 style hex or rgba(51, 102, 153, 0.6), or set the Opacity slider after entering the color.",
+      },
+    ],
+    examples: [
+      {
+        title: "HEX #336699 to every format",
+        input:
+          "#336699",
+        output:
+          "HEX   #336699\nHEX8  #336699ff\nRGB   rgb(51, 102, 153)\nRGBA  rgb(51, 102, 153)\nHSL   hsl(210, 50%, 40%)\nHSLA  hsl(210, 50%, 40%)\nHSV   hsv(210, 67%, 60%)\nHWB   hwb(210, 20%, 40%)\nCMYK  cmyk(67%, 33%, 0%, 40%)",
+        note: "HEX, RGB, HSL, HSV, HWB and CMYK are computed from the same RGB channels; the closest CSS named color is steelblue.",
+      },
+      {
+        title: "RGBA tomato with 60% opacity",
+        input:
+          "rgba(255, 99, 71, 0.6)",
+        output:
+          "HEX   #ff6347\nHEX8  #ff634799\nRGB   rgb(255, 99, 71)\nRGBA  rgba(255, 99, 71, 0.6)\nHSL   hsl(9, 100%, 64%)\nHSLA  hsla(9, 100%, 64%, 0.6)\nHSV   hsv(9, 72%, 100%)\nHWB   hwb(9, 28%, 0%)\nCMYK  cmyk(0%, 61%, 72%, 0%)",
+        note: "The alpha channel from rgba() is kept in HEX8, RGBA and HSLA while the preview shows the color over a checkerboard.",
+      },
+      {
+        title: "CMYK input converted back to screen colors",
+        input:
+          "cmyk(0%, 66%, 80%, 0%)",
+        output:
+          "HEX   #ff5733\nHEX8  #ff5733ff\nRGB   rgb(255, 87, 51)\nRGBA  rgb(255, 87, 51)\nHSL   hsl(11, 100%, 60%)\nHSLA  hsl(11, 100%, 60%)\nHSV   hsv(11, 80%, 100%)\nHWB   hwb(11, 20%, 0%)\nCMYK  cmyk(0%, 66%, 80%, 0%)",
+        note: "CMYK input is converted back to screen RGB; the CMYK output can differ slightly from the input because of rounding and the sRGB formulas used here.",
+      },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'unit-converter',
@@ -2612,7 +2676,7 @@ export const tools: Tool[] = [
     brandHtml: 'Random<span>Number Generator</span>',
     title: 'Random Number Generator — Pick Numbers, Unique or Sorted',
     description:
-      'Generate random integers in any range using the browser\'s cryptographic random source. Pick up to 1000 numbers, unique or repeated, sorted or not — free and private.',
+      'Generate random integers in any range with the browser crypto random source. Pick up to 1000 numbers, unique or repeated, sorted or not — free.',
     h1: 'Random number generator',
     intro:
       'Draw one number or a whole list between any minimum and maximum, inclusive. Choose how many numbers you need, optionally require every number to be unique (like a lottery draw), sort ascending or descending, and copy the result as a list or CSV. Uses the browser\'s cryptographically secure random generator rather than Math.random.',
@@ -3677,7 +3741,7 @@ export const tools: Tool[] = [
     title: 'Schema Markup Generator — JSON-LD for FAQ, Product & Article',
     description:
       'Generate valid JSON-LD schema markup for FAQ, Product, Article, HowTo, Breadcrumb and Organization with field validation and instant copy-ready script tags.',
-    h1: 'Schema markup generator — validated JSON-LD for FAQ, Product, Article, HowTo, Breadcrumb and Organization',
+    h1: 'Schema markup generator — validated JSON-LD for Product, Article, HowTo, Breadcrumb and Organization',
     intro:
       'Fill in a simple form and get ready-to-paste JSON-LD structured data for six of the most useful schema.org types: FAQPage, Product, Article, HowTo, BreadcrumbList and Organization. Each type is validated against the fields Google expects for rich results — required properties, URL format, ISO dates, currency codes, ratings and durations — with clear error messages and practical length tips. Copy the complete script tag or download the .jsonld file.',
     steps: [

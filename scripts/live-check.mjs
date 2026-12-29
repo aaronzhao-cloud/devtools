@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 // Paths in the sitemap that are not tool pages.
 const STATIC_PATHS = new Set([
-  '/', '/about/', '/privacy/', '/terms/',
+  '/', '/about/', '/privacy/', '/terms/', '/cookies/', '/how-it-works/', '/more-tools/',
   '/json/', '/diagram/', '/text/', '/network/', '/convert/', '/image/', '/time/', '/dev/',
 ]);
 
