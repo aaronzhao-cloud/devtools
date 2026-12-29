@@ -298,7 +298,7 @@ export function formatUnitNumber(n: number): string {
 
 /* ======================= Case / naming styles ======================= */
 
-export type CaseStyle = 'camel' | 'pascal' | 'snake' | 'kebab' | 'constant' | 'title' | 'sentence' | 'lower' | 'upper' | 'dot' | 'path';
+export type CaseStyle = 'camel' | 'pascal' | 'snake' | 'kebab' | 'constant' | 'title' | 'sentence' | 'lower' | 'upper' | 'dot' | 'path' | 'train' | 'alternating' | 'inverse';
 
 /** Split arbitrary identifiers or phrases into words: `userID-number` → ['user', 'ID', 'number']. */
 export function splitWords(input: string): string[] {
@@ -337,7 +337,18 @@ export function convertCase(input: string, style: CaseStyle): string {
       return words.map(low).join('.');
     case 'path':
       return words.map(low).join('/');
+    case 'train':
+      return words.map(cap).join('-');
+    case 'alternating':
+      return Array.from(input).map((ch, i) => (i % 2 === 0 ? ch.toUpperCase() : ch.toLowerCase())).join('');
+    case 'inverse':
+      return Array.from(input).map((ch) => (ch === ch.toUpperCase() ? ch.toLowerCase() : ch.toUpperCase())).join('');
   }
+}
+
+/** Convert a multi-line text one line at a time, skipping empty lines. */
+export function convertCaseLines(input: string, style: CaseStyle): string {
+  return input.split(/\r?\n/).map((line) => (line.trim() ? convertCase(line, style) : '')).join('\n');
 }
 
 export const CASE_STYLES: Array<{ id: CaseStyle; label: string }> = [
@@ -352,4 +363,7 @@ export const CASE_STYLES: Array<{ id: CaseStyle; label: string }> = [
   { id: 'upper', label: 'UPPERCASE' },
   { id: 'dot', label: 'dot.case' },
   { id: 'path', label: 'path/case' },
+  { id: 'train', label: 'Train-Case' },
+  { id: 'alternating', label: 'aLtErNaTiNg' },
+  { id: 'inverse', label: 'iNVERSE cASE' },
 ];

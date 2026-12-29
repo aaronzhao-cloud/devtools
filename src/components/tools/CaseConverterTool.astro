@@ -1,78 +1,126 @@
 ---
 import '../../styles/tool-ui.css';
-const sample = 'user profile settings';
+const sample = 'userID-number';
 ---
 
 <div class="tu cs">
-  <div class="tu-pane">
-    <div class="tu-outhead">
-      <span class="tu-head">Identifier or phrase</span>
-      <div class="tu-actions"><button class="tu-btn cs-clear" type="button">Clear</button></div>
+  <div class="cs-top">
+    <div class="cs-head">
+      <span class="tu-head">Text, identifier or multiple lines</span>
+      <div class="tu-actions">
+        <button class="tu-btn cs-sample" type="button">Load sample</button>
+        <button class="tu-btn cs-clear" type="button">Clear</button>
+      </div>
     </div>
-    <input class="tu-input cs-in" type="text" spellcheck="false" value={sample} placeholder="e.g. userID-number, my cool tool title…" aria-label="Text to convert case" />
+    <textarea class="tu-input cs-in" rows="3" spellcheck="false" placeholder="e.g. userID-number, my cool tool title…" aria-label="Text to convert case">{sample}</textarea>
+    <div class="cs-options">
+      <label><input class="cs-perline" type="checkbox" /> Convert each line separately</label>
+      <span class="cs-count"></span>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary cs-copyall" type="button">Copy all styles</button>
+      <button class="tu-btn cs-dl" type="button">Download .txt</button>
+    </div>
     <p class="tu-status cs-status" role="status"></p>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Every case style</span>
-    <div class="tu-rows cs-rows"></div>
-  </div>
+  <div class="cs-grid cs-rows"></div>
 </div>
 
+<style>
+  .cs-top { border: 1px solid #e3e7ef; border-radius: 14px; padding: 14px; background: #fff; }
+  .cs-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .cs-in { width: 100%; box-sizing: border-box; min-width: 0; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; line-height: 1.5; }
+  .cs-options { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: #667085; margin-top: 8px; }
+  .cs-options label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; margin-top: 14px; }
+  @media (max-width: 480px) { .cs-grid { grid-template-columns: 1fr; } }
+  .cs-card { border: 1px solid #e3e7ef; border-radius: 12px; background: #fff; padding: 12px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .cs-label { font-size: 12px; font-weight: 650; color: #667085; text-transform: none; letter-spacing: .01em; }
+  .cs-value { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; color: #182033; background: #f8fafc; border-radius: 8px; padding: 8px 10px; word-break: break-all; white-space: pre-wrap; min-height: 20px; }
+  .cs-value.empty { color: #98a2b3; }
+  .cs-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
 <script>
-  import { CASE_STYLES, convertCase } from '../../lib/converters';
+  import { CASE_STYLES, convertCase, convertCaseLines } from '../../lib/converters';
+
+  const copyText = async (text: string): Promise<boolean> => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove(); return ok;
+      } catch { return false; }
+    }
+  };
 
   for (const root of document.querySelectorAll<HTMLElement>('.cs')) {
-    const input = root.querySelector<HTMLInputElement>('.cs-in')!;
+    const input = root.querySelector<HTMLTextAreaElement>('.cs-in')!;
     const rowsEl = root.querySelector<HTMLElement>('.cs-rows')!;
     const status = root.querySelector<HTMLElement>('.cs-status')!;
-    let rows: Array<{ k: string; v: string }> = [];
+    const perLine = root.querySelector<HTMLInputElement>('.cs-perline')!;
+    const countEl = root.querySelector<HTMLElement>('.cs-count')!;
+    let rows: Array<{ id: string; k: string; v: string }> = [];
+
+    const setStatus = (msg: string, cls = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status cs-status' + (cls ? ' ' + cls : '');
+    };
 
     const render = () => {
-      rowsEl.innerHTML = '';
+      rowsEl.replaceChildren();
       for (const r of rows) {
-        const row = document.createElement('div');
-        row.className = 'tu-row';
-        const left = document.createElement('div');
-        const k = document.createElement('div');
-        k.className = 'k';
-        k.textContent = r.k;
-        const v = document.createElement('div');
-        v.className = 'v';
-        v.textContent = r.v || '—';
-        left.append(k, v);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tu-btn';
-        btn.textContent = 'Copy';
-        btn.disabled = !r.v;
-        btn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(r.v);
-            status.textContent = 'Copied ' + r.k + '.';
-            status.className = 'tu-status cs-status ok';
-          } catch {
-            status.textContent = 'Copy blocked — select the text manually.';
-            status.className = 'tu-status cs-status bad';
-          }
+        const card = document.createElement('div'); card.className = 'cs-card';
+        const label = document.createElement('div'); label.className = 'cs-label'; label.textContent = r.k;
+        const val = document.createElement('div'); val.className = 'cs-value' + (r.v ? '' : ' empty'); val.textContent = r.v || '—';
+        const actions = document.createElement('div'); actions.className = 'cs-actions';
+        const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'tu-btn'; copy.textContent = 'Copy'; copy.disabled = !r.v;
+        copy.addEventListener('click', async () => {
+          if (!r.v) return;
+          const ok = await copyText(r.v);
+          setStatus(ok ? `Copied ${r.k}.` : 'Copy blocked — select the text manually.', ok ? 'ok' : 'bad');
         });
-        row.append(left, btn);
-        rowsEl.append(row);
+        actions.appendChild(copy);
+        card.append(label, val, actions);
+        rowsEl.appendChild(card);
       }
     };
 
     const run = () => {
       const text = input.value;
-      rows = CASE_STYLES.map((s) => ({ k: s.label, v: convertCase(text, s.id) }));
+      const lines = text.split(/\r?\n/).filter((l) => l.trim()).length;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      countEl.textContent = `${text.length} characters · ${words} words${lines > 1 ? ` · ${lines} lines` : ''}`;
+      rows = CASE_STYLES.map((s) => ({ id: s.id, k: s.label, v: perLine.checked ? convertCaseLines(text, s.id) : convertCase(text, s.id) }));
       render();
-      status.textContent = text.trim() ? 'Converted — nothing left your browser.' : '';
-      status.className = 'tu-status cs-status ok';
+      if (text.trim()) setStatus('Converted live — nothing left your browser.', 'ok');
+      else setStatus('');
     };
 
     input.addEventListener('input', run);
-    root.querySelector('.cs-clear')!.addEventListener('click', () => {
-      input.value = '';
+    perLine.addEventListener('change', () => { run(); });
+    root.querySelector('.cs-sample')!.addEventListener('click', () => {
+      input.value = perLine.checked ? 'user profile settings\norderID-number\nHTTPServerConfig' : 'userID-number';
       run();
+    });
+    root.querySelector('.cs-clear')!.addEventListener('click', () => { input.value = ''; run(); input.focus(); });
+    root.querySelector('.cs-copyall')!.addEventListener('click', async () => {
+      const text = rows.filter((r) => r.v).map((r) => `${r.k}: ${r.v}`).join('\n');
+      if (!text) { setStatus('Type something first.', 'bad'); return; }
+      const ok = await copyText(text);
+      setStatus(ok ? `Copied all ${rows.filter((r) => r.v).length} styles.` : 'Copy blocked — select the text manually.', ok ? 'ok' : 'bad');
+    });
+    root.querySelector('.cs-dl')!.addEventListener('click', () => {
+      const text = rows.filter((r) => r.v).map((r) => `${r.k}: ${r.v}`).join('\n');
+      if (!text) { setStatus('Type something first.', 'bad'); return; }
+      const blob = new Blob([text + '\n'], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'case-conversions.txt';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded case-conversions.txt.', 'ok');
     });
     run();
   }

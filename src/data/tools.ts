@@ -1434,30 +1434,35 @@ export const tools: Tool[] = [
     brandHtml: 'Case<span>Converter</span>',
     title: 'Case Converter — camelCase, snake_case, kebab-case & More',
     description:
-      'Turn any text or identifier into camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case and more at once. Copy any style in one click.',
-    h1: 'Convert text and identifiers between naming styles',
+      'Convert any text or identifier into camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case and 8 more styles live. Batch by line, copy or download.',
+    h1: 'Case converter — camelCase, snake_case, kebab-case and 11 more styles',
     intro:
-      'Paste a variable name, column header or phrase like "userID-number" and get every common naming style side by side: camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, Sentence case, lowercase, UPPERCASE, dot.case and path/case. It splits camelCase humps, acronyms and separators properly, so you do not have to clean the words by hand.',
+      'Type or paste a phrase, variable name, CSV-style column list or several lines and get 14 naming styles at once: camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, Sentence case, lowercase, UPPERCASE, dot.case, path/case, Train-Case, alternating and inverse case. It splits camelCase humps, acronyms and separators like userID-number correctly. Switch on "Convert each line separately" to clean a list of headers at once, then copy one style, copy all, or download a .txt file — everything runs in your browser.',
     steps: [
-      'Type or paste a phrase, variable name or CSV-style header.',
-      'Compare all eleven naming styles generated at once.',
-      'Press Copy next to the style your language or linter expects.',
+      'Type or paste a phrase, identifier or one item per line.',
+      'Compare all 14 styles live, and tick "Convert each line separately" to batch-convert a list.',
+      'Press Copy on the style you need, Copy all styles, or Download .txt.',
     ],
     faq: [
-      {
-        q: 'How does it split words like userIDNumber?',
-        a: 'It detects boundaries between lowercase/digits and uppercase letters, keeps acronym runs together and splits on spaces, dashes, underscores and other punctuation — so userID-number becomes the words user, ID and number.',
-      },
-      {
-        q: 'Which styles are included?',
-        a: 'camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, Sentence case, lowercase, UPPERCASE, dot.case and path/case.',
-      },
-      {
-        q: 'Does it convert my text on a server?',
-        a: 'No. Everything is calculated in your browser as you type, so nothing is uploaded or stored.',
-      },
+      { q: 'How does it split words like userIDNumber?', a: 'It detects boundaries between lowercase or digits and uppercase letters, keeps acronym runs together and splits on spaces, dashes, underscores and other punctuation, so userID-number becomes the words user, ID and number.' },
+      { q: 'Which styles are included?', a: 'camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, Title Case, Sentence case, lowercase, UPPERCASE, dot.case, path/case, Train-Case, alternating case and inverse case — 14 styles in total.' },
+      { q: 'Can I convert a whole list of column names at once?', a: 'Yes. Paste one name per line and tick "Convert each line separately". Each line is converted on its own and the result keeps the same line breaks, so you can copy or download the whole batch.' },
+      { q: 'Does it work for programming identifiers and URLs?', a: 'Yes. camelCase, PascalCase, snake_case, CONSTANT_CASE and kebab-case follow the usual conventions for JavaScript, Python, Java, Go, SQL columns, CSS classes and URL slugs. Numbers stay attached to their word, for example v2 becomes part of the next or previous word according to the separator.' },
+      { q: 'Is my text uploaded to a server?', a: 'No. Conversion runs entirely in your browser as you type. Nothing is sent to a server, stored or logged, so you can paste internal column names safely.' },
+      { q: 'Can I use the output in commercial projects?', a: 'Yes. The converted identifiers and text are yours to use in code, websites, documents and client work with no attribution required.' },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      { symptom: 'Acronyms such as API or ID come out capitalized unexpectedly', cause: 'Only the first letter of each word is capitalized in styles such as PascalCase and Title Case, while camelCase lowercases the first word.', fix: 'Check the word split in the input preview: APIKey becomes words API and Key, giving apiKey in camelCase and ApiKey in PascalCase.' },
+      { symptom: 'Multiple lines collapse into one word', cause: 'By default the whole text is treated as one phrase, so line breaks act as separators.', fix: 'Tick "Convert each line separately" to keep one output line per input line.' },
+      { symptom: 'The Copy button says copy was blocked', cause: 'Some browsers block clipboard access without a direct user gesture or on insecure pages.', fix: 'Click Copy again directly on the page, or select the value in the card and copy it with your keyboard.' },
+      { symptom: 'Extra spaces or punctuation disappear in identifier styles', cause: 'Identifier styles such as snake_case or camelCase only use letters and digits as words and drop separators.', fix: 'Use Sentence case or Title Case when you want normal words separated by spaces, or remove the unwanted punctuation from the input.' },
+    ],
+    examples: [
+      { title: 'Classic identifier split', input: 'userID-number', output: 'camelCase: userIdNumber · snake_case: user_id_number · kebab-case: user-id-number · CONSTANT_CASE: USER_ID_NUMBER', note: 'Acronym ID is split as one word, then normalized per style (Id in camelCase/PascalCase, ID in CONSTANT_CASE).' },
+      { title: 'Batch column headers by line', input: 'user profile settings\norder id', output: 'snake_case: user_profile_settings\norder_id', note: 'With "Convert each line separately" the line breaks stay in place.' },
+      { title: 'Display styles keep words', input: 'hello world', output: 'Title Case: Hello World · Sentence case: Hello world · Train-Case: Hello-World', note: 'Display styles keep spaces or hyphens between words.' },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'sql-formatter',
