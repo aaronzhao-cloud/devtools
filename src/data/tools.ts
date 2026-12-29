@@ -923,36 +923,71 @@ export const tools: Tool[] = [
     name: 'JSON Escape / Unescape',
     brand: 'JSON Escape',
     brandHtml: 'JSON<span>Escape</span>',
-    title: 'JSON Escape & Unescape Online — Compress & Minify JSON',
+    title: 'JSON Escape & Unescape Online — Strings, Quotes, Unicode',
     description:
-      'Escape text into a JSON string literal, unescape an escaped JSON string back to readable JSON, or minify JSON to one line. Runs in your browser, free.',
-    h1: 'JSON escape, unescape and minify',
+      'Escape text into a JSON string literal or unescape quotes, backslashes and Unicode to readable JSON. Options for quotes, /, <>& and minify. Local.',
+    h1: 'JSON escape and unescape, with Unicode and quote options',
     intro:
-      'Turn any text or JSON document into an escaped JSON string literal for embedding in logs, code or config values — or reverse the process and unescape a string like {\\"a\\":1} back into valid JSON. A one-click Minify JSON button also compresses valid JSON onto a single line.',
+      'Turn any text or JSON document into an escaped JSON string literal for logs, code or config values — or reverse the process and unescape a string like {\\"a\\":1} back into readable JSON. Choose whether to wrap the result in double quotes, encode non-ASCII characters as \\uXXXX, escape / or HTML-sensitive < > &, then copy or download the result. Invalid escape sequences show the exact line, column and caret snippet. Minify and pretty-print JSON are included too, and everything runs locally in your browser.',
     steps: [
-      'Paste text or JSON into Input.',
-      'Press Escape to JSON string, Unescape, or Minify JSON.',
-      'Copy the result. Tick the checkbox if you want surrounding double quotes.',
+      'Paste text or escaped JSON, or drop a .json/.txt/.log file — the conversion runs as you type.',
+      'Pick Escape or Unescape (or Auto detect), and adjust quote wrapping, Unicode or HTML escaping options.',
+      'Copy or Download the result, or press Swap direction to send the output back as input. ⌘/Ctrl+Enter also converts.',
     ],
     faq: [
       {
         q: 'What is the difference between escaping and minifying?',
-        a: 'Escaping turns a whole document into a single string literal (quotes became \\", newlines became \\n). Minifying keeps it as JSON but removes all insignificant whitespace so it fits on one line.',
+        a: 'Escaping turns a whole document into a single string literal (quotes become \\", newlines become \\n). Minifying keeps it as JSON but removes all insignificant whitespace so it fits on one line.',
       },
       {
         q: 'How do I unescape a string that starts with a quote?',
-        a: 'Paste it with or without the outer quotes. The tool first tries to parse the input as JSON; if that fails it wraps the text in quotes and tries again.',
+        a: 'Paste it with or without the outer double quotes. With quotes, it is read as a complete JSON string literal; without them, the bare escaped content is decoded the same way — including \\uXXXX codes.',
       },
       {
         q: 'Will escape/unescape handle Unicode and emoji?',
-        a: 'Yes. Non-ASCII characters are preserved as-is in the output, which is valid JSON and keeps Chinese text and emoji readable.',
+        a: 'Yes. By default non-ASCII characters stay readable in the output. Tick “Escape non-ASCII as \\uXXXX” to encode accented letters, Chinese text and emoji (as surrogate pairs) into ASCII-only \\u escapes.',
       },
       {
-        q: 'Is anything uploaded?',
-        a: 'No. All conversions run in your browser tab.',
+        q: 'Why do I see an error for an invalid escape sequence?',
+        a: 'JSON strings only allow \\" \\\\ \\/ \\b \\f \\n \\r \\t and \\uXXXX. If the input contains something like \\x or \\q, or a \\u code with fewer than four hex digits, the tool points at the line, column and caret so you can fix it.',
+      },
+      {
+        q: 'Is my text uploaded, and can I use the output commercially?',
+        a: 'Nothing is uploaded — escaping, unescaping, validation and file downloads all run locally in your browser tab. The output is yours to use commercially, including in code, logs, documentation and client projects, with no attribution required.',
+      },
+      {
+        q: 'What does Auto detect choose?',
+        a: 'Auto detect treats a quoted string or text containing JSON escape sequences (such as \\" or \\n) as escaped input and unescapes it; complete JSON documents and plain text are escaped into a string literal.',
       },
     ],
-    updated: '2026-12-19',
+    troubleshoot: [
+      { symptom: 'Unescape reports “Invalid escape sequence”', cause: 'The input contains a backslash followed by a character JSON does not allow (for example \\x, \\q or a \\u code with fewer than four hex digits).', fix: 'Use the line, column and caret snippet to find the backslash. Valid escapes are \\" \\\\ \\/ \\b \\f \\n \\r \\t and \\uXXXX; double a literal backslash as \\\\.' },
+      { symptom: 'Unescape reports a missing closing quote', cause: 'The pasted text begins with a double quote but the matching closing double quote is missing, or extra text follows it.', fix: 'Either remove the outer quotes and paste the bare escaped content, or add the closing quote so the input is a complete JSON string literal.' },
+      { symptom: 'The output has too many backslashes when I paste it again', cause: 'The result is wrapped in quotes and already escaped, so escaping it a second time escapes the backslashes again.', fix: 'Switch the action to Unescape, or press Swap direction and remove the outer quote wrapping before escaping again.' },
+      { symptom: 'Minify or Format says the JSON is invalid', cause: 'Those two actions parse strict JSON, so trailing commas, single quotes, comments or unquoted keys are rejected with a line and column.', fix: 'Fix the reported location or paste the text into JSON Repair first, then run Minify or Format again.' },
+      { symptom: 'Uploading a file is rejected', cause: 'Files larger than 2 MB are blocked to keep the browser responsive, and only text-based .json, .txt, .log and .md files can be read.', fix: 'Paste a representative sample or split the file into smaller chunks before uploading.' },
+    ],
+    examples: [
+      {
+        title: 'Escape a JSON document into a quoted string literal',
+        input: "{\"path\":\"C:\\\\tools\\\\json\",\"note\":\"He said \\\"hi\\\"\"}",
+        output: "\"{\\\"path\\\":\\\"C:\\\\\\\\tools\\\\\\\\json\\\",\\\"note\\\":\\\"He said \\\\\\\"hi\\\\\\\"\\\"}\"",
+        note: 'Computed with the default Escape action and “Wrap result in double quotes” enabled.',
+      },
+      {
+        title: 'Unescape that string literal back to JSON',
+        input: "\"{\\\"path\\\":\\\"C:\\\\\\\\tools\\\\\\\\json\\\",\\\"note\\\":\\\"He said \\\\\\\"hi\\\\\\\"\\\"}\"",
+        output: "{\"path\":\"C:\\\\tools\\\\json\",\"note\":\"He said \\\"hi\\\"\"}",
+        note: 'Computed with the Unescape action on the output above — quotes, backslashes and inner quotes round-trip intact.',
+      },
+      {
+        title: 'Unicode and HTML escaping for ASCII-only output',
+        input: 'café 👋 <tag>',
+        output: 'caf\\u00e9 \\ud83d\\udc4b \\u003ctag\\u003e',
+        note: 'Computed with Escape non-ASCII and Escape < > & enabled, with quote wrapping turned off.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'json-to-excel',

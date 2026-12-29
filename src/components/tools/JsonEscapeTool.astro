@@ -1,96 +1,448 @@
 ---
 import '../../styles/tool-ui.css';
-const sample = JSON.stringify({ title: 'CodeTiny', path: 'C:\\tools\\json', note: 'He said "hi"\nnew line', tags: ['a', 'b'] }, null, 2);
+const sample = '{\n  "tool": "JSON Escape / Unescape",\n  "path": "C:\\\\tools\\\\json",\n  "note": "She said \\"hi\\" 👋",\n  "tags": ["escape", "unescape"]\n}';
 ---
 
 <div class="tu jesc">
   <div class="tu-pane">
-    <span class="tu-head">Input</span>
-    <textarea class="tu-ta jesc-in" spellcheck="false" rows="10" placeholder="Paste JSON or text to escape…" set:text={sample}></textarea>
-    <label class="tu-switch" style="margin-top:8px">
-      <input type="checkbox" class="jesc-quotes" /> Wrap escaped result in surrounding double quotes
-    </label>
-    <div class="tu-btns">
-      <button class="tu-btn primary jesc-esc" type="button">Escape to JSON string</button>
-      <button class="tu-btn jesc-unesc" type="button">Unescape</button>
-      <button class="tu-btn jesc-min" type="button">Minify JSON</button>
-      <button class="tu-btn jesc-clear" type="button">Clear</button>
+    <span class="tu-head">Action & options</span>
+    <div class="jes-options">
+      <label class="tu-field">Action
+        <select class="jes-action">
+          <option value="escape" selected>Escape text → JSON string</option>
+          <option value="unescape">Unescape JSON string → text</option>
+          <option value="auto">Auto detect (escaped → unescape, else escape)</option>
+          <option value="minify">Minify JSON (validate + strip whitespace)</option>
+          <option value="format">Format / pretty-print JSON</option>
+        </select>
+      </label>
+      <label class="tu-field jes-indent-field">Format indent
+        <select class="jes-indent">
+          <option value="2" selected>2 spaces</option>
+          <option value="4">4 spaces</option>
+        </select>
+      </label>
     </div>
-    <p class="tu-status jesc-status" role="status"></p>
+    <div class="jes-checks">
+      <label class="tu-switch jes-check"><input type="checkbox" class="jes-wrap" checked /> Wrap result in double quotes</label>
+      <label class="tu-switch jes-check"><input type="checkbox" class="jes-nonascii" /> Escape non-ASCII as \uXXXX</label>
+      <label class="tu-switch jes-check"><input type="checkbox" class="jes-slash" /> Escape / as \/</label>
+      <label class="tu-switch jes-check"><input type="checkbox" class="jes-html" /> Escape &lt; &gt; &amp; as \u003c \u003e \u0026</label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary jes-run" type="button">Convert</button>
+      <button class="tu-btn jes-swap" type="button">Swap direction</button>
+      <button class="tu-btn jes-sample" type="button">Load sample</button>
+      <button class="tu-btn jes-clear" type="button">Clear</button>
+    </div>
+    <label class="jes-drop">
+      <strong>Drop or choose a file</strong>
+      <small>.json, .txt or .log — max 2 MB, read locally in your browser</small>
+      <input class="jes-file" type="file" accept=".json,.txt,.log,.md,application/json,text/plain" hidden />
+    </label>
+    <p class="tu-status jes-status" role="status"></p>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Output</span>
-      <div class="tu-actions"><button class="tu-btn jesc-copy" type="button">Copy</button></div>
+  <div class="tu-grid even" style="margin-top:16px">
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head jes-in-label">Input</span>
+        <span class="jes-meta jes-in-stats"></span>
+      </div>
+      <textarea class="tu-ta jes-in" rows="14" spellcheck="false" aria-label="JSON escape input" placeholder="Paste text or JSON here…" set:text={sample}></textarea>
     </div>
-    <pre class="tu-out jesc-out"></pre>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head jes-out-label">Result</span>
+        <div class="tu-actions">
+          <button class="tu-btn jes-copy" type="button">Copy</button>
+          <button class="tu-btn jes-dl" type="button">Download</button>
+        </div>
+      </div>
+      <textarea class="tu-ta jes-out" rows="14" spellcheck="false" readonly aria-label="JSON escape result"></textarea>
+      <div class="jes-resultfoot">
+        <span class="jes-meta jes-out-stats"></span>
+        <button class="tu-btn jes-use" type="button">Use result as input →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="jes-insight" hidden>
+    <strong class="jes-insight-title">What changed</strong>
+    <p class="jes-insight-text"></p>
+  </div>
+
+  <div class="jes-errbox" hidden>
+    <strong class="jes-err-title">Could not convert</strong>
+    <p class="jes-err-msg"></p>
+    <pre class="jes-err-pre"></pre>
   </div>
 </div>
 
+<style>
+  .jesc .jes-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .jesc .jes-indent-field.is-off {
+    opacity: 0.55;
+  }
+  .jesc .jes-checks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    margin-top: 12px;
+  }
+  .jesc .jes-check {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .jesc .jes-drop {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line, #cbd5e1);
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
+    font-size: 13.5px;
+  }
+  .jesc .jes-drop.dragover {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+  .jesc .jes-drop small {
+    color: var(--muted, #64748b);
+    font-size: 12px;
+  }
+  .jesc .jes-meta {
+    font-size: 12px;
+    color: var(--muted, #64748b);
+    white-space: nowrap;
+  }
+  .jesc .jes-resultfoot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .jesc .jes-insight {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .jesc .jes-insight-title {
+    display: block;
+    margin-bottom: 2px;
+  }
+  .jesc .jes-insight-text {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .jesc .jes-errbox {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #7f1d1d;
+    font-size: 13px;
+  }
+  .jesc .jes-err-title {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .jesc .jes-err-msg {
+    margin: 0 0 8px;
+    word-break: break-word;
+  }
+  .jesc .jes-err-pre {
+    margin: 0;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #7f1d1d;
+  }
+  @media (max-width: 640px) {
+    .jesc .jes-options,
+    .jesc .jes-checks {
+      grid-template-columns: 1fr;
+    }
+    .jesc .jes-drop {
+      padding: 10px 12px;
+    }
+    .jesc .jes-meta {
+      white-space: normal;
+    }
+  }
+</style>
+
 <script>
-  import { parseJson } from '../../lib/json-format';
+  import { convertJsonEscape, escapeFileName, summaryText, type ResolvedAction } from '../../lib/json-escape';
+
+  const ESC_SAMPLE = '{\n  "tool": "JSON Escape / Unescape",\n  "path": "C:\\\\tools\\\\json",\n  "note": "She said \\"hi\\" 👋",\n  "tags": ["escape", "unescape"]\n}';
+  const UNESC_SAMPLE = JSON.stringify(ESC_SAMPLE);
+
+  const byteSize = (s: string) => new Blob([s]).size;
 
   for (const root of document.querySelectorAll<HTMLElement>('.jesc')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.jesc-in')!;
-    const out = root.querySelector<HTMLElement>('.jesc-out')!;
-    const status = root.querySelector<HTMLElement>('.jesc-status')!;
-    const quoteBox = root.querySelector<HTMLInputElement>('.jesc-quotes')!;
+    const actionSel = root.querySelector<HTMLSelectElement>('.jes-action')!;
+    const indentSel = root.querySelector<HTMLSelectElement>('.jes-indent')!;
+    const indentField = root.querySelector<HTMLElement>('.jes-indent-field')!;
+    const wrapBox = root.querySelector<HTMLInputElement>('.jes-wrap')!;
+    const nonAsciiBox = root.querySelector<HTMLInputElement>('.jes-nonascii')!;
+    const slashBox = root.querySelector<HTMLInputElement>('.jes-slash')!;
+    const htmlBox = root.querySelector<HTMLInputElement>('.jes-html')!;
+    const inArea = root.querySelector<HTMLTextAreaElement>('.jes-in')!;
+    const outArea = root.querySelector<HTMLTextAreaElement>('.jes-out')!;
+    const inLabel = root.querySelector<HTMLElement>('.jes-in-label')!;
+    const outLabel = root.querySelector<HTMLElement>('.jes-out-label')!;
+    const inStats = root.querySelector<HTMLElement>('.jes-in-stats')!;
+    const outStats = root.querySelector<HTMLElement>('.jes-out-stats')!;
+    const status = root.querySelector<HTMLElement>('.jes-status')!;
+    const insight = root.querySelector<HTMLElement>('.jes-insight')!;
+    const insightText = root.querySelector<HTMLElement>('.jes-insight-text')!;
+    const errBox = root.querySelector<HTMLElement>('.jes-errbox')!;
+    const errMsg = root.querySelector<HTMLElement>('.jes-err-msg')!;
+    const errPre = root.querySelector<HTMLElement>('.jes-err-pre')!;
+    const fileInput = root.querySelector<HTMLInputElement>('.jes-file')!;
+    const drop = root.querySelector<HTMLElement>('.jes-drop')!;
+    let timer = 0;
+    let lastAction: ResolvedAction = 'escape';
+    let lastOutput = '';
 
     const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
       status.textContent = msg;
-      status.className = 'tu-status jesc-status ' + kind;
+      status.className = 'tu-status jes-status' + (kind ? ' ' + kind : '');
     };
 
-    const escape = () => {
-      const full = JSON.stringify(input.value);
-      out.textContent = quoteBox.checked ? full : full.slice(1, -1);
-      setStatus('Escaped as a JSON string literal — nothing left your browser.', 'ok');
+    const showError = (message: string, snippet?: string) => {
+      errBox.hidden = false;
+      errMsg.textContent = message;
+      errPre.textContent = snippet || '';
+      errPre.hidden = !snippet;
     };
 
-    const unescape = () => {
-      const raw = input.value.trim();
-      if (!raw) { setStatus('Paste an escaped string first.', 'bad'); return; }
-      const candidates = [raw, '"' + raw + '"'];
-      for (const c of candidates) {
-        try {
-          const v = JSON.parse(c);
-          out.textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2);
-          setStatus('Unescaped — valid JSON string literal.', 'ok');
-          return;
-        } catch {
-          /* try next */
-        }
+    const clearError = () => {
+      errBox.hidden = true;
+      errMsg.textContent = '';
+      errPre.textContent = '';
+    };
+
+    const updateStats = () => {
+      const src = inArea.value;
+      inStats.textContent = src ? `${src.split('\n').length} lines · ${src.length} chars · ${byteSize(src)} B` : '';
+      const dst = outArea.value;
+      outStats.textContent = dst ? `${dst.split('\n').length} lines · ${dst.length} chars · ${byteSize(dst)} B` : '';
+    };
+
+    const updateLabels = () => {
+      const a = actionSel.value;
+      inLabel.textContent = a === 'unescape' || a === 'auto' ? 'Input — text, JSON or escaped string' : 'Input';
+      outLabel.textContent = a === 'unescape' ? 'Result — unescaped text' : a === 'minify' ? 'Result — minified JSON' : a === 'format' ? 'Result — formatted JSON' : a === 'auto' ? 'Result — escaped or unescaped text' : 'Result — escaped JSON string';
+      const optsDisabled = a === 'unescape' || a === 'minify' || a === 'format';
+      wrapBox.disabled = optsDisabled;
+      nonAsciiBox.disabled = optsDisabled;
+      slashBox.disabled = optsDisabled;
+      htmlBox.disabled = optsDisabled;
+      const isFormat = a === 'format' || a === 'auto';
+      indentField.classList.toggle('is-off', !isFormat);
+      indentSel.disabled = !isFormat;
+    };
+
+    const options = () => ({
+      wrap: wrapBox.checked,
+      escapeNonAscii: nonAsciiBox.checked,
+      escapeSlash: slashBox.checked,
+      escapeHtml: htmlBox.checked,
+      indent: Number(indentSel.value) === 4 ? 4 : (2 as 2 | 4),
+    });
+
+    const run = (): boolean => {
+      updateLabels();
+      updateStats();
+      const raw = inArea.value;
+      if (!raw.trim()) {
+        outArea.value = '';
+        lastOutput = '';
+        insight.hidden = true;
+        clearError();
+        updateStats();
+        setStatus('Paste text or JSON, or load a file first.', '');
+        return false;
       }
-      setStatus('Not a valid escaped JSON string. Check that quotes and backslashes are intact.', 'bad');
+      const res = convertJsonEscape(raw, actionSel.value as 'escape' | 'unescape' | 'minify' | 'format' | 'auto', options());
+      if (!res.ok) {
+        outArea.value = '';
+        lastOutput = '';
+        insight.hidden = true;
+        updateStats();
+        const where = res.line ? ` at line ${res.line}${res.column ? `, column ${res.column}` : ''}` : '';
+        showError(res.message + where, res.snippet);
+        setStatus('Could not convert' + where + ' — check the highlighted input.', 'bad');
+        return false;
+      }
+      lastAction = res.action;
+      lastOutput = res.output;
+      outArea.value = res.output;
+      clearError();
+      updateStats();
+      insight.hidden = false;
+      if (res.action === 'escape' && res.summary) {
+        insightText.textContent = summaryText(res.summary) + (wrapBox.checked ? ' Wrapped in double quotes as a JSON string literal.' : '');
+      } else if (res.action === 'unescape') {
+        insightText.textContent = `Decoded ${res.decoded || 0} escape sequence${res.decoded === 1 ? '' : 's'}${res.unicodeDecoded ? ` (${res.unicodeDecoded} Unicode \\uXXXX code${res.unicodeDecoded === 1 ? '' : 's'})` : ''}.`;
+      } else if (res.action === 'minify') {
+        const saved = Math.max(0, byteSize(raw) - byteSize(res.output));
+        insightText.textContent = `Valid JSON — whitespace stripped. Output is ${res.chars} chars (${saved} bytes smaller than the input).`;
+      } else {
+        insightText.textContent = `Valid JSON — formatted with ${options().indent} spaces per level (${res.lines} lines, ${res.chars} chars).`;
+      }
+      setStatus(`Done — ${res.action} completed locally. Nothing left your browser.`, 'ok');
+      return true;
     };
 
-    const minify = () => {
-      const res = parseJson(input.value);
-      if (!res.ok) {
-        setStatus('Invalid JSON' + (res.line ? ` at line ${res.line}, column ${res.column}` : '') + ': ' + res.message, 'bad');
+    const scheduleRun = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(run, 220);
+    };
+
+    const sampleForAction = () => (actionSel.value === 'unescape' ? UNESC_SAMPLE : ESC_SAMPLE);
+
+    actionSel.addEventListener('change', () => {
+      updateLabels();
+      run();
+    });
+    indentSel.addEventListener('change', run);
+    wrapBox.addEventListener('change', run);
+    nonAsciiBox.addEventListener('change', run);
+    slashBox.addEventListener('change', run);
+    htmlBox.addEventListener('change', run);
+    inArea.addEventListener('input', scheduleRun);
+    inArea.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        run();
+      }
+    });
+
+    root.querySelector('.jes-run')!.addEventListener('click', run);
+    root.querySelector('.jes-sample')!.addEventListener('click', () => {
+      inArea.value = sampleForAction();
+      run();
+    });
+    root.querySelector('.jes-swap')!.addEventListener('click', () => {
+      const cur = actionSel.value;
+      if (cur === 'escape' || cur === 'auto') actionSel.value = 'unescape';
+      else actionSel.value = 'escape';
+      if (lastOutput) inArea.value = lastOutput;
+      updateLabels();
+      run();
+    });
+    root.querySelector('.jes-clear')!.addEventListener('click', () => {
+      inArea.value = '';
+      outArea.value = '';
+      lastOutput = '';
+      insight.hidden = true;
+      clearError();
+      updateStats();
+      setStatus('Cleared.', '');
+    });
+    root.querySelector('.jes-use')!.addEventListener('click', () => {
+      if (!lastOutput) {
+        setStatus('Convert something first, then send the result back as input.', '');
         return;
       }
-      out.textContent = JSON.stringify(res.value);
-      setStatus('Minified to one line — nothing left your browser.', 'ok');
-    };
-
-    root.querySelector('.jesc-esc')!.addEventListener('click', escape);
-    root.querySelector('.jesc-unesc')!.addEventListener('click', unescape);
-    root.querySelector('.jesc-min')!.addEventListener('click', minify);
-    root.querySelector('.jesc-clear')!.addEventListener('click', () => {
-      input.value = ''; out.textContent = ''; setStatus('');
+      inArea.value = lastOutput;
+      run();
     });
-    root.querySelector('.jesc-copy')!.addEventListener('click', async () => {
+    root.querySelector('.jes-copy')!.addEventListener('click', async () => {
+      if (!lastOutput) {
+        setStatus('Nothing to copy yet — convert something first.', 'bad');
+        return;
+      }
       try {
-        await navigator.clipboard.writeText(out.textContent || '');
-        setStatus('Copied.', 'ok');
+        await navigator.clipboard.writeText(lastOutput);
+        setStatus('Copied ' + lastOutput.length + ' characters.', 'ok');
       } catch {
-        setStatus('Copy blocked — select the text manually.', 'bad');
+        outArea.focus();
+        outArea.select();
+        try {
+          const ok = document.execCommand('copy');
+          setStatus(ok ? 'Copied ' + lastOutput.length + ' characters.' : 'Copy blocked — select the result and press Ctrl/Cmd+C.', ok ? 'ok' : 'bad');
+        } catch {
+          setStatus('Copy blocked — select the result and press Ctrl/Cmd+C.', 'bad');
+        }
       }
     });
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') escape();
+    root.querySelector('.jes-dl')!.addEventListener('click', () => {
+      if (!lastOutput) {
+        setStatus('Nothing to download yet — convert something first.', 'bad');
+        return;
+      }
+      const type = lastAction === 'escape' || lastAction === 'unescape' ? 'text/plain;charset=utf-8' : 'application/json;charset=utf-8';
+      const blob = new Blob([lastOutput], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = escapeFileName(lastAction);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatus('Downloaded ' + escapeFileName(lastAction) + '.', 'ok');
     });
+
+    const loadFile = async (file: File) => {
+      if (file.size > 2 * 1024 * 1024) {
+        setStatus('That file is ' + (file.size / (1024 * 1024)).toFixed(1) + ' MB — the limit is 2 MB. Open it in a text editor and paste a representative sample instead.', 'bad');
+        return;
+      }
+      try {
+        const text = await file.text();
+        inArea.value = text;
+        run();
+        setStatus('Loaded ' + file.name + ' (' + byteSize(text) + ' B) — converted locally.', 'ok');
+      } catch {
+        setStatus('Could not read that file. Save it as UTF-8 text or JSON and try again.', 'bad');
+      }
+    };
+
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (f) void loadFile(f);
+      fileInput.value = '';
+    });
+    ['dragenter', 'dragover'].forEach((ev) => {
+      drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('dragover'); });
+    });
+    drop.addEventListener('drop', (e) => {
+      const dt = (e as DragEvent).dataTransfer;
+      const f = dt && dt.files ? dt.files[0] : null;
+      if (f) void loadFile(f);
+    });
+
+    updateLabels();
+    run();
   }
 </script>
