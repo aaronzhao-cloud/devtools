@@ -1,5 +1,5 @@
 ---
-// XML → JSON and JSON → XML share this component; `mode` picks the direction.
+// XML → JSON and JSON → XML share this component; `mode` picks the default direction.
 import '../../styles/tool-ui.css';
 export interface Props {
   mode: 'xml2json' | 'json2xml';
@@ -17,10 +17,10 @@ const xmlSample = `<?xml version="1.0" encoding="UTF-8"?>
 </book>`;
 const jsonSample = JSON.stringify(
   {
-    id: 'bk-101',
+    '@id': 'bk-101',
     title: 'Clean Code',
     author: 'Robert C. Martin',
-    price: 34.99,
+    price: { '@currency': 'USD', '#text': 34.99 },
     tags: ['programming', 'software'],
     meta: { inStock: true, pages: 464 },
   },
@@ -28,120 +28,484 @@ const jsonSample = JSON.stringify(
   2
 );
 const sample = mode === 'xml2json' ? xmlSample : jsonSample;
+const inputLabel = mode === 'xml2json' ? 'Input — XML' : 'Input — JSON';
+const outputLabel = mode === 'xml2json' ? 'Result — JSON' : 'Result — XML';
 ---
 
 <div class="tu xmljson" data-mode={mode}>
-  <div class="tu-grid">
-    <label class="tu-pane">
-      <span class="tu-head">{mode === 'xml2json' ? 'XML input' : 'JSON input'}</span>
-      <textarea class="tu-ta xj-in" spellcheck="false" rows="14" placeholder={mode === 'xml2json' ? 'Paste XML here…' : 'Paste JSON here…'} set:text={sample}></textarea>
+  <div class="tu-pane">
+    <span class="tu-head">Conversion options</span>
+    <div class="xj-options">
+      <label class="tu-field">Direction
+        <select class="xj-dir">
+          <option value="xml2json" selected={mode === 'xml2json'}>XML → JSON</option>
+          <option value="json2xml" selected={mode === 'json2xml'}>JSON → XML</option>
+        </select>
+      </label>
+      <label class="tu-field">Indent
+        <select class="xj-indent">
+          <option value="2">2 spaces</option>
+          <option value="4">4 spaces</option>
+        </select>
+      </label>
+      <label class="tu-field xj-xml-only">Attributes
+        <select class="xj-attrs">
+          <option value="@">Keep as @name keys</option>
+          <option value="">Ignore attributes</option>
+        </select>
+      </label>
+      <label class="tu-field xj-json-only">Root element
+        <input class="xj-root" type="text" value="root" spellcheck="false" />
+      </label>
+    </div>
+    <div class="xj-checks">
+      <label class="tu-switch xj-xml-only">
+        <input type="checkbox" class="xj-types" /> Convert numbers and booleans
+      </label>
+      <label class="tu-switch xj-xml-only">
+        <input type="checkbox" class="xj-array" /> Wrap every element in an array
+      </label>
+      <label class="tu-switch xj-json-only">
+        <input type="checkbox" class="xj-attr-mode" checked /> @key as attributes, #text as text
+      </label>
+      <label class="tu-switch xj-json-only">
+        <input type="checkbox" class="xj-decl" checked /> Include &lt;?xml ...?&gt; declaration
+      </label>
+      <label class="tu-switch xj-json-only">
+        <input type="checkbox" class="xj-self" checked /> Self-close empty tags
+      </label>
+      <label class="tu-switch">
+        <input type="checkbox" class="xj-sort" /> Sort keys alphabetically
+      </label>
+    </div>
+    <div class="tu-btns">
+      <button class="tu-btn primary xj-run" type="button">Convert</button>
+      <button class="tu-btn xj-swap" type="button">Swap direction</button>
+      <button class="tu-btn xj-sample" type="button" data-sample={sample}>Load sample</button>
+      <button class="tu-btn xj-clear" type="button">Clear</button>
+    </div>
+    <label class="xj-drop">
+      <strong>Drop or choose a file</strong>
+      <small>.xml, .json or .txt — max 2 MB, read locally</small>
+      <input class="xj-file" type="file" accept=".xml,.json,.txt,application/xml,text/xml,application/json,text/plain" hidden />
     </label>
+    <p class="tu-status xj-status" role="status"></p>
+  </div>
 
+  <div class="tu-grid even" style="margin-top:16px">
     <div class="tu-pane">
-      <span class="tu-head">Options</span>
-      {mode === 'json2xml' && (
-        <label class="tu-opt">Root element <input class="xj-root" type="text" value="root" /></label>
-      )}
-      <div class="tu-btns">
-        <button class="tu-btn primary xj-run" type="button">{mode === 'xml2json' ? 'Convert to JSON' : 'Convert to XML'}</button>
-        <button class="tu-btn xj-sample" type="button" data-sample={sample}>Load sample</button>
-        <button class="tu-btn xj-clear" type="button">Clear</button>
+      <div class="tu-outhead">
+        <span class="tu-head xj-in-label">{inputLabel}</span>
+        <span class="xj-meta xj-in-stats"></span>
       </div>
-      <p class="tu-status xj-status" role="status"></p>
+      <textarea class="tu-ta xj-in" rows="14" spellcheck="false" aria-label="Conversion input" set:text={sample}></textarea>
+    </div>
+    <div class="tu-pane">
+      <div class="tu-outhead">
+        <span class="tu-head xj-out-label">{outputLabel}</span>
+        <div class="tu-actions">
+          <button class="tu-btn xj-copy" type="button">Copy</button>
+          <button class="tu-btn xj-dl" type="button">Download</button>
+        </div>
+      </div>
+      <textarea class="tu-ta xj-out" rows="14" spellcheck="false" readonly aria-label="Conversion result"></textarea>
+      <div class="xj-resultfoot">
+        <span class="xj-meta xj-out-stats"></span>
+        <button class="tu-btn xj-use" type="button">Use result as input →</button>
+      </div>
     </div>
   </div>
 
-  <div class="tu-pane out" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">{mode === 'xml2json' ? 'JSON output' : 'XML output'}</span>
-      <div class="tu-actions">
-        <button class="tu-btn xj-copy" type="button">Copy</button>
-        <button class="tu-btn xj-dl" type="button">Download</button>
-      </div>
-    </div>
-    <pre class="tu-out xj-out"></pre>
+  <div class="xj-errbox" hidden>
+    <strong class="xj-err-title">Could not convert</strong>
+    <p class="xj-err-msg"></p>
+    <pre class="xj-err-pre"></pre>
   </div>
 </div>
 
+<style>
+  .xmljson .xj-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .xmljson .xj-checks {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .xmljson .xj-drop {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line, #cbd5e1);
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
+    font-size: 13.5px;
+  }
+  .xmljson .xj-drop.dragover {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+  .xmljson .xj-drop small {
+    color: var(--muted, #64748b);
+    font-size: 12px;
+  }
+  .xmljson .xj-meta {
+    font-size: 12px;
+    color: var(--muted, #64748b);
+    white-space: nowrap;
+  }
+  .xmljson .xj-resultfoot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .xmljson .xj-errbox {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #7f1d1d;
+    font-size: 13px;
+  }
+  .xmljson .xj-err-title {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .xmljson .xj-err-msg {
+    margin: 0 0 8px;
+    word-break: break-word;
+  }
+  .xmljson .xj-err-pre {
+    margin: 0;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #7f1d1d;
+  }
+  .xmljson .xj-json-only[hidden],
+  .xmljson .xj-xml-only[hidden] {
+    display: none;
+  }
+  @media (max-width: 640px) {
+    .xmljson .xj-options {
+      grid-template-columns: 1fr;
+    }
+    .xmljson .xj-drop {
+      padding: 10px 12px;
+    }
+  }
+</style>
+
 <script>
-  import { xmlToJson, jsonToXml } from '../../lib/encoders';
+  import { xmlToJsonValue, jsonToXmlDoc, jsonErrorSnippet, xmlJsonDownloadMeta } from '../../lib/xml-json';
+
+  const XML_SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
+<book id="bk-101">
+  <title>Clean Code</title>
+  <author>Robert C. Martin</author>
+  <price currency="USD">34.99</price>
+  <tags>
+    <tag>programming</tag>
+    <tag>software</tag>
+  </tags>
+</book>`;
+  const JSON_SAMPLE = JSON.stringify(
+    {
+      '@id': 'bk-101',
+      title: 'Clean Code',
+      author: 'Robert C. Martin',
+      price: { '@currency': 'USD', '#text': 34.99 },
+      tags: ['programming', 'software'],
+      meta: { inStock: true, pages: 464 },
+    },
+    null,
+    2
+  );
 
   for (const root of document.querySelectorAll<HTMLElement>('.xmljson')) {
-    const mode = root.dataset.mode as 'xml2json' | 'json2xml';
-    const input = root.querySelector<HTMLTextAreaElement>('.xj-in')!;
-    const rootName = root.querySelector<HTMLInputElement>('.xj-root');
-    const out = root.querySelector<HTMLElement>('.xj-out')!;
+    const dirSel = root.querySelector<HTMLSelectElement>('.xj-dir')!;
+    const indentSel = root.querySelector<HTMLSelectElement>('.xj-indent')!;
+    const attrsSel = root.querySelector<HTMLSelectElement>('.xj-attrs')!;
+    const rootInput = root.querySelector<HTMLInputElement>('.xj-root')!;
+    const typesInput = root.querySelector<HTMLInputElement>('.xj-types')!;
+    const arrayInput = root.querySelector<HTMLInputElement>('.xj-array')!;
+    const attrModeInput = root.querySelector<HTMLInputElement>('.xj-attr-mode')!;
+    const declInput = root.querySelector<HTMLInputElement>('.xj-decl')!;
+    const selfInput = root.querySelector<HTMLInputElement>('.xj-self')!;
+    const sortInput = root.querySelector<HTMLInputElement>('.xj-sort')!;
+    const inLabel = root.querySelector<HTMLElement>('.xj-in-label')!;
+    const outLabel = root.querySelector<HTMLElement>('.xj-out-label')!;
+    const inArea = root.querySelector<HTMLTextAreaElement>('.xj-in')!;
+    const outArea = root.querySelector<HTMLTextAreaElement>('.xj-out')!;
+    const inStats = root.querySelector<HTMLElement>('.xj-in-stats')!;
+    const outStats = root.querySelector<HTMLElement>('.xj-out-stats')!;
     const status = root.querySelector<HTMLElement>('.xj-status')!;
+    const errBox = root.querySelector<HTMLElement>('.xj-errbox')!;
+    const errMsg = root.querySelector<HTMLElement>('.xj-err-msg')!;
+    const errPre = root.querySelector<HTMLElement>('.xj-err-pre')!;
+    const fileInput = root.querySelector<HTMLInputElement>('.xj-file')!;
+    const drop = root.querySelector<HTMLElement>('.xj-drop')!;
+    const xmlOnly = Array.from(root.querySelectorAll<HTMLElement>('.xj-xml-only'));
+    const jsonOnly = Array.from(root.querySelectorAll<HTMLElement>('.xj-json-only'));
+    let timer = 0;
 
-    const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
+    const defaultMode = root.dataset.mode === 'json2xml' ? 'json2xml' : 'xml2json';
+    dirSel.value = defaultMode;
+
+    const setStatus = (msg: string, cls: '' | 'ok' | 'bad' = '') => {
       status.textContent = msg;
-      status.className = 'tu-status xj-status ' + kind;
+      status.className = 'tu-status xj-status' + (cls ? ' ' + cls : '');
     };
 
-    const run = () => {
-      const raw = input.value.trim();
-      if (!raw) {
-        out.textContent = '';
-        setStatus('Paste some input first.', 'bad');
-        return;
-      }
-      if (mode === 'xml2json') {
-        const res = xmlToJson(raw);
-        if (!res.ok) {
-          out.textContent = '';
-          setStatus(res.message, 'bad');
-          return;
-        }
-        out.textContent = JSON.stringify(res.value, null, 2);
-        setStatus('Converted — nothing left your browser.', 'ok');
-      } else {
-        let data: unknown;
-        try {
-          data = JSON.parse(raw);
-        } catch (e) {
-          out.textContent = '';
-          setStatus('Not valid JSON: ' + (e as Error).message, 'bad');
-          return;
-        }
-        out.textContent = jsonToXml(data, rootName?.value.trim() || 'root');
-        setStatus('Converted — nothing left your browser.', 'ok');
-      }
+    const updateVisibility = () => {
+      const isXml2Json = dirSel.value === 'xml2json';
+      inLabel.textContent = isXml2Json ? 'Input — XML' : 'Input — JSON';
+      outLabel.textContent = isXml2Json ? 'Result — JSON' : 'Result — XML';
+      xmlOnly.forEach((el) => { el.hidden = !isXml2Json; });
+      jsonOnly.forEach((el) => { el.hidden = isXml2Json; });
     };
+
+    const showError = (message: string, extra?: { line?: number; column?: number; snippet?: string }) => {
+      errBox.hidden = false;
+      errMsg.textContent = message;
+      errPre.textContent = extra?.snippet || '';
+      errPre.hidden = !extra?.snippet;
+    };
+
+    const clearError = () => {
+      errBox.hidden = true;
+      errMsg.textContent = '';
+      errPre.textContent = '';
+    };
+
+    const updateStats = () => {
+      const src = inArea.value;
+      inStats.textContent = src ? `${src.split('\n').length} lines · ${src.length} chars` : '';
+      const dst = outArea.value;
+      outStats.textContent = dst ? `${dst.split('\n').length} lines · ${dst.length} chars` : '';
+    };
+
+    const run = (): boolean => {
+      const raw = inArea.value;
+      updateVisibility();
+      updateStats();
+      if (!raw.trim()) {
+        outArea.value = '';
+        clearError();
+        updateStats();
+        setStatus('Paste some ' + (dirSel.value === 'xml2json' ? 'XML' : 'JSON') + ' first.', '');
+        return false;
+      }
+      const indent = Number(indentSel.value) === 4 ? 4 : 2;
+      if (dirSel.value === 'xml2json') {
+        const res = xmlToJsonValue(raw, {
+          attrPrefix: attrsSel.value,
+          convertTypes: typesInput.checked,
+          alwaysArray: arrayInput.checked,
+          sortKeys: sortInput.checked,
+          indent,
+        });
+        if (!res.ok) {
+          outArea.value = '';
+          updateStats();
+          const where = res.line ? ` at line ${res.line}${res.column ? `, column ${res.column}` : ''}` : '';
+          showError(res.message + where, res);
+          setStatus('Could not convert XML' + where + ' — check the highlighted input.', 'bad');
+          return false;
+        }
+        outArea.value = res.json;
+        clearError();
+        updateStats();
+        setStatus(
+          `Converted XML to JSON — ${res.stats.elements} elements, ${res.stats.attributes} attributes, depth ${res.stats.depth}. Nothing left your browser.`,
+          'ok'
+        );
+        return true;
+      }
+      let data: unknown;
+      try {
+        data = JSON.parse(raw);
+      } catch (e) {
+        const info = jsonErrorSnippet(raw, e);
+        outArea.value = '';
+        updateStats();
+        const where = info.line ? ` at line ${info.line}${info.column ? `, column ${info.column}` : ''}` : '';
+        showError(info.message + where, info);
+        setStatus('Not valid JSON' + where + ' — check the highlighted input.', 'bad');
+        return false;
+      }
+      const res = jsonToXmlDoc(data, {
+        rootName: rootInput.value || 'root',
+        indent,
+        declaration: declInput.checked,
+        selfClosing: selfInput.checked,
+        useAttributes: attrModeInput.checked,
+        sortKeys: sortInput.checked,
+      });
+      if (!res.ok) {
+        outArea.value = '';
+        updateStats();
+        showError(res.message, res);
+        setStatus('Could not convert JSON — check the input.', 'bad');
+        return false;
+      }
+      outArea.value = res.xml;
+      clearError();
+      updateStats();
+      setStatus(
+        `Converted JSON to XML — ${res.elements} elements, depth ${res.depth}. Nothing left your browser.`,
+        'ok'
+      );
+      return true;
+    };
+
+    const scheduleRun = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(run, 200);
+    };
+
+    const setSample = () => {
+      inArea.value = dirSel.value === 'xml2json' ? XML_SAMPLE : JSON_SAMPLE;
+    };
+
+    const changeDirection = (next: 'xml2json' | 'json2xml', keepInput = false) => {
+      dirSel.value = next;
+      if (!keepInput) setSample();
+      run();
+    };
+
+    if (defaultMode === 'json2xml') inArea.value = JSON_SAMPLE;
+    updateVisibility();
+
+    dirSel.addEventListener('change', () => {
+      setSample();
+      run();
+    });
+    indentSel.addEventListener('change', run);
+    attrsSel.addEventListener('change', run);
+    typesInput.addEventListener('change', run);
+    arrayInput.addEventListener('change', run);
+    attrModeInput.addEventListener('change', run);
+    declInput.addEventListener('change', run);
+    selfInput.addEventListener('change', run);
+    sortInput.addEventListener('change', run);
+    rootInput.addEventListener('input', scheduleRun);
+    inArea.addEventListener('input', scheduleRun);
+    inArea.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        run();
+      }
+    });
 
     root.querySelector('.xj-run')!.addEventListener('click', run);
-    root.querySelector('.xj-sample')!.addEventListener('click', (e) => {
-      input.value = (e.currentTarget as HTMLElement).dataset.sample || '';
+    root.querySelector('.xj-swap')!.addEventListener('click', () => {
+      const next = dirSel.value === 'xml2json' ? 'json2xml' : 'xml2json';
+      changeDirection(next);
+    });
+    root.querySelector('.xj-sample')!.addEventListener('click', () => {
+      setSample();
       run();
     });
     root.querySelector('.xj-clear')!.addEventListener('click', () => {
-      input.value = '';
-      out.textContent = '';
-      setStatus('');
+      inArea.value = '';
+      outArea.value = '';
+      clearError();
+      updateStats();
+      setStatus('Cleared.', '');
+    });
+    root.querySelector('.xj-use')!.addEventListener('click', () => {
+      if (!outArea.value) {
+        setStatus('Convert something first, then send the result back as input.', '');
+        return;
+      }
+      const value = outArea.value;
+      const next = dirSel.value === 'xml2json' ? 'json2xml' : 'xml2json';
+      dirSel.value = next;
+      inArea.value = value;
+      run();
     });
     root.querySelector('.xj-copy')!.addEventListener('click', async () => {
+      if (!outArea.value) {
+        setStatus('Nothing to copy yet — convert first.', '');
+        return;
+      }
       try {
-        await navigator.clipboard.writeText(out.textContent || '');
-        setStatus('Copied.', 'ok');
+        await navigator.clipboard.writeText(outArea.value);
+        setStatus('Copied result.', 'ok');
       } catch {
-        setStatus('Copy blocked — select the text manually.', 'bad');
+        outArea.focus();
+        outArea.select();
+        const ok = document.execCommand && document.execCommand('copy');
+        setStatus(ok ? 'Copied result.' : 'Copy blocked — select the result manually.', ok ? 'ok' : 'bad');
       }
     });
     root.querySelector('.xj-dl')!.addEventListener('click', () => {
-      const text = out.textContent || '';
-      if (!text) return;
-      const blob = new Blob([text], { type: mode === 'xml2json' ? 'application/json' : 'application/xml' });
+      if (!outArea.value) {
+        setStatus('Nothing to download yet — convert first.', '');
+        return;
+      }
+      const meta = xmlJsonDownloadMeta(dirSel.value as 'xml2json' | 'json2xml');
+      const blob = new Blob([outArea.value], { type: meta.mime + ';charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = mode === 'xml2json' ? 'converted.json' : 'converted.xml';
+      a.download = meta.fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+      setStatus(`Downloaded ${meta.fileName}.`, 'ok');
     });
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+
+    const readFile = (file: File) => {
+      if (file.size > 2 * 1024 * 1024) {
+        setStatus('That file is larger than 2 MB — split it or paste the relevant part.', 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        inArea.value = String(reader.result || '');
+        if (/\.xml$/i.test(file.name)) dirSel.value = 'xml2json';
+        else if (/\.json$/i.test(file.name)) dirSel.value = 'json2xml';
+        run();
+      };
+      reader.onerror = () => setStatus('Could not read that file — try again or paste the text.', 'bad');
+      reader.readAsText(file);
+    };
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (f) readFile(f);
+      fileInput.value = '';
     });
-    if (input.value.trim()) run();
+    ['dragenter', 'dragover'].forEach((evt) => drop.addEventListener(evt, (e) => {
+      e.preventDefault();
+      drop.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach((evt) => drop.addEventListener(evt, (e) => {
+      e.preventDefault();
+      drop.classList.remove('dragover');
+    }));
+    drop.addEventListener('drop', (e) => {
+      const f = (e as DragEvent).dataTransfer?.files?.[0];
+      if (f) readFile(f);
+    });
+
+    run();
   }
 </script>

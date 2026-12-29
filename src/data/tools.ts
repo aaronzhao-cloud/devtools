@@ -346,36 +346,64 @@ export const tools: Tool[] = [
     name: 'XML to JSON',
     brand: 'XML to JSON',
     brandHtml: 'XML<span>→JSON</span>',
-    title: 'XML to JSON Converter — Free, In-Browser, No Upload',
+    title: 'XML to JSON Converter — Free, Private, No Upload Needed',
     description:
-      'Convert XML to JSON instantly in your browser. Attributes become @attr keys, repeated child elements become arrays, and invalid XML shows a clear error.',
+      'Convert XML to JSON in your browser. Keep attributes as @name keys, group repeated tags into arrays, pinpoint XML errors by line and download clean JSON.',
     h1: 'XML to JSON converter that never uploads your data',
     intro:
-      'Paste an XML document — SOAP responses, RSS feeds, sitemaps, config files — and get clean JSON. Attributes are kept as @name keys, repeated siblings are grouped into arrays, and text-only elements become plain strings. Parsing uses your browser’s built-in XML parser, so nothing leaves the tab.',
+      'Paste XML — SOAP responses, RSS feeds, sitemaps or config files — and get clean JSON as you type. Attributes become @name keys, repeated siblings become arrays and text-only tags become plain strings. You can ignore attributes, turn numbers and booleans into real JSON types, wrap every element in an array, sort keys, or drop a .xml file in. Invalid XML is reported with the exact line, column and a caret snippet. Everything runs in your tab, so nothing leaves your browser.',
     steps: [
-      'Paste XML into the left box (it does not need the <?xml?> declaration).',
-      'Press Convert to JSON, or load the sample first to see how attributes are mapped.',
-      'Copy or download the JSON.',
+      'Paste XML into the input box, or drop a .xml file (max 2 MB) — the JSON preview updates as you type.',
+      'Adjust the options if needed: attribute handling, number/boolean conversion, always-array, key sorting or 2/4-space indent.',
+      'Copy the JSON, download it as converted.json, or press Use result as input to turn the JSON back into XML.',
     ],
     faq: [
       {
         q: 'How are XML attributes represented in the JSON?',
-        a: 'Every attribute becomes a key prefixed with @, for example <book id="1"> becomes { "@id": "1", ... }. Keys that need escaping are kept as-is.',
+        a: 'By default every attribute becomes a key prefixed with @, so <book id="1"> turns into { "@id": "1" }. You can switch Attributes to “Ignore attributes” if you only want element content.',
       },
       {
         q: 'What happens to repeated elements?',
-        a: 'Sibling elements with the same tag name are collected into an array, in document order. A single element stays a plain object or string, not a one-item array.',
+        a: 'Sibling elements with the same tag name are grouped into an array in document order. A tag that appears once stays a plain object or string. Tick “Wrap every element in an array” if your code always expects arrays.',
       },
       {
-        q: 'Are numbers and booleans converted to JSON types?',
-        a: 'No. XML has no type information, so text stays as strings to avoid corrupting values like ZIP codes or IDs with leading zeros. Convert types yourself after parsing.',
+        q: 'Are numbers and booleans converted automatically?',
+        a: 'No, by default text stays a string so values like ZIP codes or IDs with leading zeros are not damaged. Tick “Convert numbers and booleans” to turn 34.99 into a number and true/false into booleans; strings such as 001 stay strings.',
       },
       {
-        q: 'Does it support namespaces and CDATA?',
-        a: 'Elements with namespace prefixes keep their full tag name (for example soap:Body), and CDATA text is treated as regular text content. Comments and processing instructions are ignored.',
+        q: 'Does it support namespaces, CDATA and comments?',
+        a: 'Elements with namespace prefixes keep their full tag name (for example soap:Body and @xmlns:soap). CDATA text is treated as regular text, XML comments and processing instructions are ignored, and a DOCTYPE declaration is skipped safely.',
+      },
+      {
+        q: 'What happens when my XML is malformed?',
+        a: 'The converter stops and shows the exact line and column plus a highlighted snippet with a caret, for example a mismatched closing tag or an unquoted attribute. Fix the spot and the JSON updates automatically.',
+      },
+      {
+        q: 'Is my data uploaded, and can I use the output commercially?',
+        a: 'Nothing is uploaded — parsing and JSON generation run locally in your browser tab with no network request. The JSON output is yours to use commercially, including in closed-source products, with no attribution required.',
       },
     ],
-    updated: '2026-12-19',
+    troubleshoot: [
+      { symptom: 'The page shows “Mismatched closing tag”', cause: 'An opening tag and its closing tag have different names, or a closing tag appears after the parent already closed.', fix: 'Use the line and column in the error box to jump to the snippet — make sure every <tag> has a matching </tag> in the right order.' },
+      { symptom: 'A single repeated item came out as an object instead of an array', cause: 'Only tags that appear two or more times are grouped into arrays by default, which matches common XML-to-JSON conventions.', fix: 'Tick “Wrap every element in an array” before converting if your consumer expects arrays even for one item.' },
+      { symptom: 'Numbers came out quoted as strings', cause: 'Type conversion is off by default to protect IDs and ZIP codes with leading zeros.', fix: 'Tick “Convert numbers and booleans” — values like 34.99 and true are converted, while 001 stays a string on purpose.' },
+      { symptom: 'An uploaded file is rejected', cause: 'Files larger than 2 MB are blocked to keep the browser responsive, and only text files can be read.', fix: 'Paste a smaller XML fragment or trim repeated records before uploading.' },
+    ],
+    examples: [
+      {
+        title: 'Attributes and repeated tags',
+        input: '<books><book id="1"><title>Clean Code</title><tag>dev</tag><tag>craft</tag></book></books>',
+        output: '{\n  "books": {\n    "book": {\n      "@id": "1",\n      "title": "Clean Code",\n      "tag": [\n        "dev",\n        "craft"\n      ]\n    }\n  }\n}',
+        note: 'Computed by the same parser on this page with default options: @id keeps the attribute, two <tag> elements become an array.',
+      },
+      {
+        title: 'Entities and an empty element',
+        input: '<note priority="high"><to>A &amp; B</to><body/><footer>Done</footer></note>',
+        output: '{\n  "note": {\n    "@priority": "high",\n    "to": "A & B",\n    "body": "",\n    "footer": "Done"\n  }\n}',
+        note: '&amp; is decoded to &, and a self-closing <body/> becomes an empty string.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'json-to-xml',
@@ -384,36 +412,64 @@ export const tools: Tool[] = [
     name: 'JSON to XML',
     brand: 'JSON to XML',
     brandHtml: 'JSON<span>→XML</span>',
-    title: 'JSON to XML Converter — Free, In-Browser, No Upload',
+    title: 'JSON to XML Converter — Free, Private, No Upload Needed',
     description:
-      'Convert JSON to well-formed XML in your browser. Pick the root element name, arrays repeat the tag, nested objects nest, and special characters are escaped.',
+      'Convert JSON to XML in your browser. Set the root tag, repeat array items, turn @keys into attributes, escape text correctly and download valid XML.',
     h1: 'JSON to XML with a root name you control',
     intro:
-      'Paste a JSON object and get clean, indented XML ready for configs, feeds or legacy APIs. Each object key becomes an element, arrays repeat the key as sibling elements, nulls become empty self-closing tags and characters like &, < and > are escaped properly. Nothing is uploaded.',
+      'Paste a JSON object or array and get clean, indented XML ready for configs, feeds or legacy APIs. Set the root element name, arrays repeat their key as sibling tags, @key values become XML attributes and #text fills the element text. Quotes, ampersands and angle brackets are escaped properly, keys are sanitized into valid XML names, and invalid JSON shows the exact line, column and caret snippet. Parsing and output happen locally in your tab — nothing is uploaded.',
     steps: [
-      'Paste a JSON object or array into the box.',
-      'Set the root element name (defaults to root).',
-      'Press Convert to XML, then copy or download.',
+      'Paste JSON or drop a .json file (max 2 MB) — the XML preview updates as you type.',
+      'Set the root element name and options: indent, @key attributes, XML declaration, self-closing empty tags or sorted keys.',
+      'Copy the XML, download converted.xml, or press Use result as input to parse the XML back into JSON.',
     ],
     faq: [
       {
         q: 'How are arrays represented in XML?',
-        a: 'The array key is used as the tag name and repeated once per item. For example { "tag": ["a", "b"] } becomes <tag>a</tag> followed by <tag>b</tag> inside the parent element.',
+        a: 'The array key is used as the tag name and repeated once per item. For example { "tag": ["a", "b"] } becomes <tag>a</tag> followed by <tag>b</tag> inside the parent element. If the root value is an array, each item is emitted as <item> under the root element.',
       },
       {
-        q: 'How are attributes handled?',
-        a: 'This converter focuses on element structure and does not emit XML attributes. If you need attributes, convert from JSON with keys starting with @ via a custom step or keep those values as child elements.',
+        q: 'How do I create XML attributes from JSON?',
+        a: 'With “@key as attributes” enabled (the default), keys that start with @ become attributes on their parent element: { "@id": "1", "title": "Hi" } becomes <root id="1"><title>Hi</title></root>. A #text key becomes the element text content, so { "@currency": "USD", "#text": 9.5 } becomes <price currency="USD">9.5</price>.',
       },
       {
         q: 'What if my JSON keys are not valid XML names?',
-        a: 'Characters outside letters, digits, underscore, dash and dot are replaced with an underscore, and keys starting with a digit get a leading underscore so the output stays well-formed.',
+        a: 'Characters outside letters, digits, underscore, dash and dot are replaced with an underscore, and keys starting with a digit or symbol get a leading underscore so the output stays well-formed.',
       },
       {
-        q: 'Is my data uploaded anywhere?',
-        a: 'No. The conversion runs locally in your browser tab with no server request.',
+        q: 'How are nulls and empty values written?',
+        a: 'Nulls and empty arrays become empty elements. Self-closing tags (<tag/>) are on by default; untick “Self-close empty tags” if your consumer expects <tag></tag> pairs instead.',
+      },
+      {
+        q: 'Is my JSON uploaded, and can I use the XML commercially?',
+        a: 'No upload happens — JSON.parse and XML generation run entirely in this browser tab with no server call. The generated XML is yours to use commercially with no attribution required.',
+      },
+      {
+        q: 'Why does invalid JSON stop the conversion?',
+        a: 'XML cannot be generated reliably from broken JSON, so the tool shows the JSON parser error with line, column and a caret snippet. Fix the trailing comma, quote or brace and the XML updates automatically.',
       },
     ],
-    updated: '2026-12-19',
+    troubleshoot: [
+      { symptom: 'Attributes are missing from the XML output', cause: '“@key as attributes” is turned off, so keys like @id were treated as ordinary child elements and sanitized to _id.', fix: 'Re-enable “@key as attributes, #text as text” in the options panel and convert again.' },
+      { symptom: 'An array only produced one tag or looks flattened', cause: 'Each array item repeats the same tag name, which is valid XML — one item in the array means one tag.', fix: 'Wrap repeated values in a JSON array and check the Elements count in the status line; nested arrays emit their items at the same level.' },
+      { symptom: 'The page reports “Not valid JSON” with a line number', cause: 'The input has a syntax error such as a trailing comma, single quotes or an unclosed brace.', fix: 'Jump to the caret snippet, fix the highlighted character and the preview refreshes after a short pause.' },
+      { symptom: 'Special characters look wrong in an attribute', cause: 'Quotes or ampersands were pasted into a JSON key/value that ends up in an attribute.', fix: 'The generator escapes &, <, > and " in attributes automatically — check that you did not double-escape them yourself in the source.' },
+    ],
+    examples: [
+      {
+        title: 'Nested object and repeated array tags',
+        input: '{"name":"codetiny","tags":["json","xml"],"active":true}',
+        output: '<?xml version="1.0" encoding="UTF-8"?>\n<root>\n  <name>codetiny</name>\n  <tags>json</tags>\n  <tags>xml</tags>\n  <active>true</active>\n</root>\n',
+        note: 'Computed with root element “root” and default options: each array item repeats the <tags> tag.',
+      },
+      {
+        title: '@key attributes, escaped text and null',
+        input: '{"@id":"1","title":"A & B","empty":null}',
+        output: '<?xml version="1.0" encoding="UTF-8"?>\n<note id="1">\n  <title>A &amp; B</title>\n  <empty/>\n</note>\n',
+        note: 'Computed with root element “note”: @id becomes an attribute, & is escaped and null becomes a self-closing tag.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'base64-encode-decode',
