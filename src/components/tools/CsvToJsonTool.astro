@@ -1,13 +1,12 @@
 ---
 import '../../styles/tool-ui.css';
 const csvSample = 'name,role,age,active\nAva,Engineer,31,true\nLiam,"Designer, Lead",29,false\nMia,Manager,35,true';
-const jsonSample = '[\n  { "name": "Ava", "role": "Engineer", "age": 31, "active": true },\n  { "name": "Liam", "role": "Designer, Lead", "age": 29, "active": false }\n]';
 ---
 
 <div class="tu csvjson">
   <div class="tu-pane">
-    <span class="tu-head">Conversion</span>
-    <div class="tu-row2">
+    <span class="tu-head">Conversion options</span>
+    <div class="cj-options">
       <label class="tu-field">Direction
         <select class="cj-dir">
           <option value="csv2json">CSV → JSON</option>
@@ -16,126 +15,476 @@ const jsonSample = '[\n  { "name": "Ava", "role": "Engineer", "age": 31, "active
       </label>
       <label class="tu-field">Delimiter
         <select class="cj-delim">
-          <option value="auto">Auto-detect</option>
+          <option value="auto" selected>Auto-detect</option>
           <option value=",">Comma ( , )</option>
           <option value=";">Semicolon ( ; )</option>
           <option value="&#9;">Tab</option>
+          <option value="|">Pipe ( | )</option>
         </select>
       </label>
-      <label class="tu-field cj-infer-wrap">Types
+      <label class="tu-field cj-csv-only">Types
         <select class="cj-infer">
-          <option value="true">Infer numbers & booleans</option>
+          <option value="true">Infer numbers &amp; booleans</option>
           <option value="false">Keep everything as strings</option>
         </select>
+      </label>
+      <label class="tu-field cj-csv-only">JSON output
+        <select class="cj-outfmt">
+          <option value="array">Array of objects</option>
+          <option value="ndjson">Newline-delimited JSON (NDJSON)</option>
+        </select>
+      </label>
+      <label class="tu-field cj-json-only">Nested objects &amp; arrays
+        <select class="cj-nested">
+          <option value="index" selected>Flatten to dot columns (a.b.c)</option>
+          <option value="join">Flatten objects, join arrays as text</option>
+          <option value="keep-json">Keep nested values as JSON strings</option>
+        </select>
+      </label>
+      <label class="tu-field cj-json-only">Line endings
+        <select class="cj-eol">
+          <option value="crlf" selected>CRLF (Windows / Excel)</option>
+          <option value="lf">LF (macOS / Linux)</option>
+        </select>
+      </label>
+    </div>
+    <div class="cj-checks">
+      <label class="tu-switch cj-csv-only">
+        <input type="checkbox" class="cj-header" checked /> First row is a header
+      </label>
+      <label class="tu-switch cj-csv-only">
+        <input type="checkbox" class="cj-trim" checked /> Trim whitespace around values
+      </label>
+      <label class="tu-switch cj-json-only">
+        <input type="checkbox" class="cj-jheader" checked /> Include header row
+      </label>
+      <label class="tu-switch cj-json-only">
+        <input type="checkbox" class="cj-bom" checked /> Add UTF-8 BOM (opens Chinese in Excel)
       </label>
     </div>
     <div class="tu-btns">
       <button class="tu-btn primary cj-run" type="button">Convert</button>
+      <button class="tu-btn cj-swap" type="button">Swap direction</button>
       <button class="tu-btn cj-sample" type="button">Load sample</button>
-      <button class="tu-btn cj-copy" type="button">Copy result</button>
+      <button class="tu-btn cj-clear" type="button">Clear</button>
     </div>
+    <label class="cj-drop">
+      <strong>Drop or choose a file</strong>
+      <small>.csv, .tsv, .json or .txt — max 2 MB, read locally</small>
+      <input class="cj-file" type="file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain" hidden />
+    </label>
     <p class="tu-status cj-status" role="status"></p>
   </div>
 
   <div class="tu-grid even" style="margin-top:16px">
     <div class="tu-pane">
-      <span class="tu-head cj-in-label">Input — CSV</span>
-      <textarea class="tu-ta cj-in" rows="12" spellcheck="false" set:text={csvSample}></textarea>
+      <div class="tu-outhead">
+        <span class="tu-head cj-in-label">Input — CSV</span>
+        <span class="cj-meta cj-in-stats"></span>
+      </div>
+      <textarea class="tu-ta cj-in" rows="14" spellcheck="false" set:text={csvSample}></textarea>
     </div>
     <div class="tu-pane">
-      <span class="tu-head">Result</span>
-      <textarea class="tu-ta cj-out" rows="12" spellcheck="false" readonly></textarea>
+      <div class="tu-outhead">
+        <span class="tu-head cj-out-label">Result — JSON</span>
+        <div class="tu-actions">
+          <button class="tu-btn cj-copy" type="button">Copy</button>
+          <button class="tu-btn cj-dl" type="button">Download</button>
+        </div>
+      </div>
+      <textarea class="tu-ta cj-out" rows="14" spellcheck="false" readonly></textarea>
+      <div class="cj-resultfoot">
+        <span class="cj-meta cj-out-stats"></span>
+        <button class="tu-btn cj-use" type="button">Use result as input →</button>
+      </div>
     </div>
+  </div>
+
+  <div class="cj-errbox" hidden>
+    <strong class="cj-err-title">Could not convert</strong>
+    <p class="cj-err-msg"></p>
+    <pre class="cj-err-pre"></pre>
   </div>
 </div>
 
+<style>
+  .csvjson .cj-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .csvjson .cj-checks {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .csvjson .cj-drop {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line, #cbd5e1);
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
+    font-size: 13.5px;
+  }
+  .csvjson .cj-drop.dragover {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+  .csvjson .cj-drop small {
+    color: var(--muted, #64748b);
+    font-size: 12px;
+  }
+  .csvjson .cj-meta {
+    font-size: 12px;
+    color: var(--muted, #64748b);
+    white-space: nowrap;
+  }
+  .csvjson .cj-resultfoot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .csvjson .cj-errbox {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #7f1d1d;
+    font-size: 13px;
+  }
+  .csvjson .cj-err-title {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .csvjson .cj-err-msg {
+    margin: 0 0 8px;
+    word-break: break-word;
+  }
+  .csvjson .cj-err-pre {
+    margin: 0;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #7f1d1d;
+  }
+  .csvjson .cj-csv-only[hidden],
+  .csvjson .cj-json-only[hidden] {
+    display: none;
+  }
+  @media (max-width: 640px) {
+    .csvjson .cj-options {
+      grid-template-columns: 1fr;
+    }
+    .csvjson .cj-drop {
+      padding: 10px 12px;
+    }
+  }
+</style>
+
 <script>
-  import { csvToJson, jsonToCsv, detectDelimiter } from '../../lib/diff';
+  import { detectDelimiter } from '../../lib/diff';
+  import { parseJson } from '../../lib/json-format';
+  import { csvToJsonText, jsonToCsvText, csvJsonDownloadMeta } from '../../lib/table-tools';
 
   const CSV_SAMPLE = 'name,role,age,active\nAva,Engineer,31,true\nLiam,"Designer, Lead",29,false\nMia,Manager,35,true';
-  const JSON_SAMPLE = '[\n  { "name": "Ava", "role": "Engineer", "age": 31, "active": true },\n  { "name": "Liam", "role": "Designer, Lead", "age": 29, "active": false }\n]';
+  const JSON_SAMPLE = JSON.stringify(
+    [
+      { name: 'Ava', role: 'Engineer', age: 31, active: true, address: { city: 'SZ' } },
+      { name: 'Liam', role: 'Designer, Lead', age: 29, active: false, address: { city: 'HZ' } },
+    ],
+    null,
+    2
+  );
 
   for (const root of document.querySelectorAll<HTMLElement>('.csvjson')) {
     const dirSel = root.querySelector<HTMLSelectElement>('.cj-dir')!;
     const delimSel = root.querySelector<HTMLSelectElement>('.cj-delim')!;
     const inferSel = root.querySelector<HTMLSelectElement>('.cj-infer')!;
-    const inferWrap = root.querySelector<HTMLElement>('.cj-infer-wrap')!;
+    const outfmtSel = root.querySelector<HTMLSelectElement>('.cj-outfmt')!;
+    const nestedSel = root.querySelector<HTMLSelectElement>('.cj-nested')!;
+    const eolSel = root.querySelector<HTMLSelectElement>('.cj-eol')!;
+    const headerInput = root.querySelector<HTMLInputElement>('.cj-header')!;
+    const trimInput = root.querySelector<HTMLInputElement>('.cj-trim')!;
+    const jheaderInput = root.querySelector<HTMLInputElement>('.cj-jheader')!;
+    const bomInput = root.querySelector<HTMLInputElement>('.cj-bom')!;
     const inLabel = root.querySelector<HTMLElement>('.cj-in-label')!;
+    const outLabel = root.querySelector<HTMLElement>('.cj-out-label')!;
     const inArea = root.querySelector<HTMLTextAreaElement>('.cj-in')!;
     const outArea = root.querySelector<HTMLTextAreaElement>('.cj-out')!;
+    const inStats = root.querySelector<HTMLElement>('.cj-in-stats')!;
+    const outStats = root.querySelector<HTMLElement>('.cj-out-stats')!;
     const status = root.querySelector<HTMLElement>('.cj-status')!;
+    const errBox = root.querySelector<HTMLElement>('.cj-errbox')!;
+    const errMsg = root.querySelector<HTMLElement>('.cj-err-msg')!;
+    const errPre = root.querySelector<HTMLElement>('.cj-err-pre')!;
+    const fileInput = root.querySelector<HTMLInputElement>('.cj-file')!;
+    const drop = root.querySelector<HTMLElement>('.cj-drop')!;
+    const csvOnly = Array.from(root.querySelectorAll<HTMLElement>('.cj-csv-only'));
+    const jsonOnly = Array.from(root.querySelectorAll<HTMLElement>('.cj-json-only'));
+    let timer = 0;
 
-    const setStatus = (msg: string, cls: string) => {
+    const setStatus = (msg: string, cls: '' | 'ok' | 'bad' = '') => {
       status.textContent = msg;
       status.className = 'tu-status cj-status' + (cls ? ' ' + cls : '');
     };
-
-    const resolveDelim = (text: string) => {
-      if (delimSel.value === 'auto') return detectDelimiter(text);
-      return delimSel.value;
+    const showError = (message: string, snippet?: string) => {
+      errBox.hidden = false;
+      errMsg.textContent = message;
+      errPre.textContent = snippet || '';
+      errPre.hidden = !snippet;
+    };
+    const clearError = () => {
+      errBox.hidden = true;
+      errMsg.textContent = '';
+      errPre.textContent = '';
+    };
+    const updateStats = () => {
+      const a = inArea.value;
+      inStats.textContent = a ? `${a.split('\n').length} lines · ${a.length} chars` : '';
+      const b = outArea.value;
+      outStats.textContent = b ? `${b.split('\n').length} lines · ${b.length} chars` : '';
     };
 
-    const syncDirection = () => {
+    const updateLabels = () => {
       const csv2json = dirSel.value === 'csv2json';
-      inferWrap.hidden = !csv2json;
       inLabel.textContent = csv2json ? 'Input — CSV' : 'Input — JSON (array of objects)';
-      inArea.value = csv2json ? CSV_SAMPLE : JSON_SAMPLE;
-      run();
+      outLabel.textContent = csv2json ? 'Result — JSON' : 'Result — CSV';
+      csvOnly.forEach((el) => { el.hidden = !csv2json; });
+      jsonOnly.forEach((el) => { el.hidden = csv2json; });
     };
 
-    const run = () => {
-      const text = inArea.value.trim();
-      if (!text) {
+    const snippetFor = (raw: string, line?: number, column?: number): string => {
+      if (!line) return '';
+      const lines = raw.split('\n');
+      const from = Math.max(0, line - 2);
+      const to = Math.min(lines.length, line + 1);
+      const width = String(to).length;
+      const out: string[] = [];
+      for (let i = from; i < to; i++) {
+        const marker = i === line - 1 ? '>' : ' ';
+        out.push(`${marker} ${String(i + 1).padStart(width)} | ${lines[i] ?? ''}`);
+        if (i === line - 1) out.push(`  ${' '.repeat(width)} | ${' '.repeat(Math.max(0, (column || 1) - 1))}^`);
+      }
+      return out.join('\n');
+    };
+
+    const run = (): boolean => {
+      updateLabels();
+      updateStats();
+      const raw = inArea.value;
+      if (!raw.trim()) {
         outArea.value = '';
+        clearError();
+        updateStats();
         setStatus('Paste some ' + (dirSel.value === 'csv2json' ? 'CSV' : 'JSON') + ' first.', '');
-        return;
+        return false;
       }
-      const delim = resolveDelim(text);
       if (dirSel.value === 'csv2json') {
-        const res = csvToJson(text, { delimiter: delim, inferTypes: inferSel.value === 'true' });
+        const delimiter = delimSel.value === 'auto' ? detectDelimiter(raw) : delimSel.value;
+        const res = csvToJsonText(raw, {
+          delimiter,
+          inferTypes: inferSel.value === 'true',
+          trim: trimInput.checked,
+          headerRow: headerInput.checked,
+          output: outfmtSel.value as 'array' | 'ndjson',
+        });
         if (!res.ok) {
           outArea.value = '';
-          setStatus(res.message, 'bad');
-          return;
+          clearError();
+          updateStats();
+          const where = res.line ? ` at line ${res.line}${res.column ? `, column ${res.column}` : ''}` : '';
+          showError(res.message + where, res.snippet);
+          setStatus('Could not parse CSV' + where + ' — check the highlighted input.', 'bad');
+          return false;
         }
-        outArea.value = JSON.stringify(res.value, null, 2);
-        setStatus('Converted ' + res.value.length + ' rows to JSON — delimiter: ' + (delim === '\t' ? 'tab' : delim) + '.', 'ok');
-      } else {
-        let data: unknown;
-        try {
-          data = JSON.parse(text);
-        } catch (err) {
-          outArea.value = '';
-          setStatus('Invalid JSON: ' + (err instanceof Error ? err.message : 'could not parse'), 'bad');
-          return;
-        }
-        const res = jsonToCsv(data, delim === 'auto' ? ',' : delim);
-        if (!res.ok) {
-          outArea.value = '';
-          setStatus(res.message, 'bad');
-          return;
-        }
-        outArea.value = res.value;
-        setStatus('Converted ' + res.rows + ' rows and ' + res.columns + ' columns to CSV.', 'ok');
+        outArea.value = res.text;
+        clearError();
+        updateStats();
+        const delimLabel = res.delimiter === '\t' ? 'tab' : res.delimiter;
+        setStatus(
+          `Converted CSV to JSON — ${res.rows} rows, ${res.columns} columns, delimiter: ${delimLabel}. Nothing left your browser.`,
+          'ok'
+        );
+        return true;
       }
+      const check = parseJson(raw);
+      if (!check.ok) {
+        outArea.value = '';
+        clearError();
+        updateStats();
+        const where = check.line ? ` at line ${check.line}${check.column ? `, column ${check.column}` : ''}` : '';
+        showError('Invalid JSON' + where + ': ' + check.message, snippetFor(raw, check.line, check.column));
+        setStatus('Could not parse JSON' + where + ' — check the highlighted input.', 'bad');
+        return false;
+      }
+      const mode = nestedSel.value;
+      const res = jsonToCsvText(raw, {
+        delimiter: delimSel.value === 'auto' ? ',' : delimSel.value,
+        flatten: mode !== 'keep-json',
+        arrayMode: mode === 'join' ? 'join' : 'index',
+        header: jheaderInput.checked,
+        bom: bomInput.checked,
+        lineEnding: eolSel.value === 'lf' ? '\n' : '\r\n',
+      });
+      if (!res.ok) {
+        outArea.value = '';
+        clearError();
+        updateStats();
+        const where = res.line ? ` at line ${res.line}${res.column ? `, column ${res.column}` : ''}` : '';
+        showError(res.message + where, res.snippet);
+        setStatus('Could not convert JSON' + where + ' — check the highlighted input.', 'bad');
+        return false;
+      }
+      outArea.value = res.csv;
+      clearError();
+      updateStats();
+      const trunc = res.truncated ? ` (download includes ${res.rows} of ${res.rowCount} rows)` : '';
+      setStatus(
+        `Converted JSON to CSV — ${res.rows} rows, ${res.columns} columns${trunc}. Nothing left your browser.`,
+        'ok'
+      );
+      return true;
     };
 
-    dirSel.addEventListener('change', syncDirection);
-    for (const el of [delimSel, inferSel]) el.addEventListener('change', run);
-    inArea.addEventListener('input', run);
+    const scheduleRun = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(run, 200);
+    };
+    const setSample = () => {
+      inArea.value = dirSel.value === 'csv2json' ? CSV_SAMPLE : JSON_SAMPLE;
+    };
+
+    updateLabels();
+
+    dirSel.addEventListener('change', () => {
+      setSample();
+      run();
+    });
+    for (const el of [delimSel, inferSel, outfmtSel, nestedSel, eolSel]) {
+      el.addEventListener('change', run);
+    }
+    for (const el of [headerInput, trimInput, jheaderInput, bomInput]) {
+      el.addEventListener('change', run);
+    }
+    inArea.addEventListener('input', scheduleRun);
+    inArea.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        run();
+      }
+    });
+
     root.querySelector('.cj-run')!.addEventListener('click', run);
     root.querySelector('.cj-sample')!.addEventListener('click', () => {
-      inArea.value = dirSel.value === 'csv2json' ? CSV_SAMPLE : JSON_SAMPLE;
+      setSample();
+      run();
+    });
+    root.querySelector('.cj-clear')!.addEventListener('click', () => {
+      inArea.value = '';
+      outArea.value = '';
+      clearError();
+      updateStats();
+      setStatus('Cleared.', '');
+    });
+    root.querySelector('.cj-swap')!.addEventListener('click', () => {
+      const next = dirSel.value === 'csv2json' ? 'json2csv' : 'csv2json';
+      const existingOut = outArea.value;
+      dirSel.value = next;
+      if (existingOut.trim()) inArea.value = existingOut;
+      else setSample();
+      run();
+    });
+    root.querySelector('.cj-use')!.addEventListener('click', () => {
+      if (!outArea.value.trim()) {
+        setStatus('Convert something first, then send the result back as input.', '');
+        return;
+      }
+      const value = outArea.value;
+      dirSel.value = dirSel.value === 'csv2json' ? 'json2csv' : 'csv2json';
+      inArea.value = value;
       run();
     });
     root.querySelector('.cj-copy')!.addEventListener('click', async () => {
+      if (!outArea.value) {
+        setStatus('Nothing to copy yet — convert first.', '');
+        return;
+      }
       try {
         await navigator.clipboard.writeText(outArea.value);
         setStatus('Copied result.', 'ok');
       } catch {
-        setStatus('Copy blocked — select the result manually.', 'bad');
+        outArea.focus();
+        outArea.select();
+        const ok = document.execCommand && document.execCommand('copy');
+        setStatus(ok ? 'Copied result.' : 'Copy blocked — select the result manually.', ok ? 'ok' : 'bad');
       }
     });
+    root.querySelector('.cj-dl')!.addEventListener('click', () => {
+      if (!outArea.value) {
+        setStatus('Nothing to download yet — convert first.', '');
+        return;
+      }
+      const mode = dirSel.value as 'csv2json' | 'json2csv';
+      const meta = csvJsonDownloadMeta(mode, outfmtSel.value as 'array' | 'ndjson');
+      const blob = new Blob([outArea.value], { type: meta.mime + ';charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = meta.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatus(`Downloaded ${meta.fileName}.`, 'ok');
+    });
+
+    const readFile = (file: File) => {
+      if (file.size > 2 * 1024 * 1024) {
+        setStatus('That file is larger than 2 MB — split it or paste the relevant part.', 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        inArea.value = String(reader.result || '');
+        if (/\.(csv|tsv)$/i.test(file.name)) dirSel.value = 'csv2json';
+        else if (/\.json$/i.test(file.name)) dirSel.value = 'json2csv';
+        run();
+      };
+      reader.onerror = () => setStatus('Could not read that file — try again or paste the text.', 'bad');
+      reader.readAsText(file);
+    };
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (f) readFile(f);
+      fileInput.value = '';
+    });
+    ['dragenter', 'dragover'].forEach((evt) => drop.addEventListener(evt, (e) => {
+      e.preventDefault();
+      drop.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach((evt) => drop.addEventListener(evt, (e) => {
+      e.preventDefault();
+      drop.classList.remove('dragover');
+    }));
+    drop.addEventListener('drop', (e) => {
+      const f = (e as DragEvent).dataTransfer?.files?.[0];
+      if (f) readFile(f);
+    });
+
     run();
   }
 </script>

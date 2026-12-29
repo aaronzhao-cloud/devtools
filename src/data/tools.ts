@@ -963,34 +963,62 @@ export const tools: Tool[] = [
     brandHtml: 'JSON<span>→Excel</span>',
     title: 'JSON to Excel Converter — Download .xlsx and .csv, Free',
     description:
-      'Convert JSON to Excel (.xlsx) or CSV in your browser. Nested objects flatten into dot-separated columns, see a table preview first, then download the file.',
+      'Convert JSON to Excel (.xlsx) or CSV in your browser. Flatten nested fields, preview the table, filter rows, then download a real workbook or UTF-8 CSV.',
     h1: 'JSON to Excel (.xlsx) and CSV converter',
     intro:
-      'Paste a JSON array of objects and get a spreadsheet-ready table. Nested objects become dot-separated columns like customer.name, arrays of simple values are joined into one cell, and you can preview the table before downloading a real .xlsx file or a UTF-8 CSV that opens cleanly in Excel and Google Sheets. Conversion runs in your tab — data never leaves it.',
+      'Paste a JSON array of objects, or drop a .json file, and get a spreadsheet-ready table as you type. Choose how nested objects and arrays are handled — flatten them into dot columns like customer.name and items.0.sku, join arrays into one cell, or keep nested values as JSON strings. Preview and filter rows before downloading a real .xlsx workbook with a custom sheet name, a UTF-8 CSV with BOM, or copying CSV to the clipboard. Invalid JSON shows the exact line, column and caret snippet. Everything runs in your browser tab, so your data is never uploaded.',
     steps: [
-      'Paste a JSON array of objects (an object wrapping one array also works).',
-      'Check the table preview; toggle flattening if you prefer nested objects as JSON strings.',
-      'Press Download .xlsx or Download .csv.',
+      'Paste a JSON array of objects or drop a .json file (max 2 MB) — the table preview updates automatically.',
+      'Pick how nested values are flattened, optionally change the sheet and file name, and filter the preview to check rows.',
+      'Download .xlsx or .csv, or copy the table as CSV. Up to 5,000 rows are included in downloads.',
     ],
     faq: [
       {
         q: 'Is the .xlsx file a real Excel workbook?',
-        a: 'Yes. It is generated in your browser as a standard Office Open XML workbook with one worksheet, a header row and your data as text cells — no library, no upload, no server.',
+        a: 'Yes. It is generated in your browser as a standard Office Open XML workbook with one worksheet, a header row and your data as text cells — no library download, no upload and no server. You can set the worksheet name before downloading.',
       },
       {
         q: 'How are nested objects and arrays handled?',
-        a: 'With flattening on, nested objects become columns joined by dots (address.city) and arrays of objects become indexed columns (items.0.sku). Arrays of simple values are joined with commas into a single cell. Turn flattening off to keep them as JSON strings.',
+        a: 'With the default “Flatten to dot columns” option, nested objects become columns joined by dots (address.city) and arrays of objects become indexed columns (items.0.sku). “Join arrays as text” folds arrays into one cell, and “Keep nested values as JSON strings” leaves nested values as JSON text.',
       },
       {
         q: 'Is there a row limit?',
-        a: 'The preview shows the first 100 rows and downloads include up to 5,000 rows to stay within browser memory limits.',
+        a: 'The preview shows up to 100 rows at a time and the filter searches the first 500 rows for responsiveness. The .xlsx, .csv and Copy CSV actions include up to 5,000 rows so the browser stays responsive.',
       },
       {
         q: 'Why does CSV look right in Excel with Chinese text?',
-        a: 'The CSV export starts with a UTF-8 BOM, which tells Excel to read Chinese and other non-ASCII characters correctly instead of showing garbled text.',
+        a: 'The CSV export starts with a UTF-8 BOM and uses CRLF line endings, which tells Excel to read Chinese and other non-ASCII characters correctly instead of showing garbled text.',
+      },
+      {
+        q: 'Does it handle an object that wraps an array, or a single object?',
+        a: 'Yes. If the top level is an object with a single array property such as { "data": [...] }, that array is used as the table rows. A plain object or a list of primitives becomes a single-column “value” table.',
+      },
+      {
+        q: 'Is my JSON uploaded, and can I use the output commercially?',
+        a: 'Nothing is uploaded — parsing, preview and file generation all run locally in your browser tab. The spreadsheet and CSV files are yours to use commercially, including in internal reports and client deliverables, with no attribution required.',
       },
     ],
-    updated: '2026-12-19',
+    troubleshoot: [
+      { symptom: 'The preview stays empty and reports invalid JSON', cause: 'The input has a syntax error such as a trailing comma, a single quote or an unclosed bracket.', fix: 'Use the line and column in the error box to jump to the caret snippet, fix the highlighted character and the table refreshes after a short pause.' },
+      { symptom: 'Nested data appears as [object Object] or JSON text in a cell', cause: 'The “Keep nested values as JSON strings” option is selected, or an array was joined as text.', fix: 'Switch “Nested objects & arrays” back to “Flatten to dot columns” to get separate columns like customer.name and items.0.sku.' },
+      { symptom: 'An uploaded file is rejected', cause: 'Files larger than 2 MB are blocked to keep the browser responsive, and only text-based .json/.txt files can be read.', fix: 'Trim the array to a representative sample or split the export into smaller files before uploading.' },
+      { symptom: 'Some columns are missing in the preview', cause: 'Columns are collected from the first 5,000 rows in input order, so a key that only appears later may not be shown, and more than 200 flattened columns are capped.', fix: 'Bring a row with the extra key near the top of the array, or keep nested objects as JSON strings if the shape varies widely.' },
+    ],
+    examples: [
+      {
+        title: 'Flatten a simple array to CSV',
+        input: '[{"id":1,"name":"Ada","tags":["vip","new"]},{"id":2,"name":"Liam"}]',
+        output: 'id,name,tags\n1,Ada,"vip, new"\n2,Liam,\n',
+        note: 'Computed with flattening on, CSV without BOM and LF line endings for readability — the page previews this table and downloads the same columns as .xlsx or .csv.',
+      },
+      {
+        title: 'Nested objects and arrays become dot columns',
+        input: '{"orders":[{"orderId":"A-1","customer":{"name":"Ada"},"items":[{"sku":"K1"},{"sku":"K2"}]}]}',
+        output: 'orderId,customer.name,items.0.sku,items.1.sku\nA-1,Ada,K1,K2\n',
+        note: 'The single array property “orders” is unwrapped into rows; nested objects and arrays are flattened with dot notation.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'large-json-formatter',
@@ -2081,30 +2109,62 @@ export const tools: Tool[] = [
     brandHtml: 'CSV<span>↔JSON</span>',
     title: 'CSV to JSON Converter — and JSON to CSV, Free & Private',
     description:
-      'Convert CSV to a JSON array of objects, or JSON back to CSV. Auto-detects commas, semicolons and tabs, handles quoted fields and infers numbers and booleans.',
+      'Convert CSV to JSON or JSON to CSV in your browser. Auto-detect delimiters, infer types, trim values, choose NDJSON or formatted CSV and download.',
     h1: 'Convert CSV to JSON (and JSON to CSV) in your browser',
     intro:
-      'Paste a CSV export and get a clean JSON array of objects, with the first row used as keys. Quoted fields, embedded commas, newlines inside quotes and a byte-order mark are handled properly, and numbers and booleans can be inferred automatically. Switch the direction to turn a JSON array of objects back into CSV with union columns.',
+      'Paste a CSV export, or drop a .csv/.tsv file, and get a clean JSON array of objects as you type. Quoted fields, embedded delimiters, newlines inside quotes and a byte-order mark are handled properly; you can choose whether the first row is a header, trim whitespace around values, infer numbers and booleans, and output pretty JSON or newline-delimited JSON (NDJSON). Switch direction to turn JSON back into CSV with union columns, optional nested flattening, UTF-8 BOM and CRLF or LF line endings. Parse errors point at the exact line and column with a caret snippet. All processing runs locally in your browser tab.',
     steps: [
-      'Pick the direction: CSV → JSON or JSON → CSV.',
-      'Paste your data, and keep delimiter on Auto-detect unless you need a specific one.',
-      'Click Convert, then copy the result.',
+      'Pick the direction: CSV → JSON or JSON → CSV, or drop a file and let its extension pick the direction.',
+      'Paste your data and adjust delimiter, header, type inference, trimming, NDJSON, flattening or BOM options — the result updates automatically.',
+      'Copy the result, download it as .json/.ndjson/.csv, or press Use result as input to convert it straight back.',
     ],
     faq: [
       {
         q: 'Does it handle quoted fields with commas or newlines?',
-        a: 'Yes. The parser follows RFC 4180: values wrapped in double quotes may contain the delimiter, line breaks and escaped quotes (""), and they stay a single field.',
+        a: 'Yes. The parser follows RFC 4180: values wrapped in double quotes may contain the delimiter, line breaks and escaped quotes (""), and they stay a single field. An unclosed quote is reported with its line and column.',
       },
       {
         q: 'How are numbers and booleans detected?',
-        a: 'With type inference on, values like 42, -3.14, 1e5 and true/false become JSON numbers and booleans, empty cells become null, and everything else stays a string. Turn inference off to keep every cell as text, which is safer for ZIP codes and phone numbers.',
+        a: 'With type inference on, values like 42, -3.14, 1e5 and true/false become JSON numbers and booleans, empty cells become null, and everything else stays a string. Turn inference off to keep every cell as text, which is safer for ZIP codes and phone numbers with leading zeros.',
       },
       {
         q: 'What happens when JSON objects have different keys?',
-        a: 'When converting JSON to CSV, the tool collects the union of all keys as columns. Objects that lack a key simply get an empty cell, and nested objects or arrays are written as JSON strings.',
+        a: 'When converting JSON to CSV, the table collects the union of all keys as columns in the order they first appear. Objects that lack a key get an empty cell. Nested objects and arrays can be flattened into dot columns like address.city, joined into one cell, or written as JSON strings.',
+      },
+      {
+        q: 'What is NDJSON and when should I use it?',
+        a: 'Newline-delimited JSON writes one JSON object per line with no outer array or commas between records. Many log pipelines, BigQuery imports and streaming tools expect this format, and every line is a valid JSON document on its own.',
+      },
+      {
+        q: 'What if my CSV has no header row?',
+        a: 'Untick “First row is a header” and all rows are treated as data, with generated keys column1, column2 and so on. Duplicate or blank header names are automatically cleaned up to avoid lost columns.',
+      },
+      {
+        q: 'Is my data uploaded, and can I use the output commercially?',
+        a: 'Nothing is uploaded — CSV parsing, JSON formatting and downloads all run locally in your browser tab. The converted data is yours to use commercially with no attribution required.',
       },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      { symptom: 'The JSON has one key called “value” or odd nested objects', cause: 'The CSV did not parse with the expected delimiter, or the first row was interpreted as data/headers incorrectly.', fix: 'Set Delimiter explicitly (comma, semicolon, tab or pipe) and check the “First row is a header” checkbox, then convert again.' },
+      { symptom: 'Error says “Unclosed quote” with a line number', cause: 'A field starts with a double quote but never closes, often because of a stray quote inside an unquoted value.', fix: 'Jump to the highlighted line and either escape the quote as "" inside a quoted field or remove the extra quote.' },
+      { symptom: 'Numbers or ZIP codes changed unexpectedly', cause: 'Type inference is on, so values like 00123 become numbers and lose leading zeros, while empty cells become null.', fix: 'Set Types to “Keep everything as strings” or quote/prefix the value so it stays text.' },
+      { symptom: 'JSON → CSV stops with a JSON error', cause: 'The input has a syntax error such as a trailing comma or single quotes, or is not a JSON array/object.', fix: 'Use the line and column in the error box to fix the JSON, then download again.' },
+    ],
+    examples: [
+      {
+        title: 'CSV rows to typed JSON',
+        input: 'name,age,active\nAva,31,true\nLiam,29,false',
+        output: '[\n  {\n    "name": "Ava",\n    "age": 31,\n    "active": true\n  },\n  {\n    "name": "Liam",\n    "age": 29,\n    "active": false\n  }\n]',
+        note: 'Computed with type inference on, trimming on and the first row as headers — numbers and booleans become real JSON types.',
+      },
+      {
+        title: 'JSON object to CSV with quoting',
+        input: '{"name":"Ada","role":"Engineer, Lead","active":true}',
+        output: 'name,role,active\nAda,"Engineer, Lead",true\n',
+        note: 'Computed with flattening on; shown without the BOM/CRLF line endings that the download adds by default.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'json-to-yaml',

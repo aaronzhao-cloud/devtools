@@ -34,73 +34,302 @@ const sample = JSON.stringify(
 
 <div class="tu jx">
   <div class="tu-pane">
-    <span class="tu-head">JSON input (array of objects works best)</span>
-    <textarea class="tu-ta jx-in" spellcheck="false" rows="11" placeholder="Paste a JSON array, like [{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada&quot;}]…" set:text={sample}></textarea>
-    <label class="tu-switch" style="margin-top:8px">
-      <input type="checkbox" class="jx-flatten" checked /> Flatten nested objects into columns (a.b.c)
-    </label>
+    <span class="tu-head">Spreadsheet options</span>
+    <div class="jx-options">
+      <label class="tu-field">Nested objects &amp; arrays
+        <select class="jx-nested">
+          <option value="index" selected>Flatten to dot columns (a.b.c)</option>
+          <option value="join">Flatten objects, join arrays as text</option>
+          <option value="keep-json">Keep nested values as JSON strings</option>
+        </select>
+      </label>
+      <label class="tu-field">Worksheet name
+        <input class="jx-sheet" type="text" value="Data" maxlength="31" spellcheck="false" />
+      </label>
+      <label class="tu-field">File name (without extension)
+        <input class="jx-name" type="text" value="data" spellcheck="false" />
+      </label>
+    </div>
     <div class="tu-btns">
       <button class="tu-btn primary jx-run" type="button">Convert to table</button>
       <button class="tu-btn jx-xlsx" type="button">Download .xlsx</button>
       <button class="tu-btn jx-csv" type="button">Download .csv</button>
-      <button class="tu-btn jx-sample" type="button" data-sample={sample}>Load sample</button>
+      <button class="tu-btn jx-copy" type="button">Copy CSV</button>
+      <button class="tu-btn jx-sample" type="button">Load sample</button>
       <button class="tu-btn jx-clear" type="button">Clear</button>
     </div>
+    <label class="jx-drop">
+      <strong>Drop or choose a JSON file</strong>
+      <small>.json or .txt — max 2 MB, read locally</small>
+      <input class="jx-file" type="file" accept=".json,.txt,application/json,text/plain" hidden />
+    </label>
     <p class="tu-status jx-status" role="status"></p>
   </div>
 
   <div class="tu-pane" style="margin-top:16px">
     <div class="tu-outhead">
-      <span class="tu-head">Preview</span>
-      <span class="jx-meta" style="font-size:12.5px;color:var(--muted)"></span>
+      <span class="tu-head">JSON input (array of objects works best)</span>
+      <span class="jx-meta jx-in-stats"></span>
     </div>
-    <div class="jx-table"><p class="tu-empty">Paste JSON and press Convert to table.</p></div>
+    <textarea class="tu-ta jx-in" spellcheck="false" rows="11" placeholder="Paste a JSON array, like [{&quot;id&quot;:1,&quot;name&quot;:&quot;Ada&quot;}]…" set:text={sample}></textarea>
+  </div>
+
+  <div class="tu-pane" style="margin-top:16px">
+    <div class="tu-outhead">
+      <span class="tu-head">Table preview</span>
+      <span class="jx-meta jx-tmeta"></span>
+    </div>
+    <div class="jx-filterbar">
+      <input class="jx-filter" type="search" placeholder="Filter preview rows…" aria-label="Filter preview rows" />
+    </div>
+    <div class="jx-table"><p class="tu-empty">Paste a JSON array and press Convert to table.</p></div>
+    <p class="jx-note"></p>
+  </div>
+
+  <div class="jx-errbox" hidden>
+    <strong class="jx-err-title">Could not read that JSON</strong>
+    <p class="jx-err-msg"></p>
+    <pre class="jx-err-pre"></pre>
   </div>
 </div>
+
+<style>
+  .jx .jx-options {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr 0.8fr;
+    gap: 10px;
+  }
+  .jx .jx-drop {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line, #cbd5e1);
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
+    font-size: 13.5px;
+  }
+  .jx .jx-drop.dragover {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+  .jx .jx-drop small {
+    color: var(--muted, #64748b);
+    font-size: 12px;
+  }
+  .jx .jx-meta {
+    font-size: 12px;
+    color: var(--muted, #64748b);
+  }
+  .jx .jx-filterbar {
+    margin-bottom: 10px;
+  }
+  .jx .jx-filter {
+    width: 100%;
+    max-width: 320px;
+    padding: 7px 10px;
+    border: 1px solid var(--line, #cbd5e1);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+  }
+  .jx .jx-table {
+    overflow: hidden;
+    border: 1px solid var(--line, #cbd5e1);
+    border-radius: 10px;
+  }
+  .jx .jx-scroll {
+    max-height: 460px;
+    overflow: auto;
+  }
+  .jx .jx-table table {
+    border-collapse: collapse;
+    width: max-content;
+    min-width: 100%;
+    font-size: 12.5px;
+  }
+  .jx .jx-table th,
+  .jx .jx-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line, #cbd5e1);
+    text-align: left;
+    white-space: nowrap;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .jx .jx-table th {
+    position: sticky;
+    top: 0;
+    background: var(--panel, #111827);
+    z-index: 1;
+    font-weight: 600;
+  }
+  .jx .jx-table tr:nth-child(even) td {
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .jx .jx-table .tu-empty {
+    padding: 18px;
+    margin: 0;
+  }
+  .jx .jx-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--muted, #64748b);
+  }
+  .jx .jx-errbox {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #7f1d1d;
+    font-size: 13px;
+  }
+  .jx .jx-err-title {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .jx .jx-err-msg {
+    margin: 0 0 8px;
+    word-break: break-word;
+  }
+  .jx .jx-err-pre {
+    margin: 0;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #7f1d1d;
+  }
+  @media (max-width: 720px) {
+    .jx .jx-options {
+      grid-template-columns: 1fr;
+    }
+    .jx .jx-drop {
+      padding: 10px 12px;
+    }
+  }
+</style>
 
 <script>
   import { parseJson } from '../../lib/json-format';
   import { jsonToTable, tableToCsv, type TableResult } from '../../lib/json-table';
   import { buildXlsx } from '../../lib/xlsx';
 
+  const SAMPLE = JSON.stringify(
+    [
+      {
+        orderId: 'A-1001',
+        customer: { name: 'Ada Lovelace', email: 'ada@example.com' },
+        total: 129.5,
+        status: 'paid',
+        tags: ['vip', 'priority'],
+        items: [{ sku: 'KB-01', qty: 1 }, { sku: 'MS-02', qty: 2 }],
+      },
+      {
+        orderId: 'A-1002',
+        customer: { name: 'Alan Turing', email: 'alan@example.com' },
+        total: 42,
+        status: 'pending',
+        tags: [],
+        items: [{ sku: 'HD-10', qty: 1 }],
+      },
+      {
+        orderId: 'A-1003',
+        customer: { name: 'Grace Hopper', email: 'grace@example.com' },
+        total: 310,
+        status: 'shipped',
+        tags: ['priority'],
+        items: [{ sku: 'KB-01', qty: 2 }, { sku: 'MN-27', qty: 1 }],
+      },
+    ],
+    null,
+    2
+  );
+
   for (const root of document.querySelectorAll<HTMLElement>('.jx')) {
     const input = root.querySelector<HTMLTextAreaElement>('.jx-in')!;
-    const flatten = root.querySelector<HTMLInputElement>('.jx-flatten')!;
+    const nestedSel = root.querySelector<HTMLSelectElement>('.jx-nested')!;
+    const sheetInput = root.querySelector<HTMLInputElement>('.jx-sheet')!;
+    const nameInput = root.querySelector<HTMLInputElement>('.jx-name')!;
     const status = root.querySelector<HTMLElement>('.jx-status')!;
-    const meta = root.querySelector<HTMLElement>('.jx-meta')!;
+    const meta = root.querySelector<HTMLElement>('.jx-tmeta')!;
+    const inStats = root.querySelector<HTMLElement>('.jx-in-stats')!;
     const tableEl = root.querySelector<HTMLElement>('.jx-table')!;
+    const note = root.querySelector<HTMLElement>('.jx-note')!;
+    const filterInput = root.querySelector<HTMLInputElement>('.jx-filter')!;
+    const errBox = root.querySelector<HTMLElement>('.jx-errbox')!;
+    const errMsg = root.querySelector<HTMLElement>('.jx-err-msg')!;
+    const errPre = root.querySelector<HTMLElement>('.jx-err-pre')!;
+    const fileInput = root.querySelector<HTMLInputElement>('.jx-file')!;
+    const drop = root.querySelector<HTMLElement>('.jx-drop')!;
     let current: TableResult | null = null;
+    let timer = 0;
 
     const setStatus = (msg: string, kind: '' | 'bad' | 'ok' = '') => {
       status.textContent = msg;
-      status.className = 'tu-status jx-status ' + kind;
+      status.className = 'tu-status jx-status' + (kind ? ' ' + kind : '');
     };
 
-    const run = (): boolean => {
-      const res = parseJson(input.value);
-      if (!res.ok) {
-        current = null;
-        setStatus('Invalid JSON' + (res.line ? ` at line ${res.line}, column ${res.column}` : '') + ': ' + res.message, 'bad');
-        return false;
+    const showError = (message: string, snippet: string) => {
+      errBox.hidden = false;
+      errMsg.textContent = message;
+      errPre.textContent = snippet;
+      errPre.hidden = !snippet;
+    };
+    const clearError = () => {
+      errBox.hidden = true;
+      errMsg.textContent = '';
+      errPre.textContent = '';
+    };
+
+    const snippetFor = (raw: string, line?: number, column?: number): string => {
+      if (!line) return '';
+      const lines = raw.split('\n');
+      const from = Math.max(0, line - 2);
+      const to = Math.min(lines.length, line + 1);
+      const width = String(to).length;
+      const out: string[] = [];
+      for (let i = from; i < to; i++) {
+        const marker = i === line - 1 ? '>' : ' ';
+        out.push(`${marker} ${String(i + 1).padStart(width)} | ${lines[i] ?? ''}`);
+        if (i === line - 1) out.push(`  ${' '.repeat(width)} | ${' '.repeat(Math.max(0, (column || 1) - 1))}^`);
       }
-      const t = jsonToTable(res.value, { flatten: flatten.checked, maxRows: 5000 });
-      current = t;
+      return out.join('\n');
+    };
+
+    const renderPreview = () => {
       tableEl.innerHTML = '';
-      if (!t.columns.length) {
-        tableEl.append(Object.assign(document.createElement('p'), { className: 'tu-empty', textContent: 'No rows found in that JSON.' }));
+      if (!current || !current.columns.length) {
+        const p = document.createElement('p');
+        p.className = 'tu-empty';
+        p.textContent = 'No table data found in that JSON.';
+        tableEl.append(p);
         meta.textContent = '';
-        setStatus('No table data.', 'bad');
-        return false;
+        note.textContent = '';
+        return;
       }
+      const q = filterInput.value.trim().toLowerCase();
+      const allPreview = current.rows.slice(0, 500);
+      const filtered = q
+        ? allPreview.filter((r) => current!.columns.some((c) => (r[c] || '').toLowerCase().includes(q)))
+        : allPreview;
+      const shown = filtered.slice(0, 100);
       const wrap = document.createElement('div');
-      wrap.className = 'tu-scroll';
-      wrap.style.maxHeight = '460px';
-      wrap.style.overflow = 'auto';
+      wrap.className = 'jx-scroll';
       const table = document.createElement('table');
-      table.className = 'tu-table';
       const thead = document.createElement('thead');
       const hr = document.createElement('tr');
-      for (const c of t.columns) {
+      for (const c of current.columns) {
         const th = document.createElement('th');
         th.textContent = c;
         hr.append(th);
@@ -108,12 +337,13 @@ const sample = JSON.stringify(
       thead.append(hr);
       table.append(thead);
       const tbody = document.createElement('tbody');
-      const previewRows = t.rows.slice(0, 100);
-      for (const r of previewRows) {
+      for (const r of shown) {
         const tr = document.createElement('tr');
-        for (const c of t.columns) {
+        for (const c of current.columns) {
           const td = document.createElement('td');
-          td.textContent = r[c] ?? '';
+          const val = r[c] ?? '';
+          td.textContent = val;
+          td.title = val;
           tr.append(td);
         }
         tbody.append(tr);
@@ -121,15 +351,60 @@ const sample = JSON.stringify(
       table.append(tbody);
       wrap.append(table);
       tableEl.append(wrap);
-      const note = document.createElement('p');
-      note.className = 'lj-note';
-      note.textContent = t.rows.length > previewRows.length
-        ? `Showing first ${previewRows.length} of ${t.rowCount} rows. Downloads include up to 5,000 rows.`
-        : `Showing all ${t.rowCount} rows.`;
-      tableEl.append(note);
-      meta.textContent = `${t.rowCount} rows · ${t.columns.length} columns`;
-      setStatus('Converted — preview only, nothing uploaded.', 'ok');
+      meta.textContent = `${current.rowCount} rows · ${current.columns.length} columns${q ? ` · ${filtered.length} match` : ''}`;
+      const bits: string[] = [];
+      if (current.truncated) bits.push('Downloads include the first 5,000 rows.');
+      if (shown.length < current.rows.length) bits.push(`Showing first ${shown.length} rows in the preview.`);
+      if (!bits.length) bits.push(`Showing all ${current.rowCount} rows.`);
+      note.textContent = bits.join(' ');
+    };
+
+    const run = (): boolean => {
+      const raw = input.value;
+      inStats.textContent = raw ? `${raw.split('\n').length} lines · ${raw.length} chars` : '';
+      clearError();
+      if (!raw.trim()) {
+        current = null;
+        tableEl.innerHTML = '';
+        meta.textContent = '';
+        note.textContent = '';
+        setStatus('Paste a JSON array first.', '');
+        return false;
+      }
+      const res = parseJson(raw);
+      if (!res.ok) {
+        current = null;
+        tableEl.innerHTML = '';
+        meta.textContent = '';
+        note.textContent = '';
+        const where = res.line ? ` at line ${res.line}${res.column ? `, column ${res.column}` : ''}` : '';
+        showError('Invalid JSON' + where + ': ' + res.message, snippetFor(raw, res.line, res.column));
+        setStatus('Could not parse JSON' + where + ' — check the highlighted input.', 'bad');
+        return false;
+      }
+      const mode = nestedSel.value;
+      const opts = mode === 'keep-json'
+        ? { flatten: false, maxRows: 5000 }
+        : { flatten: true, arrayMode: mode as 'index' | 'join', maxRows: 5000 };
+      const t = jsonToTable(res.value, opts);
+      current = t;
+      renderPreview();
+      if (!t.columns.length) {
+        setStatus('No table data found in that JSON.', 'bad');
+        return false;
+      }
+      setStatus(`Converted ${t.rowCount} rows and ${t.columns.length} columns — preview only, nothing uploaded.`, 'ok');
       return true;
+    };
+
+    const scheduleRun = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(run, 250);
+    };
+
+    const baseName = () => {
+      const n = nameInput.value.trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\.(xlsx|csv)$/i, '');
+      return n || 'data';
     };
 
     const download = (blob: Blob, name: string) => {
@@ -143,36 +418,109 @@ const sample = JSON.stringify(
       URL.revokeObjectURL(url);
     };
 
+    const ensureTable = (): TableResult | null => {
+      if (!current && !run()) return null;
+      return current;
+    };
+
+    nestedSel.addEventListener('change', run);
+    sheetInput.addEventListener('input', () => {
+      sheetInput.value = sheetInput.value.slice(0, 31);
+    });
+    input.addEventListener('input', scheduleRun);
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        run();
+      }
+    });
+    filterInput.addEventListener('input', renderPreview);
     root.querySelector('.jx-run')!.addEventListener('click', run);
-    flatten.addEventListener('change', () => { if (input.value.trim()) run(); });
-    root.querySelector('.jx-sample')!.addEventListener('click', (e) => {
-      input.value = (e.currentTarget as HTMLElement).dataset.sample || '';
+    root.querySelector('.jx-sample')!.addEventListener('click', () => {
+      input.value = SAMPLE;
       run();
     });
     root.querySelector('.jx-clear')!.addEventListener('click', () => {
       input.value = '';
       current = null;
-      tableEl.innerHTML = '<p class="tu-empty">Paste JSON and press Convert to table.</p>';
+      filterInput.value = '';
+      clearError();
+      tableEl.innerHTML = '<p class="tu-empty">Paste a JSON array and press Convert to table.</p>';
       meta.textContent = '';
-      setStatus('');
+      note.textContent = '';
+      setStatus('Cleared.', '');
+    });
+    root.querySelector('.jx-copy')!.addEventListener('click', async () => {
+      const t = ensureTable();
+      if (!t) return;
+      const csv = tableToCsv(t.columns, t.rows, { bom: false, lineEnding: '\n' });
+      try {
+        await navigator.clipboard.writeText(csv);
+        setStatus('Copied CSV to the clipboard.', 'ok');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = csv;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand && document.execCommand('copy');
+        ta.remove();
+        setStatus(ok ? 'Copied CSV to the clipboard.' : 'Copy blocked — use Download .csv instead.', ok ? 'ok' : 'bad');
+      }
     });
     root.querySelector('.jx-csv')!.addEventListener('click', () => {
-      if (!current && !run()) return;
-      if (!current) return;
-      const csv = tableToCsv(current.columns, current.rows);
-      download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'data.csv');
-      setStatus('Downloaded data.csv.', 'ok');
+      const t = ensureTable();
+      if (!t) return;
+      const csv = tableToCsv(t.columns, t.rows);
+      const name = `${baseName()}.csv`;
+      download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), name);
+      setStatus(`Downloaded ${name}.`, 'ok');
     });
     root.querySelector('.jx-xlsx')!.addEventListener('click', () => {
-      if (!current && !run()) return;
-      if (!current) return;
-      const bytes = buildXlsx(current.columns, current.rows, 'Data');
-      download(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'data.xlsx');
-      setStatus('Downloaded data.xlsx — open it in Excel, Numbers or Google Sheets.', 'ok');
+      const t = ensureTable();
+      if (!t) return;
+      const bytes = buildXlsx(t.columns, t.rows, sheetInput.value || 'Data');
+      const name = `${baseName()}.xlsx`;
+      download(
+        new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+        name
+      );
+      setStatus(`Downloaded ${name} — open it in Excel, Numbers or Google Sheets.`, 'ok');
     });
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+
+    const readFile = (file: File) => {
+      if (file.size > 2 * 1024 * 1024) {
+        setStatus('That file is larger than 2 MB — split it or paste the relevant part.', 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        input.value = String(reader.result || '');
+        nameInput.value = file.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '-') || 'data';
+        run();
+      };
+      reader.onerror = () => setStatus('Could not read that file — try again or paste the text.', 'bad');
+      reader.readAsText(file);
+    };
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (f) readFile(f);
+      fileInput.value = '';
     });
-    if (input.value.trim()) run();
+    ['dragenter', 'dragover'].forEach((evt) => drop.addEventListener(evt, (e) => {
+      e.preventDefault();
+      drop.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach((evt) => drop.addEventListener(evt, (e) => {
+      e.preventDefault();
+      drop.classList.remove('dragover');
+    }));
+    drop.addEventListener('drop', (e) => {
+      const f = (e as DragEvent).dataTransfer?.files?.[0];
+      if (f) readFile(f);
+    });
+
+    run();
   }
 </script>

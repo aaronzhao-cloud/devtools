@@ -158,14 +158,19 @@ export function detectDelimiter(text: string): string {
   return best;
 }
 
-export function parseCsv(text: string, delimiter?: string): { ok: true; headers: string[]; rows: string[][] } | { ok: false; message: string } {
+export function parseCsv(
+  text: string,
+  delimiter?: string,
+  opts: { headerRow?: boolean; trim?: boolean } = {},
+): { ok: true; headers: string[]; rows: string[][] } | { ok: false; message: string; line?: number; column?: number } {
   const src = text.replace(/^\uFEFF/, '');
-  if (!src.trim()) return { ok: false, message: 'Paste or load some CSV first.' };
+  if (!src.trim()) return { ok: false, message: 'Paste or load some CSV first.', line: 1, column: 1 };
   const d = delimiter ?? detectDelimiter(src);
   const records: string[][] = [];
   let row: string[] = [];
   let cell = '';
   let inQuotes = false;
+  let quoteStart = 0;
   let i = 0;
   const pushRow = () => {
     row.push(cell);
@@ -192,6 +197,7 @@ export function parseCsv(text: string, delimiter?: string): { ok: true; headers:
       continue;
     }
     if (ch === '"' && cell === '') {
+      quoteStart = i;
       inQuotes = true;
       i++;
       continue;
@@ -211,28 +217,49 @@ export function parseCsv(text: string, delimiter?: string): { ok: true; headers:
     cell += ch;
     i++;
   }
-  if (inQuotes) return { ok: false, message: 'Unclosed quote: a field starts with " but never closes.' };
+  if (inQuotes) {
+    const before = src.slice(0, quoteStart).split('\n');
+    return {
+      ok: false,
+      message: 'Unclosed quote: a field starts with " but never closes.',
+      line: before.length,
+      column: before[before.length - 1].length + 1,
+    };
+  }
   if (cell !== '' || row.length) pushRow();
-  if (!records.length) return { ok: false, message: 'No rows found in that CSV.' };
-  const rawHeader = records[0];
-  const headers: string[] = [];
-  const used = new Map<string, number>();
-  rawHeader.forEach((h, idx) => {
-    let name = h.trim() || 'column' + (idx + 1);
-    const count = used.get(name) || 0;
-    used.set(name, count + 1);
-    if (count) name = name + '_' + (count + 1);
-    headers.push(name);
-  });
-  const rows = records.slice(1).map((r) => {
+  if (!records.length) return { ok: false, message: 'No rows found in that CSV.', line: 1, column: 1 };
+  const trim = opts.trim === true;
+  const headerRow = opts.headerRow !== false;
+  let headers: string[] = [];
+  let dataRows: string[][];
+  if (headerRow) {
+    const rawHeader = records[0];
+    const used = new Map<string, number>();
+    rawHeader.forEach((h, idx) => {
+      let name = h.trim() || 'column' + (idx + 1);
+      const count = used.get(name) || 0;
+      used.set(name, count + 1);
+      if (count) name = name + '_' + (count + 1);
+      headers.push(name);
+    });
+    dataRows = records.slice(1);
+  } else {
+    const width = records.reduce((max, r) => Math.max(max, r.length), 0);
+    headers = Array.from({ length: width }, (_, idx) => 'column' + (idx + 1));
+    dataRows = records;
+  }
+  const rows = dataRows.map((r) => {
     const out = headers.map((_, idx) => (idx < r.length ? r[idx] : ''));
-    return out;
+    return trim ? out.map((v) => v.trim()) : out;
   });
   return { ok: true, headers, rows };
 }
 
-export function csvToJson(text: string, opts: { delimiter?: string; inferTypes?: boolean } = {}): { ok: true; value: Array<Record<string, unknown>> } | { ok: false; message: string } {
-  const parsed = parseCsv(text, opts.delimiter);
+export function csvToJson(
+  text: string,
+  opts: { delimiter?: string; inferTypes?: boolean; trim?: boolean; headerRow?: boolean } = {},
+): { ok: true; value: Array<Record<string, unknown>> } | { ok: false; message: string } {
+  const parsed = parseCsv(text, opts.delimiter, { trim: opts.trim, headerRow: opts.headerRow });
   if (!parsed.ok) return parsed;
   const convert = (v: string): unknown => {
     if (!opts.inferTypes) return v;
