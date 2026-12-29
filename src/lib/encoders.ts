@@ -277,3 +277,71 @@ export function unescapeUnicode(input: string): { ok: true; value: string } | { 
   if (bad) return { ok: false, message: `Invalid code point ${bad} — must be between U+0000 and U+10FFFF.` };
   return { ok: true, value: out };
 }
+
+/* ---------------- HTML entities (extended) ---------------- */
+
+export type HtmlEscapeMode = 'minimal' | 'named' | 'numeric';
+
+export function escapeHtmlEntities(s: string, mode: HtmlEscapeMode = 'named'): string {
+  if (mode === 'numeric') {
+    return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  }
+  if (mode === 'minimal') {
+    return s.replace(/[&<>]/g, (c) => HTML_ENTITIES[c]);
+  }
+  return escapeHtml(s);
+}
+
+export function htmlEntityStats(s: string): { entities: number; numeric: number; named: number; remaining: number } {
+  let entities = 0, numeric = 0, named = 0;
+  const re = /&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]+);/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    entities++;
+    if (m[1][0] === '#') numeric++;
+    else named++;
+  }
+  return { entities, numeric, named, remaining: s.length - entities };
+}
+
+export function listHtmlEntities(s: string): Array<{ raw: string; decoded: string; code: string }> {
+  const out: Array<{ raw: string; decoded: string; code: string }> = [];
+  const re = /&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]+);/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s)) && out.length < 200) {
+    const raw = m[0];
+    const body = m[1];
+    let cp = NaN;
+    if (body[0] === '#') {
+      const hex = body[1] === 'x' || body[1] === 'X';
+      cp = parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
+    } else if (NAMED[body] !== undefined) {
+      cp = NAMED[body].codePointAt(0)!;
+    }
+    const decoded = unescapeHtml(raw);
+    if (decoded !== raw || NAMED[body] !== undefined) {
+      out.push({ raw, decoded, code: Number.isFinite(cp) ? 'U+' + cp.toString(16).toUpperCase().padStart(4, '0') : '—' });
+    }
+  }
+  return out;
+}
+
+export function hexByteRows(input: string, opts: { latin1?: boolean } = {}): { ok: true; rows: Array<{ offset: string; hex: string; ascii: string }> } | { ok: false; message: string } {
+  const cleaned = input.replace(/0x/gi, ' ').replace(/\\x/gi, ' ').replace(/[\s,;:|-]+/g, '');
+  if (!cleaned) return { ok: false, message: 'Paste some hex first — for example 48 65 6c 6c 6f.' };
+  const bad = /[^0-9a-fA-F]/.exec(cleaned);
+  if (bad) return { ok: false, message: 'Not valid hex: unexpected character "' + bad[0] + '". Use digits 0-9 and letters A-F.' };
+  if (cleaned.length % 2) return { ok: false, message: 'Hex needs an even number of digits — each byte is two hex digits.' };
+  const bytes: number[] = [];
+  for (let i = 0; i < cleaned.length; i += 2) bytes.push(parseInt(cleaned.slice(i, i + 2), 16));
+  const rows: Array<{ offset: string; hex: string; ascii: string }> = [];
+  for (let i = 0; i < bytes.length && rows.length < 512; i += 8) {
+    const chunk = bytes.slice(i, i + 8);
+    rows.push({
+      offset: i.toString(16).toUpperCase().padStart(4, '0'),
+      hex: chunk.map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' '),
+      ascii: chunk.map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.')).join(''),
+    });
+  }
+  return { ok: true, rows };
+}

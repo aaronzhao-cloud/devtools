@@ -1,74 +1,204 @@
 ---
 import '../../styles/tool-ui.css';
-const sample = `<div class="card" data-id="42">Tom &amp; Jerry's "quotes" <script>alert(1)</script></div>`;
+const sample = `<div class="card" data-id="42">Tom & Jerry's "quotes" <script>alert(1)</script></div>`;
 ---
 
-<div class="tu htmlesc">
-  <div class="tu-pane">
-    <span class="tu-head">Input (plain text, HTML or entities)</span>
-    <div class="he-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-      <button class="tu-btn he-ex" type="button" data-mode="esc" data-v={'<button class="btn">Save & continue</button>'}>Try: escape HTML</button>
-      <button class="tu-btn he-ex" type="button" data-mode="unesc" data-v={'Tom &amp; Jerry&#39;s &lt;b&gt;quotes&lt;/b&gt;'}>Try: unescape entities</button>
-    </div>
-    <textarea class="tu-ta he-in" spellcheck="false" rows="10" placeholder="Paste HTML or text here…" set:text={sample}></textarea>
-  </div>
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Result</span>
-      <div class="tu-actions">
-        <button class="tu-btn he-copy" type="button">Copy</button>
+<div class="he">
+  <div class="he-grid">
+    <section class="he-pane">
+      <div class="he-head">
+        <span class="he-label">Input (plain text, HTML or entities)</span>
+        <div class="he-actions">
+          <label class="he-upload">Upload .html/.txt<input class="he-file" type="file" accept=".html,.htm,.txt,text/html,text/plain" hidden /></label>
+          <button class="he-sample" type="button">Load sample</button>
+        </div>
       </div>
-    </div>
-    <pre class="tu-out he-out"></pre>
-    <div class="tu-btns">
-      <button class="tu-btn primary he-esc" type="button">Escape HTML</button>
-      <button class="tu-btn he-unesc" type="button">Unescape entities</button>
-      <button class="tu-btn he-clear" type="button">Clear</button>
-    </div>
-    <p class="tu-status he-status" role="status"></p>
+      <div class="he-drop">
+        <textarea class="he-in" spellcheck="false" rows="12" placeholder="Paste HTML or text here, or drop a .html/.txt file…" set:text={sample}></textarea>
+      </div>
+      <div class="he-errors" role="alert"></div>
+      <div class="he-modes" role="radiogroup" aria-label="Conversion mode">
+        <label><input type="radio" name="he-mode-$" value="esc" checked /> Escape HTML</label>
+        <label><input type="radio" name="he-mode-$" value="min" /> Minimal (&amp; &lt; &gt;)</label>
+        <label><input type="radio" name="he-mode-$" value="num" /> Numeric entities</label>
+        <label><input type="radio" name="he-mode-$" value="unesc" /> Unescape entities</label>
+        <label><input type="radio" name="he-mode-$" value="auto" /> Auto</label>
+      </div>
+      <div class="he-btns">
+        <button class="he-run primary" type="button">Convert</button>
+        <button class="he-swap" type="button">Use result as input</button>
+        <button class="he-clear" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section class="he-pane he-outpane">
+      <div class="he-head">
+        <span class="he-label he-outlabel">Result</span>
+        <div class="he-actions">
+          <button class="he-copy" type="button">Copy</button>
+          <button class="he-dl" type="button">Download .txt</button>
+        </div>
+      </div>
+      <pre class="he-out" aria-live="polite"></pre>
+      <div class="he-stats"></div>
+      <div class="he-status" role="status"></div>
+    </section>
   </div>
+
+  <section class="he-pane he-tablepane" hidden>
+    <div class="he-head"><span class="he-label">Entities found (decoded preview)</span></div>
+    <div class="he-table"><table><thead><tr><th>Entity</th><th>Decoded</th><th>Code point</th></tr></thead><tbody></tbody></table></div>
+  </section>
 </div>
 
 <script>
-  import { escapeHtml, unescapeHtml } from '../../lib/encoders';
+  import { escapeHtmlEntities, unescapeHtml, htmlEntityStats, listHtmlEntities } from '../../lib/encoders';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.htmlesc')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.he-in')!;
-    const out = root.querySelector<HTMLElement>('.he-out')!;
-    const status = root.querySelector<HTMLElement>('.he-status')!;
-
-    const run = (mode: 'esc' | 'unesc') => {
-      out.textContent = mode === 'esc' ? escapeHtml(input.value) : unescapeHtml(input.value);
-      status.textContent = 'Done — nothing left your browser.';
-      status.className = 'tu-status he-status ok';
-    };
-    root.querySelector('.he-esc')!.addEventListener('click', () => run('esc'));
-    root.querySelector('.he-unesc')!.addEventListener('click', () => run('unesc'));
-    for (const b of root.querySelectorAll<HTMLButtonElement>('.he-ex')) {
-      b.addEventListener('click', () => {
-        input.value = b.dataset.v || '';
-        run(b.dataset.mode === 'unesc' ? 'unesc' : 'esc');
-        input.focus();
-      });
+  const copyText = async (text: string): Promise<boolean> => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove(); return ok;
+      } catch { return false; }
     }
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.he')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.he-in')!;
+    const outEl = root.querySelector<HTMLElement>('.he-out')!;
+    const status = root.querySelector<HTMLElement>('.he-status')!;
+    const stats = root.querySelector<HTMLElement>('.he-stats')!;
+    const errorEl = root.querySelector<HTMLElement>('.he-errors')!;
+    const outLabel = root.querySelector<HTMLElement>('.he-outlabel')!;
+    const tablePane = root.querySelector<HTMLElement>('.he-tablepane')!;
+    const tbody = tablePane.querySelector<HTMLElement>('tbody')!;
+    const drop = root.querySelector<HTMLElement>('.he-drop')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.he-file')!;
+    const sampleText = input.value;
+    const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[name^="he-mode"]'));
+    let mode = 'esc';
+    let lastResult = '';
+
+    const setStatus = (msg: string, ok = true) => {
+      status.textContent = msg;
+      status.className = 'he-status ' + (ok ? 'ok' : 'bad');
+    };
+
+    const renderTable = (text: string) => {
+      const list = listHtmlEntities(text);
+      if (!list.length) { tablePane.hidden = true; tbody.replaceChildren(); return; }
+      tablePane.hidden = false;
+      tbody.replaceChildren();
+      for (const item of list) {
+        const tr = document.createElement('tr');
+        const raw = document.createElement('td'); raw.textContent = item.raw;
+        const dec = document.createElement('td'); dec.textContent = item.decoded;
+        const code = document.createElement('td'); code.textContent = item.code;
+        tr.append(raw, dec, code); tbody.appendChild(tr);
+      }
+    };
+
+    const run = () => {
+      errorEl.textContent = '';
+      const src = input.value;
+      if (!src) {
+        outEl.textContent = ''; lastResult = ''; stats.textContent = ''; setStatus(''); renderTable(''); return;
+      }
+      let res = '';
+      let chosen = mode;
+      if (mode === 'auto') {
+        chosen = /&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/i.test(src) ? 'unesc' : 'esc';
+      }
+      if (chosen === 'unesc') res = unescapeHtml(src);
+      else res = escapeHtmlEntities(src, chosen === 'min' ? 'minimal' : chosen === 'num' ? 'numeric' : 'named');
+      outEl.textContent = res;
+      lastResult = res;
+      outLabel.textContent = chosen === 'unesc' ? 'Decoded text' : chosen === 'num' ? 'Numeric-entity escaped HTML' : 'Escaped HTML';
+      const es = htmlEntityStats(res);
+      stats.textContent = `${src.length} input chars → ${res.length} output chars · ${es.entities} entities in output (${es.named} named, ${es.numeric} numeric)`;
+      const note = mode === 'auto' ? ` (auto chose ${chosen === 'unesc' ? 'unescape' : 'escape'})` : '';
+      setStatus('Done — nothing left your browser.' + note, true);
+      renderTable(chosen === 'unesc' ? src : res);
+    };
+
+    const schedule = () => { window.clearTimeout((schedule as any)._t); (schedule as any)._t = window.setTimeout(run, 150); };
+
+    const readFile = (f: File | undefined | null) => {
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { errorEl.textContent = 'That file is larger than 2 MB — paste a smaller sample.'; return; }
+      const reader = new FileReader();
+      reader.onload = () => { input.value = String(reader.result || ''); run(); setStatus(`Loaded ${f.name} — converted locally.`); };
+      reader.onerror = () => { errorEl.textContent = 'Could not read that file.'; };
+      reader.readAsText(f);
+    };
+
+    for (const r of radios) r.addEventListener('change', () => { if (r.checked) { mode = r.value; run(); } });
+    input.addEventListener('input', schedule);
+    root.querySelector('.he-run')!.addEventListener('click', run);
+    root.querySelector('.he-sample')!.addEventListener('click', () => { input.value = sampleText; run(); });
+    root.querySelector('.he-swap')!.addEventListener('click', () => {
+      if (!lastResult) { setStatus('Nothing to reuse yet — convert something first.', false); return; }
+      input.value = lastResult;
+      if (mode !== 'auto') {
+        const next = mode === 'unesc' ? 'esc' : 'unesc';
+        mode = next;
+        const r = radios.find((x) => x.value === next); if (r) r.checked = true;
+      }
+      run();
+    });
     root.querySelector('.he-clear')!.addEventListener('click', () => {
-      input.value = '';
-      out.textContent = '';
-      status.textContent = '';
+      input.value = ''; outEl.textContent = ''; lastResult = ''; stats.textContent = ''; errorEl.textContent = ''; setStatus(''); renderTable(''); input.focus();
     });
     root.querySelector('.he-copy')!.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(out.textContent || '');
-        status.textContent = 'Copied.';
-        status.className = 'tu-status he-status ok';
-      } catch {
-        status.textContent = 'Copy blocked — select the text manually.';
-        status.className = 'tu-status he-status bad';
-      }
+      if (!lastResult) { setStatus('Nothing to copy yet — convert some text first.', false); return; }
+      const ok = await copyText(lastResult);
+      setStatus(ok ? 'Copied.' : 'Copy blocked — select the result manually.', ok);
     });
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run('esc');
+    root.querySelector('.he-dl')!.addEventListener('click', () => {
+      if (!lastResult) { setStatus('Nothing to download yet — convert some text first.', false); return; }
+      const blob = new Blob([lastResult], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = mode === 'unesc' ? 'decoded.txt' : 'escaped.html';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded.', true);
     });
-    run('esc');
+    fileIn.addEventListener('change', () => { readFile(fileIn.files?.[0]); fileIn.value = ''; });
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer?.files?.[0]); });
+    input.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+    run();
   }
 </script>
+
+<style>
+  .he { margin: 26px 0 8px; }
+  .he-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .he-grid { grid-template-columns: 1fr; } }
+  .he-pane { border: 1px solid #e3e7ef; border-radius: 14px; background: #fff; padding: 12px 14px 14px; min-width: 0; }
+  .he-tablepane { margin-top: 14px; }
+  .he-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .he-label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #667085; }
+  .he-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .he-upload { display: inline-flex; align-items: center; border: 1px solid #e3e7ef; border-radius: 9px; padding: 7px 12px; font-size: 13.5px; cursor: pointer; }
+  .he-drop { border-radius: 10px; }
+  .he-drop.over { outline: 2px solid #2563eb; outline-offset: 2px; background: #eef4ff; }
+  .he-in { width: 100%; box-sizing: border-box; border: 0; resize: vertical; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: inherit; background: transparent; outline: none; min-width: 0; }
+  .he-out { margin: 0; padding: 12px; min-height: 160px; max-height: 420px; overflow: auto; background: #f8fafc; border: 1px solid #e3e7ef; border-radius: 10px; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+  .he-modes { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13.5px; }
+  .he-modes label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .he-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 9px; border: 1px solid #e3e7ef; background: transparent; cursor: pointer; }
+  button.primary { background: #111; color: #fff; border-color: transparent; }
+  .he-stats { font-size: 12.5px; color: #667085; margin-top: 10px; }
+  .he-status { font-size: 13px; margin-top: 6px; min-height: 18px; }
+  .he-status.ok { color: #067647; }
+  .he-status.bad { color: #b42318; }
+  .he-errors { color: #b42318; font-size: 13px; margin-top: 6px; }
+  .he-table { overflow: auto; max-height: 320px; }
+  .he-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .he-table th, .he-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef1f5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+</style>

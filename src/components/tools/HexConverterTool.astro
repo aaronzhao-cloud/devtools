@@ -2,77 +2,119 @@
 import '../../styles/tool-ui.css';
 ---
 
-<div class="tu hexc">
-  <div class="tu-pane">
-    <div class="tu-outhead">
-      <span class="tu-head hexc-label">Text (UTF-8)</span>
-      <div class="tu-actions hexc-modes" role="tablist">
-        <button class="tu-btn primary" type="button" data-mode="encode">Text → Hex</button>
-        <button class="tu-btn" type="button" data-mode="decode">Hex → Text</button>
+<div class="hx">
+  <div class="hx-grid">
+    <section class="hx-pane">
+      <div class="hx-head">
+        <span class="hx-label hx-inlabel">Text (UTF-8)</span>
+        <div class="hx-actions">
+          <button class="hx-mode primary" type="button" data-mode="encode">Text → Hex</button>
+          <button class="hx-mode" type="button" data-mode="decode">Hex → Text</button>
+        </div>
       </div>
-    </div>
-    <div class="hexc-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-      <button class="tu-btn hexc-ex" type="button" data-mode="encode" data-v="Hello">Try: Hello</button>
-      <button class="tu-btn hexc-ex" type="button" data-mode="encode" data-v="café">Try: café</button>
-      <button class="tu-btn hexc-ex" type="button" data-mode="decode" data-v="48 65 6C 6C 6F">Try: decode 48 65 6C 6C 6F</button>
-    </div>
-    <textarea class="tu-ta hexc-in" rows="8" spellcheck="false" placeholder="Type text to convert to hexadecimal bytes…"></textarea>
-    <div class="tu-row2" style="margin-top:12px;flex-wrap:wrap;gap:14px">
-      <label class="hexc-upper-wrap" style="display:flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer">
-        <input class="hexc-upper" type="checkbox" checked /> Uppercase hex (A-F)
-      </label>
-      <label style="display:flex;gap:6px;align-items:center;font-size:13.5px">
-        Separator
-        <select class="tu-input hexc-sep" style="width:auto;height:34px;padding:0 8px" aria-label="Byte separator">
-          <option value="space">Space</option>
-          <option value="">None</option>
-          <option value="colon">Colon (:)</option>
-          <option value="comma">Comma (,)</option>
-          <option value="none">0x prefix</option>
-          <option value="slash">\x prefix</option>
-        </select>
-      </label>
-      <label class="hexc-latin-wrap" style="display:none;gap:6px;align-items:center;font-size:13.5px;cursor:pointer">
-        <input class="hexc-latin" type="checkbox" /> Decode as Latin-1 (bytes 80-FF)
-      </label>
-    </div>
-    <div class="tu-btns">
-      <button class="tu-btn primary hexc-run" type="button">Convert</button>
-      <button class="tu-btn hexc-swap" type="button">Swap sides</button>
-      <button class="tu-btn hexc-clear" type="button">Clear</button>
-    </div>
-    <p class="tu-status hexc-status" role="status"></p>
-  </div>
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head hexc-outlabel">Hexadecimal</span>
-      <div class="tu-actions"><button class="tu-btn hexc-copy" type="button">Copy result</button></div>
-    </div>
-    <textarea class="tu-ta hexc-out" rows="8" readonly spellcheck="false" placeholder="Hexadecimal output appears here…"></textarea>
+      <div class="hx-chips">
+        <button class="hx-ex" type="button" data-mode="encode" data-v="Hello">Hello</button>
+        <button class="hx-ex" type="button" data-mode="encode" data-v="café">café</button>
+        <button class="hx-ex" type="button" data-mode="encode" data-v="Hello, 世界 👋">Hello, 世界 👋</button>
+        <button class="hx-ex" type="button" data-mode="decode" data-v="48 65 6C 6C 6F">decode Hello</button>
+      </div>
+      <div class="hx-drop">
+        <textarea class="hx-in" rows="9" spellcheck="false" placeholder="Type text to convert to hexadecimal bytes…"></textarea>
+      </div>
+      <div class="hx-error" role="alert"></div>
+      <div class="hx-opts">
+        <label class="hx-upper-wrap"><input class="hx-upper" type="checkbox" checked /> Uppercase hex (A-F)</label>
+        <label class="hx-sep-wrap">Separator
+          <select class="hx-sep" aria-label="Byte separator">
+            <option value="space">Space</option>
+            <option value="">None</option>
+            <option value="colon">Colon (:)</option>
+            <option value="comma">Comma (,)</option>
+            <option value="none">0x prefix</option>
+            <option value="slash">\x prefix</option>
+          </select>
+        </label>
+        <label class="hx-latin-wrap" hidden><input class="hx-latin" type="checkbox" /> Decode as Latin-1 (bytes 80-FF)</label>
+      </div>
+      <div class="hx-btns">
+        <button class="hx-run primary" type="button">Convert</button>
+        <label class="hx-upload">Upload .txt<input class="hx-file" type="file" accept=".txt,.hex,text/plain" hidden /></label>
+        <button class="hx-swap" type="button">Swap sides</button>
+        <button class="hx-clear" type="button">Clear</button>
+      </div>
+      <div class="hx-stats"></div>
+    </section>
+
+    <section class="hx-pane">
+      <div class="hx-head">
+        <span class="hx-label hx-outlabel">Hexadecimal</span>
+        <div class="hx-actions">
+          <button class="hx-copy" type="button">Copy</button>
+          <button class="hx-dl" type="button">Download .txt</button>
+        </div>
+      </div>
+      <textarea class="hx-out" rows="9" readonly spellcheck="false" placeholder="Hexadecimal output appears here…"></textarea>
+      <div class="hx-status" role="status"></div>
+      <div class="hx-table" hidden>
+        <table><thead><tr><th>Offset</th><th>Hex</th><th>ASCII</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
   </div>
 </div>
 
 <script>
-  import { textToHex, hexToText } from '../../lib/encoders';
+  import { textToHex, hexToText, hexByteRows } from '../../lib/encoders';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.hexc')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.hexc-in')!;
-    const out = root.querySelector<HTMLTextAreaElement>('.hexc-out')!;
-    const status = root.querySelector<HTMLElement>('.hexc-status')!;
-    const runBtn = root.querySelector<HTMLButtonElement>('.hexc-run')!;
-    const inLabel = root.querySelector<HTMLElement>('.hexc-label')!;
-    const outLabel = root.querySelector<HTMLElement>('.hexc-outlabel')!;
-    const upper = root.querySelector<HTMLInputElement>('.hexc-upper')!;
-    const upperWrap = root.querySelector<HTMLElement>('.hexc-upper-wrap')!;
-    const sepSel = root.querySelector<HTMLSelectElement>('.hexc-sep')!;
-    const latin = root.querySelector<HTMLInputElement>('.hexc-latin')!;
-    const latinWrap = root.querySelector<HTMLElement>('.hexc-latin-wrap')!;
-    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.hexc-modes button'));
+  const copyText = async (text: string): Promise<boolean> => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy'); ta.remove(); return ok;
+      } catch { return false; }
+    }
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hx')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.hx-in')!;
+    const out = root.querySelector<HTMLTextAreaElement>('.hx-out')!;
+    const status = root.querySelector<HTMLElement>('.hx-status')!;
+    const errorEl = root.querySelector<HTMLElement>('.hx-error')!;
+    const stats = root.querySelector<HTMLElement>('.hx-stats')!;
+    const inLabel = root.querySelector<HTMLElement>('.hx-inlabel')!;
+    const outLabel = root.querySelector<HTMLElement>('.hx-outlabel')!;
+    const upper = root.querySelector<HTMLInputElement>('.hx-upper')!;
+    const upperWrap = root.querySelector<HTMLElement>('.hx-upper-wrap')!;
+    const sepSel = root.querySelector<HTMLSelectElement>('.hx-sep')!;
+    const sepWrap = root.querySelector<HTMLElement>('.hx-sep-wrap')!;
+    const latin = root.querySelector<HTMLInputElement>('.hx-latin')!;
+    const latinWrap = root.querySelector<HTMLElement>('.hx-latin-wrap')!;
+    const tableWrap = root.querySelector<HTMLElement>('.hx-table')!;
+    const tbody = tableWrap.querySelector<HTMLElement>('tbody')!;
+    const drop = root.querySelector<HTMLElement>('.hx-drop')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.hx-file')!;
+    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.hx-mode'));
     let mode: 'encode' | 'decode' = 'encode';
 
     const setStatus = (msg: string, cls = '') => {
       status.textContent = msg;
-      status.className = 'tu-status hexc-status' + (cls ? ' ' + cls : '');
+      status.className = 'hx-status' + (cls ? ' ' + cls : '');
+    };
+
+    const renderRows = (text: string) => {
+      if (mode !== 'decode') { tableWrap.hidden = true; return; }
+      const res = hexByteRows(text);
+      if (!res.ok) { tableWrap.hidden = true; return; }
+      tableWrap.hidden = false;
+      tbody.replaceChildren();
+      for (const row of res.rows) {
+        const tr = document.createElement('tr');
+        for (const val of [row.offset, row.hex, row.ascii]) {
+          const td = document.createElement('td'); td.textContent = val; tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
     };
 
     const syncMode = () => {
@@ -80,40 +122,56 @@ import '../../styles/tool-ui.css';
       const enc = mode === 'encode';
       inLabel.textContent = enc ? 'Text (UTF-8)' : 'Hexadecimal bytes';
       outLabel.textContent = enc ? 'Hexadecimal' : 'Decoded text';
-      runBtn.textContent = enc ? 'Text → Hex' : 'Hex → Text';
       input.placeholder = enc ? 'Type text to convert to hexadecimal bytes…' : 'Paste hex bytes, e.g. 48 65 6C 6C 6F or 0x48 0x65…';
       out.placeholder = enc ? 'Hexadecimal output appears here…' : 'Decoded text appears here…';
-      (enc ? upperWrap : latinWrap).style.display = 'flex';
-      (enc ? latinWrap : upperWrap).style.display = 'none';
-      out.value = '';
-      setStatus(enc ? 'Converts UTF-8 text into hex bytes. Nothing is uploaded.' : 'Accepts spaces, colons, commas, 0x / \\x prefixes or plain hex.');
+      upperWrap.hidden = !enc; sepWrap.hidden = !enc; latinWrap.hidden = enc;
+      out.value = ''; errorEl.textContent = ''; stats.textContent = ''; setStatus('');
+      tableWrap.hidden = true;
     };
 
     const run = () => {
+      errorEl.textContent = '';
       const src = input.value;
       if (!src) {
-        out.value = '';
-        setStatus('Type or paste something first.', 'bad');
-        return;
+        out.value = ''; stats.textContent = ''; setStatus('Type or paste something first.', 'bad'); tableWrap.hidden = true; return;
       }
       if (mode === 'encode') {
         const sepMap: Record<string, string> = { space: ' ', '': '', colon: ':', comma: ',', none: ' ', slash: ' ' };
-        let sep = sepMap[sepSel.value] ?? ' ';
+        const sep = sepMap[sepSel.value] ?? ' ';
         let res = textToHex(src, { upper: upper.checked, separator: sep });
         if (sepSel.value === 'none') res = res.split(' ').map((b) => '0x' + b).join(' ');
         if (sepSel.value === 'slash') res = res.split(' ').map((b) => '\\x' + b).join('');
         out.value = res;
-        setStatus(`Converted ${new TextEncoder().encode(src).length} bytes to hex.`, 'ok');
+        const bytes = new TextEncoder().encode(src).length;
+        stats.textContent = `${src.length} characters · ${bytes} bytes UTF-8 · ${res.length} output characters`;
+        setStatus(`Converted ${bytes} bytes to hex.`, 'ok');
+        tableWrap.hidden = true;
       } else {
         const res = hexToText(src, { latin1: latin.checked });
         if (!res.ok) {
-          out.value = '';
-          setStatus(res.message, 'bad');
+          out.value = ''; stats.textContent = ''; tableWrap.hidden = true;
+          errorEl.textContent = res.message;
+          setStatus('Could not decode that hex input.', 'bad');
           return;
         }
         out.value = res.value;
+        const rows = hexByteRows(src);
+        const bytes = rows.ok ? rows.rows.reduce((n, r) => n + r.hex.split(' ').filter(Boolean).length, 0) : 0;
+        stats.textContent = `${bytes} bytes · ${res.value.length} decoded characters`;
         setStatus(`Decoded ${res.value.length} characters.`, 'ok');
+        renderRows(src);
       }
+    };
+
+    const schedule = () => { window.clearTimeout((schedule as any)._t); (schedule as any)._t = window.setTimeout(run, 150); };
+
+    const readFile = (f: File | undefined | null) => {
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { errorEl.textContent = 'That file is larger than 2 MB — paste a smaller sample.'; return; }
+      const reader = new FileReader();
+      reader.onload = () => { input.value = String(reader.result || ''); run(); };
+      reader.onerror = () => { errorEl.textContent = 'Could not read that file.'; };
+      reader.readAsText(f);
     };
 
     for (const b of modeBtns) {
@@ -122,8 +180,8 @@ import '../../styles/tool-ui.css';
         syncMode();
       });
     }
-    runBtn.addEventListener('click', run);
-    for (const b of root.querySelectorAll<HTMLButtonElement>('.hexc-ex')) {
+    root.querySelector('.hx-run')!.addEventListener('click', run);
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.hx-ex')) {
       b.addEventListener('click', () => {
         mode = b.dataset.mode === 'decode' ? 'decode' : 'encode';
         syncMode();
@@ -132,30 +190,69 @@ import '../../styles/tool-ui.css';
         input.focus();
       });
     }
-    root.querySelector('.hexc-swap')!.addEventListener('click', () => {
+    root.querySelector('.hx-swap')!.addEventListener('click', () => {
       mode = mode === 'encode' ? 'decode' : 'encode';
       const carry = out.value;
       syncMode();
       if (carry) { input.value = carry; run(); }
     });
-    root.querySelector('.hexc-clear')!.addEventListener('click', () => {
-      input.value = '';
-      out.value = '';
-      setStatus('');
-      input.focus();
+    root.querySelector('.hx-clear')!.addEventListener('click', () => {
+      input.value = ''; out.value = ''; stats.textContent = ''; errorEl.textContent = ''; setStatus(''); tableWrap.hidden = true; input.focus();
     });
-    root.querySelector('.hexc-copy')!.addEventListener('click', async () => {
+    root.querySelector('.hx-copy')!.addEventListener('click', async () => {
       if (!out.value) { setStatus('Nothing to copy yet — click Convert first.', 'bad'); return; }
-      try {
-        await navigator.clipboard.writeText(out.value);
-        setStatus('Copied to clipboard.', 'ok');
-      } catch {
-        setStatus('Copy blocked — select the text manually.', 'bad');
-      }
+      const ok = await copyText(out.value);
+      setStatus(ok ? 'Copied to clipboard.' : 'Copy blocked — select the text manually.', ok ? 'ok' : 'bad');
     });
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+    root.querySelector('.hx-dl')!.addEventListener('click', () => {
+      if (!out.value) { setStatus('Nothing to download yet — click Convert first.', 'bad'); return; }
+      const blob = new Blob([out.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = mode === 'encode' ? 'hex.txt' : 'decoded.txt';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Downloaded.', 'ok');
     });
+    fileIn.addEventListener('change', () => { readFile(fileIn.files?.[0]); fileIn.value = ''; });
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer?.files?.[0]); });
+    input.addEventListener('input', schedule);
+    upper.addEventListener('change', run);
+    sepSel.addEventListener('change', run);
+    latin.addEventListener('change', run);
+    input.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
     syncMode();
   }
 </script>
+
+<style>
+  .hx { margin: 26px 0 8px; }
+  .hx-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .hx-grid { grid-template-columns: 1fr; } }
+  .hx-pane { border: 1px solid #e3e7ef; border-radius: 14px; background: #fff; padding: 12px 14px 14px; min-width: 0; }
+  .hx-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .hx-label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #667085; }
+  .hx-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .hx-chips button { font-size: 12.5px; padding: 4px 9px; }
+  .hx-drop { border-radius: 10px; }
+  .hx-drop.over { outline: 2px solid #2563eb; outline-offset: 2px; background: #eef4ff; }
+  textarea { width: 100%; box-sizing: border-box; border: 1px solid #e3e7ef; border-radius: 10px; padding: 10px; resize: vertical; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: inherit; background: transparent; outline: none; min-width: 0; }
+  .hx-out { background: #f8fafc; }
+  .hx-opts { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 13.5px; align-items: center; }
+  .hx-opts label { display: inline-flex; gap: 6px; align-items: center; }
+  .hx-opts select { border: 1px solid #e3e7ef; border-radius: 8px; padding: 6px 8px; font: inherit; background: #fff; }
+  .hx-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: inherit; font-size: 14px; padding: 8px 13px; border-radius: 9px; border: 1px solid #e3e7ef; background: transparent; cursor: pointer; }
+  button.primary { background: #111; color: #fff; border-color: transparent; }
+  .hx-upload { display: inline-flex; align-items: center; border: 1px solid #e3e7ef; border-radius: 9px; padding: 7px 12px; font-size: 13.5px; cursor: pointer; }
+  .hx-stats { font-size: 12.5px; color: #667085; margin-top: 10px; }
+  .hx-status { font-size: 13px; margin-top: 8px; min-height: 18px; color: #667085; }
+  .hx-status.ok { color: #067647; }
+  .hx-status.bad { color: #b42318; }
+  .hx-error { color: #b42318; font-size: 13px; margin-top: 6px; }
+  .hx-table { margin-top: 10px; overflow: auto; max-height: 260px; }
+  .hx-table table { width: 100%; border-collapse: collapse; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .hx-table th, .hx-table td { text-align: left; padding: 5px 7px; border-bottom: 1px solid #eef1f5; white-space: pre; }
+</style>

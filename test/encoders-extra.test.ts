@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { textToHex, hexToText, escapeUnicode, unescapeUnicode } from '../src/lib/encoders.ts';
+import { textToHex, hexToText, escapeUnicode, unescapeUnicode, escapeHtmlEntities, htmlEntityStats, listHtmlEntities, hexByteRows } from '../src/lib/encoders.ts';
 
 test('hex: text to hex uses UTF-8 bytes with optional uppercase and separator', () => {
   assert.equal(textToHex('Hi'), '48 69');
@@ -83,4 +83,32 @@ test('unicode: unescape rejects out-of-range code points', () => {
   if (!r.ok) assert.match(r.message, /Invalid code point/);
   const h = unescapeUnicode('&#x110000;');
   assert.equal(h.ok, false);
+});
+
+test('HTML entity extended modes and stats', () => {
+  const src = `<a href="x">Tom & Jerry</a>`;
+  assert.equal(escapeHtmlEntities(src, 'minimal'), '&lt;a href="x"&gt;Tom &amp; Jerry&lt;/a&gt;');
+  assert.equal(escapeHtmlEntities(`'&"`, 'numeric'), '&#39;&#38;&#34;');
+  assert.equal(escapeHtmlEntities(`'&"`, 'named'), '&#39;&amp;&quot;');
+  const st = htmlEntityStats('Tom &amp; Jerry &#39;ok&#x27;');
+  assert.deepEqual(st, { entities: 3, numeric: 2, named: 1, remaining: 26 });
+  const list = listHtmlEntities('a &lt; b &#65; &unknown;');
+  assert.equal(list.length, 2);
+  assert.equal(list[0].raw, '&lt;');
+  assert.equal(list[0].decoded, '<');
+  assert.equal(list[1].code, 'U+0041');
+});
+
+test('hexByteRows offsets and error cases', () => {
+  const ok = hexByteRows('48 65 6c 6c 6f 21 20 7e 41');
+  assert.ok(ok.ok);
+  if (ok.ok) {
+    assert.equal(ok.rows.length, 2);
+    assert.equal(ok.rows[0].offset, '0000');
+    assert.equal(ok.rows[0].hex, '48 65 6C 6C 6F 21 20 7E');
+    assert.equal(ok.rows[0].ascii, 'Hello! ~');
+    assert.equal(ok.rows[1].hex, '41');
+  }
+  const bad = hexByteRows('48 zz');
+  assert.ok(!bad.ok);
 });
