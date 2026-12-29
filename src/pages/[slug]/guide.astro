@@ -130,6 +130,23 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': graph };
         <p class="tg-privacy">{privacyNote}</p>
       </section>
 
+      {tool.examples && tool.examples.length > 0 && (
+        <section class="tg-card" id="examples">
+          <p class="tg-kicker">Examples</p>
+          <h2>Real input → output</h2>
+          <div class="tg-examples">
+            {tool.examples.map((ex) => (
+              <div class="tg-ex">
+                <h3>{ex.title}</h3>
+                <div class="tg-ex-row"><span>Input</span><pre>{ex.input}</pre></div>
+                <div class="tg-ex-row"><span>Output</span><pre>{ex.output}</pre></div>
+                {ex.note && <p>{ex.note}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {tool.troubleshoot && tool.troubleshoot.length > 0 && (
         <section class="tg-card">
           <p class="tg-kicker">Troubleshooting</p>
@@ -292,6 +309,13 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': graph };
   .tg-cta-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; background: var(--bg-soft); }
   .tg-cta-card h2 { margin-bottom: 6px; }
   .tg-cta-card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tg-examples { display: grid; gap: 12px; }
+  .tg-ex { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 14px 16px; }
+  .tg-ex h3 { margin: 0 0 10px; font-size: 14.5px; line-height: 1.3; }
+  .tg-ex-row { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 6px; }
+  .tg-ex-row span { padding-top: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .tg-ex-row pre { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--code-bg, #f8fafc); font-family: var(--mono); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .tg-ex > p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
   .tg-related { margin-top: 22px; }
   .tg-related h2 { font-size: 17px; margin: 0 0 10px; }
   .tg-related ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -313,6 +337,8 @@ const jsonLd = { '@context': 'https://schema.org', '@graph': graph };
   @media (max-width: 640px) {
     .tg-card { padding: 18px 16px; }
     .tg-related ul { grid-template-columns: 1fr; }
+    .tg-ex-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .tg-ex-row span { padding-top: 0; }
     .tg-cta-card { align-items: flex-start; }
   }
 </style>

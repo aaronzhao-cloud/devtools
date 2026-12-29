@@ -11,6 +11,11 @@ import '../../styles/tool-ui.css';
         <button class="tu-btn" type="button" data-mode="decode">Hex → Text</button>
       </div>
     </div>
+    <div class="hexc-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+      <button class="tu-btn hexc-ex" type="button" data-mode="encode" data-v="Hello">Try: Hello</button>
+      <button class="tu-btn hexc-ex" type="button" data-mode="encode" data-v="café">Try: café</button>
+      <button class="tu-btn hexc-ex" type="button" data-mode="decode" data-v="48 65 6C 6C 6F">Try: decode 48 65 6C 6C 6F</button>
+    </div>
     <textarea class="tu-ta hexc-in" rows="8" spellcheck="false" placeholder="Type text to convert to hexadecimal bytes…"></textarea>
     <div class="tu-row2" style="margin-top:12px;flex-wrap:wrap;gap:14px">
       <label class="hexc-upper-wrap" style="display:flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer">
@@ -118,6 +123,15 @@ import '../../styles/tool-ui.css';
       });
     }
     runBtn.addEventListener('click', run);
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.hexc-ex')) {
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode === 'decode' ? 'decode' : 'encode';
+        syncMode();
+        input.value = b.dataset.v || '';
+        run();
+        input.focus();
+      });
+    }
     root.querySelector('.hexc-swap')!.addEventListener('click', () => {
       mode = mode === 'encode' ? 'decode' : 'encode';
       const carry = out.value;

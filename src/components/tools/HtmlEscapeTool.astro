@@ -6,6 +6,10 @@ const sample = `<div class="card" data-id="42">Tom &amp; Jerry's "quotes" <scrip
 <div class="tu htmlesc">
   <div class="tu-pane">
     <span class="tu-head">Input (plain text, HTML or entities)</span>
+    <div class="he-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+      <button class="tu-btn he-ex" type="button" data-mode="esc" data-v={'<button class="btn">Save & continue</button>'}>Try: escape HTML</button>
+      <button class="tu-btn he-ex" type="button" data-mode="unesc" data-v={'Tom &amp; Jerry&#39;s &lt;b&gt;quotes&lt;/b&gt;'}>Try: unescape entities</button>
+    </div>
     <textarea class="tu-ta he-in" spellcheck="false" rows="10" placeholder="Paste HTML or text here…" set:text={sample}></textarea>
   </div>
   <div class="tu-pane" style="margin-top:16px">
@@ -40,6 +44,13 @@ const sample = `<div class="card" data-id="42">Tom &amp; Jerry's "quotes" <scrip
     };
     root.querySelector('.he-esc')!.addEventListener('click', () => run('esc'));
     root.querySelector('.he-unesc')!.addEventListener('click', () => run('unesc'));
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.he-ex')) {
+      b.addEventListener('click', () => {
+        input.value = b.dataset.v || '';
+        run(b.dataset.mode === 'unesc' ? 'unesc' : 'esc');
+        input.focus();
+      });
+    }
     root.querySelector('.he-clear')!.addEventListener('click', () => {
       input.value = '';
       out.textContent = '';

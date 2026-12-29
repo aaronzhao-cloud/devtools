@@ -17,6 +17,8 @@ export type Tool = {
   faq: { q: string; a: string }[];
   /** 故障排查表：症状 → 可能原因 → 怎么办（可选，长尾排错词用） */
   troubleshoot?: { symptom: string; cause: string; fix: string }[];
+  /** 指南内页的真实输入 → 输出样例（主页面只留工具本身） */
+  examples?: { title: string; input: string; output: string; note?: string }[];
   updated: string;
 };
 
@@ -423,7 +425,7 @@ export const tools: Tool[] = [
       'Escape HTML special characters to entities or turn entities back into text. Handles named and numeric entities in your browser with no upload.',
     h1: 'HTML escape and unescape without sending data anywhere',
     intro:
-      'Safely display code snippets, user input or HTML source by escaping &, <, >, quotes and apostrophes to entities — or do the reverse and decode entities like &amp;, &lt; and &#39; back to plain text. Useful when debugging templating output or building snippets by hand.',
+      'HTML Escape / Unescape runs entirely in your browser — paste text or HTML to turn &, <, >, quotes and apostrophes into entities, or decode entities like &amp;, &lt; and &#39; back to plain text, with no sign-up and no upload. Useful when debugging templating output, displaying code snippets or building snippets by hand.',
     steps: [
       'Paste text or HTML into the input box.',
       'Press Escape HTML to convert characters to entities, or Unescape entities to decode them.',
@@ -443,11 +445,21 @@ export const tools: Tool[] = [
         a: 'Escaping is the right way to show untrusted text as text, but this tool is for offline conversion. In your own app, always use your framework’s built-in escaping or sanitizer rather than manual replacement.',
       },
       {
-        q: 'Is anything uploaded?',
-        a: 'No. Conversion runs entirely in your browser tab.',
+        q: 'Is my input sent to a server?',
+        a: 'No. Conversion runs entirely in your browser tab, so pasted HTML and text stay on your device and are never uploaded.',
       },
+      { q: 'Can I use the result commercially?', a: 'Yes. Escaped or unescaped output is yours to use in any project, including commercial work; no attribution is required.' },
     ],
-    updated: '2026-12-19',
+    troubleshoot: [
+      { symptom: 'Double escaping: & becomes &amp;amp;', cause: 'You escaped text that was already escaped.', fix: 'Run Unescape first or escape only the raw text once, right before displaying it in HTML.' },
+      { symptom: 'Unknown entity stays exactly as typed', cause: 'Only amp, lt, gt, quot, apos, nbsp and numeric entities are decoded.', fix: 'Unknown entities are kept as-is on purpose; convert them to a numeric entity or decode them in your app first.' },
+      { symptom: 'Escaped output still renders as HTML', cause: 'Escaping is for displaying text, not for sanitizing untrusted HTML assigned with innerHTML.', fix: 'Insert the escaped result with textContent; if you truly need HTML, sanitize it with a library rather than manual replacement.' },
+    ],
+    examples: [
+      { title: 'Escape a raw HTML snippet', input: '<button class="btn">Save & continue</button>', output: '&lt;button class=&quot;btn&quot;&gt;Save &amp; continue&lt;/button&gt;', note: 'The five characters that matter in HTML content and attributes are &, <, >, " and \'.' },
+      { title: 'Unescape entities back to text', input: 'Tom &amp; Jerry&#39;s &lt;b&gt;quotes&lt;/b&gt;', output: 'Tom & Jerry\'s <b>quotes</b>', note: 'Named and numeric entities decode back to plain text; nothing is executed or rendered as HTML.' },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'unix-timestamp-converter',
@@ -2094,7 +2106,7 @@ export const tools: Tool[] = [
       'Convert numbers to English words or English number words back to digits — 1,234,567.89 to written words, or "one million two hundred thirty-four" to 1234.',
     h1: 'Convert numbers to words and words to numbers',
     intro:
-      'Go both ways: type a number like 1,234,567.89 to get "one million two hundred thirty-four thousand five hundred sixty-seven point eight", or paste the English words to get the digits back. Handles negatives, decimals and values up to 999 trillion, using short-scale English (thousand, million, billion, trillion).',
+      'Number to Words runs entirely in your browser — type digits to get English words, or paste English words such as "one million two hundred thirty-four thousand five hundred sixty-seven point eight" to get 1234567.8 in digits, with no sign-up and no upload. Go both ways: 1,234,567.89 becomes "one million two hundred thirty-four thousand five hundred sixty-seven point eight nine". Handles negatives, decimals and values up to 999 trillion using short-scale English (thousand, million, billion, trillion).',
     steps: [
       'Type a number such as 1234, 1,234,567.89 or -250 to get English words.',
       'Or type English words such as "one thousand one" or "three point one four" to get digits.',
@@ -2114,8 +2126,19 @@ export const tools: Tool[] = [
         a: 'Yes. "one hundred and five", "one hundred five" and "one hundred, five" all give 105. Hyphens are ignored too, so "forty-two" works.',
       },
       { q: 'How do I write a number in digits instead of words?', a: 'Paste the English words into the "English words to number" box — for example "one million two hundred thirty-four thousand five hundred sixty-seven point eight" gives 1234567.8 instantly.' },
+      { q: 'Is my input sent to a server?', a: 'No. Both directions run locally in your browser; the number or words you type stay on your device and are never uploaded.' },
+      { q: 'Can I use the result commercially?', a: 'Yes. The words or digits you generate are yours to use in documents, invoices, teaching and commercial work; no attribution is required.' },
     ],
-    updated: '2026-12-24',
+    troubleshoot: [
+      { symptom: 'Number input shows an error', cause: 'The value has more than 15 digits, more than 10 decimal places, or non-numeric text.', fix: 'Use digits, commas and one decimal point only; keep values under 999 trillion and decimals to at most 10 digits.' },
+      { symptom: 'Words-to-number rejects valid English', cause: 'An unsupported scale or a typo such as "one thousand million".', fix: 'Use short-scale words: thousand, million, billion, trillion. Check spelling and avoid mixing two scales in the same group.' },
+      { symptom: 'Decimals look different from what I expected', cause: 'Digits after the decimal point are read one by one, not as one number.', fix: '3.14 becomes "three point one four"; when converting back, write the decimal digits in order, e.g. "point eight nine" for .89.' },
+    ],
+    examples: [
+      { title: 'Digits to English words', input: '1,234,567.89', output: 'one million two hundred thirty-four thousand five hundred sixty-seven point eight nine', note: 'Decimal digits are read one by one: 89 becomes "eight nine" — exactly how the tool handles every decimal.' },
+      { title: 'English words to digits (long query)', input: 'one million two hundred thirty-four thousand five hundred sixty-seven point eight', output: '1234567.8', note: 'Commas, hyphens and the word "and" are ignored, so ordinary written English converts cleanly.' },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'date-calculator',
@@ -2337,7 +2360,7 @@ export const tools: Tool[] = [
       'Translate text to hex (English to hexadecimal translator) and convert hex back to readable text. Supports UTF-8 and Latin-1, 0x or \\x prefixes — runs in your browser.',
     h1: 'Text to hex and hex to text converter',
     intro:
-      'Turn any text into hexadecimal bytes and back again. Encoding uses UTF-8 so accents, CJK characters and emoji convert exactly, with options for uppercase letters and space, colon, comma, 0x or \\x formatting. Decoding accepts hex pasted in almost any common style, and reports unexpected characters, odd digit counts and invalid UTF-8 clearly.',
+      'Hex Converter runs entirely in your browser — turn text into UTF-8 hex bytes or paste hex back to readable text, with no sign-up and no upload. Encoding uses UTF-8 so accents, CJK characters and emoji convert exactly, with options for uppercase letters and space, colon, comma, 0x or \\x formatting. Decoding accepts hex pasted in almost any common style and reports unexpected characters, odd digit counts and invalid UTF-8 clearly.',
     steps: [
       'Choose Text → Hex or Hex → Text at the top.',
       'Type or paste your content into the input box.',
@@ -2346,9 +2369,20 @@ export const tools: Tool[] = [
     faq: [
       { q: 'How is text converted to hex?', a: 'Each character is encoded to its UTF-8 bytes and every byte is written as two hex digits, so "Hi" becomes 48 69 and é becomes C3 A9.' },
       { q: 'Why does hex to text say my input is not valid UTF-8?', a: 'Some byte sequences are not valid UTF-8, for example the single byte FF. Tick "Decode as Latin-1" to map each byte directly to the matching character instead.' },
-      { q: 'Does anything get sent to a server?', a: 'No — the conversion runs entirely in your browser with JavaScript.' },
+      { q: 'Is my input sent to a server?', a: 'No — the conversion runs entirely in your browser with JavaScript, so pasted text and hex stay on your device and are never uploaded.' },
+      { q: 'Can I use the result commercially?', a: 'Yes. The hex or decoded text you produce is yours to use in any project, including commercial work; no attribution is required.' },
+      { q: 'When should I use UTF-8 instead of Latin-1?', a: 'Use UTF-8 for normal web text, accents, CJK characters and emoji because it encodes every Unicode character. Switch to Latin-1 only when you are decoding single-byte legacy data such as an old ISO-8859-1 file.' },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      { symptom: 'Hex to text says the input is not valid UTF-8', cause: 'The bytes are not a valid UTF-8 sequence, for example a single FF byte.', fix: 'Tick "Decode as Latin-1" to map each byte directly, or check that you copied the complete hex sequence.' },
+      { symptom: 'Hex needs an even number of digits', cause: 'Each byte must be exactly two hex digits, and one digit is missing.', fix: 'Remove stray characters and add the missing leading zero, for example 9 becomes 09.' },
+      { symptom: 'Unexpected character error', cause: 'The input contains non-hex text or punctuation the decoder does not accept.', fix: 'Use only 0-9, A-F and separators such as spaces, colons, commas, 0x or \\x; remove quotes and other text.' },
+    ],
+    examples: [
+      { title: 'Text to UTF-8 hex (uppercase)', input: 'Hello', output: '48 65 6C 6C 6F', note: 'Default output: uppercase bytes separated by spaces.' },
+      { title: 'Hex back to text (CJK)', input: 'E4 B8 AD E6 96 87', output: '中文', note: 'UTF-8 bytes decode exactly; invalid sequences return a clear error instead of garbled characters.' },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'unicode-converter',
@@ -2539,7 +2573,7 @@ export const tools: Tool[] = [
       'A free online stopwatch with lap times, readable to 10 milliseconds. Start, pause, record splits and copy results. Works offline in your browser with no sign-up.',
     h1: 'Online stopwatch with lap times',
     intro:
-      'Time anything with a clean digital stopwatch that stays accurate to 10 milliseconds using the browser\'s high-resolution performance clock. Start and pause with a click or the Space bar, record as many laps as you need to see each split and cumulative time, copy the lap table to your clipboard, and reset when you are done. Works offline and keeps running while you use other tabs.',
+      'Online Stopwatch with Laps runs entirely in your browser — start, pause and record split times with no sign-up and no upload. It stays accurate to 10 milliseconds using the browser\'s high-resolution performance clock. Start and pause with a click or the Space bar, record as many laps as you need to see each split and cumulative time, copy the lap table to your clipboard, and reset when you are done. Works offline and keeps running while you use other tabs.',
     steps: [
       'Press Start (or the Space bar) to begin timing.',
       'Press Lap (or L) while running to record split and total times.',
@@ -2549,8 +2583,19 @@ export const tools: Tool[] = [
       { q: 'How accurate is the stopwatch?', a: 'It displays centiseconds and measures with performance.now(), a monotonic high-resolution clock, so it is not affected by system clock changes. Timing accurately depends on the browser timer, typically within a few milliseconds.' },
       { q: 'Will it keep timing if I switch tabs?', a: 'Yes. The elapsed time is computed from real timestamps rather than counting frames, so switching tabs or locking the screen does not lose time — the display simply catches up when you return.' },
       { q: 'Does it work without the internet?', a: 'Yes. The stopwatch runs entirely in your browser and keeps working offline once the page has loaded.' },
+      { q: 'Is my input sent to a server?', a: 'No. Everything runs locally in your browser, so your start, pause and lap actions stay on your device.' },
+      { q: 'Can I use the result commercially?', a: 'Yes. Lap times and copied results are yours to use, including in coaching, classes and commercial work; no attribution is required.' },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      { symptom: 'Timer looks stuck or jumps after switching tabs', cause: 'Browsers throttle background tabs, so animation frames pause.', fix: 'Elapsed time is computed from real timestamps — return to the tab and the display catches up. Pause before switching if you want a clean stop.' },
+      { symptom: 'Lap button stays disabled', cause: 'Lap only works while the stopwatch is running.', fix: 'Press Start (or Space), then press Lap (or L). Pause first if you want to finish a lap at a specific moment.' },
+      { symptom: 'Copy laps reports blocked', cause: 'No laps have been recorded yet, or clipboard access is denied.', fix: 'Record at least one lap, then press Copy laps again. If the browser blocks clipboard access, select the lap table and copy it manually.' },
+    ],
+    examples: [
+      { title: 'Two laps: split vs total', input: 'Press Lap at 00:12.40, then again at 00:24.50', output: 'Lap 1 — split 00:12.40 · total 00:12.40\nLap 2 — split 00:12.10 · total 00:24.50', note: 'Split is the time since the previous lap; total is the running clock.' },
+      { title: 'Pausing does not add time', input: 'Start, run 10.00 s, Pause for 5 s, then Start again for 15.00 s', output: 'Displayed time: 00:25.00', note: 'Elapsed time ignores the paused interval because it is calculated from performance.now() timestamps.' },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'age-calculator',
