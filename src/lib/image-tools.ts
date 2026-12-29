@@ -126,3 +126,63 @@ export function buildIco(entries: IcoEntry[]): { ok: true; value: Uint8Array } |
   });
   return { ok: true, value: out };
 }
+
+/* ======================= Image compressor helpers ======================= */
+
+export type ResizeBox = { maxWidth: number | null; maxHeight: number | null };
+
+/** Fit (w,h) inside maxWidth/maxHeight while keeping aspect ratio; never upscales. */
+export function fitDimensions(w: number, h: number, box: ResizeBox): { width: number; height: number } {
+  if (!(w > 0) || !(h > 0)) return { width: 1, height: 1 };
+  let scale = 1;
+  if (box.maxWidth !== null && box.maxWidth < w) scale = Math.min(scale, box.maxWidth / w);
+  if (box.maxHeight !== null && box.maxHeight < h) scale = Math.min(scale, box.maxHeight / h);
+  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
+}
+
+/** Parse the "Target size (KB)" box: empty → null; otherwise 1–102400 KB. */
+export function parseTargetKb(raw: string): { ok: true; value: number | null } | { ok: false; message: string } {
+  const s = raw.trim().toLowerCase().replace(/\s*kb$/, '');
+  if (!s) return { ok: true, value: null };
+  if (!/^\d+(\.\d+)?$/.test(s)) return { ok: false, message: 'Target size must be a number of kilobytes, e.g. 200.' };
+  const n = Number(s);
+  if (n < 1 || n > 102400) return { ok: false, message: 'Target size must be between 1 and 102400 KB.' };
+  return { ok: true, value: n };
+}
+
+export type QualitySearchResult = { quality: number; bytes: number; reached: boolean };
+
+/**
+ * Find the highest quality (0.05–0.95, step 0.05) whose encoded size fits targetBytes.
+ * `encode(q)` returns the encoded byte length for quality q. If even the lowest quality is
+ * too large, returns the smallest result with reached=false.
+ */
+export async function searchQualityForTarget(
+  targetBytes: number,
+  encode: (q: number) => Promise<number> | number,
+): Promise<QualitySearchResult> {
+  const steps = Array.from({ length: 19 }, (_, i) => Number((0.95 - i * 0.05).toFixed(2)));
+  let low = 0;
+  let high = steps.length - 1;
+  let best: QualitySearchResult | null = null;
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const q = steps[mid];
+    const bytes = await encode(q);
+    if (bytes <= targetBytes) {
+      if (!best || q > best.quality) best = { quality: q, bytes, reached: true };
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+  if (best) return best;
+  const q = steps[steps.length - 1];
+  return { quality: q, bytes: await encode(q), reached: false };
+}
+
+/** Build a safe download name like `photo-compressed.webp`. */
+export function compressedFileName(name: string, mime: string): string {
+  const base = (name || 'image').replace(/\.[^./\\]+$/, '') || 'image';
+  return `${base}-compressed.${mimeToExt(mime)}`;
+}
