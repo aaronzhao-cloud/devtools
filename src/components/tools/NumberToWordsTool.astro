@@ -58,6 +58,15 @@ import '../../styles/tool-ui.css';
 <script>
   import { numberToWords, wordsToNumber } from '../../lib/number-tools';
 
+  const copyFallback = async (text: string): Promise<boolean> => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      try {
+        const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+      } catch { return false; }
+    }
+  };
+
   for (const root of document.querySelectorAll<HTMLElement>('.ntw')) {
     const input = root.querySelector<HTMLInputElement>('.ntw-in')!;
     const out = root.querySelector<HTMLElement>('.ntw-out')!;
@@ -91,14 +100,9 @@ import '../../styles/tool-ui.css';
         status.className = 'tu-status ntw-status bad';
         return;
       }
-      try {
-        await navigator.clipboard.writeText(text);
-        status.textContent = 'Copied words.';
-        status.className = 'tu-status ntw-status ok';
-      } catch {
-        status.textContent = 'Copy blocked — select the words manually.';
-        status.className = 'tu-status ntw-status bad';
-      }
+      const ok = await copyFallback(text);
+      status.textContent = ok ? 'Copied words.' : 'Copy blocked — select the words manually.';
+      status.className = 'tu-status ntw-status ' + (ok ? 'ok' : 'bad');
     });
     run();
 
@@ -134,14 +138,9 @@ import '../../styles/tool-ui.css';
         wStatus.className = 'tu-status ntw-w-status bad';
         return;
       }
-      try {
-        await navigator.clipboard.writeText(text);
-        wStatus.textContent = 'Copied digits.';
-        wStatus.className = 'tu-status ntw-w-status ok';
-      } catch {
-        wStatus.textContent = 'Copy blocked — select the digits manually.';
-        wStatus.className = 'tu-status ntw-w-status bad';
-      }
+      const ok = await copyFallback(text);
+      wStatus.textContent = ok ? 'Copied digits.' : 'Copy blocked — select the digits manually.';
+      wStatus.className = 'tu-status ntw-w-status ' + (ok ? 'ok' : 'bad');
     });
     runWords();
   }

@@ -17,8 +17,9 @@ import '../../styles/tool-ui.css';
   <div class="tu-pane" style="margin-top:16px">
     <div class="tu-outhead">
       <span class="tu-head">Laps</span>
-      <div class="tu-actions"><button class="tu-btn sw-copy" type="button">Copy laps</button></div>
+      <div class="tu-actions"><button class="tu-btn sw-copy" type="button">Copy laps</button><button class="tu-btn sw-dl" type="button">Download CSV</button></div>
     </div>
+    <p class="sw-stats" style="font-size:12.5px;color:var(--muted);margin:0 0 8px"></p>
     <div class="sw-laps" tabindex="0" aria-label="Lap times">
       <p class="sw-empty" style="color:var(--muted);font-size:13.5px;margin:0">No laps yet. Press Lap while the stopwatch is running to record split times.</p>
     </div>
@@ -33,6 +34,8 @@ import '../../styles/tool-ui.css';
     const lapBtn = root.querySelector<HTMLButtonElement>('.sw-lap')!;
     const resetBtn = root.querySelector<HTMLButtonElement>('.sw-reset')!;
     const copyBtn = root.querySelector<HTMLButtonElement>('.sw-copy')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.sw-dl')!;
+    const statsEl = root.querySelector<HTMLElement>('.sw-stats')!;
     const lapsEl = root.querySelector<HTMLElement>('.sw-laps')!;
 
     let running = false;
@@ -61,6 +64,7 @@ import '../../styles/tool-ui.css';
         p.className = 'sw-empty';
         p.style.cssText = 'color:var(--muted);font-size:13.5px;margin:0';
         p.textContent = 'No laps yet. Press Lap while the stopwatch is running to record split times.';
+        statsEl.textContent = '';
         lapsEl.appendChild(p);
         return;
       }
@@ -69,12 +73,18 @@ import '../../styles/tool-ui.css';
       const head = document.createElement('thead');
       head.innerHTML = '<tr><th>Lap</th><th>Split</th><th>Total</th></tr>';
       const body = document.createElement('tbody');
+      const best = laps.reduce((a, b) => (b.split < a.split ? b : a));
+      const worst = laps.reduce((a, b) => (b.split > a.split ? b : a));
+      const avg = laps.reduce((n, l) => n + l.split, 0) / laps.length;
+      statsEl.textContent = `${laps.length} lap${laps.length > 1 ? 's' : ''} · best ${fmt(best.split)} · worst ${fmt(worst.split)} · avg ${fmt(avg)}`;
       [...laps].reverse().forEach((l) => {
         const tr = document.createElement('tr');
         [String(l.n), fmt(l.split), fmt(l.total)].forEach((text, i) => {
           const td = document.createElement('td');
           td.textContent = text;
           if (i > 0) td.style.fontFamily = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+          if (l.n === best.n && laps.length > 1) td.style.color = '#067647';
+          if (l.n === worst.n && laps.length > 1) td.style.color = '#b42318';
           tr.appendChild(td);
         });
         body.appendChild(tr);
@@ -138,16 +148,28 @@ import '../../styles/tool-ui.css';
     copyBtn.addEventListener('click', async () => {
       if (laps.length === 0) { setStatus('No laps to copy yet.'); return; }
       const text = laps.map((l) => `Lap ${l.n}\t${fmt(l.split)}\t${fmt(l.total)}`).join('\n');
-      try {
-        await navigator.clipboard.writeText(text);
-        setStatus('Lap times copied to clipboard.');
-      } catch {
-        setStatus('Copy blocked — select the lap table manually.');
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch {
+        try {
+          const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
+        } catch {}
       }
+      setStatus(ok ? 'Lap times copied to clipboard.' : 'Copy blocked — select the lap table manually.');
     });
-    root.addEventListener('keydown', (e) => {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'BUTTON') return;
+    dlBtn.addEventListener('click', () => {
+      if (laps.length === 0) { setStatus('No laps to download yet.'); return; }
+      const csv = 'lap,split_ms,total_ms\n' + laps.map((l) => `${l.n},${Math.round(l.split)},${Math.round(l.total)}`).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'stopwatch-laps.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Laps downloaded as CSV.');
+    });
+    document.addEventListener('keydown', (e) => {
+      const t = e.target as HTMLElement;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); toggle(); }
       else if (e.key.toLowerCase() === 'l') { e.preventDefault(); lap(); }
       else if (e.key.toLowerCase() === 'r') { e.preventDefault(); reset(); }
