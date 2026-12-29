@@ -1,124 +1,840 @@
 ---
 import '../../styles/tool-ui.css';
-const beforeSample = 'Hello world\nThis line stays the same\nOld value: 42\nUseful tip';
-const afterSample = 'Hello world\nThis line stays the same\nValue: 43\nUseful tip\nBrand new line';
+import { SAMPLE_BEFORE, SAMPLE_AFTER } from '../../lib/text-diff-tool';
 ---
 
-<div class="tu tdiff">
-  <div class="tu-grid even">
-    <div class="tu-pane">
-      <span class="tu-head">Original text</span>
-      <textarea class="tu-ta tdiff-before" rows="9" spellcheck="false" placeholder="Paste the old version…" set:text={beforeSample}></textarea>
-    </div>
-    <div class="tu-pane">
-      <span class="tu-head">Changed text</span>
-      <textarea class="tu-ta tdiff-after" rows="9" spellcheck="false" placeholder="Paste the new version…" set:text={afterSample}></textarea>
-    </div>
-  </div>
-
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Differences</span>
-      <div class="tu-actions">
-        <button class="tu-btn tdiff-swap" type="button">Swap</button>
-        <button class="tu-btn tdiff-clear" type="button">Clear</button>
-        <button class="tu-btn tdiff-copy" type="button">Copy unified diff</button>
+<div class="tdf" data-tool="text-diff">
+  <div class="tdf-card">
+    <div class="tdf-head">
+      <div class="tdf-headtitle">
+        <span class="tdf-dot" aria-hidden="true"></span>
+        <span>Text diff checker</span>
+      </div>
+      <div class="tdf-headright">
+        <span class="tdf-badge" data-stats aria-live="polite"></span>
+        <span class="tdf-badge quiet">Runs locally</span>
       </div>
     </div>
-    <div class="tdiff-stats" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div>
-    <div class="tu-scroll tdiff-view" aria-live="polite" style="max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--code-bg,#f8fafc);padding:8px 0;font:13px/1.6 var(--mono,ui-monospace,Menlo,monospace)"></div>
-    <p class="tu-status tdiff-status" role="status"></p>
+
+    <div class="tdf-panes">
+      <section class="tdf-pane" data-pane="before">
+        <div class="tdf-panehead">
+          <label for="tdf-before">Original</label>
+          <span class="tdf-file" data-file-name hidden></span>
+        </div>
+        <div class="tdf-editor" data-editor="before">
+          <textarea
+            id="tdf-before"
+            data-before
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            placeholder="Paste the original text here…"
+            set:text={SAMPLE_BEFORE}
+          ></textarea>
+          <div class="tdf-dropmask" aria-hidden="true">
+            <b>Drop a text file here</b>
+            <small>.txt · .md · .csv · .json · .log · up to 5 MB</small>
+          </div>
+        </div>
+        <div class="tdf-paneactions">
+          <button class="tdf-btn" type="button" data-upload="before">Upload file</button>
+          <input type="file" data-file="before" hidden accept=".txt,.md,.markdown,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json" />
+        </div>
+      </section>
+
+      <section class="tdf-pane" data-pane="after">
+        <div class="tdf-panehead">
+          <label for="tdf-after">Modified</label>
+          <span class="tdf-file" data-file-name hidden></span>
+        </div>
+        <div class="tdf-editor" data-editor="after">
+          <textarea
+            id="tdf-after"
+            data-after
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            placeholder="Paste the modified text here…"
+            set:text={SAMPLE_AFTER}
+          ></textarea>
+          <div class="tdf-dropmask" aria-hidden="true">
+            <b>Drop a text file here</b>
+            <small>.txt · .md · .csv · .json · .log · up to 5 MB</small>
+          </div>
+        </div>
+        <div class="tdf-paneactions">
+          <button class="tdf-btn" type="button" data-upload="after">Upload file</button>
+          <input type="file" data-file="after" hidden accept=".txt,.md,.markdown,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json" />
+        </div>
+      </section>
+    </div>
+
+    <div class="tdf-options">
+      <div class="tdf-seg" role="group" aria-label="Result view">
+        <button class="active" type="button" data-view="split" aria-pressed="true">Side-by-side</button>
+        <button type="button" data-view="unified" aria-pressed="false">Unified</button>
+      </div>
+      <label class="tdf-check"><input type="checkbox" data-opt="ignoreCase" /> Ignore case</label>
+      <label class="tdf-check"><input type="checkbox" data-opt="ignoreTrailingWhitespace" /> Trim trailing spaces</label>
+      <label class="tdf-check"><input type="checkbox" data-opt="ignoreAllWhitespace" /> Ignore all whitespace</label>
+      <label class="tdf-check"><input type="checkbox" data-opt="collapseUnchanged" /> Only differences</label>
+    </div>
+
+    <div class="tdf-actions">
+      <button class="tdf-btn primary" type="button" data-compare>Compare</button>
+      <button class="tdf-btn" type="button" data-copy>Copy unified diff</button>
+      <button class="tdf-btn" type="button" data-download="diff">Download .diff</button>
+      <button class="tdf-btn" type="button" data-download="txt">Download .txt</button>
+      <button class="tdf-btn" type="button" data-swap>Swap</button>
+      <button class="tdf-btn" type="button" data-sample>Load sample</button>
+      <button class="tdf-btn" type="button" data-clear>Clear</button>
+      <button class="tdf-btn" type="button" data-reset>Reset</button>
+    </div>
+
+    <p class="tdf-priv">Comparison runs entirely in your browser — neither text is uploaded, stored or sent to a server.</p>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Unified diff (git-style patch)</span>
-    <textarea class="tu-ta tdiff-unified" rows="10" readonly spellcheck="false"></textarea>
+  <div class="tdf-card">
+    <div class="tdf-head">
+      <span class="tdf-headtitle">Comparison result</span>
+      <span class="tdf-status" data-status role="status" aria-live="polite"></span>
+    </div>
+    <div class="tdf-result" data-result></div>
   </div>
+
+  <div class="tdf-toast" data-toast role="status" aria-live="polite"></div>
 </div>
 
 <script>
-  import { lineDiff, diffStats, unifiedDiff } from '../../lib/diff';
+  import {
+    compareTexts,
+    collapseRows,
+    summaryText,
+    SAMPLE_BEFORE,
+    SAMPLE_AFTER,
+    type DiffLine,
+    type RenderRow,
+  } from '../../lib/text-diff-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.tdiff')) {
-    const beforeIn = root.querySelector<HTMLTextAreaElement>('.tdiff-before')!;
-    const afterIn = root.querySelector<HTMLTextAreaElement>('.tdiff-after')!;
-    const view = root.querySelector<HTMLElement>('.tdiff-view')!;
-    const statsEl = root.querySelector<HTMLElement>('.tdiff-stats')!;
-    const unifiedOut = root.querySelector<HTMLTextAreaElement>('.tdiff-unified')!;
-    const status = root.querySelector<HTMLElement>('.tdiff-status')!;
+  type OptKey = 'ignoreCase' | 'ignoreTrailingWhitespace' | 'ignoreAllWhitespace' | 'collapseUnchanged';
 
-    const badge = (text: string, cls: string) => {
-      const s = document.createElement('span');
-      s.className = 'tu-badge ' + cls;
-      s.textContent = text;
-      return s;
+  const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.tdf')) {
+    const $ = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel)!;
+    const $$ = <T extends HTMLElement>(sel: string): T[] => Array.from(root.querySelectorAll<T>(sel));
+
+    const beforeIn = $<HTMLTextAreaElement>('[data-before]');
+    const afterIn = $<HTMLTextAreaElement>('[data-after]');
+    const statsBadge = $<HTMLElement>('[data-stats]');
+    const statusEl = $<HTMLElement>('[data-status]');
+    const resultEl = $<HTMLElement>('[data-result]');
+    const toast = $<HTMLElement>('[data-toast]');
+
+    const fileInputs: Record<'before' | 'after', HTMLInputElement> = {
+      before: $<HTMLInputElement>('[data-file="before"]'),
+      after: $<HTMLInputElement>('[data-file="after"]'),
+    };
+    const fileNames: Record<'before' | 'after', HTMLElement> = {
+      before: root.querySelector<HTMLElement>('[data-pane="before"] [data-file-name]')!,
+      after: root.querySelector<HTMLElement>('[data-pane="after"] [data-file-name]')!,
+    };
+    const editors: Record<'before' | 'after', HTMLElement> = {
+      before: $<HTMLElement>('[data-editor="before"]'),
+      after: $<HTMLElement>('[data-editor="after"]'),
     };
 
-    const run = () => {
-      const a = beforeIn.value;
-      const b = afterIn.value;
-      const ops = lineDiff(a, b);
-      const stats = diffStats(ops);
-      statsEl.innerHTML = '';
-      statsEl.append(
-        badge('+' + stats.additions + ' added', stats.additions ? 'ok' : ''),
-        badge('-' + stats.deletions + ' removed', stats.deletions ? 'bad' : ''),
-        badge(stats.unchanged + ' unchanged', '')
+    const state = {
+      view: 'split' as 'split' | 'unified',
+      ignoreCase: false,
+      ignoreTrailingWhitespace: false,
+      ignoreAllWhitespace: false,
+      collapseUnchanged: false,
+      unified: '',
+      changed: false,
+    };
+
+    let toastTimer = 0;
+    let analyzeTimer = 0;
+
+    function showToast(msg: string): void {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function esc(s: string): string {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function currentOpts() {
+      return {
+        ignoreCase: state.ignoreCase,
+        ignoreTrailingWhitespace: state.ignoreTrailingWhitespace,
+        ignoreAllWhitespace: state.ignoreAllWhitespace,
+        collapseUnchanged: state.collapseUnchanged,
+      };
+    }
+
+    function renderSegments(line: DiffLine): string {
+      return line.segments
+        .map((seg) => {
+          const text = esc(seg.text);
+          if (seg.type === 'del') return `<mark class="tdf-seg del">${text}</mark>`;
+          if (seg.type === 'add') return `<mark class="tdf-seg add">${text}</mark>`;
+          return text;
+        })
+        .join('');
+    }
+
+    function lineCell(line: DiffLine, side: 'before' | 'after', tone: 'plain' | 'del' | 'add' | 'change'): string {
+      const cls = tone === 'plain' ? 'same' : tone;
+      return (
+        `<div class="tdf-cell ${side} ${cls}">` +
+        `<span class="tdf-lno">${line.no}</span>` +
+        `<span class="tdf-code">${renderSegments(line) || '&nbsp;'}</span>` +
+        `</div>`
       );
-      view.innerHTML = '';
-      if (!ops.length) {
-        const empty = document.createElement('div');
-        empty.className = 'tu-empty';
-        empty.style.padding = '6px 12px';
-        empty.textContent = 'Both sides are empty.';
-        view.append(empty);
-      }
-      for (const op of ops) {
-        const row = document.createElement('div');
-        const marker = op.type === 'add' ? '+' : op.type === 'del' ? '-' : ' ';
-        row.style.whiteSpace = 'pre-wrap';
-        row.style.wordBreak = 'break-word';
-        row.style.padding = '0 12px';
-        if (op.type === 'add') {
-          row.style.background = 'rgba(22,163,74,0.14)';
-          row.style.color = '#16a34a';
-        } else if (op.type === 'del') {
-          row.style.background = 'rgba(220,38,38,0.12)';
-          row.style.color = '#dc2626';
-        }
-        row.textContent = marker + ' ' + op.text;
-        view.append(row);
-      }
-      unifiedOut.value = stats.changed ? '--- original\n+++ changed\n' + unifiedDiff(a, b) : '';
-      status.textContent = stats.changed
-        ? 'Compare done locally — ' + stats.additions + ' added, ' + stats.deletions + ' removed.'
-        : 'No differences — the two texts are identical.';
-      status.className = 'tu-status tdiff-status ' + (stats.changed ? 'ok' : '');
-    };
+    }
 
-    beforeIn.addEventListener('input', run);
-    afterIn.addEventListener('input', run);
-    root.querySelector('.tdiff-swap')!.addEventListener('click', () => {
+    function renderSideBySide(rows: RenderRow[]): void {
+      const parts: string[] = [];
+      for (const row of rows) {
+        if (row.kind === 'gap') {
+          parts.push(
+            `<div class="tdf-row gap"><span class="tdf-gap">… ${row.count} unchanged lines hidden …</span></div>`,
+          );
+          continue;
+        }
+        if (row.kind === 'same') {
+          parts.push(
+            `<div class="tdf-row">${lineCell(row.left, 'before', 'plain')}${lineCell(row.right, 'after', 'plain')}</div>`,
+          );
+        } else if (row.kind === 'del') {
+          parts.push(
+            `<div class="tdf-row">${lineCell(row.left, 'before', 'del')}<div class="tdf-cell after empty"></div></div>`,
+          );
+        } else if (row.kind === 'add') {
+          parts.push(
+            `<div class="tdf-row"><div class="tdf-cell before empty"></div>${lineCell(row.right, 'after', 'add')}</div>`,
+          );
+        } else {
+          parts.push(
+            `<div class="tdf-row">${lineCell(row.left, 'before', 'change')}${lineCell(row.right, 'after', 'change')}</div>`,
+          );
+        }
+      }
+      resultEl.innerHTML = `<div class="tdf-split">${parts.join('')}</div>`;
+    }
+
+    function renderUnified(unified: string): void {
+      if (!unified) {
+        resultEl.innerHTML = '';
+        return;
+      }
+      const lines = unified.split('\n');
+      const parts = lines.map((line) => {
+        const cls = line.startsWith('@@') ? 'hunk' : line.startsWith('+++') || line.startsWith('---') ? 'file' : line.startsWith('+') ? 'add' : line.startsWith('-') ? 'del' : 'ctx';
+        return `<div class="tdf-uline ${cls}"><span class="tdf-code">${esc(line) || '&nbsp;'}</span></div>`;
+      });
+      resultEl.innerHTML = `<div class="tdf-unified">${parts.join('')}</div>`;
+    }
+
+    function analyzeNow(): void {
+      window.clearTimeout(analyzeTimer);
+      const before = beforeIn.value;
+      const after = afterIn.value;
+      const opts = currentOpts();
+      const res = compareTexts(before, after, opts);
+      state.unified = res.unified;
+      state.changed = res.stats.changed;
+
+      const bothEmpty = before.trim() === '' && after.trim() === '';
+      if (bothEmpty) {
+        statsBadge.textContent = 'Waiting for text';
+        statsBadge.className = 'tdf-badge quiet';
+        statusEl.textContent = '';
+        resultEl.innerHTML = `<div class="tdf-empty">Paste or load two texts above to see the differences.</div>`;
+        return;
+      }
+
+      if (!res.stats.changed) {
+        statsBadge.textContent = 'Identical';
+        statsBadge.className = 'tdf-badge ok';
+        statusEl.textContent = summaryText(res.stats);
+        resultEl.innerHTML = `<div class="tdf-empty identical">No differences — the two texts are identical.</div>`;
+        return;
+      }
+
+      statsBadge.textContent = `+${res.stats.additions} added · -${res.stats.deletions} removed · =${res.stats.unchanged} unchanged`;
+      statsBadge.className = 'tdf-badge warn';
+      statusEl.textContent = summaryText(res.stats);
+
+      const rows = opts.collapseUnchanged ? collapseRows(res.rows) : res.rows;
+      if (state.view === 'unified') renderUnified(res.unified);
+      else renderSideBySide(rows);
+    }
+
+    function scheduleAnalyze(): void {
+      window.clearTimeout(analyzeTimer);
+      analyzeTimer = window.setTimeout(analyzeNow, 120);
+    }
+
+    function applyView(view: 'split' | 'unified'): void {
+      state.view = view;
+      for (const btn of $$<HTMLButtonElement>('[data-view]')) {
+        const on = btn.dataset.view === view;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      analyzeNow();
+    }
+
+    function applyOption(key: OptKey): void {
+      const el = root.querySelector<HTMLInputElement>(`[data-opt="${key}"]`);
+      if (el) state[key] = el.checked;
+      analyzeNow();
+    }
+
+    function plainTextSummary(): string {
+      const res = compareTexts(beforeIn.value, afterIn.value, currentOpts());
+      const lines: string[] = ['Original vs Modified', ''];
+      for (const row of res.rows) {
+        if (row.kind === 'same') lines.push(`  ${row.left.text}`);
+        else if (row.kind === 'del') lines.push(`- ${row.left.text}`);
+        else if (row.kind === 'add') lines.push(`+ ${row.right.text}`);
+        else {
+          lines.push(`- ${row.left.text}`);
+          lines.push(`+ ${row.right.text}`);
+        }
+      }
+      return lines.join('\n');
+    }
+
+    function fallbackCopy(text: string): boolean {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+      return ok;
+    }
+
+    async function copyText(text: string, okMsg: string, emptyMsg: string): Promise<void> {
+      if (!text) {
+        showToast(emptyMsg);
+        return;
+      }
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          showToast(okMsg);
+          return;
+        }
+      } catch {
+        // fall through to legacy copy
+      }
+      if (fallbackCopy(text)) showToast(okMsg);
+      else showToast('Copy blocked by the browser — select the text and copy manually.');
+    }
+
+    function downloadText(filename: string, text: string, mime: string): void {
+      const blob = new Blob([text + '\n'], { type: `${mime};charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function loadFile(side: 'before' | 'after', file: File): void {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        showToast('File is larger than 5 MB — paste a shorter excerpt instead.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result ?? '');
+        if (text.includes('\u0000')) {
+          showToast('That looks like a binary file — choose a plain text file.');
+          return;
+        }
+        if (side === 'before') beforeIn.value = text;
+        else afterIn.value = text;
+        fileNames[side].hidden = false;
+        fileNames[side].textContent = file.name;
+        analyzeNow();
+        showToast(`Loaded ${file.name}`);
+      };
+      reader.onerror = () => showToast('Could not read that file — please try again.');
+      reader.readAsText(file);
+    }
+
+    // Inputs
+    beforeIn.addEventListener('input', scheduleAnalyze);
+    afterIn.addEventListener('input', scheduleAnalyze);
+
+    // View toggle
+    for (const btn of $$<HTMLButtonElement>('[data-view]')) {
+      btn.addEventListener('click', () => applyView(btn.dataset.view as 'split' | 'unified'));
+    }
+
+    // Options
+    for (const opt of $$<HTMLInputElement>('[data-opt]')) {
+      opt.addEventListener('change', () => applyOption(opt.dataset.opt as keyof typeof state));
+    }
+
+    // Actions
+    $('[data-compare]').addEventListener('click', () => analyzeNow());
+    $('[data-copy]').addEventListener('click', () => {
+      void copyText(state.unified, 'Unified diff copied.', 'Nothing to copy — the texts are identical.');
+    });
+    for (const btn of $$<HTMLButtonElement>('[data-download]')) {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.download;
+        if (!state.changed) {
+          showToast('Nothing to download — the texts are identical.');
+          return;
+        }
+        if (kind === 'diff') {
+          downloadText('text-diff.patch', state.unified, 'text/x-diff');
+          showToast('text-diff.patch saved.');
+        } else {
+          downloadText('text-diff.txt', plainTextSummary(), 'text/plain');
+          showToast('text-diff.txt saved.');
+        }
+      });
+    }
+    $('[data-swap]').addEventListener('click', () => {
       const tmp = beforeIn.value;
       beforeIn.value = afterIn.value;
       afterIn.value = tmp;
-      run();
+      const tmpName = fileNames.before.textContent;
+      fileNames.before.textContent = fileNames.after.textContent;
+      fileNames.after.textContent = tmpName;
+      fileNames.before.hidden = !fileNames.before.textContent;
+      fileNames.after.hidden = !fileNames.after.textContent;
+      analyzeNow();
     });
-    root.querySelector('.tdiff-clear')!.addEventListener('click', () => {
+    $('[data-sample]').addEventListener('click', () => {
+      beforeIn.value = SAMPLE_BEFORE;
+      afterIn.value = SAMPLE_AFTER;
+      fileNames.before.hidden = true;
+      fileNames.after.hidden = true;
+      analyzeNow();
+    });
+    $('[data-clear]').addEventListener('click', () => {
       beforeIn.value = '';
       afterIn.value = '';
-      run();
+      fileNames.before.hidden = true;
+      fileNames.after.hidden = true;
+      analyzeNow();
+      beforeIn.focus();
     });
-    root.querySelector('.tdiff-copy')!.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(unifiedOut.value);
-        status.textContent = unifiedOut.value ? 'Copied unified diff.' : 'Nothing to copy — texts are identical.';
-        status.className = 'tu-status tdiff-status ok';
-      } catch {
-        status.textContent = 'Copy blocked — select the unified diff manually.';
-        status.className = 'tu-status tdiff-status bad';
+    $('[data-reset]').addEventListener('click', () => {
+      beforeIn.value = SAMPLE_BEFORE;
+      afterIn.value = SAMPLE_AFTER;
+      fileNames.before.hidden = true;
+      fileNames.after.hidden = true;
+      for (const opt of $$<HTMLInputElement>('[data-opt]')) {
+        opt.checked = false;
+        state[opt.dataset.opt as OptKey] = false;
+      }
+      applyView('split');
+      showToast('Reset to the sample and default options.');
+    });
+
+    // File open / drag & drop per side
+    for (const side of ['before', 'after'] as const) {
+      $(`[data-upload="${side}"]`).addEventListener('click', () => fileInputs[side].click());
+      fileInputs[side].addEventListener('change', () => {
+        const f = fileInputs[side].files?.[0];
+        if (f) loadFile(side, f);
+        fileInputs[side].value = '';
+      });
+      const editor = editors[side];
+      editor.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        editor.classList.add('over');
+      });
+      editor.addEventListener('dragleave', (e) => {
+        const next = e.relatedTarget as Node | null;
+        if (!next || !editor.contains(next)) editor.classList.remove('over');
+      });
+      editor.addEventListener('drop', (e) => {
+        e.preventDefault();
+        editor.classList.remove('over');
+        const f = e.dataTransfer?.files?.[0];
+        if (f) loadFile(side, f);
+      });
+    }
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => e.preventDefault());
+
+    // Keyboard shortcut: Cmd/Ctrl + Enter recomputes now
+    root.addEventListener('keydown', (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        analyzeNow();
       }
     });
-    run();
+
+    analyzeNow();
   }
 </script>
+
+<style is:global>
+  .workspace:has(> .tdf) > .ws-status { display: none; }
+  .workspace:has(> .tdf) { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+
+  .tdf {
+    --tdf-ok: #15803d;
+    --tdf-ok-bg: #ecfdf3;
+    --tdf-ok-br: #bbf7d0;
+    --tdf-bad: #b91c1c;
+    --tdf-bad-bg: #fef2f2;
+    --tdf-bad-br: #fecaca;
+    --tdf-warn: #b45309;
+    --tdf-warn-bg: #fffbeb;
+    --tdf-warn-br: #fde68a;
+    --tdf-del-bg: rgba(220, 38, 38, 0.10);
+    --tdf-add-bg: rgba(22, 163, 74, 0.10);
+    --tdf-del-seg: rgba(220, 38, 38, 0.22);
+    --tdf-add-seg: rgba(22, 163, 74, 0.22);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .tdf {
+    --tdf-ok: #4ade80;
+    --tdf-ok-bg: rgba(34, 197, 94, 0.10);
+    --tdf-ok-br: rgba(34, 197, 94, 0.28);
+    --tdf-bad: #fca5a5;
+    --tdf-bad-bg: rgba(239, 68, 68, 0.10);
+    --tdf-bad-br: rgba(239, 68, 68, 0.30);
+    --tdf-warn: #fbbf24;
+    --tdf-warn-bg: rgba(251, 191, 36, 0.08);
+    --tdf-warn-br: rgba(251, 191, 36, 0.28);
+    --tdf-del-bg: rgba(239, 68, 68, 0.12);
+    --tdf-add-bg: rgba(34, 197, 94, 0.12);
+    --tdf-del-seg: rgba(239, 68, 68, 0.32);
+    --tdf-add-seg: rgba(34, 197, 94, 0.30);
+  }
+  .tdf *, .tdf *::before, .tdf *::after { box-sizing: border-box; }
+  .tdf [hidden] { display: none !important; }
+  .tdf button, .tdf input, .tdf textarea { font: inherit; }
+  .tdf .tdf-code { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); }
+
+  .tdf-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .tdf-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+  }
+  .tdf-headtitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tdf-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .tdf-headright { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .tdf-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg-hover);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tdf-badge.ok { color: var(--tdf-ok); background: var(--tdf-ok-bg); border-color: var(--tdf-ok-br); }
+  .tdf-badge.bad { color: var(--tdf-bad); background: var(--tdf-bad-bg); border-color: var(--tdf-bad-br); }
+  .tdf-badge.warn { color: var(--tdf-warn); background: var(--tdf-warn-bg); border-color: var(--tdf-warn-br); }
+
+  .tdf-panes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px 14px 6px;
+  }
+  .tdf-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .tdf-panehead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .tdf-panehead label {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tdf-file {
+    font-family: var(--mono, ui-monospace, Menlo, monospace);
+    font-size: 11px;
+    color: var(--accent);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 60%;
+  }
+
+  .tdf-editor { position: relative; display: flex; min-height: 200px; }
+  .tdf-editor textarea {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 200px;
+    resize: vertical;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    color: var(--fg);
+    font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: 13px;
+    line-height: 1.6;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .tdf-editor textarea::placeholder { color: var(--muted); opacity: 0.75; }
+  .tdf-editor textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.15)); }
+  .tdf-dropmask {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border: 2px dashed var(--accent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent-soft, #eff6ff) 94%, transparent);
+    color: var(--accent);
+    text-align: center;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .tdf-dropmask b { font-size: 13.5px; }
+  .tdf-dropmask small { font-size: 11px; color: var(--muted); }
+  .tdf-editor.over .tdf-dropmask { display: flex; }
+  .tdf-paneactions { display: flex; align-items: center; gap: 8px; }
+
+  .tdf-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 10px 14px 4px;
+  }
+  .tdf-seg {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-soft);
+    gap: 2px;
+  }
+  .tdf-seg button {
+    height: 26px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tdf-seg button:hover { color: var(--fg); }
+  .tdf-seg button.active { background: var(--accent); color: #fff; }
+  .tdf-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .tdf-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+  .tdf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 14px 4px;
+  }
+  .tdf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--fg);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .tdf-btn:hover { border-color: var(--line-strong, #cbd5e1); background: var(--bg-hover); }
+  .tdf-btn.primary { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+  .tdf-btn.primary:hover { background: var(--accent-hover, #1d4ed8); }
+  .tdf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .tdf-priv { margin: 8px 14px 12px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+
+  .tdf-result { padding: 12px 14px 14px; }
+  .tdf-empty {
+    padding: 26px 14px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .tdf-empty.identical { color: var(--tdf-ok); }
+
+  .tdf-split { display: flex; flex-direction: column; gap: 2px; }
+  .tdf-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2px;
+    min-width: 0;
+  }
+  .tdf-cell {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.55;
+  }
+  .tdf-cell.empty { background: transparent; }
+  .tdf-cell.del { background: var(--tdf-del-bg); }
+  .tdf-cell.add { background: var(--tdf-add-bg); }
+  .tdf-cell.change { background: var(--tdf-del-bg); }
+  .tdf-cell.after.change { background: var(--tdf-add-bg); }
+  .tdf-lno {
+    font-family: var(--mono, ui-monospace, Menlo, monospace);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+  .tdf-code { font-size: 12.5px; color: var(--fg); white-space: pre-wrap; min-width: 0; }
+  .tdf-seg { border-radius: 3px; padding: 0 1px; }
+  .tdf-seg.del { background: var(--tdf-del-seg); color: var(--tdf-bad); }
+  .tdf-seg.add { background: var(--tdf-add-seg); color: var(--tdf-ok); }
+  .tdf-row.gap { grid-template-columns: 1fr; }
+  .tdf-gap {
+    display: block;
+    padding: 5px 10px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--bg-soft);
+    border-radius: 6px;
+  }
+
+  .tdf-unified {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: 460px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    padding: 8px 0;
+  }
+  .tdf-uline { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 2px 10px; min-width: 0; }
+  .tdf-uline .tdf-code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+  .tdf-uline.add { background: var(--tdf-add-bg); }
+  .tdf-uline.del { background: var(--tdf-del-bg); }
+  .tdf-uline.hunk { color: var(--muted); font-weight: 600; }
+  .tdf-uline.file { color: var(--muted); }
+  .tdf-uline.ctx .tdf-code { color: var(--fg-soft, var(--fg)); }
+
+  .tdf-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    transform: translate(-50%, 8px);
+    max-width: calc(100% - 24px);
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    z-index: 30;
+    overflow-wrap: anywhere;
+  }
+  .tdf-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 860px) {
+    .tdf-panes { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  }
+  @media (max-width: 640px) {
+    .tdf-head { padding: 8px 12px; }
+    .tdf-panes { padding: 12px 12px 4px; }
+    .tdf-options { padding: 8px 12px 2px; gap: 6px 12px; }
+    .tdf-actions { padding: 8px 12px 2px; }
+    .tdf-priv { margin: 6px 12px 10px; }
+    .tdf-result { padding: 10px 12px 12px; }
+    .tdf-cell { grid-template-columns: 28px minmax(0, 1fr); gap: 6px; padding: 4px 7px; }
+    .tdf-lno { font-size: 10px; }
+    .tdf-code { font-size: 12px; }
+    .tdf-btn { flex: 1 1 auto; }
+    .tdf-editor textarea { min-height: 150px; }
+  }
+</style>

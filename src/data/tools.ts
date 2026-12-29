@@ -1597,34 +1597,79 @@ export const tools: Tool[] = [
     name: 'Cron Expression Generator',
     brand: 'Cron',
     brandHtml: 'Cron<span>Generator</span>',
-    title: 'Cron Expression Generator & Parser — Explain, Next Run Times',
+    title: 'Cron Expression Parser & Builder — Next Run Times Explained',
     description:
-      'Write or paste a cron expression and get a plain-English explanation plus the next 5 run times in your local timezone. Crontab presets included, free.',
+      'Build or paste a 5-field cron expression: plain-English explanation and the next five run times in your timezone. Ranges, lists, steps, names, macros supported.',
     h1: 'Cron expression generator, parser and next run times',
     intro:
-      'Type a standard 5-field cron schedule — minute, hour, day of month, month, day of week — and instantly see what it means in plain English and the next five times it will fire in your local timezone. Supports ranges, lists, steps and names like MON or JAN, plus one-click presets for the schedules people actually want.',
+      'Type a standard 5-field cron schedule — minute, hour, day of month, month, day of week — and instantly read it in plain English, break each field down, and preview the next five run times in your local timezone. Every calculation runs entirely in your browser, so nothing is uploaded or stored; click a preset or tweak each field to build the schedule you meant.',
     steps: [
-      'Type a 5-field cron expression or click a preset.',
-      'Read the plain-English description to confirm it matches what you meant.',
-      'Check the next 5 run times (local timezone) and copy the expression.',
+      'Paste a 5-field expression, click a preset, or build it field by field in the visual builder.',
+      'Read the plain-English description and the per-field breakdown to confirm it matches your schedule.',
+      'Check the next five run times in your local timezone, then copy the expression or download the list.',
     ],
     faq: [
       {
         q: 'Which cron syntax is supported?',
-        a: 'Standard 5-field cron: minute (0-59), hour (0-23), day of month (1-31), month (1-12 or JAN-DEC), day of week (0-7 or SUN-SAT, where 0 and 7 are both Sunday). Wildcards (*), lists (1,15), ranges (1-5) and steps (*/15) all work.',
+        a: 'Standard 5-field cron: minute (0-59), hour (0-23), day of month (1-31), month (1-12 or JAN-DEC), day of week (0-7 or SUN-SAT, where 0 and 7 are both Sunday). Wildcards (*), lists (1,15), ranges (1-5), steps (*/15) and stepped ranges all work.',
       },
       {
         q: 'What does day-of-month and day-of-week together mean?',
-        a: 'When both fields are restricted, a time matches if EITHER the day-of-month OR the day-of-week matches — the same rule Vixie cron uses on Linux. If one field is *, only the other one restricts the day.',
+        a: 'When both fields are restricted, a time matches if EITHER the day-of-month OR the day-of-week matches — the Vixie cron rule used on Linux. If one field is *, only the other one restricts the day.',
       },
       {
         q: 'Which timezone are the next run times shown in?',
         a: 'Your browser local timezone. The calculation runs entirely on your device, so schedules are previewed against your own clock — good for confirming what a server in another timezone should do.',
       },
-      { q: 'What does 0 9 * * 1-5 mean?', a: 'It runs at minute 0 of hour 9, Monday through Friday — 09:00 on weekdays. Paste it above to see the plain-English explanation and the next five run times, or click a preset to build a similar crontab schedule.' },
-      { q: 'Does it support 6-field cron with seconds?', a: 'No — this tool handles the standard 5-field Unix crontab format: minute, hour, day of month, month, day of week. Expressions like 0 */5 * * * * from Spring or Quartz schedulers should be trimmed to 5 fields first.' },
+      {
+        q: 'Is my input sent to a server?',
+        a: 'No. The expression, parsing and run-time preview all run locally in your browser; nothing is uploaded, stored, logged or put in the URL. You can close the page and the schedule leaves no trace.',
+      },
+      {
+        q: 'Can I use the result commercially?',
+        a: 'Yes. A cron expression is plain system syntax, not licensed output. Use it freely in personal and commercial projects, including crontab files, Kubernetes CronJobs and CI workflows; no attribution is required.',
+      },
+      {
+        q: 'What does 0 9 * * 1-5 mean?',
+        a: '0 9 * * 1-5 runs at minute 0 of hour 9, Monday through Friday — 09:00 on weekdays. Paste it above to see the plain-English explanation and the next five run times, or click a preset to build a similar schedule.',
+      },
+      {
+        q: 'Do you support macros and 6-field Quartz/Spring cron?',
+        a: 'Macros @hourly, @daily, @midnight, @weekly, @monthly, @yearly, @annually and @reboot are recognized; @reboot runs once at boot and has no future recurring times. Six-field expressions with a leading seconds column (Quartz, Spring, AWS) are not parsed here — trim the seconds field first.',
+      },
     ],
-    updated: '2026-12-20',
+    examples: [
+      {
+        title: 'Weekdays at 9:00 AM',
+        input: '0 9 * * 1-5',
+        output: '0 9 * * 1-5 → At 09:00, Monday through Friday',
+        note: 'Runs at 09:00 every Monday to Friday; the next five runs are listed in your local timezone.',
+      },
+      {
+        title: 'Every 15 minutes',
+        input: '*/15 * * * *',
+        output: '*/15 * * * * → Every 15 minutes',
+        note: 'Fires at minutes 0, 15, 30 and 45 of every hour, every day.',
+      },
+    ],
+    troubleshoot: [
+      {
+        symptom: 'Expression shows an out-of-range error',
+        cause: 'A value sits outside its field range (e.g. minute 60, hour 24, month 13, weekday 8).',
+        fix: 'Check each field: minute 0–59, hour 0–23, day 1–31, month 1–12, weekday 0–7 (0 and 7 are Sunday).',
+      },
+      {
+        symptom: 'No future run times appear',
+        cause: 'The day and month combination can never occur, such as day 31 in February, or the schedule is too sparse within the 5-year preview window.',
+        fix: 'Relax the day or month field; February only reaches day 28 or 29, and months such as April have 30 days.',
+      },
+      {
+        symptom: 'My 6-field expression with seconds is rejected',
+        cause: 'This tool uses the standard 5-field Unix crontab format; Quartz, Spring and AWS-style 6-field expressions are not parsed.',
+        fix: 'Drop the leading seconds column (and any year field) before pasting, or check your scheduler docs for its cron format.',
+      },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'mock-data-generator',
@@ -1771,32 +1816,79 @@ export const tools: Tool[] = [
     name: 'Text Diff Checker',
     brand: 'Text Diff',
     brandHtml: 'Text<span>Diff</span>',
-    title: 'Text Diff Checker — Compare Two Texts Line by Line Free',
+    title: 'Text Diff Checker — Compare Two Texts Online, Side by Side',
     description:
-      'Compare two blocks of text and see every added, removed and unchanged line highlighted. Copy a git-style unified diff — all in your browser, nothing uploaded.',
-    h1: 'Compare two texts and get a unified diff',
+      'Compare two text versions side by side: added, removed and changed lines are highlighted with word-level marks and a unified diff you can copy or download.',
+    h1: 'Compare two texts side by side, word by word',
     intro:
-      'Paste an old version on the left and a new version on the right to see exactly which lines were added, removed or left untouched. Added and removed lines are highlighted and counted, and the result can be copied as a standard unified diff that most patch tools understand. Useful for config changes, copy edits, SQL migrations and code reviews.',
+      'Compare two versions of any text right in your browser: paste the original on the left and the modified version on the right, and added, removed and changed lines are aligned side by side, with word-level marks inside edited lines and a git-style unified diff you can copy or download. The comparison runs entirely in your browser, so code, configs and notes are never uploaded; ignore case, trailing spaces or all whitespace to cut through reformatting noise.',
     steps: [
-      'Paste the original text on the left and the changed text on the right.',
-      'Review the highlighted lines and the added / removed counts.',
-      'Copy the unified diff to attach to a ticket or patch.',
+      'Paste the original text on the left and the modified version on the right — or drop a plain-text file into either pane.',
+      'Review the side-by-side result: red lines are removed, green are added, and changed lines highlight the words that differ.',
+      'Copy the git-style unified diff, or download it as a .patch or .txt file for a ticket or review.',
     ],
     faq: [
       {
-        q: 'How does the comparison work?',
-        a: 'It compares text line by line using a longest-common-subsequence algorithm, so unchanged lines stay aligned and only the lines that actually differ are marked as added or removed.',
+        q: 'Is my text sent to a server?',
+        a: 'No. The comparison runs entirely in your browser tab; neither version leaves your device and nothing is logged, stored or transmitted.',
       },
       {
-        q: 'What is a unified diff?',
-        a: 'A standard text format (used by git diff and patch) with ---/+++ headers and @@ hunks that include three lines of context around each change. You can paste it into a patch file or attach it to a review.',
+        q: 'Can I use the result commercially?',
+        a: 'Yes. The unified diff and comparison output are yours to use in code reviews, tickets and commercial projects; no attribution is required.',
       },
       {
-        q: 'Is my text uploaded?',
-        a: 'No. The comparison runs entirely in your browser tab; neither version is sent to a server.',
+        q: 'How is the difference detected?',
+        a: 'Lines are aligned with a longest-common-subsequence match, then adjacent removed and inserted lines are paired as a changed line and compared word by word inside the line.',
+      },
+      {
+        q: 'What is the unified diff?',
+        a: 'A git/patch-style format with ---/+++ headers and @@ hunks around each change, three lines of context by default. Paste it into a patch file or attach it to a PR or ticket.',
+      },
+      {
+        q: 'When should I ignore case or whitespace?',
+        a: 'Turn on Ignore case for SQL keywords, email domains or prose where capitalization does not matter; use Trim trailing spaces or Ignore all whitespace when a file was reindented or reformatted and you only want real content changes.',
+      },
+      {
+        q: 'Which file types can I compare?',
+        a: 'Plain text, code, logs, CSV, Markdown and JSON loaded as text. Files are read locally in the browser; binary files are rejected.',
       },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      {
+        symptom: 'Almost every line shows as changed',
+        cause: 'The file was re-wrapped, reindented or saved with different line endings, so line alignment breaks.',
+        fix: 'Turn on Trim trailing spaces or Ignore all whitespace; if the prose was rewrapped, read the changed words inside the paired lines instead of the whole line.',
+      },
+      {
+        symptom: 'A changed word is not marked inside a changed line',
+        cause: 'The line has too many tokens, or the two versions differ by a full rewrite, so the tool falls back to highlighting the whole line.',
+        fix: 'That is a deliberate fallback for very long lines; keep the line short, or switch to the Unified view to read the - and + versions.',
+      },
+      {
+        symptom: 'Uploaded file shows garbled text or nothing',
+        cause: 'The file is binary, encrypted, or larger than the 5 MB local limit.',
+        fix: 'Export a plain text version first, trim it under 5 MB, then paste or drop it into the matching pane.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Highlight the changed expression in a code line',
+        input:
+          'function calculateTotal(items) {\n  let total = 0;\n  for (const item of items) {\n    total += item.price;\n  }\n  return total;\n}\n--- modified ---\nfunction calculateTotal(items) {\n  let total = 0;\n  for (const item of items) {\n    total += item.price * item.quantity;\n  }\n  return total;\n}',
+        output:
+          '--- original\n+++ modified\n@@ -1,7 +1,7 @@\n function calculateTotal(items) {\n   let total = 0;\n   for (const item of items) {\n-    total += item.price;\n+    total += item.price * item.quantity;\n   }\n   return total;\n }',
+        note: 'The two versions are paired as one changed line; only the added expression is highlighted inside it.',
+      },
+      {
+        title: 'Compare two short release notes',
+        input:
+          '# Changelog\nVersion 1.0 shipped in March.\nThe setup guide covers installation steps.\nContact support if the export fails.\n--- modified ---\n# Changelog\nVersion 1.1 shipped in April.\nThe setup guide covers installation and configuration.\nContact support if the export or upload fails.',
+        output:
+          '--- original\n+++ modified\n@@ -1,4 +1,4 @@\n # Changelog\n-Version 1.0 shipped in March.\n-The setup guide covers installation steps.\n-Contact support if the export fails.\n+Version 1.1 shipped in April.\n+The setup guide covers installation and configuration.\n+Contact support if the export or upload fails.',
+        note: 'Three lines changed between the drafts; unchanged context lines keep their original line numbers.',
+      },
+    ],
+    updated: '2026-12-29',
   },
   {
     slug: 'csv-to-json',

@@ -1,113 +1,503 @@
 ---
 import '../../styles/tool-ui.css';
-const sample = '0 9 * * 1-5';
-const presets = [
-  { label: 'Every minute', expr: '* * * * *' },
-  { label: 'Every 5 min', expr: '*/5 * * * *' },
-  { label: 'Hourly', expr: '0 * * * *' },
-  { label: 'Daily 9am', expr: '0 9 * * *' },
-  { label: 'Weekdays 9am', expr: '0 9 * * 1-5' },
-  { label: 'Mondays 00:00', expr: '0 0 * * 1' },
-  { label: '1st of month', expr: '0 0 1 * *' },
-];
+import { PRESETS, DEFAULT_EXPRESSION, FIELD_META } from '../../lib/cron-tool';
+
+const fieldKeys = FIELD_META.map((f) => f.key);
 ---
 
-<div class="tu cron">
-  <div class="tu-pane">
-    <div class="tu-outhead">
-      <span class="tu-head">Cron expression</span>
-      <div class="tu-actions"><button class="tu-btn cron-clear" type="button">Clear</button></div>
+<div class="ct-root" data-default={DEFAULT_EXPRESSION}>
+  <!-- ── Editor ─────────────────────────────────────────────────── -->
+  <div class="ct-card">
+    <div class="ct-head">
+      <div class="ct-headtitle"><span class="ct-dot" aria-hidden="true"></span><span>Cron expression</span></div>
+      <span class="ct-badge empty" data-badge>—</span>
     </div>
-    <input class="tu-input cron-in" type="text" spellcheck="false" value={sample} placeholder="minute hour day-of-month month day-of-week" aria-label="Cron expression" />
-    <div class="tu-chips" style="margin-top:10px">
-      {presets.map((p) => (
-        <button class="tu-btn cron-preset" type="button" data-expr={p.expr}>{p.label}</button>
+
+    <div class="ct-inrow">
+      <input
+        class="ct-in ct-mono"
+        data-expr
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        value={DEFAULT_EXPRESSION}
+        placeholder="minute hour day-of-month month day-of-week"
+        aria-label="Cron expression"
+      />
+      <div class="ct-inrow-actions">
+        <button class="ct-btn" data-copy-expr type="button">Copy expression</button>
+        <button class="ct-btn" data-sample type="button">Load sample</button>
+        <button class="ct-btn" data-clear type="button">Clear</button>
+      </div>
+    </div>
+
+    <div class="ct-chips" data-presets>
+      {PRESETS.map((p) => (
+        <button class="ct-chip" type="button" data-expr={p.expr} title={p.description}>{p.label}</button>
       ))}
     </div>
-    <p class="tu-status cron-status" role="status"></p>
-  </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">What it means</span>
-    <div class="tu-kv">
-      <div class="tu-kv-item"><div class="k">Description</div><div class="v cron-desc">—</div></div>
-      <div class="tu-kv-item"><div class="k">Normalized</div><div class="v mono cron-norm">—</div></div>
+    <div class="ct-macro" data-macro hidden></div>
+    <div class="ct-err" data-err role="alert" hidden></div>
+
+    <div class="ct-builder">
+      {FIELD_META.map((meta) => (
+        <label class="ct-field" data-field={meta.key}>
+          <span class="ct-label">{meta.label}</span>
+          <span class="ct-range">allowed {meta.min}–{meta.max}{meta.nameList ? ` · ${meta.nameList.join('/')}` : ''}</span>
+          <span class="ct-fieldrow">
+            <select class="ct-sel" data-mode aria-label={`${meta.label} mode`}>
+              <option value="every">Every</option>
+              <option value="specific">Specific</option>
+              <option value="range">Range</option>
+              <option value="step">Step</option>
+              <option value="list">List</option>
+            </select>
+            <input class="ct-val ct-mono" data-val type="text" spellcheck="false" autocomplete="off" aria-label={`${meta.label} value`} />
+          </span>
+          <span class="ct-hint" data-hint></span>
+        </label>
+      ))}
+    </div>
+
+    <div class="ct-footrow">
+      <span class="ct-kbd">⌘/Ctrl + Enter to evaluate</span>
     </div>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Next 5 runs (your local time)</span>
-      <div class="tu-actions"><button class="tu-btn cron-copy" type="button">Copy expression</button></div>
+  <!-- ── Result ──────────────────────────────────────────────────── -->
+  <div class="ct-card">
+    <div class="ct-head">
+      <div class="ct-headtitle"><span class="ct-dot" aria-hidden="true"></span><span>What it does</span></div>
+      <div class="ct-headright">
+        <span class="ct-copied" data-copied role="status" aria-live="polite"></span>
+        <button class="ct-btn" data-copy-runs type="button">Copy next runs</button>
+        <button class="ct-btn" data-download type="button">Download</button>
+      </div>
     </div>
-    <div class="tu-out cron-out" aria-live="polite"></div>
+
+    <div class="ct-answer">
+      <div class="ct-desc" data-desc>—</div>
+      <div class="ct-norm"><span class="ct-normlabel">Standardized</span><code data-norm>—</code></div>
+    </div>
+
+    <div class="ct-err" data-err-result role="alert" hidden></div>
+
+    <div class="ct-breakdown" data-breakdown></div>
+
+    <div class="ct-runshead">Next <span data-runs-count>5</span> runs · your local timezone</div>
+    <div class="ct-runs" data-runs aria-live="polite"></div>
+    <div class="ct-empty" data-empty hidden>Paste or pick a cron expression to preview the next run times.</div>
+
+    <div class="ct-foot">
+      Everything runs locally in your browser — the expression is never uploaded, stored or sent to a server.
+    </div>
   </div>
 </div>
 
 <script>
-  import { parseCron, cronNextRuns, describeCron, formatCronDate } from '../../lib/dev-tools';
+  import {
+    FIELD_META,
+    PRESETS,
+    DEFAULT_EXPRESSION,
+    parseCronExpression,
+    nextRuns,
+    builderFromResult,
+    builderToExpression,
+    CronToolError,
+    type CronBuilder,
+    type FieldKey,
+    type ParsedField,
+  } from '../../lib/cron-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.cron')) {
-    const input = root.querySelector<HTMLInputElement>('.cron-in')!;
-    const status = root.querySelector<HTMLElement>('.cron-status')!;
-    const descEl = root.querySelector<HTMLElement>('.cron-desc')!;
-    const normEl = root.querySelector<HTMLElement>('.cron-norm')!;
-    const out = root.querySelector<HTMLElement>('.cron-out')!;
-    const copyBtn = root.querySelector<HTMLButtonElement>('.cron-copy')!;
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-    const run = () => {
-      const expr = input.value.trim();
-      out.textContent = '';
-      if (!expr) {
+  const MODE_PLACEHOLDER: Record<string, string> = {
+    every: '*',
+    specific: 'e.g. 9',
+    range: 'e.g. 9-17',
+    step: 'e.g. 15',
+    list: 'e.g. 1,15',
+  };
+
+  const FIELD_KEYS = FIELD_META.map((f) => f.key) as FieldKey[];
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ct-root')) {
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const $$ = <T extends HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
+
+    const exprEl = $<HTMLInputElement>('[data-expr]');
+    const badge = $<HTMLElement>('[data-badge]');
+    const errEl = $<HTMLElement>('[data-err]');
+    const errResult = $<HTMLElement>('[data-err-result]');
+    const descEl = $<HTMLElement>('[data-desc]');
+    const normEl = $<HTMLElement>('[data-norm]');
+    const macroEl = $<HTMLElement>('[data-macro]');
+    const breakdown = $<HTMLElement>('[data-breakdown]');
+    const runsEl = $<HTMLElement>('[data-runs]');
+    const emptyEl = $<HTMLElement>('[data-empty]');
+    const copiedEl = $<HTMLElement>('[data-copied]');
+
+    let lastValidExpr = DEFAULT_EXPRESSION;
+    let lastRuns: { local: string; relative: string }[] = [];
+    let flashTimer: number | undefined;
+
+    function flash(msg: string) {
+      copiedEl.textContent = msg;
+      copiedEl.classList.add('on');
+      window.clearTimeout(flashTimer);
+      flashTimer = window.setTimeout(() => {
+        copiedEl.textContent = '';
+        copiedEl.classList.remove('on');
+      }, 2600);
+    }
+
+    function showError(el: HTMLElement, msg: string) {
+      el.hidden = !msg;
+      el.innerHTML = msg ? `<b>Can’t evaluate</b><span>${esc(msg)}</span>` : '';
+    }
+
+    function setBadge(state: 'ok' | 'bad' | 'empty', text: string) {
+      badge.textContent = text;
+      badge.className = 'ct-badge ' + state;
+    }
+
+    function syncBuilderControls(builder: CronBuilder) {
+      for (const key of FIELD_KEYS) {
+        const field = root.querySelector<HTMLElement>(`[data-field="${key}"]`)!;
+        const modeSel = field.querySelector<HTMLSelectElement>('[data-mode]')!;
+        const valEl = field.querySelector<HTMLInputElement>('[data-val]')!;
+        const b = builder[key];
+        modeSel.value = b.mode;
+        valEl.value = b.mode === 'every' ? '*' : b.value;
+        valEl.placeholder = MODE_PLACEHOLDER[b.mode];
+        field.querySelector<HTMLElement>('[data-hint]')!.textContent = '';
+      }
+    }
+
+    function renderBreakdown(fields: ParsedField[]) {
+      breakdown.innerHTML = fields
+        .map(
+          (f) =>
+            `<div class="ct-bf">` +
+            `<span class="ct-bf-label">${esc(f.label)}</span>` +
+            `<code class="ct-bf-raw">${esc(f.raw)}</code>` +
+            `<span class="ct-bf-friendly">${esc(f.friendly)}</span>` +
+            `</div>`,
+        )
+        .join('');
+    }
+
+    function evaluate(expr: string) {
+      const trimmed = expr.trim();
+
+      if (!trimmed) {
+        lastRuns = [];
+        setBadge('empty', '—');
+        showError(errEl, '');
+        showError(errResult, '');
         descEl.textContent = '—';
         normEl.textContent = '—';
-        status.textContent = 'Paste or pick a cron expression to see when it runs next.';
-        status.className = 'tu-status cron-status';
+        macroEl.hidden = true;
+        breakdown.innerHTML = '';
+        runsEl.innerHTML = '';
+        emptyEl.hidden = false;
+        emptyEl.textContent = 'Paste a cron expression or pick a preset to preview the next run times.';
         return;
       }
-      const parsed = parseCron(expr);
-      if (!parsed.ok) {
+
+      const res = parseCronExpression(trimmed);
+
+      if (!res.ok) {
+        lastRuns = [];
+        setBadge('bad', 'Invalid');
+        showError(errEl, res.error);
+        showError(errResult, res.error);
         descEl.textContent = '—';
         normEl.textContent = '—';
-        status.textContent = parsed.message;
-        status.className = 'tu-status cron-status bad';
+        macroEl.hidden = true;
+        breakdown.innerHTML = '';
+        runsEl.innerHTML = '';
+        emptyEl.hidden = true;
         return;
       }
-      descEl.textContent = describeCron(expr);
-      normEl.textContent = parsed.normalized;
-      const runs = cronNextRuns(expr, new Date(), 5);
+
+      lastValidExpr = res.normalized;
+      lastRuns = [];
+      setBadge('ok', res.macro ? 'Macro' : 'Valid');
+      showError(errEl, '');
+      showError(errResult, '');
+
+      descEl.textContent = res.description;
+      normEl.textContent = res.normalized;
+      renderBreakdown(res.fields);
+
+      if (res.reboot) {
+        macroEl.hidden = false;
+        macroEl.textContent = res.description;
+        runsEl.innerHTML = '';
+        emptyEl.hidden = true;
+        return;
+      }
+
+      if (res.macro) {
+        macroEl.hidden = false;
+        macroEl.textContent = `Macro ${res.macro} expands to ${res.normalized}.`;
+      } else {
+        macroEl.hidden = true;
+      }
+
+      const runs = nextRuns(res.normalized, new Date(), 5);
       if (!runs.ok) {
-        status.textContent = runs.message;
-        status.className = 'tu-status cron-status bad';
+        runsEl.innerHTML = '';
+        emptyEl.hidden = false;
+        emptyEl.textContent = runs.error;
         return;
       }
-      out.textContent = runs.value.map((d, i) => (i + 1) + '. ' + formatCronDate(d)).join('\n');
-      status.textContent = 'Valid expression — evaluated in your browser timezone.';
-      status.className = 'tu-status cron-status ok';
-    };
+      lastRuns = runs.runs;
+      emptyEl.hidden = true;
+      runsEl.innerHTML = runs.runs
+        .map(
+          (r, i) =>
+            `<div class="ct-run">` +
+            `<span class="ct-run-idx">${i + 1}</span>` +
+            `<code class="ct-run-local">${esc(r.local)}</code>` +
+            `<span class="ct-run-rel">${esc(r.relative)}</span>` +
+            `</div>`,
+        )
+        .join('');
 
-    input.addEventListener('input', run);
-    root.querySelector('.cron-clear')!.addEventListener('click', () => {
-      input.value = '';
-      run();
-      input.focus();
+      syncBuilderControls(builderFromResult(res));
+    }
+
+    function rebuildFromBuilder() {
+      const builder = {} as CronBuilder;
+      for (const key of FIELD_KEYS) {
+        const field = root.querySelector<HTMLElement>(`[data-field="${key}"]`)!;
+        const modeSel = field.querySelector<HTMLSelectElement>('[data-mode]')!;
+        const valEl = field.querySelector<HTMLInputElement>('[data-val]')!;
+        builder[key] = { mode: modeSel.value as CronBuilder[FieldKey]['mode'], value: valEl.value.trim() };
+      }
+      try {
+        const expr = builderToExpression(builder);
+        exprEl.value = expr;
+        evaluate(expr);
+      } catch (e) {
+        if (e instanceof CronToolError) {
+          showError(errEl, e.message);
+        }
+      }
+    }
+
+    let exprTimer: number | undefined;
+    exprEl.addEventListener('input', () => {
+      window.clearTimeout(exprTimer);
+      exprTimer = window.setTimeout(() => evaluate(exprEl.value), 110);
     });
-    for (const b of root.querySelectorAll<HTMLButtonElement>('.cron-preset')) {
-      b.addEventListener('click', () => {
-        input.value = b.dataset.expr || '';
-        run();
+
+    for (const chip of $$<HTMLButtonElement>('[data-presets] .ct-chip')) {
+      chip.addEventListener('click', () => {
+        exprEl.value = chip.dataset.expr || '';
+        evaluate(exprEl.value);
+        exprEl.focus();
       });
     }
-    copyBtn.addEventListener('click', async () => {
+
+    for (const field of $$<HTMLElement>('[data-field]')) {
+      const modeSel = field.querySelector<HTMLSelectElement>('[data-mode]')!;
+      const valEl = field.querySelector<HTMLInputElement>('[data-val]')!;
+      modeSel.addEventListener('change', () => {
+        if (modeSel.value === 'every') valEl.value = '*';
+        else if (modeSel.value === 'step' && !valEl.value.trim()) valEl.value = '15';
+        else if (modeSel.value === 'range' && !valEl.value.trim()) valEl.value = '1-5';
+        else if (modeSel.value === 'list' && !valEl.value.trim()) valEl.value = '1,15';
+        valEl.placeholder = MODE_PLACEHOLDER[modeSel.value];
+        rebuildFromBuilder();
+      });
+      valEl.addEventListener('input', () => {
+        window.clearTimeout(exprTimer);
+        exprTimer = window.setTimeout(rebuildFromBuilder, 110);
+      });
+    }
+
+    async function copyText(text: string, msg: string) {
+      if (!text) return;
       try {
-        await navigator.clipboard.writeText(input.value.trim());
-        status.textContent = 'Copied expression.';
-        status.className = 'tu-status cron-status ok';
+        await navigator.clipboard.writeText(text);
+        flash(msg);
       } catch {
-        status.textContent = 'Copy blocked — select the expression manually.';
-        status.className = 'tu-status cron-status bad';
+        flash('Clipboard blocked — select and copy manually.');
+      }
+    }
+
+    $('[data-copy-expr]').addEventListener('click', () => copyText(lastValidExpr, 'Copied expression.'));
+
+    $('[data-copy-runs]').addEventListener('click', () => {
+      if (!lastRuns.length) return;
+      const text = lastRuns.map((r, i) => `${i + 1}. ${r.local} (${r.relative})`).join('\n');
+      copyText(text, `Copied ${lastRuns.length} next run times.`);
+    });
+
+    $('[data-download]').addEventListener('click', () => {
+      const lines = [
+        `Cron expression: ${lastValidExpr}`,
+        '',
+        lastRuns.map((r, i) => `${i + 1}. ${r.local} (${r.relative})`).join('\n'),
+      ];
+      const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cron-next-runs.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      flash('Downloaded next run times as .txt.');
+    });
+
+    $('[data-sample]').addEventListener('click', () => {
+      exprEl.value = DEFAULT_EXPRESSION;
+      evaluate(DEFAULT_EXPRESSION);
+      exprEl.focus();
+    });
+
+    $('[data-clear]').addEventListener('click', () => {
+      exprEl.value = '';
+      evaluate('');
+      exprEl.focus();
+    });
+
+    root.addEventListener('keydown', (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        evaluate(exprEl.value);
       }
     });
-    run();
+
+    // First paint: real result for the default sample, no empty output frame.
+    evaluate(DEFAULT_EXPRESSION);
   }
 </script>
+
+<style is:global>
+  .ct-root {
+    --ct-ok: #15803d;
+    --ct-ok-bg: #ecfdf3;
+    --ct-ok-border: #bbf7d0;
+    --ct-bad: #b91c1c;
+    --ct-bad-bg: #fef2f2;
+    --ct-bad-border: #fecaca;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--fg);
+    font-family: inherit;
+  }
+  html[data-theme="dark"] .ct-root {
+    --ct-ok: #4ade80;
+    --ct-ok-bg: rgba(34, 197, 94, 0.1);
+    --ct-ok-border: rgba(34, 197, 94, 0.28);
+    --ct-bad: #fca5a5;
+    --ct-bad-bg: rgba(239, 68, 68, 0.1);
+    --ct-bad-border: rgba(239, 68, 68, 0.3);
+  }
+  .ct-root *, .ct-root *::before, .ct-root *::after { box-sizing: border-box; }
+  .ct-root [hidden] { display: none !important; }
+  .ct-root button, .ct-root input, .ct-root select { font: inherit; }
+  .ct-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+  .ct-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .ct-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--bg-soft);
+  }
+  .ct-headtitle { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .ct-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .ct-headright { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .ct-badge { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid transparent; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .ct-badge.ok { color: var(--ct-ok); background: var(--ct-ok-bg); border-color: var(--ct-ok-border); }
+  .ct-badge.bad { color: var(--ct-bad); background: var(--ct-bad-bg); border-color: var(--ct-bad-border); }
+  .ct-badge.empty { color: var(--muted); background: var(--bg-hover); border-color: var(--line); }
+
+  .ct-inrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px 4px; }
+  .ct-in { flex: 1 1 260px; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); color: var(--fg); font-size: 13.5px; outline: none; }
+  .ct-in:focus { border-color: var(--accent); background: var(--card); }
+  .ct-inrow-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .ct-btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--fg);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  }
+  .ct-btn:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+
+  .ct-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 4px; }
+  .ct-chip {
+    height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card); color: var(--fg); font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .ct-chip:hover { border-color: var(--accent); background: var(--bg-soft); color: var(--accent); }
+
+  .ct-macro { margin: 8px 14px 0; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--bg-soft); font-size: 12.5px; color: var(--muted); }
+  .ct-err { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin: 10px 14px 0; padding: 9px 11px; border: 1px solid var(--ct-bad-border); border-radius: 9px; background: var(--ct-bad-bg); font-size: 12.5px; line-height: 1.5; }
+  .ct-err b { color: var(--ct-bad); }
+  .ct-err span { color: var(--fg); overflow-wrap: anywhere; }
+
+  .ct-builder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px 14px 6px; }
+  .ct-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .ct-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .ct-range { font-size: 10.5px; color: var(--muted); opacity: 0.8; line-height: 1.3; overflow-wrap: anywhere; }
+  .ct-fieldrow { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .ct-sel, .ct-val { width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-soft); color: var(--fg); font-size: 12.5px; outline: none; }
+  .ct-sel { cursor: pointer; }
+  .ct-sel:focus, .ct-val:focus { border-color: var(--accent); background: var(--card); }
+  .ct-hint { font-size: 11px; color: var(--muted); line-height: 1.35; min-height: 14px; overflow-wrap: anywhere; }
+
+  .ct-footrow { display: flex; justify-content: flex-end; padding: 4px 14px 12px; }
+  .ct-kbd { font-size: 11.5px; color: var(--muted); }
+
+  .ct-answer { padding: 12px 14px 4px; }
+  .ct-desc { font-size: 16px; font-weight: 600; line-height: 1.45; color: var(--fg); overflow-wrap: anywhere; }
+  .ct-norm { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .ct-normlabel { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .ct-norm code { font-size: 14px; color: var(--fg); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; overflow-wrap: anywhere; }
+
+  .ct-breakdown { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px 14px 6px; }
+  .ct-bf { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
+  .ct-bf-label { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .ct-bf-raw { font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+  .ct-bf-friendly { font-size: 11.5px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+
+  .ct-runshead { padding: 12px 14px 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .ct-runs { padding: 0 14px; }
+  .ct-run { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .ct-run:last-child { border-bottom: 0; }
+  .ct-run-idx { flex: 0 0 26px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .ct-run-local { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+  .ct-run-rel { flex: 0 0 auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .ct-empty { padding: 18px 14px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .ct-foot { padding: 10px 14px 12px; border-top: 1px solid var(--line); background: var(--bg-soft); font-size: 11.5px; color: var(--muted); }
+  .ct-copied { font-size: 12px; color: var(--ct-ok); min-width: 0; overflow-wrap: anywhere; }
+  .ct-copied:empty { display: none; }
+
+  @media (max-width: 1080px) {
+    .ct-builder, .ct-breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .ct-head { padding: 9px 12px; }
+    .ct-inrow { padding: 10px 12px 4px; }
+    .ct-chips { padding: 8px 12px 4px; }
+    .ct-builder, .ct-breakdown { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px 4px; }
+    .ct-answer { padding: 10px 12px 4px; }
+    .ct-runs { padding: 0 12px; }
+    .ct-foot { padding: 8px 12px 10px; }
+    .ct-inrow-actions { width: 100%; }
+    .ct-btn { flex: 1 1 auto; }
+    .ct-kbd { display: none; }
+  }
+</style>
