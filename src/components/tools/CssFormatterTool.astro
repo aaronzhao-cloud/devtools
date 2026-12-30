@@ -1,103 +1,955 @@
 ---
 import '../../styles/tool-ui.css';
-const sample = `body{margin:0;font-family:"Inter",sans-serif}
-.card{display:flex;gap:12px;padding:16px 20px;border-radius:12px;background:#fff}
-@media (max-width:640px){.card{flex-direction:column;padding:12px}}`;
+const sample = `/*! Demo storefront theme — editable sample */
+:root{--brand:#2563eb;--ink:#0f172a;--radius:12px}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Inter",sans-serif;color:var(--ink)}
+.card,.panel{display:flex;gap:12px;padding:16px 20px;border-radius:var(--radius);background:#fff}
+.card:hover,.card:focus-within{box-shadow:0 4px 16px rgba(15,23,42,.12)}
+.card .title{font:600 18px/1.3 "Inter",sans-serif}
+@media (max-width:640px){.card,.panel{flex-direction:column;padding:12px}}
+@supports (display:grid){.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}`;
 ---
 
-<div class="tu cssf">
-  <div class="tu-pane">
-    <div class="tu-outhead">
+<div class="tu cfm" data-cfm>
+  <div class="tu-pane cfm-input-pane">
+    <div class="cfm-pane-head">
       <span class="tu-head">CSS input</span>
+      <span class="cfm-pill">Local only · up to 5 MB</span>
+    </div>
+    <textarea
+      class="tu-ta cfm-in"
+      rows="12"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-label="CSS input"
+      placeholder="Paste CSS here, or drop a .css file below…"
+      set:text={sample}
+    ></textarea>
+
+    <div class="cfm-drop" tabindex="0" role="button" aria-label="Upload a CSS file">
+      <input
+        class="cfm-file"
+        type="file"
+        accept=".css,.txt,text/css,text/plain"
+        hidden
+      />
+      <span class="cfm-drop-icon" aria-hidden="true">↑</span>
+      <span class="cfm-drop-copy">
+        <strong>Drop a CSS file here</strong>
+        <small>or click to browse — .css or .txt up to 5 MB, read locally in this tab</small>
+      </span>
+    </div>
+
+    <div class="cfm-filecard" hidden>
+      <div class="cfm-fileinfo">
+        <strong class="cfm-file-name"></strong>
+        <span class="cfm-file-meta"></span>
+      </div>
+      <button class="tu-btn cfm-file-remove" type="button">Remove file</button>
+    </div>
+
+    <div class="cfm-controls">
+      <label class="cfm-opt">
+        <span>Indent</span>
+        <select class="cfm-indent" aria-label="Indent">
+          <option value="2" selected>2 spaces</option>
+          <option value="4">4 spaces</option>
+          <option value="tab">Tab</option>
+        </select>
+      </label>
+      <label class="cfm-check">
+        <input class="cfm-sel" type="checkbox" checked />
+        <span>One selector per line</span>
+      </label>
+      <label class="cfm-check">
+        <input class="cfm-blank" type="checkbox" checked />
+        <span>Blank line between rules</span>
+      </label>
+      <label class="cfm-check">
+        <input class="cfm-sort" type="checkbox" />
+        <span>Sort properties A→Z</span>
+      </label>
+      <label class="cfm-check">
+        <input class="cfm-strip" type="checkbox" />
+        <span>Remove comments (format)</span>
+      </label>
+      <label class="cfm-check">
+        <input class="cfm-license" type="checkbox" checked />
+        <span>Keep /*! license comments (minify)</span>
+      </label>
+    </div>
+
+    <div class="tu-btns cfm-actions">
+      <button class="tu-btn primary cfm-fmt" type="button" aria-pressed="true">Format CSS</button>
+      <button class="tu-btn cfm-min" type="button" aria-pressed="false">Minify CSS</button>
+      <button class="tu-btn cfm-swap" type="button">Use output as input</button>
+      <button class="tu-btn cfm-sample" type="button">Load sample</button>
+      <button class="tu-btn cfm-clear" type="button">Clear</button>
+    </div>
+
+    <p class="cfm-shortcuts">⌘/Ctrl + Enter formats · ⌘/Ctrl + Shift + Enter minifies · checked as you type · nothing leaves this tab</p>
+    <p class="tu-status cfm-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="cfm-kpis" aria-live="polite">
+    <div class="cfm-kpi"><span>Rules</span><strong class="cfm-k-rules">—</strong></div>
+    <div class="cfm-kpi"><span>Declarations</span><strong class="cfm-k-decls">—</strong></div>
+    <div class="cfm-kpi"><span>Selectors</span><strong class="cfm-k-selectors">—</strong></div>
+    <div class="cfm-kpi"><span>Output size</span><strong class="cfm-k-output">—</strong></div>
+  </div>
+
+  <div class="cfm-stats" hidden>
+    <span>At-rules <b class="cfm-st-at">0</b></span>
+    <span>Input <b class="cfm-st-input">0 B</b></span>
+    <span>Output <b class="cfm-st-bytes">0 B</b></span>
+    <span>Size <b class="cfm-st-saved">0%</b></span>
+    <span>Input lines <b class="cfm-st-inlines">0</b></span>
+    <span>Output lines <b class="cfm-st-outlines">0</b></span>
+    <span>Time <b class="cfm-st-time">0 ms</b></span>
+  </div>
+
+  <div class="tu-pane cfm-output-pane">
+    <div class="tu-outhead cfm-outhead">
+      <span class="tu-head cfm-out-title">Formatted CSS</span>
       <div class="tu-actions">
-        <label class="tu-opt" style="font-size:13px;display:flex;gap:6px;align-items:center">Indent
-          <select class="tu-input cssf-indent" style="width:auto;height:34px;padding:0 8px" aria-label="Indent size">
-            <option value="2">2 spaces</option>
-            <option value="4">4 spaces</option>
-            <option value="tab">Tab</option>
-          </select>
-        </label>
-        <button class="tu-btn cssf-copy" type="button">Copy result</button>
+        <button class="tu-btn cfm-copy" type="button" disabled>Copy CSS</button>
+        <button class="tu-btn primary cfm-dl" type="button" disabled>Download .css</button>
       </div>
     </div>
-    <textarea class="tu-ta cssf-in" rows="12" spellcheck="false" placeholder="Paste CSS here…" set:text={sample}></textarea>
-    <div class="tu-btns">
-      <button class="tu-btn primary cssf-fmt" type="button">Format CSS</button>
-      <button class="tu-btn cssf-min" type="button">Minify CSS</button>
-      <button class="tu-btn cssf-use" type="button">Use result as input</button>
-      <button class="tu-btn cssf-clear" type="button">Clear</button>
+    <div class="cfm-preview-meta">
+      <span class="cfm-preview-count"></span>
+      <span class="cfm-preview-note"></span>
     </div>
-    <p class="tu-status cssf-status" role="status"></p>
-  </div>
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Output</span>
-    <textarea class="tu-ta cssf-out" rows="12" readonly spellcheck="false" placeholder="Formatted or minified CSS appears here…"></textarea>
+
+    <div class="cfm-code-wrap">
+      <div class="cfm-code" role="region" aria-label="Formatted CSS preview" aria-live="polite" hidden></div>
+      <div class="cfm-empty cfm-empty-state">
+        <strong>No CSS yet</strong>
+        <span>Paste CSS or drop a file, then press Format CSS or Minify CSS.</span>
+      </div>
+    </div>
+
+    <div class="cfm-error" hidden role="alert">
+      <div class="cfm-error-head">
+        <strong class="cfm-error-title">CSS syntax error</strong>
+        <button class="tu-btn cfm-jump" type="button">Jump to first error</button>
+      </div>
+      <p class="cfm-error-msg"></p>
+      <div class="cfm-problems" role="list"></div>
+      <pre class="cfm-error-pre"></pre>
+    </div>
+
+    <p class="cfm-note">
+      Validates matching braces, brackets, parentheses, strings and comments locally. It does not check property names, values or run Stylelint, and sorting properties can change the cascade when shorthand and longhand declarations mix.
+    </p>
   </div>
 </div>
 
-<script>
-  import { formatCss, minifyCss } from '../../lib/markup';
-
-  for (const root of document.querySelectorAll<HTMLElement>('.cssf')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.cssf-in')!;
-    const out = root.querySelector<HTMLTextAreaElement>('.cssf-out')!;
-    const status = root.querySelector<HTMLElement>('.cssf-status')!;
-    const indentSel = root.querySelector<HTMLSelectElement>('.cssf-indent')!;
-    const setStatus = (msg: string, cls = '') => {
-      status.textContent = msg;
-      status.className = 'tu-status cssf-status' + (cls ? ' ' + cls : '');
-    };
-    const indent = () => (indentSel.value === 'tab' ? '\t' : ' '.repeat(Number(indentSel.value) || 2));
-
-    const run = (mode: 'fmt' | 'min') => {
-      const src = input.value;
-      if (!src.trim()) {
-        out.value = '';
-        setStatus('Paste some CSS first.', 'bad');
-        return;
-      }
-      const res = mode === 'fmt' ? formatCss(src, indent()) : minifyCss(src);
-      if (!res.ok) {
-        out.value = '';
-        setStatus(res.message, 'bad');
-        return;
-      }
-      out.value = res.value;
-      if (mode === 'fmt') {
-        setStatus(`Formatted — ${res.value.split('\n').length} lines.`, 'ok');
-      } else {
-        const before = new TextEncoder().encode(src).length;
-        const after = new TextEncoder().encode(res.value).length;
-        const pct = before > 0 ? Math.round((1 - after / before) * 100) : 0;
-        setStatus(`Minified — ${before} → ${after} bytes (${pct}% smaller).`, 'ok');
-      }
-    };
-    root.querySelector('.cssf-fmt')!.addEventListener('click', () => run('fmt'));
-    root.querySelector('.cssf-min')!.addEventListener('click', () => run('min'));
-    root.querySelector('.cssf-use')!.addEventListener('click', () => {
-      if (!out.value) return;
-      input.value = out.value;
-      input.focus();
-      setStatus('Output moved to the input box.', 'ok');
-    });
-    root.querySelector('.cssf-clear')!.addEventListener('click', () => {
-      input.value = '';
-      out.value = '';
-      setStatus('');
-      input.focus();
-    });
-    root.querySelector('.cssf-copy')!.addEventListener('click', async () => {
-      if (!out.value) { setStatus('Nothing to copy yet — run Format or Minify first.', 'bad'); return; }
-      try {
-        await navigator.clipboard.writeText(out.value);
-        setStatus('Copied to clipboard.', 'ok');
-      } catch {
-        setStatus('Copy blocked — select the text manually.', 'bad');
-      }
-    });
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run('fmt');
-    });
-    run('fmt');
+<style is:global>
+  .cfm {
+    --cfm-ok: #15803d;
+    --cfm-bad: #b91c1c;
+    --cfm-err-bg: #fef2f2;
+    --cfm-err-border: #fecaca;
+    --cfm-err-fg: #7f1d1d;
+    --cfm-err-pre-bg: #fff1f2;
+    --cfm-tag: #0f766e;
+    --cfm-attr: #1d4ed8;
+    --cfm-str: #b45309;
+    --cfm-comment: #64748b;
+    --cfm-cdata: #7e22ce;
+    --cfm-pi: #9d174d;
+    --cfm-doctype: #475569;
+    --cfm-punct: #64748b;
+    --cfm-line-no-bg: #f8fafc;
   }
+  html[data-theme="dark"] .cfm {
+    --cfm-ok: #86efac;
+    --cfm-bad: #fca5a5;
+    --cfm-err-bg: rgba(220, 38, 38, 0.1);
+    --cfm-err-border: rgba(220, 38, 38, 0.45);
+    --cfm-err-fg: #fecaca;
+    --cfm-err-pre-bg: rgba(127, 29, 29, 0.3);
+    --cfm-tag: #5eead4;
+    --cfm-attr: #93c5fd;
+    --cfm-str: #fcd34d;
+    --cfm-comment: #94a3b8;
+    --cfm-cdata: #d8b4fe;
+    --cfm-pi: #f9a8d4;
+    --cfm-doctype: #cbd5e1;
+    --cfm-punct: #94a3b8;
+    --cfm-line-no-bg: rgba(15, 23, 42, 0.35);
+  }
+  .cfm .cfm-t-value { color: var(--fg, #0f172a); }
+
+  .cfm [hidden] { display: none !important; }
+  .cfm .cfm-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .cfm .cfm-pane-head .tu-head { margin-bottom: 0; }
+  .cfm .cfm-pill {
+    font-size: 11.5px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .cfm .cfm-in {
+    min-height: 205px;
+    line-height: 1.55;
+  }
+
+  .cfm .cfm-drop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 11px 14px;
+    border: 1px dashed var(--line, #cbd5e1);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    color: var(--fg, #0f172a);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .cfm .cfm-drop:hover,
+  .cfm .cfm-drop:focus-visible,
+  .cfm .cfm-drop.dragover {
+    border-color: var(--accent, #2563eb);
+    background: var(--accent-soft, rgba(37, 99, 235, 0.08));
+    outline: none;
+  }
+  .cfm .cfm-drop-icon {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent-soft, rgba(37, 99, 235, 0.12));
+    color: var(--accent, #2563eb);
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .cfm .cfm-drop-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .cfm .cfm-drop-copy strong { font-size: 13.5px; font-weight: 600; }
+  .cfm .cfm-drop-copy small { color: var(--muted, #64748b); font-size: 12px; line-height: 1.4; }
+
+  .cfm .cfm-filecard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+  }
+  .cfm .cfm-fileinfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .cfm .cfm-file-name {
+    font-size: 13.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cfm .cfm-file-meta { font-size: 12px; color: var(--muted); }
+  .cfm .cfm-filecard .tu-btn { flex: none; padding: 6px 10px; font-size: 12.5px; min-height: 34px; }
+
+  .cfm .cfm-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 18px;
+    margin-top: 12px;
+  }
+  .cfm .cfm-opt {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cfm .cfm-opt select {
+    font: inherit;
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--code-bg, #f8fafc);
+    color: var(--fg, #0f172a);
+    min-width: 132px;
+  }
+  .cfm .cfm-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    color: var(--fg, #0f172a);
+    min-height: 38px;
+    cursor: pointer;
+  }
+  .cfm .cfm-check input { width: 16px; height: 16px; accent-color: var(--accent, #2563eb); }
+
+  .cfm .cfm-actions {
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .cfm .cfm-fmt.is-active,
+  .cfm .cfm-min.is-active {
+    border-color: var(--accent, #2563eb);
+    box-shadow: inset 0 0 0 1px var(--accent, #2563eb);
+  }
+  .cfm .cfm-shortcuts {
+    margin: 9px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .cfm .cfm-status.ok { color: var(--cfm-ok); }
+  .cfm .cfm-status.bad { color: var(--cfm-bad); }
+
+  .cfm .cfm-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .cfm .cfm-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--card, #fff);
+    min-width: 0;
+  }
+  .cfm .cfm-kpi span {
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cfm .cfm-kpi strong {
+    font-size: 17px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .cfm .cfm-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 10px;
+    padding: 0 2px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .cfm .cfm-stats b { color: var(--fg, #0f172a); font-weight: 600; }
+
+  .cfm .cfm-output-pane { margin-top: 16px; }
+  .cfm .cfm-outhead { align-items: center; margin-bottom: 4px; }
+  .cfm .cfm-preview-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    min-height: 18px;
+    margin: 2px 0 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .cfm .cfm-preview-count { font-weight: 600; color: var(--fg, #0f172a); }
+  .cfm .cfm-code-wrap {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    min-height: 230px;
+    max-height: 580px;
+    overflow: auto;
+    position: relative;
+  }
+  .cfm .cfm-code {
+    font: 12.5px/1.65 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    min-width: max-content;
+    padding: 8px 0;
+  }
+  .cfm .cfm-line { display: flex; align-items: flex-start; }
+  .cfm .cfm-no {
+    flex: none;
+    width: 56px;
+    padding-right: 12px;
+    text-align: right;
+    color: var(--muted);
+    background: var(--cfm-line-no-bg);
+    user-select: none;
+    position: sticky;
+    left: 0;
+    border-right: 1px solid var(--line);
+  }
+  .cfm .cfm-line-src {
+    white-space: pre;
+    padding: 0 18px 0 12px;
+    color: var(--fg, #0f172a);
+  }
+  .cfm .cfm-t-comment { color: var(--cfm-comment); font-style: italic; }
+  .cfm .cfm-t-string { color: var(--cfm-str); }
+  .cfm .cfm-t-at { color: var(--cfm-pi); font-weight: 600; }
+  .cfm .cfm-t-property { color: var(--cfm-attr); }
+  .cfm .cfm-t-selector { color: var(--cfm-tag); font-weight: 600; }
+  .cfm .cfm-t-punct { color: var(--cfm-punct); }
+  .cfm .cfm-t-value { color: var(--cfg, var(--fg, #0f172a)); }
+
+  .cfm .cfm-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 230px;
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .cfm .cfm-empty strong { color: var(--fg, #0f172a); font-size: 14.5px; }
+
+  .cfm .cfm-error {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--cfm-err-border);
+    border-radius: 10px;
+    background: var(--cfm-err-bg);
+    color: var(--cfm-err-fg);
+  }
+  .cfm .cfm-error-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .cfm .cfm-error-head .tu-btn { padding: 4px 10px; font-size: 12.5px; min-height: 30px; }
+  .cfm .cfm-error-msg { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; }
+  .cfm .cfm-error-pre {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--cfm-err-pre-bg);
+    color: inherit;
+    overflow: auto;
+    max-height: 220px;
+    font: 12.5px/1.6 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    white-space: pre;
+  }
+  .cfm .cfm-note {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .cfm .cfm-problems {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0 0 8px;
+  }
+  .cfm .cfm-problem {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 9px;
+    border: 1px solid var(--cfm-err-border);
+    border-radius: 7px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+  }
+  .cfm .cfm-problem:hover,
+  .cfm .cfm-problem:focus-visible {
+    background: rgba(127, 29, 29, 0.06);
+    outline: none;
+    border-color: currentColor;
+  }
+  .cfm .cfm-problem b {
+    flex: none;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .cfm .cfm-problem span { min-width: 0; }
+
+  @media (max-width: 720px) {
+    .cfm .cfm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cfm .cfm-outhead { flex-wrap: wrap; align-items: flex-start; }
+    .cfm .cfm-outhead .tu-actions { flex-wrap: wrap; }
+    .cfm .cfm-controls { gap: 8px 12px; }
+    .cfm .cfm-opt { width: 100%; }
+    .cfm .cfm-opt select { width: 100%; min-width: 0; }
+    .cfm .cfm-code-wrap { max-height: 440px; }
+    .cfm .cfm-no { width: 44px; padding-right: 8px; }
+    .cfm .cfm-line-src { padding: 0 12px 0 8px; }
+    .cfm .cfm-drop { align-items: flex-start; }
+  }
+</style>
+
+<script>
+  import {
+    cssFormatDownloadName,
+    formatCssDocument,
+    highlightCssLines,
+    type CssMode,
+    type CssIndent,
+  } from '../../lib/css-formatter';
+
+  const SAMPLE = `/*! Demo storefront theme — editable sample */
+:root{--brand:#2563eb;--ink:#0f172a;--radius:12px}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Inter",sans-serif;color:var(--ink)}
+.card,.panel{display:flex;gap:12px;padding:16px 20px;border-radius:var(--radius);background:#fff}
+.card:hover,.card:focus-within{box-shadow:0 4px 16px rgba(15,23,42,.12)}
+.card .title{font:600 18px/1.3 "Inter",sans-serif}
+@media (max-width:640px){.card,.panel{flex-direction:column;padding:12px}}
+@supports (display:grid){.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}`;
+
+  const MAX_FILE_BYTES = 5 * 1024 * 1024;
+  const PREVIEW_LINE_LIMIT = 800;
+  const MAX_PROBLEMS_SHOWN = 12;
+
+  function formatBytes(n: number): string {
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      /* fall through to legacy path */
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function initCssFormatter(root: HTMLElement) {
+    const input = root.querySelector<HTMLTextAreaElement>('.cfm-in')!;
+    const drop = root.querySelector<HTMLElement>('.cfm-drop')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.cfm-file')!;
+    const fileCard = root.querySelector<HTMLElement>('.cfm-filecard')!;
+    const fileNameEl = root.querySelector<HTMLElement>('.cfm-file-name')!;
+    const fileMetaEl = root.querySelector<HTMLElement>('.cfm-file-meta')!;
+    const fileRemoveBtn = root.querySelector<HTMLButtonElement>('.cfm-file-remove')!;
+    const indentSel = root.querySelector<HTMLSelectElement>('.cfm-indent')!;
+    const selChk = root.querySelector<HTMLInputElement>('.cfm-sel')!;
+    const blankChk = root.querySelector<HTMLInputElement>('.cfm-blank')!;
+    const sortChk = root.querySelector<HTMLInputElement>('.cfm-sort')!;
+    const stripChk = root.querySelector<HTMLInputElement>('.cfm-strip')!;
+    const licenseChk = root.querySelector<HTMLInputElement>('.cfm-license')!;
+    const fmtBtn = root.querySelector<HTMLButtonElement>('.cfm-fmt')!;
+    const minBtn = root.querySelector<HTMLButtonElement>('.cfm-min')!;
+    const swapBtn = root.querySelector<HTMLButtonElement>('.cfm-swap')!;
+    const sampleBtn = root.querySelector<HTMLButtonElement>('.cfm-sample')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.cfm-clear')!;
+    const statusEl = root.querySelector<HTMLElement>('.cfm-status')!;
+    const kRules = root.querySelector<HTMLElement>('.cfm-k-rules')!;
+    const kDecls = root.querySelector<HTMLElement>('.cfm-k-decls')!;
+    const kSelectors = root.querySelector<HTMLElement>('.cfm-k-selectors')!;
+    const kOutput = root.querySelector<HTMLElement>('.cfm-k-output')!;
+    const statsEl = root.querySelector<HTMLElement>('.cfm-stats')!;
+    const stAt = root.querySelector<HTMLElement>('.cfm-st-at')!;
+    const stInput = root.querySelector<HTMLElement>('.cfm-st-input')!;
+    const stBytes = root.querySelector<HTMLElement>('.cfm-st-bytes')!;
+    const stSaved = root.querySelector<HTMLElement>('.cfm-st-saved')!;
+    const stInLines = root.querySelector<HTMLElement>('.cfm-st-inlines')!;
+    const stOutLines = root.querySelector<HTMLElement>('.cfm-st-outlines')!;
+    const stTime = root.querySelector<HTMLElement>('.cfm-st-time')!;
+    const outTitle = root.querySelector<HTMLElement>('.cfm-out-title')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.cfm-copy')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.cfm-dl')!;
+    const previewCount = root.querySelector<HTMLElement>('.cfm-preview-count')!;
+    const previewNote = root.querySelector<HTMLElement>('.cfm-preview-note')!;
+    const codeWrap = root.querySelector<HTMLElement>('.cfm-code-wrap')!;
+    const codeEl = root.querySelector<HTMLElement>('.cfm-code')!;
+    const emptyEl = root.querySelector<HTMLElement>('.cfm-empty-state')!;
+    const errorEl = root.querySelector<HTMLElement>('.cfm-error')!;
+    const errorMsg = root.querySelector<HTMLElement>('.cfm-error-msg')!;
+    const errorPre = root.querySelector<HTMLElement>('.cfm-error-pre')!;
+    const problemsEl = root.querySelector<HTMLElement>('.cfm-problems')!;
+    const jumpBtn = root.querySelector<HTMLButtonElement>('.cfm-jump')!;
+
+    let mode: CssMode = 'format';
+    let lastOutput = '';
+    let lastMode: CssMode = 'format';
+    let currentFileName = '';
+    let firstErrorPos = -1;
+    let timer = 0;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      statusEl.textContent = msg;
+      statusEl.className = 'tu-status cfm-status' + (kind ? ' ' + kind : '');
+    };
+
+    const setModeButtons = () => {
+      fmtBtn.classList.toggle('is-active', mode === 'format');
+      minBtn.classList.toggle('is-active', mode === 'min');
+      fmtBtn.setAttribute('aria-pressed', String(mode === 'format'));
+      minBtn.setAttribute('aria-pressed', String(mode === 'min'));
+    };
+
+    const resetOutput = () => {
+      lastOutput = '';
+      copyBtn.disabled = true;
+      dlBtn.disabled = true;
+      codeEl.hidden = true;
+      codeEl.innerHTML = '';
+      emptyEl.hidden = false;
+      previewCount.textContent = '';
+      previewNote.textContent = '';
+      errorEl.hidden = true;
+      errorMsg.textContent = '';
+      problemsEl.innerHTML = '';
+      errorPre.textContent = '';
+      firstErrorPos = -1;
+    };
+
+    const resetStats = () => {
+      kRules.textContent = '—';
+      kDecls.textContent = '—';
+      kSelectors.textContent = '—';
+      kOutput.textContent = '—';
+      statsEl.hidden = true;
+    };
+
+    const renderPreview = (output: string, totalLines: number) => {
+      const source = output.endsWith('\n') ? output.slice(0, -1) : output;
+      const lines = source.split('\n');
+      const shown = lines.slice(0, PREVIEW_LINE_LIMIT);
+      const previewText = shown.join('\n');
+      const highlighted = highlightCssLines(previewText);
+      codeEl.innerHTML = highlighted
+        .map((html, idx) => `<div class="cfm-line"><span class="cfm-no" aria-hidden="true">${idx + 1}</span><span class="cfm-line-src">${html || ' '}</span></div>`)
+        .join('');
+      codeEl.hidden = false;
+      emptyEl.hidden = true;
+      previewCount.textContent = totalLines > shown.length
+        ? `Showing first ${shown.length.toLocaleString()} of ${totalLines.toLocaleString()} lines`
+        : `${totalLines.toLocaleString()} ${totalLines === 1 ? 'line' : 'lines'} shown`;
+      previewNote.textContent = totalLines > shown.length
+        ? 'Preview is capped for speed — Copy and Download always include the complete output.'
+        : 'Line numbers match the downloaded file.';
+      codeWrap.scrollTop = 0;
+    };
+
+    const jumpTo = (pos: number) => {
+      if (!Number.isFinite(pos) || pos < 0) return;
+      const at = Math.min(pos, input.value.length);
+      input.focus();
+      input.setSelectionRange(at, Math.min(at + 1, input.value.length));
+      const line = input.value.slice(0, at).split('\n').length;
+      const lineHeight = parseFloat(getComputedStyle(input).lineHeight) || 20;
+      input.scrollTop = Math.max(0, (line - 3) * lineHeight);
+    };
+
+    const renderError = (res: Extract<ReturnType<typeof formatCssDocument>, { ok: false }>) => {
+      lastOutput = '';
+      copyBtn.disabled = true;
+      dlBtn.disabled = true;
+      codeEl.hidden = true;
+      codeEl.innerHTML = '';
+      emptyEl.hidden = true;
+      previewCount.textContent = '';
+      previewNote.textContent = '';
+      errorEl.hidden = false;
+      firstErrorPos = res.position;
+      errorMsg.textContent = `Line ${res.line}, column ${res.column}: ${res.message}`;
+      errorPre.textContent = res.snippet;
+      problemsEl.innerHTML = '';
+      const shown = res.problems.slice(0, MAX_PROBLEMS_SHOWN);
+      for (const p of shown) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cfm-problem';
+        btn.setAttribute('role', 'listitem');
+        btn.dataset.pos = String(p.position);
+        const loc = document.createElement('b');
+        loc.textContent = `${p.line}:${p.column}`;
+        const msg = document.createElement('span');
+        msg.textContent = p.message;
+        btn.append(loc, msg);
+        problemsEl.appendChild(btn);
+      }
+      if (res.problems.length > shown.length) {
+        const more = document.createElement('p');
+        more.className = 'cfm-note';
+        more.textContent = `Plus ${res.problems.length - shown.length} more issue${res.problems.length - shown.length === 1 ? '' : 's'} — fix the first ones and the rest will refresh.`;
+        problemsEl.appendChild(more);
+      }
+      outTitle.textContent = 'CSS syntax error';
+    };
+
+    const run = () => {
+      const text = input.value;
+      if (!text.trim()) {
+        resetOutput();
+        resetStats();
+        outTitle.textContent = mode === 'min' ? 'Minified CSS' : 'Formatted CSS';
+        setStatus('Paste some CSS to format or minify. It stays in this browser tab.', '');
+        return;
+      }
+      const res = formatCssDocument(text, {
+        mode,
+        indent: indentSel.value as CssIndent,
+        selectorPerLine: selChk.checked,
+        blankLineBetweenRules: blankChk.checked,
+        sortProperties: sortChk.checked,
+        stripComments: stripChk.checked,
+        keepLicenseComments: licenseChk.checked,
+      });
+      if (!res.ok) {
+        resetStats();
+        renderError(res);
+        setStatus(`CSS error on line ${res.line}, column ${res.column} — ${res.problems.length} problem${res.problems.length === 1 ? '' : 's'} found.`, 'bad');
+        return;
+      }
+      lastOutput = res.output;
+      lastMode = mode;
+      copyBtn.disabled = false;
+      dlBtn.disabled = false;
+      errorEl.hidden = true;
+      firstErrorPos = -1;
+      outTitle.textContent = mode === 'min' ? 'Minified CSS' : 'Formatted CSS';
+      renderPreview(res.output, res.stats.outputLines);
+      kRules.textContent = res.stats.rules.toLocaleString();
+      kDecls.textContent = res.stats.declarations.toLocaleString();
+      kSelectors.textContent = res.stats.selectors.toLocaleString();
+      kOutput.textContent = formatBytes(res.stats.outputBytes);
+      stAt.textContent = res.stats.atRules.toLocaleString();
+      stInput.textContent = formatBytes(res.stats.inputBytes);
+      stBytes.textContent = formatBytes(res.stats.outputBytes);
+      stSaved.textContent = res.stats.savedPercent >= 0
+        ? `${res.stats.savedPercent}% smaller`
+        : `${Math.abs(res.stats.savedPercent)}% larger`;
+      stInLines.textContent = res.stats.inputLines.toLocaleString();
+      stOutLines.textContent = res.stats.outputLines.toLocaleString();
+      stTime.textContent = `${res.ms < 10 ? res.ms.toFixed(1) : Math.round(res.ms)} ms`;
+      statsEl.hidden = false;
+      if (mode === 'min') {
+        setStatus(`Minified to ${res.stats.outputLines} ${res.stats.outputLines === 1 ? 'line' : 'lines'} (${Math.abs(res.stats.savedPercent)}% ${res.stats.savedPercent >= 0 ? 'smaller' : 'larger'}) — checked locally, nothing uploaded.`, 'ok');
+      } else {
+        const indentLabel = indentSel.value === 'tab' ? 'tabs' : `${indentSel.value} spaces`;
+        setStatus(`Formatted with ${indentLabel} — ${res.stats.rules} rule${res.stats.rules === 1 ? '' : 's'}, ${res.stats.declarations} declaration${res.stats.declarations === 1 ? '' : 's'}; checked locally, nothing uploaded.`, 'ok');
+      }
+    };
+
+    const scheduleRun = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(run, 300);
+    };
+
+    const setMode = (next: CssMode) => {
+      mode = next;
+      setModeButtons();
+      run();
+    };
+
+    const showFile = (name: string, size: number) => {
+      currentFileName = name;
+      fileNameEl.textContent = name;
+      fileMetaEl.textContent = `${formatBytes(size)} · read locally, never uploaded`;
+      fileCard.hidden = false;
+    };
+
+    const clearFile = () => {
+      currentFileName = '';
+      fileIn.value = '';
+      fileCard.hidden = true;
+    };
+
+    const readFile = (file: File) => {
+      if (file.size > MAX_FILE_BYTES) {
+        setStatus(`${file.name} is ${formatBytes(file.size)} — over the 5 MB limit. Split the file or paste the part you need.`, 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        input.value = String(reader.result ?? '');
+        showFile(file.name, file.size);
+        run();
+      };
+      reader.onerror = () => {
+        setStatus(`Could not read ${file.name} — try copying the text and pasting it instead.`, 'bad');
+      };
+      reader.readAsText(file);
+    };
+
+    fmtBtn.addEventListener('click', () => setMode('format'));
+    minBtn.addEventListener('click', () => setMode('min'));
+    indentSel.addEventListener('change', scheduleRun);
+    selChk.addEventListener('change', scheduleRun);
+    blankChk.addEventListener('change', scheduleRun);
+    sortChk.addEventListener('change', scheduleRun);
+    stripChk.addEventListener('change', scheduleRun);
+    licenseChk.addEventListener('change', scheduleRun);
+    input.addEventListener('input', scheduleRun);
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        setMode(e.shiftKey ? 'min' : 'format');
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastOutput) {
+        setStatus('Nothing to copy yet — format or minify some CSS first.', 'bad');
+        return;
+      }
+      const ok = await copyText(lastOutput);
+      if (ok) {
+        const old = copyBtn.textContent;
+        copyBtn.textContent = 'Copied ✓';
+        window.setTimeout(() => { copyBtn.textContent = old || 'Copy CSS'; }, 1400);
+        setStatus(`Copied ${formatBytes(new Blob([lastOutput]).size)} of CSS to the clipboard.`, 'ok');
+      } else {
+        setStatus('Copy was blocked by the browser — download the file or select the preview text instead.', 'bad');
+      }
+    });
+
+    dlBtn.addEventListener('click', () => {
+      if (!lastOutput) {
+        setStatus('Nothing to download yet — format or minify some CSS first.', 'bad');
+        return;
+      }
+      const name = cssFormatDownloadName(currentFileName, lastMode);
+      const blob = new Blob([lastOutput], { type: 'text/css;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus(`Downloaded ${name} (${formatBytes(new Blob([lastOutput]).size)}) from your browser.`, 'ok');
+    });
+
+    swapBtn.addEventListener('click', () => {
+      if (!lastOutput) {
+        setStatus('Format or minify some CSS first, then you can copy the result back into the input.', 'bad');
+        return;
+      }
+      input.value = lastOutput;
+      clearFile();
+      run();
+      input.focus();
+    });
+
+    sampleBtn.addEventListener('click', () => {
+      input.value = SAMPLE;
+      clearFile();
+      setModeButtons();
+      run();
+      setStatus('Loaded the sample storefront stylesheet — edit it freely or paste your own CSS.', 'ok');
+    });
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      clearFile();
+      resetOutput();
+      resetStats();
+      outTitle.textContent = mode === 'min' ? 'Minified CSS' : 'Formatted CSS';
+      setStatus('Cleared. Paste CSS or drop a file whenever you are ready.', '');
+      input.focus();
+    });
+
+    jumpBtn.addEventListener('click', () => jumpTo(firstErrorPos));
+    problemsEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.cfm-problem');
+      if (!btn) return;
+      const pos = Number(btn.dataset.pos);
+      jumpTo(pos);
+    });
+
+    drop.addEventListener('click', () => fileIn.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileIn.click();
+      }
+    });
+    fileIn.addEventListener('change', () => {
+      const f = fileIn.files && fileIn.files[0];
+      if (f) readFile(f);
+    });
+    fileRemoveBtn.addEventListener('click', () => {
+      clearFile();
+      setStatus('Removed the file from this page. Your loaded CSS is still in the input box.', '');
+    });
+    ['dragenter', 'dragover'].forEach((ev) => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        drop.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        drop.classList.remove('dragover');
+      });
+    });
+    drop.addEventListener('drop', (e) => {
+      const dt = (e as DragEvent).dataTransfer;
+      const f = dt && dt.files && dt.files[0];
+      if (f) readFile(f);
+    });
+
+    setModeButtons();
+    run();
+  }
+
+  document.querySelectorAll<HTMLElement>('.cfm').forEach((root) => initCssFormatter(root));
 </script>
