@@ -1,101 +1,983 @@
 ---
 import '../../styles/tool-ui.css';
+import {
+  computeAgeDetail,
+  ageMilestones,
+  ageGap,
+  formatAgeYmd,
+  AGE_SAMPLES,
+  type AgeDetail,
+} from '../../lib/age-calculator';
+import { todayISO } from '../../lib/time-tools';
+
+const today = todayISO();
+const defRes = computeAgeDetail('1990-05-15', today);
+if (!defRes.ok) throw new Error(defRes.message);
+const def: AgeDetail = defRes.value;
+const msRes = ageMilestones('1990-05-15', today);
+const milestones = msRes.ok ? msRes.value : [];
+const gapRes = ageGap('1990-05-15', '1995-08-20');
+const gap = gapRes.ok ? gapRes.value : null;
+const nf = new Intl.NumberFormat('en-US');
+const nb = def.nextBirthday;
+const nbLine = nb.isToday
+  ? `Today — turning ${nb.turning}`
+  : `Next birthday: ${nb.date} (${nb.weekday}) — in ${nb.daysUntil} ${nb.daysUntil === 1 ? 'day' : 'days'} (${nb.weeksUntil} ${nb.weeksUntil === 1 ? 'week' : 'weeks'}, ${nb.extraDays} ${nb.extraDays === 1 ? 'day' : 'days'}), turning ${nb.turning}`;
 ---
 
-<div class="tu agec">
-  <div class="tu-pane">
-    <div class="tu-row2" style="flex-wrap:wrap;gap:14px">
-      <label class="tu-field" style="flex:0 0 210px">
-        <span>Date of birth</span>
-        <input class="tu-input agec-birth" type="date" value="1990-05-15" />
-      </label>
-      <label class="tu-field" style="flex:0 0 210px">
-        <span>Age at date (defaults to today)</span>
-        <input class="tu-input agec-on" type="date" />
-      </label>
-      <button class="tu-btn agec-today" type="button" style="margin-top:22px;align-self:flex-start">Use today</button>
+<div class="tu agx" data-agx>
+  <div class="tu-pane agx-input-pane">
+    <div class="agx-pane-head">
+      <span class="tu-head">Age calculator</span>
+      <span class="agx-pill">Local only · exact calendar age</span>
     </div>
-    <p class="tu-status agec-status" role="status"></p>
+
+    <div class="agx-grid">
+      <label class="agx-opt">
+        <span>Date of birth</span>
+        <input class="agx-birth" type="date" value="1990-05-15" min="0001-01-01" max="9999-12-31" aria-label="Date of birth" />
+      </label>
+      <label class="agx-opt">
+        <span>Age as of <em>(blank = today)</em></span>
+        <div class="agx-on-row">
+          <input class="agx-on" type="date" min="0001-01-01" max="9999-12-31" aria-label="Age as of date, leave blank for today" />
+          <button class="tu-btn agx-today" type="button">Use today</button>
+        </div>
+      </label>
+      <label class="agx-opt">
+        <span>Count months by</span>
+        <select class="agx-mode" aria-label="Month counting method">
+          <option value="calendar" selected>Calendar months (standard)</option>
+          <option value="fixed30">Fixed 30-day months (360-day year)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="agx-chips" role="group" aria-label="Example birth dates">
+      {AGE_SAMPLES.map((s) => (
+        <button class="agx-chip" type="button" data-birth={s.birth}>{s.label}</button>
+      ))}
+    </div>
+
+    <div class="tu-btns agx-actions">
+      <button class="tu-btn primary agx-run" type="button">Calculate</button>
+      <button class="tu-btn agx-sample" type="button">Load sample</button>
+      <button class="tu-btn agx-clear" type="button">Clear</button>
+    </div>
+    <p class="agx-shortcuts">Cmd/Ctrl + Enter recalculates · updates as you type · dates stay in this tab</p>
+    <p class="tu-status agx-status" role="status" aria-live="polite">As of {def.on}: {formatAgeYmd(def)} old.</p>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Your age</span>
-    <div class="agec-hero" style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px"></div>
-    <div class="tu-rows agec-rows"></div>
+  <div class="agx-result-card" aria-live="polite">
+    <div class="agx-result-main">
+      <span class="agx-result-kicker">Age on {def.on} ({def.onWeekday})</span>
+      <strong class="agx-result-line">{formatAgeYmd(def)}</strong>
+      <span class="agx-result-sub">Born {def.bornText} ({def.bornWeekday}) · {def.starSign} · chronological {def.chronological}</span>
+      <span class="agx-nb-line">{nbLine}</span>
+    </div>
+    <div class="agx-result-actions">
+      <button class="tu-btn agx-copy-res" type="button">Copy result</button>
+      <button class="tu-btn primary agx-dl" type="button">Download .txt</button>
+    </div>
+  </div>
+
+  <div class="agx-error" hidden role="alert">
+    <strong class="agx-error-title">Date error</strong>
+    <p class="agx-error-msg"></p>
+  </div>
+
+  <div class="agx-hero">
+    <div class="agx-hero-card"><strong class="agx-h-years">{def.years}</strong><span>Years</span></div>
+    <div class="agx-hero-card"><strong class="agx-h-months">{def.months}</strong><span>Months</span></div>
+    <div class="agx-hero-card"><strong class="agx-h-days">{def.days}</strong><span>Days</span></div>
+  </div>
+
+  <div class="agx-kpis">
+    <div class="agx-kpi"><span>Total days</span><strong class="agx-k-days">{nf.format(def.totalDays)}</strong></div>
+    <div class="agx-kpi"><span>Total weeks</span><strong class="agx-k-weeks">{nf.format(def.totalWeeks)}</strong></div>
+    <div class="agx-kpi"><span>Total months</span><strong class="agx-k-months">{nf.format(def.totalMonths)}</strong></div>
+    <div class="agx-kpi"><span>Total hours</span><strong class="agx-k-hours">{nf.format(def.totalHours)}</strong></div>
+    <div class="agx-kpi"><span>Born on a</span><strong class="agx-k-born">{def.bornWeekday}</strong></div>
+    <div class="agx-kpi"><span>Star sign</span><strong class="agx-k-sign">{def.starSign}</strong></div>
+    <div class="agx-kpi"><span>Next birthday</span><strong class="agx-k-nb">{nb.isToday ? 'Today' : `${nb.daysUntil} d`}</strong></div>
+    <div class="agx-kpi"><span>Chronological</span><strong class="agx-k-chrono">{def.chronological}</strong></div>
+  </div>
+
+  <div class="tu-pane agx-detail-pane">
+    <div class="agx-pane-head">
+      <span class="tu-head">Age in every unit</span>
+      <span class="agx-pill">Computed from {def.birth} to {def.on}</span>
+    </div>
+    <div class="tu-rows agx-rows">
+      <div class="tu-row"><span>Age in months</span><strong class="agx-r-months">{nf.format(def.totalMonths)} months, {def.extraMonthDays} {def.extraMonthDays === 1 ? 'day' : 'days'}</strong></div>
+      <div class="tu-row"><span>Age in weeks</span><strong class="agx-r-weeks">{nf.format(def.totalWeeks)} weeks, {def.extraWeekDays} {def.extraWeekDays === 1 ? 'day' : 'days'}</strong></div>
+      <div class="tu-row"><span>Age in days</span><strong class="agx-r-days">{nf.format(def.totalDays)} days</strong></div>
+      <div class="tu-row"><span>Age in hours</span><strong class="agx-r-hours">{nf.format(def.totalHours)} hours</strong></div>
+      <div class="tu-row"><span>Age in minutes</span><strong class="agx-r-minutes">{nf.format(def.totalMinutes)} minutes</strong></div>
+      <div class="tu-row"><span>Age in seconds</span><strong class="agx-r-seconds">{nf.format(def.totalSeconds)} seconds</strong></div>
+      <div class="tu-row"><span>Born on</span><strong class="agx-r-born">{def.bornWeekday}, {def.bornText}</strong></div>
+      <div class="tu-row"><span>Next birthday</span><strong class="agx-r-nb">{nb.date} ({nb.weekday}) · turning {nb.turning}</strong></div>
+    </div>
+  </div>
+
+  <div class="tu-pane agx-ms-pane">
+    <div class="agx-pane-head">
+      <span class="tu-head">Milestone birthdays</span>
+      <span class="agx-pill">Dates follow the same day-of-month rule</span>
+    </div>
+    <div class="agx-table-wrap">
+      <table class="agx-table agx-ms-table">
+        <thead>
+          <tr><th>Age</th><th>Milestone</th><th>Date</th><th>Weekday</th><th>Status</th></tr>
+        </thead>
+        <tbody class="agx-ms-body">
+          {milestones.map((m) => (
+            <tr class={m.daysUntil >= 0 ? 'agx-ms-next' : 'agx-ms-passed'}>
+              <td><strong>{m.age}</strong></td>
+              <td>{m.label}</td>
+              <td>{m.date}</td>
+              <td>{m.weekday}</td>
+              <td>{m.passed ? 'Passed' : m.daysUntil === 0 ? 'Today' : `in ${m.daysUntil} days`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tu-pane agx-gap-pane">
+    <div class="agx-pane-head">
+      <span class="tu-head">Age gap between two dates</span>
+      <span class="agx-pill">Older / younger difference</span>
+    </div>
+    <div class="agx-grid agx-gap-grid">
+      <label class="agx-opt">
+        <span>First date of birth</span>
+        <input class="agx-gap-a" type="date" value="1990-05-15" min="0001-01-01" max="9999-12-31" aria-label="First date of birth" />
+      </label>
+      <label class="agx-opt">
+        <span>Second date of birth</span>
+        <input class="agx-gap-b" type="date" value="1995-08-20" min="0001-01-01" max="9999-12-31" aria-label="Second date of birth" />
+      </label>
+    </div>
+    <div class="agx-gap-out">
+      <div class="agx-gap-lines">
+        <strong class="agx-gap-line">{gap ? `${formatAgeYmd(gap)} apart` : 'Enter two dates'}</strong>
+        <span class="agx-gap-meta">{gap ? `${gap.earlier} (${gap.earlierWeekday}) is earlier · ${nf.format(gap.totalDays)} days · ${nf.format(gap.totalMonths)} whole months` : ''}</span>
+      </div>
+      <div class="agx-gap-actions">
+        <button class="tu-btn agx-gap-swap" type="button">Swap</button>
+        <button class="tu-btn agx-gap-copy" type="button">Copy gap</button>
+      </div>
+    </div>
+    <p class="agx-gap-err" hidden role="alert"></p>
+  </div>
+
+  <div class="tu-pane agx-batch-pane">
+    <div class="agx-pane-head">
+      <span class="tu-head">Batch age lookup</span>
+      <span class="agx-pill">One date of birth per line</span>
+    </div>
+    <label class="agx-check">
+      <input class="agx-batch-chk" type="checkbox" />
+      <span>Batch mode — calculate ages for a list of dates of birth at once</span>
+    </label>
+    <div class="agx-batch-wrap" hidden>
+      <label class="agx-opt">
+        <span>Dates of birth (YYYY-MM-DD, one per line)</span>
+        <textarea class="tu-ta agx-batch-in" rows="4" spellcheck="false" autocomplete="off" placeholder="1990-05-15&#10;2004-02-29&#10;2000-01-01&#10;2010-06-15" aria-label="Dates of birth, one per line">1990-05-15&#10;2004-02-29&#10;2000-01-01&#10;2010-06-15</textarea>
+      </label>
+      <div class="agx-drop" tabindex="0" role="button" aria-label="Upload a text file of dates of birth">
+        <input class="agx-file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden />
+        <span class="agx-drop-icon" aria-hidden="true">↑</span>
+        <span class="agx-drop-copy">
+          <strong>Drop a text file here</strong>
+          <small>or click to browse — .txt or .csv with one YYYY-MM-DD date per line, up to 2 MB, read locally</small>
+        </span>
+      </div>
+      <p class="agx-drop-err" hidden role="alert"></p>
+      <div class="agx-filecard" hidden>
+        <div class="agx-fileinfo">
+          <strong class="agx-file-name"></strong>
+          <span class="agx-file-meta"></span>
+        </div>
+        <button class="tu-btn agx-file-remove" type="button">Remove file</button>
+      </div>
+      <div class="agx-batch-result">
+        <div class="agx-batch-head">
+          <strong>Batch results</strong>
+          <span class="agx-batch-stats"></span>
+        </div>
+        <div class="agx-table-wrap">
+          <table class="agx-table">
+            <thead>
+              <tr><th>Line</th><th>Date of birth</th><th>Age</th><th>Total days</th><th>Next birthday</th><th>Status</th></tr>
+            </thead>
+            <tbody class="agx-tbody"></tbody>
+          </table>
+        </div>
+        <div class="tu-actions agx-batch-actions">
+          <button class="tu-btn agx-copy-batch" type="button">Copy all</button>
+          <button class="tu-btn primary agx-dl-batch" type="button">Download .tsv</button>
+        </div>
+        <p class="agx-batch-note"></p>
+      </div>
+    </div>
   </div>
 </div>
 
+<style is:global>
+  .agx {
+    --agx-line: rgba(148, 163, 184, 0.28);
+    --agx-soft: rgba(148, 163, 184, 0.12);
+    --agx-accent: #0f766e;
+    --agx-accent-soft: rgba(15, 118, 110, 0.11);
+    --agx-bad: #dc2626;
+    --agx-bad-soft: rgba(220, 38, 38, 0.1);
+    --agx-good: #15803d;
+    --agx-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .agx * { box-sizing: border-box; }
+  .agx .tu-pane { margin-top: 0; min-width: 0; }
+  .agx-pane-head,
+  .agx-batch-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .agx-pill {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--agx-line);
+    opacity: 0.85;
+    white-space: nowrap;
+  }
+  .agx-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .agx-opt {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .agx-opt > span { opacity: 0.82; font-weight: 600; }
+  .agx-opt em { font-style: normal; font-weight: 400; opacity: 0.7; }
+  .agx select,
+  .agx input[type='date'],
+  .agx input[type='text'] {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--agx-line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .agx-on-row { display: flex; gap: 6px; min-width: 0; }
+  .agx-on-row input { flex: 1 1 120px; min-width: 0; }
+  .agx-on-row .tu-btn { flex: 0 0 auto; white-space: nowrap; }
+  .agx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .agx-chip {
+    border: 1px solid var(--agx-line);
+    background: var(--agx-soft);
+    color: inherit;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-family: var(--agx-mono);
+    cursor: pointer;
+  }
+  .agx-chip:hover { filter: brightness(1.08); }
+  .agx-actions { flex-wrap: wrap; }
+  .agx-shortcuts { font-size: 12px; opacity: 0.7; margin: 8px 0 4px; }
+  .agx-status.ok { color: var(--agx-good); }
+  .agx-status.bad { color: var(--agx-bad); }
+
+  .agx-result-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--agx-line);
+    border-radius: 12px;
+    background: var(--agx-accent-soft);
+    min-width: 0;
+  }
+  .agx-result-main { display: grid; gap: 4px; min-width: 0; flex: 1 1 260px; }
+  .agx-result-kicker {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    opacity: 0.7;
+    font-weight: 700;
+  }
+  .agx-result-line {
+    font-size: clamp(22px, 3.6vw, 32px);
+    line-height: 1.2;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  .agx-result-sub,
+  .agx-nb-line { font-size: 13px; opacity: 0.84; overflow-wrap: anywhere; }
+  .agx-result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .agx-error {
+    border: 1px solid var(--agx-bad);
+    background: var(--agx-bad-soft);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--agx-bad);
+    font-size: 13px;
+  }
+  .agx-error p { margin: 4px 0 0; }
+
+  .agx-hero {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .agx-hero-card {
+    border: 1px solid var(--agx-line);
+    border-radius: 12px;
+    padding: 12px 10px;
+    text-align: center;
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .agx-hero-card strong {
+    font-size: clamp(26px, 4vw, 36px);
+    line-height: 1.05;
+    font-family: var(--agx-mono);
+  }
+  .agx-hero-card span {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.72;
+    font-weight: 600;
+  }
+
+  .agx-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .agx-kpi {
+    border: 1px solid var(--agx-line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .agx-kpi span {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.68;
+    font-weight: 600;
+  }
+  .agx-kpi strong { font-size: 17px; overflow-wrap: anywhere; }
+
+  .agx-rows .tu-row { gap: 12px; }
+  .agx-rows .tu-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .agx-table-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    margin-top: 10px;
+  }
+  .agx-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .agx-table th,
+  .agx-table td {
+    text-align: left;
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--agx-line);
+    white-space: nowrap;
+  }
+  .agx-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
+  .agx-ms-next td { background: var(--agx-accent-soft); }
+  .agx-ms-passed td { opacity: 0.55; }
+  .agx-row-bad td { color: var(--agx-bad); }
+  .agx-row-bad td.agx-td-wrap { white-space: normal; }
+
+  .agx-gap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agx-gap-out {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--agx-line);
+    border-radius: 10px;
+    background: var(--agx-soft);
+    min-width: 0;
+  }
+  .agx-gap-lines { display: grid; gap: 3px; min-width: 0; flex: 1 1 220px; }
+  .agx-gap-line { font-size: 19px; overflow-wrap: anywhere; }
+  .agx-gap-meta { font-size: 12.5px; opacity: 0.78; overflow-wrap: anywhere; }
+  .agx-gap-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .agx-gap-err { color: var(--agx-bad); font-size: 13px; margin: 8px 0 0; }
+
+  .agx-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; margin: 10px 0 4px; }
+  .agx-check input { margin-top: 2px; }
+  .agx-batch-wrap { display: grid; gap: 10px; min-width: 0; }
+  .agx-batch-wrap[hidden] { display: none; }
+  .agx-drop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1.5px dashed var(--agx-line);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .agx-drop:hover,
+  .agx-drop:focus-visible { border-color: var(--agx-accent); outline: none; }
+  .agx-drop.agx-drag { border-color: var(--agx-accent); background: var(--agx-accent-soft); }
+  .agx-drop-icon {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--agx-soft);
+    font-weight: 700;
+  }
+  .agx-drop-copy { display: grid; gap: 2px; min-width: 0; }
+  .agx-drop-copy small { opacity: 0.75; }
+  .agx-drop-err { color: var(--agx-bad); font-size: 12.5px; margin: 0; }
+  .agx-filecard {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--agx-line);
+    border-radius: 10px;
+    min-width: 0;
+  }
+  .agx-filecard[hidden] { display: none; }
+  .agx-fileinfo { display: grid; gap: 2px; min-width: 0; }
+  .agx-file-name { font-size: 13px; overflow-wrap: anywhere; }
+  .agx-file-meta { font-size: 12px; opacity: 0.72; }
+  .agx-batch-result {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  .agx-batch-stats { font-size: 12.5px; opacity: 0.8; }
+  .agx-batch-actions { flex-wrap: wrap; }
+  .agx-batch-note { font-size: 12px; opacity: 0.7; margin: 0; }
+
+  @media (max-width: 860px) {
+    .agx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .agx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .agx-grid,
+    .agx-gap-grid { grid-template-columns: minmax(0, 1fr); }
+    .agx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .agx-hero { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .agx-hero-card { padding: 10px 4px; }
+    .agx-hero-card strong { font-size: 24px; }
+    .agx-table th:nth-child(4),
+    .agx-table td:nth-child(4),
+    .agx-ms-table th:nth-child(4),
+    .agx-ms-table td:nth-child(4) { display: none; }
+    .agx-rows .tu-row { flex-wrap: wrap; }
+    .agx-rows .tu-row strong { text-align: left; }
+  }
+</style>
+
 <script>
-  import { computeAge, todayISO } from '../../lib/time-tools';
+  import {
+    computeAgeDetail,
+    ageMilestones,
+    ageGap,
+    formatAgeYmd,
+    formatAgeBatchTsv,
+    formatAgeReport,
+    ageDownloadName,
+    ageBatch,
+    type AgeDetail,
+    type AgeBatchRow,
+  } from '../../lib/age-calculator';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.agec')) {
-    const birthIn = root.querySelector<HTMLInputElement>('.agec-birth')!;
-    const onIn = root.querySelector<HTMLInputElement>('.agec-on')!;
-    const hero = root.querySelector<HTMLElement>('.agec-hero')!;
-    const rowsEl = root.querySelector<HTMLElement>('.agec-rows')!;
-    const status = root.querySelector<HTMLElement>('.agec-status')!;
+  const MAX_FILE = 2 * 1024 * 1024;
+  const DEFAULT_BIRTH = '1990-05-15';
 
+  function copyText(text: string): Promise<boolean> {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text: string): boolean {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+  function downloadText(name: string, text: string, mime = 'text/plain;charset=utf-8') {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function formatBytes(n: number): string {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+  function todayIso(): string {
+    const now = new Date();
+    const y = String(now.getFullYear()).padStart(4, '0');
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  for (const root of document.querySelectorAll<HTMLElement>('.agx')) {
     const nf = new Intl.NumberFormat('en-US');
+    const birthIn = root.querySelector<HTMLInputElement>('.agx-birth')!;
+    const onIn = root.querySelector<HTMLInputElement>('.agx-on')!;
+    const modeSel = root.querySelector<HTMLSelectElement>('.agx-mode')!;
+    const todayBtn = root.querySelector<HTMLButtonElement>('.agx-today')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.agx-run')!;
+    const sampleBtn = root.querySelector<HTMLButtonElement>('.agx-sample')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.agx-clear')!;
+    const status = root.querySelector<HTMLElement>('.agx-status')!;
 
-    const addRow = (label: string, value: string) => {
-      const row = document.createElement('div');
-      row.className = 'tu-row';
-      const k = document.createElement('span');
-      k.textContent = label;
-      const v = document.createElement('strong');
-      v.textContent = value;
-      row.append(k, v);
-      rowsEl.appendChild(row);
+    const resKicker = root.querySelector<HTMLElement>('.agx-result-kicker')!;
+    const resLine = root.querySelector<HTMLElement>('.agx-result-line')!;
+    const resSub = root.querySelector<HTMLElement>('.agx-result-sub')!;
+    const nbLine = root.querySelector<HTMLElement>('.agx-nb-line')!;
+    const copyResBtn = root.querySelector<HTMLButtonElement>('.agx-copy-res')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.agx-dl')!;
+    const errorBox = root.querySelector<HTMLElement>('.agx-error')!;
+    const errorMsg = root.querySelector<HTMLElement>('.agx-error-msg')!;
+
+    const hY = root.querySelector<HTMLElement>('.agx-h-years')!;
+    const hM = root.querySelector<HTMLElement>('.agx-h-months')!;
+    const hD = root.querySelector<HTMLElement>('.agx-h-days')!;
+    const kDays = root.querySelector<HTMLElement>('.agx-k-days')!;
+    const kWeeks = root.querySelector<HTMLElement>('.agx-k-weeks')!;
+    const kMonths = root.querySelector<HTMLElement>('.agx-k-months')!;
+    const kHours = root.querySelector<HTMLElement>('.agx-k-hours')!;
+    const kBorn = root.querySelector<HTMLElement>('.agx-k-born')!;
+    const kSign = root.querySelector<HTMLElement>('.agx-k-sign')!;
+    const kNb = root.querySelector<HTMLElement>('.agx-k-nb')!;
+    const kChrono = root.querySelector<HTMLElement>('.agx-k-chrono')!;
+    const rMonths = root.querySelector<HTMLElement>('.agx-r-months')!;
+    const rWeeks = root.querySelector<HTMLElement>('.agx-r-weeks')!;
+    const rDays = root.querySelector<HTMLElement>('.agx-r-days')!;
+    const rHours = root.querySelector<HTMLElement>('.agx-r-hours')!;
+    const rMinutes = root.querySelector<HTMLElement>('.agx-r-minutes')!;
+    const rSeconds = root.querySelector<HTMLElement>('.agx-r-seconds')!;
+    const rBorn = root.querySelector<HTMLElement>('.agx-r-born')!;
+    const rNb = root.querySelector<HTMLElement>('.agx-r-nb')!;
+    const msBody = root.querySelector<HTMLElement>('.agx-ms-body')!;
+
+    const gapA = root.querySelector<HTMLInputElement>('.agx-gap-a')!;
+    const gapB = root.querySelector<HTMLInputElement>('.agx-gap-b')!;
+    const gapLine = root.querySelector<HTMLElement>('.agx-gap-line')!;
+    const gapMeta = root.querySelector<HTMLElement>('.agx-gap-meta')!;
+    const gapSwap = root.querySelector<HTMLButtonElement>('.agx-gap-swap')!;
+    const gapCopy = root.querySelector<HTMLButtonElement>('.agx-gap-copy')!;
+    const gapErr = root.querySelector<HTMLElement>('.agx-gap-err')!;
+
+    const batchChk = root.querySelector<HTMLInputElement>('.agx-batch-chk')!;
+    const batchWrap = root.querySelector<HTMLElement>('.agx-batch-wrap')!;
+    const batchIn = root.querySelector<HTMLTextAreaElement>('.agx-batch-in')!;
+    const fileInput = root.querySelector<HTMLInputElement>('.agx-file')!;
+    const drop = root.querySelector<HTMLElement>('.agx-drop')!;
+    const dropErr = root.querySelector<HTMLElement>('.agx-drop-err')!;
+    const fileCard = root.querySelector<HTMLElement>('.agx-filecard')!;
+    const fileNameEl = root.querySelector<HTMLElement>('.agx-file-name')!;
+    const fileMetaEl = root.querySelector<HTMLElement>('.agx-file-meta')!;
+    const fileRemove = root.querySelector<HTMLButtonElement>('.agx-file-remove')!;
+    const batchStats = root.querySelector<HTMLElement>('.agx-batch-stats')!;
+    const tbody = root.querySelector<HTMLElement>('.agx-tbody')!;
+    const batchNote = root.querySelector<HTMLElement>('.agx-batch-note')!;
+    const copyBatchBtn = root.querySelector<HTMLButtonElement>('.agx-copy-batch')!;
+    const dlBatchBtn = root.querySelector<HTMLButtonElement>('.agx-dl-batch')!;
+
+    let current: AgeDetail | null = null;
+    let batchRows: AgeBatchRow[] = [];
+    let gapText = '';
+    let flashTimer: number | undefined;
+
+    const flash = (btn: HTMLButtonElement, text: string) => {
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent || '';
+      btn.textContent = text;
+      window.clearTimeout(flashTimer);
+      flashTimer = window.setTimeout(() => {
+        btn.textContent = btn.dataset.label || '';
+      }, 1500);
     };
-    const addHero = (num: string, label: string) => {
-      const box = document.createElement('div');
-      box.style.cssText = 'flex:1 1 96px;min-width:96px;border:1px solid var(--line, #e5e7eb);border-radius:12px;padding:12px 10px;text-align:center';
-      const b = document.createElement('div');
-      b.style.cssText = 'font-size:30px;font-weight:700;line-height:1.1';
-      b.textContent = num;
-      const s = document.createElement('div');
-      s.style.cssText = 'font-size:12.5px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.04em';
-      s.textContent = label;
-      box.append(b, s);
-      hero.appendChild(box);
+
+    const onText = (d: AgeDetail) =>
+      d.nextBirthday.isToday
+        ? `Today — turning ${d.nextBirthday.turning}`
+        : `Next birthday: ${d.nextBirthday.date} (${d.nextBirthday.weekday}) — in ${plural(d.nextBirthday.daysUntil, 'day')} (${plural(d.nextBirthday.weeksUntil, 'week')}, ${plural(d.nextBirthday.extraDays, 'day')}), turning ${d.nextBirthday.turning}`;
+
+    const renderMilestones = (birth: string, on: string) => {
+      msBody.replaceChildren();
+      const res = ageMilestones(birth, on);
+      if (!res.ok) return;
+      for (const m of res.value) {
+        const tr = document.createElement('tr');
+        tr.className = m.passed ? 'agx-ms-passed' : 'agx-ms-next';
+        const cells: Array<{ text: string; strong?: boolean }> = [
+          { text: String(m.age), strong: true },
+          { text: m.label },
+          { text: m.date },
+          { text: m.weekday },
+          { text: m.passed ? 'Passed' : m.daysUntil === 0 ? 'Today' : `in ${nf.format(m.daysUntil)} days` },
+        ];
+        for (const c of cells) {
+          const td = document.createElement('td');
+          if (c.strong) {
+            const b = document.createElement('strong');
+            b.textContent = c.text;
+            td.appendChild(b);
+          } else td.textContent = c.text;
+          tr.appendChild(td);
+        }
+        msBody.appendChild(tr);
+      }
     };
 
     const run = () => {
-      hero.replaceChildren();
-      rowsEl.replaceChildren();
-      const res = computeAge(birthIn.value, onIn.value);
+      const mode = modeSel.value === 'fixed30' ? 'fixed30' : 'calendar';
+      const res = computeAgeDetail(birthIn.value, onIn.value || todayIso(), { monthMode: mode });
       if (!res.ok) {
+        current = null;
+        errorBox.hidden = false;
+        errorMsg.textContent = res.message;
         status.textContent = res.message;
-        status.className = 'tu-status agec-status bad';
+        status.className = 'tu-status agx-status bad';
+        resKicker.textContent = 'No result';
+        resLine.textContent = '—';
+        resSub.textContent = 'Fix the highlighted date to see the age.';
+        nbLine.textContent = '';
+        for (const el of [hY, hM, hD, kDays, kWeeks, kMonths, kHours, kBorn, kSign, kNb, kChrono, rMonths, rWeeks, rDays, rHours, rMinutes, rSeconds, rBorn, rNb]) {
+          el.textContent = '—';
+        }
+        msBody.replaceChildren();
         return;
       }
-      const a = res.value;
-      const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-      addHero(String(a.years), a.years === 1 ? 'year' : 'years');
-      addHero(String(a.months), a.months === 1 ? 'month' : 'months');
-      addHero(String(a.days), a.days === 1 ? 'day' : 'days');
-      addRow('Age in total days', nf.format(a.totalDays));
-      addRow('Age in total weeks', `${nf.format(a.totalWeeks)} weeks, ${a.totalDays % 7} days`);
-      addRow('Age in total hours', nf.format(a.totalHours));
-      addRow('Born on a', a.bornWeekday);
-      addRow(
-        'Next birthday',
-        a.nextBirthday.daysUntil === 0
-          ? `Today! Turning ${a.nextBirthday.turning}`
-          : `${a.nextBirthday.date} (${a.nextBirthday.weekday}) — in ${plural(a.nextBirthday.daysUntil, 'day')}, turning ${a.nextBirthday.turning}`,
-      );
-      status.textContent = `As of ${onIn.value || todayISO()}: ${a.years} years, ${a.months} months and ${a.days} days old.`;
-      status.className = 'tu-status agec-status ok';
+      const d = res.value;
+      current = d;
+      errorBox.hidden = true;
+      errorMsg.textContent = '';
+      status.textContent = `As of ${d.on}: ${formatAgeYmd(d)} old.`;
+      status.className = 'tu-status agx-status ok';
+      resKicker.textContent = `Age on ${d.on} (${d.onWeekday})`;
+      resLine.textContent = formatAgeYmd(d);
+      resSub.textContent = `Born ${d.bornText} (${d.bornWeekday}) · ${d.starSign} · chronological ${d.chronological}`;
+      nbLine.textContent = onText(d);
+      hY.textContent = String(d.years);
+      hM.textContent = String(d.months);
+      hD.textContent = String(d.days);
+      kDays.textContent = nf.format(d.totalDays);
+      kWeeks.textContent = nf.format(d.totalWeeks);
+      kMonths.textContent = nf.format(d.totalMonths);
+      kHours.textContent = nf.format(d.totalHours);
+      kBorn.textContent = d.bornWeekday;
+      kSign.textContent = d.starSign;
+      kNb.textContent = d.nextBirthday.isToday ? 'Today' : `${nf.format(d.nextBirthday.daysUntil)} d`;
+      kChrono.textContent = d.chronological;
+      rMonths.textContent = `${nf.format(d.totalMonths)} months, ${plural(d.extraMonthDays, 'day')}`;
+      rWeeks.textContent = `${nf.format(d.totalWeeks)} weeks, ${plural(d.extraWeekDays, 'day')}`;
+      rDays.textContent = `${nf.format(d.totalDays)} days`;
+      rHours.textContent = `${nf.format(d.totalHours)} hours`;
+      rMinutes.textContent = `${nf.format(d.totalMinutes)} minutes`;
+      rSeconds.textContent = `${nf.format(d.totalSeconds)} seconds`;
+      rBorn.textContent = `${d.bornWeekday}, ${d.bornText}`;
+      rNb.textContent = `${d.nextBirthday.date} (${d.nextBirthday.weekday}) · turning ${d.nextBirthday.turning}`;
+      if (batchChk.checked) runBatch();
+      else renderMilestones(d.birth, d.on);
+    };
+
+    const runGap = () => {
+      gapErr.hidden = true;
+      gapErr.textContent = '';
+      const r = ageGap(gapA.value, gapB.value);
+      if (!r.ok) {
+        gapText = '';
+        gapLine.textContent = '—';
+        gapMeta.textContent = '';
+        gapErr.hidden = false;
+        gapErr.textContent = r.message;
+        return;
+      }
+      const g = r.value;
+      gapText = `${formatAgeYmd(g)} apart (${g.earlier} → ${g.later}) · ${nf.format(g.totalDays)} days · ${nf.format(g.totalMonths)} whole months`;
+      gapLine.textContent = g.totalDays === 0 ? 'Same date' : `${formatAgeYmd(g)} apart`;
+      gapMeta.textContent = g.totalDays === 0
+        ? 'Both dates are identical.'
+        : `${g.earlier} (${g.earlierWeekday}) is earlier · ${nf.format(g.totalDays)} days · ${nf.format(g.totalMonths)} whole months`;
+    };
+
+    const renderBatch = () => {
+      tbody.replaceChildren();
+      for (const r of batchRows) {
+        const tr = document.createElement('tr');
+        if (!r.ok) tr.className = 'agx-row-bad';
+        const cells: Array<{ text: string; wrap?: boolean }> = r.ok
+          ? [
+              { text: String(r.line) },
+              { text: r.birth || r.input },
+              { text: r.ymd || '' },
+              { text: nf.format(r.totalDays ?? 0) },
+              { text: `${r.nextBirthday || ''} · ${r.turning ?? ''}` },
+              { text: 'OK' },
+            ]
+          : [
+              { text: String(r.line) },
+              { text: r.input },
+              { text: r.error || 'Invalid date', wrap: true },
+              { text: '—' },
+              { text: '—' },
+              { text: 'Error' },
+            ];
+        for (const c of cells) {
+          const td = document.createElement('td');
+          if (c.wrap) td.className = 'agx-td-wrap';
+          td.textContent = c.text;
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    };
+
+    const runBatch = () => {
+      if (!batchChk.checked) return;
+      const onVal = onIn.value || todayIso();
+      const mode = modeSel.value === 'fixed30' ? 'fixed30' : 'calendar';
+      const res = ageBatch(batchIn.value, onVal, { monthMode: mode });
+      if (!res.ok) {
+        batchRows = [];
+        batchStats.textContent = '0 dates';
+        batchNote.textContent = res.message;
+        tbody.replaceChildren();
+        return;
+      }
+      batchRows = res.rows;
+      batchStats.textContent = `${res.rows.length} date${res.rows.length === 1 ? '' : 's'} · ${res.passed} OK · ${res.failed} error${res.failed === 1 ? '' : 's'}`;
+      batchNote.textContent = res.failed
+        ? `Line numbers match the input; fix the highlighted rows and the table updates automatically. Ages are as of ${onVal}.`
+        : `All dates converted as of ${onVal}. Copy all copies tab-separated values; Download .tsv saves the same table.`;
+      renderBatch();
     };
 
     birthIn.addEventListener('input', run);
     birthIn.addEventListener('change', run);
     onIn.addEventListener('input', run);
     onIn.addEventListener('change', run);
-    root.querySelector('.agec-today')!.addEventListener('click', () => {
-      onIn.value = todayISO();
+    modeSel.addEventListener('change', run);
+    todayBtn.addEventListener('click', () => {
+      onIn.value = todayIso();
       run();
     });
+    runBtn.addEventListener('click', run);
+    sampleBtn.addEventListener('click', () => {
+      birthIn.value = DEFAULT_BIRTH;
+      onIn.value = '';
+      modeSel.value = 'calendar';
+      run();
+    });
+    clearBtn.addEventListener('click', () => {
+      birthIn.value = '';
+      run();
+      status.textContent = 'Cleared — pick a date of birth to start again.';
+      status.className = 'tu-status agx-status';
+    });
+    for (const chip of root.querySelectorAll<HTMLButtonElement>('.agx-chip')) {
+      chip.addEventListener('click', () => {
+        birthIn.value = chip.dataset.birth || '';
+        onIn.value = '';
+        run();
+      });
+    }
+    copyResBtn.addEventListener('click', async () => {
+      if (!current) {
+        flash(copyResBtn, 'Nothing to copy');
+        return;
+      }
+      const ok = await copyText(formatAgeReport(current));
+      flash(copyResBtn, ok ? 'Copied' : 'Copy failed');
+    });
+    dlBtn.addEventListener('click', () => {
+      if (!current) {
+        flash(dlBtn, 'Nothing to download');
+        return;
+      }
+      downloadText(ageDownloadName(current.birth), formatAgeReport(current));
+      flash(dlBtn, 'Downloaded');
+    });
+
+    gapA.addEventListener('input', runGap);
+    gapA.addEventListener('change', runGap);
+    gapB.addEventListener('input', runGap);
+    gapB.addEventListener('change', runGap);
+    gapSwap.addEventListener('click', () => {
+      const t = gapA.value;
+      gapA.value = gapB.value;
+      gapB.value = t;
+      runGap();
+    });
+    gapCopy.addEventListener('click', async () => {
+      if (!gapText) {
+        flash(gapCopy, 'Nothing to copy');
+        return;
+      }
+      const ok = await copyText(gapText);
+      flash(gapCopy, ok ? 'Copied' : 'Copy failed');
+    });
+
+    batchChk.addEventListener('change', () => {
+      batchWrap.hidden = !batchChk.checked;
+      if (batchChk.checked) {
+        batchIn.value = `${current?.birth || DEFAULT_BIRTH}\n2004-02-29\n2000-01-01\n2010-06-15`;
+        runBatch();
+      } else if (current) {
+        renderMilestones(current.birth, current.on);
+      }
+    });
+    let batchTimer: number | undefined;
+    batchIn.addEventListener('input', () => {
+      window.clearTimeout(batchTimer);
+      batchTimer = window.setTimeout(runBatch, 200);
+    });
+
+    const handleFile = (file: File | null | undefined) => {
+      dropErr.hidden = true;
+      dropErr.textContent = '';
+      if (!file) return;
+      if (file.size > MAX_FILE) {
+        dropErr.hidden = false;
+        dropErr.textContent = `File is ${formatBytes(file.size)} — the limit is 2 MB. Split it into smaller lists or paste the dates instead.`;
+        return;
+      }
+      if (!/\.(txt|csv)$/i.test(file.name) && !/^text\/(plain|csv)$/.test(file.type)) {
+        dropErr.hidden = false;
+        dropErr.textContent = 'Unsupported file type. Use a .txt or .csv file with one date per line.';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        batchIn.value = String(reader.result || '');
+        fileNameEl.textContent = file.name;
+        fileMetaEl.textContent = `${formatBytes(file.size)} · read locally, never uploaded`;
+        fileCard.hidden = false;
+        runBatch();
+      };
+      reader.onerror = () => {
+        dropErr.hidden = false;
+        dropErr.textContent = 'Could not read that file. Try again or paste the dates into the box above.';
+      };
+      reader.readAsText(file);
+    };
+    drop.addEventListener('click', () => fileInput.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener('change', () => {
+      handleFile(fileInput.files && fileInput.files[0]);
+      fileInput.value = '';
+    });
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      drop.classList.add('agx-drag');
+    });
+    drop.addEventListener('dragleave', () => drop.classList.remove('agx-drag'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('agx-drag');
+      handleFile(e.dataTransfer?.files?.[0]);
+    });
+    fileRemove.addEventListener('click', () => {
+      fileCard.hidden = true;
+      fileNameEl.textContent = '';
+      fileMetaEl.textContent = '';
+      batchIn.value = `${current?.birth || DEFAULT_BIRTH}\n2004-02-29\n2000-01-01\n2010-06-15`;
+      dropErr.hidden = true;
+      runBatch();
+    });
+
+    copyBatchBtn.addEventListener('click', async () => {
+      if (!batchRows.length) {
+        flash(copyBatchBtn, 'Nothing to copy');
+        return;
+      }
+      const ok = await copyText(formatAgeBatchTsv(batchRows));
+      flash(copyBatchBtn, ok ? 'Copied' : 'Copy failed');
+    });
+    dlBatchBtn.addEventListener('click', () => {
+      if (!batchRows.length) {
+        flash(dlBatchBtn, 'Nothing to download');
+        return;
+      }
+      downloadText('age-batch.tsv', formatAgeBatchTsv(batchRows), 'text/tab-separated-values;charset=utf-8');
+      flash(dlBatchBtn, 'Downloaded');
+    });
+
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        run();
+        runGap();
+        if (batchChk.checked) runBatch();
+      }
+    });
+
+    // Initial paint uses the device's today (server-rendered HTML used build date).
     run();
+    runGap();
   }
 </script>
