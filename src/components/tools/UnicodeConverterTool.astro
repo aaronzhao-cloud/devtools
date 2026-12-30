@@ -1,6 +1,6 @@
 ---
 import '../../styles/tool-ui.css';
-const encodeSample = 'Café ☕ — 世界 😀';
+const encodeSample = 'Café ☕ — Ω 😀';
 ---
 
 <div class="tu unc" data-unc>
@@ -25,7 +25,7 @@ const encodeSample = 'Café ☕ — 世界 😀';
       autocomplete="off"
       autocapitalize="off"
       aria-label="Unicode input"
-      placeholder="Type text to escape, e.g. Café — 世界 😀"
+      placeholder="Type text to escape, e.g. Café — Ω 😀"
       set:text={encodeSample}
     ></textarea>
 
@@ -626,8 +626,8 @@ const encodeSample = 'Café ☕ — 世界 😀';
   const MAX_TABLE_ROWS = 500;
   const MAX_PREVIEW_CHARS = 20000;
   const MAX_PROBLEMS_SHOWN = 12;
-  const ENCODE_SAMPLE = 'Café ☕ — 世界 😀';
-  const DECODE_SAMPLE = 'Say \\u4E2D\\u6587 \\u{1F600} U+0041 \\uD83C\\uDF89 &#x4E16; &#30028; \\x41 %E4%B8%96';
+  const ENCODE_SAMPLE = 'Café ☕ — Ω 😀';
+  const DECODE_SAMPLE = 'Say \\u00E9 \\u{1F600} U+03A9 \\uD83C\\uDF89 &#x2615; &#937; \\x41 %C3%A9';
 
   async function copyText(text: string): Promise<boolean> {
     try {
@@ -732,7 +732,7 @@ const encodeSample = 'Café ☕ — 世界 😀';
       decodeOpts.hidden = enc;
       runBtn.textContent = enc ? 'Escape Unicode' : 'Decode to text';
       input.placeholder = enc
-        ? 'Type text to escape, e.g. Café — 世界 😀'
+        ? 'Type text to escape, e.g. Café — Ω 😀'
         : 'Paste escaped text: \\u4E16, \\u{1F600}, U+4E16, &#x4E16;, \\x41 or %E4%B8%96';
       k2Label.textContent = enc ? 'Escaped chars' : 'Decoded escapes';
     };

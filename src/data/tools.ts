@@ -2984,8 +2984,8 @@ export const tools: Tool[] = [
       { symptom: 'The output changed spaces or shows extra invisible characters', cause: 'The input contains non-breaking spaces, zero-width characters or bidi marks, which look like normal text.', fix: 'Check the Character inspector warning — invisible/control rows are highlighted and named, then remove them in the input if they are not wanted.' },
     ],
     examples: [
-      { title: 'Escape accents, CJK and emoji to JavaScript \\u escapes', input: 'Café ☕ — 世界 😀', output: 'Caf\\u00E9 \\u2615 \\u2014 \\u4E16\\u754C \\uD83D\\uDE00', note: 'Default options: JavaScript \\uXXXX, non-ASCII characters only; the emoji becomes a UTF-16 surrogate pair.' },
-      { title: 'Decode a mixed string in one pass', input: '\\u4E2D\\u6587 \\u{1F600} U+0041 &#x4E16;', output: '中文 😀 A 世', note: 'JavaScript escapes, an ES6 code-point escape, U+ notation and an HTML numeric entity all decode together.' },
+      { title: 'Escape accents, symbols and emoji to JavaScript \\u escapes', input: 'Café ☕ — Ω 😀', output: 'Caf\\u00E9 \\u2615 \\u2014 \\u03A9 \\uD83D\\uDE00', note: 'Default options: JavaScript \\uXXXX, non-ASCII characters only; the emoji becomes a UTF-16 surrogate pair.' },
+      { title: 'Decode a mixed string in one pass', input: '\\u00E9 \\u{1F600} U+03A9 &#x2615;', output: 'é 😀 Ω ☕', note: 'JavaScript escapes, an ES6 code-point escape, U+ notation and an HTML numeric entity all decode together.' },
     ],
     updated: '2026-12-30',
   },

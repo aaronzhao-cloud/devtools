@@ -14,29 +14,29 @@ import {
 } from '../src/lib/unicode-tool.ts';
 import { tools } from '../src/data/tools.ts';
 
-const SAMPLE = 'Café ☕ — 世界 😀';
+const SAMPLE = 'Café ☕ — Ω 😀';
 
 test('unicode escape: default JavaScript format escapes non-ASCII and uses surrogate pairs', () => {
   const r = escapeToUnicode(SAMPLE);
-  assert.equal(r.output, 'Caf\\u00E9 \\u2615 \\u2014 \\u4E16\\u754C \\uD83D\\uDE00');
-  assert.equal(r.stats.codePoints, 13);
-  assert.equal(r.stats.escapedCount, 6);
+  assert.equal(r.output, 'Caf\\u00E9 \\u2615 \\u2014 \\u03A9 \\uD83D\\uDE00');
+  assert.equal(r.stats.codePoints, 12);
+  assert.equal(r.stats.escapedCount, 5);
   assert.equal(r.stats.asciiCount, 7);
-  assert.equal(r.stats.nonAsciiCount, 6);
+  assert.equal(r.stats.nonAsciiCount, 5);
   assert.equal(r.stats.astralCount, 1);
   assert.equal(r.stats.surrogatePairs, 1);
   assert.equal(r.stats.invisibleCount, 0);
-  assert.equal(r.rows.length, 13);
-  assert.equal(r.rows[12].uplus, 'U+1F600');
+  assert.equal(r.rows.length, 12);
+  assert.equal(r.rows[11].uplus, 'U+1F600');
 });
 
 test('unicode escape: every output notation formats accents, CJK and emoji correctly', () => {
-  assert.equal(escapeToUnicode(SAMPLE, { format: 'es6' }).output, 'Caf\\u{00E9} \\u{2615} \\u{2014} \\u{4E16}\\u{754C} \\u{1F600}');
-  assert.equal(escapeToUnicode(SAMPLE, { format: 'html' }).output, 'Caf&#xE9; &#x2615; &#x2014; &#x4E16;&#x754C; &#x1F600;');
-  assert.equal(escapeToUnicode(SAMPLE, { format: 'htmlDec' }).output, 'Caf&#233; &#9749; &#8212; &#19990;&#30028; &#128512;');
+  assert.equal(escapeToUnicode(SAMPLE, { format: 'es6' }).output, 'Caf\\u{00E9} \\u{2615} \\u{2014} \\u{03A9} \\u{1F600}');
+  assert.equal(escapeToUnicode(SAMPLE, { format: 'html' }).output, 'Caf&#xE9; &#x2615; &#x2014; &#x3A9; &#x1F600;');
+  assert.equal(escapeToUnicode(SAMPLE, { format: 'htmlDec' }).output, 'Caf&#233; &#9749; &#8212; &#937; &#128512;');
   assert.equal(escapeToUnicode('Hi 世', { format: 'uplus' }).output, 'U+0048 U+0069 U+0020 U+4E16');
-  assert.equal(escapeToUnicode(SAMPLE, { format: 'python' }).output, 'Caf\\u00E9 \\u2615 \\u2014 \\u4E16\\u754C \\U0001F600');
-  assert.equal(escapeToUnicode(SAMPLE, { format: 'css' }).output, 'Caf\\00E9  \\2615  \\2014  \\4E16\\754C  \\01F600');
+  assert.equal(escapeToUnicode(SAMPLE, { format: 'python' }).output, 'Caf\\u00E9 \\u2615 \\u2014 \\u03A9 \\U0001F600');
+  assert.equal(escapeToUnicode(SAMPLE, { format: 'css' }).output, 'Caf\\00E9  \\2615  \\2014  \\03A9  \\01F600');
   assert.equal(escapeToUnicode('Hi 世', { format: 'url' }).output, 'Hi%20%E4%B8%96');
   assert.equal(escapeToUnicode('', { format: 'js' }).output, '');
 });
@@ -88,13 +88,13 @@ test('unicode inspector: one row per code point with byte and escape details', (
 });
 
 test('unicode decode: mixed escapes decode in one pass and merge surrogate pairs', () => {
-  const input = 'Say \\u4E2D\\u6587 \\u{1F600} U+0041 \\uD83C\\uDF89 &#x4E16; &#30028; \\x41 %E4%B8%96';
+  const input = 'Say \\u00E9 \\u{1F600} U+03A9 \\uD83C\\uDF89 &#x2615; &#937; \\x41 %C3%A9';
   const r = decodeUnicodeText(input);
   assert.equal(r.ok, true);
   if (!r.ok) return;
-  assert.equal(r.output, 'Say 中文 😀 A 🎉 世 界 A 世');
-  assert.equal(r.replacements, 9);
-  assert.equal(r.byType.js, 2);
+  assert.equal(r.output, 'Say é 😀 Ω 🎉 ☕ Ω A é');
+  assert.equal(r.replacements, 8);
+  assert.equal(r.byType.js, 1);
   assert.equal(r.byType.jsPair, 1);
   assert.equal(r.byType.es6, 1);
   assert.equal(r.byType.uplus, 1);
