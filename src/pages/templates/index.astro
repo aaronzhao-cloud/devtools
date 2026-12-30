@@ -1,0 +1,1229 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { site } from '../../config/site';
+import {
+  VALID_SAMPLE,
+  QUICK_SAMPLES,
+  JSON_TYPES,
+  JSON_RULES,
+  JSON_ESCAPES,
+  JSON_ERROR_CASES,
+  JSON_CHEATSHEET_TOOLS,
+  CHEATSHEET_DOWNLOAD_PATH,
+  CHEATSHEET_DOWNLOAD_NAME,
+  CHEATSHEET_CHECKED,
+} from '../../lib/json-cheatsheet';
+
+const canonical = `${site.domain}/templates/`;
+const title = 'JSON Cheat Sheet — Interactive Syntax & Error Fix | CodeTiny';
+const description =
+  'Copy-ready JSON cheat sheet with types, escapes, syntax rules and common errors. Paste JSON to validate it live, test examples, or fix a broken snippet.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      name: 'JSON Cheat Sheet',
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Any (browser)',
+      url: canonical,
+      description,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      publisher: { '@type': 'Organization', name: site.name, url: site.domain, email: site.email },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: site.name, item: site.domain },
+        { '@type': 'ListItem', position: 2, name: 'JSON', item: `${site.domain}/json/` },
+        { '@type': 'ListItem', position: 3, name: 'JSON Cheat Sheet', item: canonical },
+      ],
+    },
+  ],
+};
+
+---
+
+<BaseLayout title={title} description={description} canonical={canonical} jsonLd={jsonLd}>
+  <div class="cs-page" data-tool="json-cheat-sheet" data-tool-category="json" data-tool-mode="browser" data-share-url={canonical}>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">Tools</a>
+      <span class="sep">/</span>
+      <a href="/json/">JSON</a>
+      <span class="sep">/</span>
+      <span>JSON Cheat Sheet</span>
+    </nav>
+
+    <header class="cs-hero">
+      <div class="cs-hero-main">
+        <p class="cs-eyebrow">JSON quick reference · checked {CHEATSHEET_CHECKED} · <a class="cs-guide-link" href="/templates/guide/" aria-label="JSON Cheat Sheet guide">Guide <span aria-hidden="true">→</span></a></p>
+        <h1>JSON Cheat Sheet</h1>
+        <p class="cs-sub">
+          Paste JSON to validate it live, scan the syntax rules, or load a broken snippet and see the exact fix — all in your browser.
+        </p>
+      </div>
+      <ul class="cs-trust" aria-label="Privacy and availability">
+        <li>Runs in your browser</li>
+        <li>Nothing uploaded</li>
+        <li>Free, no signup</li>
+      </ul>
+    </header>
+
+    <section class="cs-workbench" id="checker" aria-label="Interactive JSON cheat sheet">
+      <div class="cs-panel cs-checker" data-checker data-state="valid">
+        <div class="cs-panel-head">
+          <div class="cs-panel-title-wrap">
+            <span class="cs-panel-title">Live JSON checker</span>
+            <span class="cs-local"><i aria-hidden="true"></i>Local · instant</span>
+          </div>
+          <span class="cs-status" data-status data-state="valid" role="status">Valid JSON</span>
+        </div>
+
+        <div class="cs-samples" role="group" aria-label="Load a sample">
+          {QUICK_SAMPLES.map((sample, i) => (
+            <button
+              type="button"
+              class={`cs-sample${i === 0 ? ' active' : ''}`}
+              data-sample={sample.id}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+            >
+              {sample.label}
+            </button>
+          ))}
+        </div>
+
+        <label class="cs-sr-only" for="json-cheat-input">JSON to validate</label>
+        <textarea
+          id="json-cheat-input"
+          class="cs-input"
+          data-json-input
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+          aria-describedby="cs-diagnostic"
+        >{VALID_SAMPLE}</textarea>
+
+        <div class="cs-diagnostic" id="cs-diagnostic" data-diagnostic aria-live="polite">
+          <div class="cs-diag-top">
+            <span class="cs-mark" data-diag-mark aria-hidden="true">✓</span>
+            <strong data-diag-title>Valid JSON</strong>
+            <span class="cs-loc" data-diag-loc hidden></span>
+          </div>
+          <p class="cs-diag-msg" data-diag-msg>Parsed as object with 2 top-level keys.</p>
+          <p class="cs-fix" data-diag-fix hidden></p>
+          <details class="cs-raw" data-diag-raw hidden>
+            <summary>Browser parser message</summary>
+            <code data-diag-raw-text></code>
+          </details>
+        </div>
+
+        <div class="cs-checker-foot">
+          <div class="cs-actions">
+            <button type="button" class="cs-btn primary" data-check>Check JSON</button>
+            <button type="button" class="cs-btn" data-reset>Reset sample</button>
+            <button type="button" class="cs-btn" data-copy-result disabled>Copy result</button>
+          </div>
+          <div class="cs-foot-right">
+            <span class="cs-stats" data-stats>14 lines · 221 chars</span>
+            <a class="cs-next" href="/json-formatter/" data-next>
+              <span data-next-label>Open in JSON Formatter</span> <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <aside class="cs-panel cs-reference" aria-labelledby="cs-reference-title" data-track-section="syntax_reference">
+        <div class="cs-panel-head cs-ref-head">
+          <span class="cs-panel-title" id="cs-reference-title">JSON syntax at a glance</span>
+          <div class="cs-ref-tools">
+            <div class="cs-export" role="group" aria-label="Copy, save or share this cheat sheet">
+              <button type="button" class="cs-export-btn" data-copy-md aria-label="Copy the JSON cheat sheet as Markdown" title="Copy the cheat sheet as Markdown">Copy .md</button>
+              <a class="cs-export-btn cs-export-primary" href={CHEATSHEET_DOWNLOAD_PATH} download={CHEATSHEET_DOWNLOAD_NAME} aria-label="Download the JSON cheat sheet as a Markdown file" title="Download the cheat sheet as Markdown">Save .md</a>
+              <button type="button" class="cs-export-btn" data-share aria-label="Share this JSON cheat sheet" title="Share this cheat sheet">Share</button>
+            </div>
+          </div>
+          <span class="cs-sr-only" data-export-status role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="cs-types">
+          {JSON_TYPES.map((type) => (
+            <div class="cs-type">
+              <code>{type.example}</code>
+              <span>{type.name}</span>
+              <small>{type.note}</small>
+            </div>
+          ))}
+        </div>
+
+        <h2 class="cs-minihead">4 hard rules</h2>
+        <ol class="cs-rules">
+          {JSON_RULES.map((rule, i) => (
+            <li>
+              <span class="cs-rule-num" aria-hidden="true">{i + 1}</span>
+              <div>
+                <b>{rule.title}</b>
+                <small>{rule.body}</small>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div class="cs-escape">
+          <span class="cs-escape-label">String escapes</span>
+          <div class="cs-escape-list">
+            {JSON_ESCAPES.map(([code, label]) => (
+              <span class="cs-escape-item"><code>{code}</code> {label}</span>
+            ))}
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="cs-section" aria-labelledby="cs-errors-title" data-track-section="cheat_sheet_error_cards">
+      <div class="cs-sec-head">
+        <div>
+          <p class="cs-eyebrow">Common JSON errors</p>
+          <h2 id="cs-errors-title">See the break. Load the fix.</h2>
+        </div>
+        <p class="cs-sec-sub">Every card loads straight into the checker above — try the broken version, then the valid one.</p>
+      </div>
+
+      <div class="cs-error-grid">
+        {JSON_ERROR_CASES.map((item, i) => (
+          <article class="cs-err-card" id={`error-${item.id}`}>
+            <div class="cs-err-head">
+              <h3>{item.title}</h3>
+              <span class="cs-err-idx" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            </div>
+            <p class="cs-err-why">{item.why}</p>
+            <div class="cs-compare">
+              <div class="cs-code wrong">
+                <div class="cs-code-label"><span>Broken</span></div>
+                <pre><code>{item.wrong}</code></pre>
+              </div>
+              <div class="cs-code right">
+                <div class="cs-code-label"><span>Valid</span></div>
+                <pre><code>{item.right}</code></pre>
+              </div>
+            </div>
+            <p class="cs-err-fix"><strong>Fix:</strong> {item.fix}</p>
+            <div class="cs-err-actions">
+              <button type="button" class="cs-link-btn" data-case-index={i} data-load="wrong">Try invalid <span aria-hidden="true">↑</span></button>
+              <button type="button" class="cs-link-btn" data-case-index={i} data-load="right">Use valid <span aria-hidden="true">↑</span></button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="cs-section cs-tools" aria-labelledby="cs-tools-title" data-track-section="cheat_sheet_tools">
+      <div class="cs-sec-head">
+        <div>
+          <p class="cs-eyebrow">Next step</p>
+          <h2 id="cs-tools-title">JSON tools that pick up where the check ends</h2>
+        </div>
+        <a class="cs-all" href="/json/">All JSON tools <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="cs-tool-grid">
+        {JSON_CHEATSHEET_TOOLS.map((tool) => (
+          <a class="cs-tool" href={tool.href}>
+            <b>{tool.name}</b>
+            <small>{tool.desc}</small>
+            <span aria-hidden="true">→</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    diagnoseJson,
+    buildCheatSheetMarkdown,
+    buildResultCopy,
+    getNextStep,
+    VALID_SAMPLE,
+    QUICK_SAMPLES,
+    JSON_ERROR_CASES,
+    type JsonDiagnostic,
+  } from '../../lib/json-cheatsheet';
+
+  const page = document.querySelector<HTMLElement>('.cs-page');
+  if (page) {
+    const checker = page.querySelector<HTMLElement>('[data-checker]')!;
+    const input = page.querySelector<HTMLTextAreaElement>('[data-json-input]')!;
+    const status = page.querySelector<HTMLElement>('[data-status]')!;
+    const statusWrap = checker.querySelector<HTMLElement>('[data-diagnostic]')!;
+    const mark = checker.querySelector<HTMLElement>('[data-diag-mark]')!;
+    const title = checker.querySelector<HTMLElement>('[data-diag-title]')!;
+    const loc = checker.querySelector<HTMLElement>('[data-diag-loc]')!;
+    const msg = checker.querySelector<HTMLElement>('[data-diag-msg]')!;
+    const fix = checker.querySelector<HTMLElement>('[data-diag-fix]')!;
+    const raw = checker.querySelector<HTMLDetailsElement>('[data-diag-raw]')!;
+    const rawText = checker.querySelector<HTMLElement>('[data-diag-raw-text]')!;
+    const stats = page.querySelector<HTMLElement>('[data-stats]')!;
+    const sampleButtons = Array.from(page.querySelectorAll<HTMLButtonElement>('[data-sample]'));
+    const copyResultBtn = page.querySelector<HTMLButtonElement>('[data-copy-result]')!;
+    const nextLink = page.querySelector<HTMLAnchorElement>('[data-next]')!;
+    const nextLabel = page.querySelector<HTMLElement>('[data-next-label]')!;
+    const copyMdBtn = page.querySelector<HTMLButtonElement>('[data-copy-md]')!;
+    const shareBtn = page.querySelector<HTMLButtonElement>('[data-share]')!;
+    const exportStatus = page.querySelector<HTMLElement>('[data-export-status]')!;
+
+    let timer: number | undefined;
+    let activeSample = 'valid';
+    let lastDiag: JsonDiagnostic = diagnoseJson(VALID_SAMPLE);
+
+    async function copyText(text: string): Promise<boolean> {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+    }
+
+    function announce(message: string) {
+      exportStatus.textContent = '';
+      window.setTimeout(() => {
+        exportStatus.textContent = message;
+      }, 20);
+    }
+
+    function syncCopyResultButton(d: JsonDiagnostic) {
+      const empty = d.kind === 'empty';
+      copyResultBtn.disabled = empty;
+      copyResultBtn.textContent = empty ? 'Copy result' : d.ok ? 'Copy JSON' : 'Copy fix';
+      copyResultBtn.setAttribute(
+        'aria-label',
+        empty
+          ? 'Copy result'
+          : d.ok
+            ? 'Copy the checked JSON in readable format'
+            : 'Copy the error location, reason and fix',
+      );
+      copyResultBtn.title = empty
+        ? 'Paste or load JSON first'
+        : d.ok
+          ? 'Copy the checked JSON in readable format'
+          : 'Copy the error location, reason and fix';
+    }
+
+    function syncNextStep(d: JsonDiagnostic) {
+      const next = getNextStep(d);
+      if (nextLink.getAttribute('href') !== next.href) nextLink.setAttribute('href', next.href);
+      if (nextLabel.textContent !== next.label) nextLabel.textContent = next.label;
+    }
+
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+    function setActiveSample(id: string | null) {
+      activeSample = id || '';
+      for (const btn of sampleButtons) {
+        const on = btn.dataset.sample === activeSample;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    }
+
+    function render(d: JsonDiagnostic) {
+      const state = d.ok ? 'valid' : d.kind === 'empty' ? 'empty' : 'invalid';
+      checker.dataset.state = state;
+      status.dataset.state = state;
+      statusWrap.dataset.state = state;
+      status.textContent = d.ok ? 'Valid JSON' : d.kind === 'empty' ? 'Waiting for JSON' : 'Invalid JSON';
+      mark.textContent = d.ok ? '✓' : d.kind === 'empty' ? '…' : '!';
+      title.textContent = d.title;
+      msg.textContent = d.message;
+
+      if (!d.ok && d.kind !== 'empty') {
+        loc.hidden = false;
+        loc.textContent = `Line ${d.line}, column ${d.column}`;
+      } else {
+        loc.hidden = true;
+        loc.textContent = '';
+      }
+
+      if (d.fix) {
+        fix.hidden = false;
+        fix.textContent = `Fix: ${d.fix}`;
+      } else {
+        fix.hidden = true;
+        fix.textContent = '';
+      }
+
+      if (d.raw) {
+        raw.hidden = false;
+        raw.open = false;
+        rawText.textContent = d.raw;
+      } else {
+        raw.hidden = true;
+        rawText.textContent = '';
+      }
+
+      stats.textContent = `${plural(d.lines, 'line')} · ${plural(d.chars, 'char')}`;
+    }
+
+    function checkNow() {
+      lastDiag = diagnoseJson(input.value);
+      render(lastDiag);
+      syncCopyResultButton(lastDiag);
+      syncNextStep(lastDiag);
+    }
+
+    function applySource(source: string, sampleId: string | null, shouldScroll = false) {
+      input.value = source;
+      setActiveSample(sampleId);
+      checkNow();
+      if (shouldScroll) {
+        checker.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        checker.classList.remove('cs-flash');
+        // Restart the highlight animation.
+        void checker.offsetWidth;
+        checker.classList.add('cs-flash');
+      }
+    }
+
+    input.addEventListener('input', () => {
+      if (activeSample) setActiveSample(null);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(checkNow, 90);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab' || event.shiftKey) return;
+      event.preventDefault();
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      input.value = input.value.slice(0, start) + '  ' + input.value.slice(end);
+      input.selectionStart = input.selectionEnd = start + 2;
+      setActiveSample(null);
+      checkNow();
+    });
+
+    page.querySelector<HTMLButtonElement>('[data-check]')?.addEventListener('click', () => {
+      window.clearTimeout(timer);
+      checkNow();
+    });
+
+    page.querySelector<HTMLButtonElement>('[data-reset]')?.addEventListener('click', () => {
+      window.clearTimeout(timer);
+      applySource(VALID_SAMPLE, 'valid');
+    });
+
+    for (const btn of sampleButtons) {
+      btn.addEventListener('click', () => {
+        const hit = QUICK_SAMPLES.find((s) => s.id === btn.dataset.sample);
+        if (!hit) return;
+        window.clearTimeout(timer);
+        applySource(hit.source, hit.id);
+      });
+    }
+
+    page.querySelectorAll<HTMLButtonElement>('[data-case-index]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = JSON_ERROR_CASES[Number(btn.dataset.caseIndex)];
+        if (!item) return;
+        const source = btn.dataset.load === 'right' ? item.right : item.wrong;
+        window.clearTimeout(timer);
+        applySource(source, null, true);
+      });
+    });
+
+    copyResultBtn.addEventListener('click', async () => {
+      if (lastDiag.kind === 'empty') return;
+      const payload = buildResultCopy(input.value, lastDiag);
+      const ok = await copyText(payload);
+      syncCopyResultButton(lastDiag);
+      copyResultBtn.textContent = ok ? 'Copied' : 'Copy failed';
+      announce(ok ? (lastDiag.ok ? 'Checked JSON copied.' : 'Error diagnosis copied.') : 'Copy failed — select the text and copy manually.');
+      window.setTimeout(() => syncCopyResultButton(lastDiag), 1600);
+    });
+
+    copyMdBtn.addEventListener('click', async () => {
+      const ok = await copyText(buildCheatSheetMarkdown());
+      copyMdBtn.textContent = ok ? 'Copied' : 'Failed';
+      announce(ok ? 'Cheat sheet Markdown copied.' : 'Copy failed — use Save .md instead.');
+      window.setTimeout(() => {
+        copyMdBtn.textContent = 'Copy .md';
+      }, 1600);
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      const url = page.dataset.shareUrl || window.location.href;
+      const payload = {
+        title: 'JSON Cheat Sheet — CodeTiny',
+        text: 'Copy-ready JSON cheat sheet with a live validator for syntax errors.',
+        url,
+      };
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share(payload);
+          announce('Cheat sheet shared.');
+          return;
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+        }
+      }
+      const ok = await copyText(url);
+      shareBtn.textContent = ok ? 'Copied' : 'Failed';
+      announce(ok ? 'Link copied to clipboard.' : 'Could not share — copy the URL from the address bar.');
+      window.setTimeout(() => {
+        shareBtn.textContent = 'Share';
+      }, 1600);
+    });
+
+    setActiveSample('valid');
+    checkNow();
+  }
+</script>
+
+<style>
+  .cs-page {
+    --cs-ok: #15803d;
+    --cs-ok-bg: #ecfdf3;
+    --cs-ok-line: #bbf7d0;
+    --cs-bad: #b91c1c;
+    --cs-bad-bg: #fef2f2;
+    --cs-bad-line: #fecaca;
+    --cs-warn: #b45309;
+    padding-bottom: 8px;
+  }
+  :global(html[data-theme="dark"]) .cs-page {
+    --cs-ok: #4ade80;
+    --cs-ok-bg: #0f2418;
+    --cs-ok-line: #1f5133;
+    --cs-bad: #f87171;
+    --cs-bad-bg: #2a1414;
+    --cs-bad-line: #5b2424;
+    --cs-warn: #fbbf24;
+  }
+
+  .cs-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .cs-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 14px 0 14px;
+  }
+  .cs-hero-main { min-width: 0; }
+  .cs-eyebrow {
+    margin: 0 0 5px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cs-guide-link {
+    color: var(--accent, #3b82f6);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .cs-guide-link:hover { text-decoration: underline; }
+  .cs-hero h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -0.8px;
+  }
+  .cs-sub {
+    margin: 0;
+    max-width: 700px;
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .cs-trust {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-trust li {
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-soft);
+    color: var(--muted);
+    font-size: 11px;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+
+  .cs-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 14px;
+    align-items: stretch;
+    scroll-margin-top: 72px;
+  }
+  .cs-panel {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    overflow: hidden;
+  }
+  .cs-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+  }
+  .cs-ref-head { gap: 8px; }
+  .cs-ref-head .cs-panel-title { white-space: nowrap; }
+  .cs-ref-tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+  .cs-export {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+  }
+  .cs-export-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg-soft);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.12s, color 0.12s, background 0.12s;
+  }
+  .cs-export-btn:hover {
+    border-color: var(--line-strong);
+    background: var(--bg-hover);
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .cs-export-btn.cs-export-primary {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .cs-export-btn.cs-export-primary:hover {
+    border-color: var(--accent);
+  }
+  .cs-panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .cs-panel-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.1px;
+  }
+  .cs-local {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .cs-local i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
+  }
+  .cs-status {
+    flex: none;
+    padding: 3px 9px;
+    border: 1px solid var(--cs-ok-line);
+    border-radius: 999px;
+    background: var(--cs-ok-bg);
+    color: var(--cs-ok);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .cs-status[data-state="invalid"] {
+    border-color: var(--cs-bad-line);
+    background: var(--cs-bad-bg);
+    color: var(--cs-bad);
+  }
+  .cs-status[data-state="empty"] {
+    border-color: var(--line);
+    background: var(--bg);
+    color: var(--muted);
+  }
+  .cs-count {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+
+  .cs-checker { display: flex; flex-direction: column; }
+  .cs-samples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 14px 0;
+  }
+  .cs-sample {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--muted);
+    font: inherit;
+    font-size: 11.5px;
+    line-height: 1.4;
+    padding: 4px 9px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.12s, color 0.12s, background 0.12s;
+  }
+  .cs-sample:hover { border-color: var(--line-strong); color: var(--fg); }
+  .cs-sample.active {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .cs-input {
+    display: block;
+    width: calc(100% - 28px);
+    margin: 10px 14px 0;
+    min-height: 190px;
+    resize: vertical;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--code-bg);
+    color: var(--fg);
+    padding: 11px 12px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    tab-size: 2;
+  }
+  .cs-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .cs-diagnostic {
+    margin: 10px 14px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--cs-ok-line);
+    border-radius: 10px;
+    background: var(--cs-ok-bg);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .cs-diagnostic[data-state="invalid"] {
+    border-color: var(--cs-bad-line);
+    background: var(--cs-bad-bg);
+  }
+  .cs-diagnostic[data-state="empty"] {
+    border-color: var(--line);
+    background: var(--bg-soft);
+  }
+  .cs-diag-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .cs-mark {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--cs-ok);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    flex: none;
+  }
+  .cs-diagnostic[data-state="invalid"] .cs-mark { background: var(--cs-bad); }
+  .cs-diagnostic[data-state="empty"] .cs-mark { background: var(--muted); }
+  .cs-diag-top strong { color: var(--fg); font-weight: 700; }
+  .cs-loc {
+    margin-left: auto;
+    padding: 2px 7px;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    color: var(--cs-bad);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .cs-diag-msg {
+    margin: 5px 0 0 25px;
+    color: var(--fg-soft);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .cs-fix {
+    margin: 4px 0 0 25px;
+    color: var(--fg-soft);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .cs-fix::first-letter { font-weight: 700; }
+  .cs-raw {
+    margin: 6px 0 0 25px;
+    border: 0;
+    padding: 0;
+  }
+  .cs-raw summary {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .cs-raw code {
+    display: block;
+    margin-top: 4px;
+    padding: 5px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--bg) 65%, transparent);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .cs-checker-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 11px 14px 12px;
+    margin-top: auto;
+  }
+  .cs-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+  .cs-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg-soft);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    cursor: pointer;
+  }
+  .cs-btn:hover { border-color: var(--line-strong); background: var(--bg-hover); }
+  .cs-btn.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+  .cs-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .cs-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .cs-btn:disabled:hover { border-color: var(--line); background: var(--bg); }
+  .cs-btn:focus-visible,
+  .cs-export-btn:focus-visible,
+  .cs-next:focus-visible,
+  .cs-link-btn:focus-visible,
+  .cs-sample:focus-visible,
+  .cs-tool:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .cs-foot-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  .cs-stats {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .cs-next {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .cs-reference { padding-bottom: 12px; }
+  .cs-types {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding: 11px 14px 0;
+  }
+  .cs-type {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+    align-items: baseline;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-soft);
+  }
+  .cs-type code {
+    grid-column: 1 / -1;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+  }
+  .cs-type span {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .cs-type small {
+    color: var(--muted);
+    font-size: 10.5px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .cs-minihead {
+    margin: 13px 14px 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+  .cs-rules {
+    list-style: none;
+    margin: 0;
+    padding: 0 14px;
+    display: grid;
+    gap: 6px;
+  }
+  .cs-rules li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .cs-rule-num {
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    flex: none;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .cs-rules b { display: block; font-size: 12px; line-height: 1.35; }
+  .cs-rules small { display: block; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .cs-escape {
+    margin: 10px 14px 0;
+    padding: 8px 10px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 8px;
+    background: var(--code-bg);
+  }
+  .cs-escape-label {
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cs-escape-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    color: var(--muted);
+    font-size: 10.5px;
+    line-height: 1.45;
+  }
+  .cs-escape-item { white-space: nowrap; }
+  .cs-escape-item code {
+    color: var(--fg-soft);
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+
+  .cs-flash { animation: cs-flash 0.7s ease-out; }
+  @keyframes cs-flash {
+    0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35); border-color: var(--accent); }
+    100% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+  }
+
+  .cs-section {
+    margin-top: 34px;
+    padding-top: 26px;
+    border-top: 1px solid var(--line);
+  }
+  .cs-sec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 24px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .cs-sec-head h2 {
+    margin: 0;
+    font-size: 21px;
+    letter-spacing: -0.4px;
+  }
+  .cs-sec-sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    max-width: 520px;
+  }
+  .cs-all { font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+  .cs-error-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .cs-err-card {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    padding: 13px 14px 11px;
+    scroll-margin-top: 72px;
+  }
+  .cs-err-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .cs-err-head h3 { margin: 0; font-size: 14.5px; }
+  .cs-err-idx {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .cs-err-why {
+    margin: 0 0 9px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .cs-compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .cs-code {
+    min-width: 0;
+    border: 1px solid var(--cs-ok-line);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--code-bg);
+  }
+  .cs-code.wrong { border-color: var(--cs-bad-line); }
+  .cs-code-label {
+    display: flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cs-code.wrong .cs-code-label { color: var(--cs-bad); }
+  .cs-code.right .cs-code-label { color: var(--cs-ok); }
+  .cs-code pre {
+    margin: 0;
+    padding: 7px 8px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: var(--fg-soft);
+    -webkit-overflow-scrolling: touch;
+  }
+  .cs-err-fix {
+    margin: 8px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--fg-soft);
+  }
+  .cs-err-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .cs-link-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--fg-soft);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+  .cs-link-btn:hover { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+
+  .cs-tools { margin-bottom: 8px; }
+  .cs-tool-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .cs-tool {
+    position: relative;
+    display: block;
+    min-width: 0;
+    padding: 11px 28px 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--fg);
+    text-decoration: none;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  }
+  .cs-tool:hover {
+    text-decoration: none;
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+  }
+  .cs-tool b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .cs-tool small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+  .cs-tool > span {
+    position: absolute;
+    right: 11px;
+    top: 12px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .cs-workbench { grid-template-columns: minmax(0, 1fr); }
+    .cs-tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 360px) {
+    .cs-ref-head { flex-wrap: wrap; }
+    .cs-ref-tools { width: 100%; justify-content: flex-start; }
+  }
+  @media (max-width: 640px) {
+    .cs-err-card, .cs-workbench { scroll-margin-top: 118px; }
+    .cs-eyebrow { font-size: 10px; letter-spacing: 0.045em; }
+    .cs-hero { align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px 0 11px; }
+    .cs-hero h1 { font-size: 25px; }
+    .cs-sub { font-size: 13px; line-height: 1.45; }
+    .cs-trust { display: none; }
+    .cs-trust li { font-size: 10px; padding: 3px 7px; }
+    .cs-panel-head { padding: 8px 11px; }
+    .cs-ref-head { gap: 6px; }
+    .cs-export { gap: 3px; }
+    .cs-export-btn { font-size: 9.5px; padding: 3px 5px; }
+    .cs-samples { padding: 8px 11px 0; gap: 4px; }
+    .cs-sample { font-size: 10.5px; padding: 3px 7px; }
+    .cs-input {
+      width: calc(100% - 22px);
+      margin: 8px 11px 0;
+      height: 142px;
+      min-height: 142px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      padding: 9px 10px;
+    }
+    .cs-diagnostic { margin: 8px 11px 0; padding: 8px 9px; }
+    .cs-diag-msg, .cs-fix { margin-left: 0; font-size: 12px; }
+    .cs-raw { margin-left: 0; }
+    .cs-loc { margin-left: 0; }
+    .cs-checker-foot { padding: 9px 11px 10px; gap: 8px; }
+    .cs-foot-right { margin-left: 0; width: 100%; justify-content: space-between; }
+    .cs-types { padding: 9px 11px 0; gap: 5px; }
+    .cs-type { padding: 6px 7px; }
+    .cs-type small { display: none; }
+    .cs-minihead { margin: 10px 11px 5px; }
+    .cs-rules { padding: 0 11px; gap: 4px; }
+    .cs-rules li { padding: 5px 7px; }
+    .cs-rules small { font-size: 10.5px; }
+    .cs-escape { margin: 8px 11px 0; padding: 7px 8px; }
+    .cs-error-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+    .cs-compare { grid-template-columns: minmax(0, 1fr); }
+    .cs-code pre { font-size: 10.5px; }
+    .cs-tool-grid { grid-template-columns: minmax(0, 1fr); }
+    .cs-section { margin-top: 26px; padding-top: 20px; }
+    .cs-sec-head h2 { font-size: 19px; }
+  }
+</style>
