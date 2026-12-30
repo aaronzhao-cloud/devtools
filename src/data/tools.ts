@@ -1746,32 +1746,85 @@ export const tools: Tool[] = [
     name: 'XML Formatter',
     brand: 'XML',
     brandHtml: 'XML<span>Formatter</span>',
-    title: 'XML Formatter & Minifier — Pretty Print XML Online Free',
+    title: 'XML Formatter & Validator — Pretty Print or Minify XML Free',
     description:
-      'Pretty-print messy XML with custom indentation or minify it to one line. Catches mismatched and unclosed tags while formatting. Nothing leaves your tab.',
-    h1: 'Pretty print or minify XML in your browser',
+      'Format messy XML with 2-space, 4-space or tab indents, sort attributes, put one per line or minify to one line. Checks tags up to 5 MB locally.',
+    h1: 'Format, validate and minify XML in your browser',
     intro:
-      'Drop in a one-line XML response, sitemap or config file and get it indented so the hierarchy is easy to scan. Attributes, comments, CDATA sections, processing instructions and the XML declaration are kept as they are, and text-only elements stay on one line. Minify removes the whitespace between tags when you need a compact payload. Structural problems like mismatched or unclosed tags are reported with the tag name.',
+      'Paste XML or drop a file to pretty-print it with 2-space, 4-space or tab indents, sort attributes A→Z, put one attribute per line, or minify everything to one line. The formatter checks well-formedness as you type — mismatched or unclosed tags, extra roots, unquoted attributes, bare ampersands and unclosed comments or CDATA — and reports the exact line, column and a snippet with a caret. Comments, CDATA sections, processing instructions and the XML declaration are preserved, text-only elements stay inline, and the whole check runs locally in this tab. Files up to 5 MB, no upload, no sign-up.',
     steps: [
-      'Paste XML into the left box.',
-      'Choose an indent size and press Format XML — or Minify for one line.',
-      'Copy the result into your editor, API client or test fixture.',
+      'Paste XML into the input box, drop a .xml file, or start from the loaded sample.',
+      'Pick an indent, then optionally sort attributes, put one per line, or remove comments. Press Format XML or Minify.',
+      'Inspect errors by line and column if any, then Copy XML or Download the .xml file.',
     ],
     faq: [
       {
-        q: 'Does it validate XML against a schema?',
-        a: 'It checks tag nesting — mismatched closing tags, unclosed tags and stray closing tags — but it is a formatter, not a DTD or XSD validator.',
+        q: 'What does the XML checker validate?',
+        a: 'It checks well-formedness: every opening tag has a matching closing tag, there is exactly one root element, attributes are quoted and unique on a tag, comments, CDATA, processing instructions and DOCTYPE declarations are closed, and raw & characters are escaped as &amp;. It does not validate against an XSD or DTD schema, and it does not resolve namespaces or check business rules.',
       },
       {
-        q: 'How does it treat CDATA and comments?',
-        a: 'Both are kept verbatim on their own lines. Text content inside a simple element such as <title>Hello</title> stays inline instead of being split over three lines.',
+        q: 'Does formatting change the meaning of my XML?',
+        a: 'Text-only elements such as <title>Hello</title> stay on one line. Whitespace between block-level tags is normalized to your chosen indent, and text that sits on its own lines is trimmed and re-indented. Comments, CDATA content, processing instructions, DOCTYPE declarations, entities and attribute values are kept verbatim. If mixed content or whitespace-only text is significant in your document, compare the output before replacing a production file.',
       },
       {
-        q: 'Why did it say my tag is unclosed?',
-        a: 'Every opening tag needs a matching closing tag, or must be self-closing like <br/>. The message names the tag that was left open so you can fix it.',
+        q: 'What do Sort attributes and One attribute per line do?',
+        a: 'Sort attributes A→Z reorders attributes inside each tag alphabetically (case-insensitive) without changing names, quotes or values. One attribute per line puts each attribute on its own indented line when formatting. Attribute order is generally not significant in XML, but if an XML signature, canonical form or diff depends on order, keep sorting off.',
+      },
+      {
+        q: 'How are comments, CDATA and the XML declaration handled?',
+        a: 'Comments, CDATA sections, processing instructions (<?...?>) and the XML declaration stay verbatim, each on its own line in formatted output. Tick Remove comments to omit comment nodes in either Format or Minify mode; CDATA sections are never stripped. Minify removes whitespace between tags and keeps comments unless you ask to remove them.',
+      },
+      {
+        q: 'Is my XML uploaded anywhere? Can I use it offline?',
+        a: 'No. Formatting, validation and minifying run entirely in your browser tab with JavaScript. Pasted text never leaves your device, and dropped or selected files are read locally with the browser FileReader API up to 5 MB. The page works offline once it has loaded, and no sign-up or account is needed.',
+      },
+      {
+        q: 'Can I use the formatted or minified XML commercially?',
+        a: 'Yes. The output is generated from your own input and belongs to you — use it in documents, configs, tests, APIs and commercial projects with no attribution required. The tool comes with no warranty, so keep a copy of the original before replacing a file.',
       },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      {
+        symptom: 'Mismatched closing tag </title>: expected </name>',
+        cause: 'A closing tag does not match the most recently opened element, so tags are crossed or one was renamed.',
+        fix: 'Rename the closing tag to match the opening tag, or move it so nested elements close in last-in, first-out order. The error line and column point at the closing tag; the message names where its expected opening tag started.',
+      },
+      {
+        symptom: 'Unclosed tag <price> opened at line 4, column 3',
+        cause: 'An opening tag reached the end of the document without a matching closing tag. Self-closing tags must end with />.',
+        fix: 'Add </price> after the element content, or change <price/> if it is empty. Check the named tag at the reported line and column first.',
+      },
+      {
+        symptom: 'Multiple root elements found',
+        cause: 'The document has two top-level elements, or non-whitespace text outside the root element, such as a missing wrapper or two sibling tags.',
+        fix: 'Wrap everything in one root element, or remove the extra top-level tag. The XML declaration, comments and DOCTYPE may sit before the root, but only one element may be the root.',
+      },
+      {
+        symptom: 'Bare & in text must be escaped as &amp;',
+        cause: 'An ampersand in text or an attribute value is not followed by a valid entity such as &amp;, &lt;, &gt;, &quot;, &apos; or &#38;.',
+        fix: 'Replace the raw & with &amp;, or wrap the text block in <![CDATA[...]]> if it contains many special characters. The error points to the exact line and column of the bare ampersand.',
+      },
+      {
+        symptom: 'Attribute must use quotes around its value',
+        cause: 'An attribute has no value or uses an unquoted value, such as <input checked> or <book id=42>.',
+        fix: 'Give every attribute a quoted value: <book id="42">. In XML, boolean attributes are not allowed without a value, and values must be enclosed in single or double quotes.',
+      },
+    ],
+    examples: [
+      {
+        title: 'One-line catalog to indented XML',
+        input: '<?xml version="1.0" encoding="UTF-8"?><catalog><book id="1"><title>XML Basics</title><price>9.99</price></book><book id="2"><title>More XML</title><price>12.50</price></book></catalog>',
+        output: '<?xml version="1.0" encoding="UTF-8"?>\n<catalog>\n  <book id="1">\n    <title>XML Basics</title>\n    <price>9.99</price>\n  </book>\n  <book id="2">\n    <title>More XML</title>\n    <price>12.50</price>\n  </book>\n</catalog>',
+        note: 'Default 2-space indent: the declaration stays on its own line, text-only elements stay inline, and each book gets its own block.',
+      },
+      {
+        title: 'Comments, entities and default namespace kept',
+        input: '<?xml version="1.0"?><!-- nightly export --><feed xmlns="urn:example:feed"><title>Daily digest</title><item id="a1"><title>Hello &amp; welcome</title></item></feed>',
+        output: '<?xml version="1.0"?>\n<!-- nightly export -->\n<feed xmlns="urn:example:feed">\n  <title>Daily digest</title>\n  <item id="a1">\n    <title>Hello &amp; welcome</title>\n  </item>\n</feed>',
+        note: 'Comments and the XML declaration are preserved, the default namespace attribute is untouched, and the escaped &amp; entity stays intact.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'word-counter',
