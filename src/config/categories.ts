@@ -42,7 +42,7 @@ export const CATEGORIES: CategoryMeta[] = [
     href: '/text/',
     heading: 'Text & Encoding tools',
     blurb: 'Encode, escape, diff, edit and convert text — all in your browser, nothing uploaded.',
-    title: 'Text & Encoding Tools — Base64, Hash, Diff, Markdown | CodeTiny',
+    title: 'Text & Encoding Tools — Base64, Hash, Diff | CodeTiny',
     description:
       'Free text tools: Base64, URL encode, HTML escape, JWT decoder, hash generator, case converter, text diff, Markdown editor, Morse code, word counter and more.',
   },
@@ -53,7 +53,7 @@ export const CATEGORIES: CategoryMeta[] = [
     href: '/network/',
     heading: 'Network & Web tools',
     blurb: 'DNS, WHOIS, SSL certificates, HTTP headers and QR decoding — checking the web, live.',
-    title: 'Network & Web Tools — DNS, WHOIS, SSL, HTTP Headers, QR | CodeTiny',
+    title: 'Network Tools — DNS, WHOIS, SSL, HTTP Headers, QR | CodeTiny',
     description:
       'Free web and network tools: DNS lookup, WHOIS lookup, SSL certificate checker, HTTP headers checker, subnet calculator and QR code generator and decoder.',
   },
@@ -75,7 +75,7 @@ export const CATEGORIES: CategoryMeta[] = [
     href: '/image/',
     heading: 'Image tools',
     blurb: 'Convert images and turn them into Base64 — all processed on your device, nothing uploaded.',
-    title: 'Image Tools — Convert PNG, JPEG, WebP & Image to Base64 | CodeTiny',
+    title: 'Image Tools — Convert PNG, JPEG, WebP and Base64 | CodeTiny',
     description:
       'Free browser-based image tools: convert PNG, JPEG and WebP, resize and compress images, and turn images into Base64 data URIs or decode Base64 back to an image.',
   },
@@ -99,7 +99,7 @@ export const CATEGORIES: CategoryMeta[] = [
     blurb: 'Cron, mock data, passwords, AES, chmod, htpasswd, keyboard tester, XPath and more — everyday developer and QA helpers.',
     title: 'Developer & Testing Tools — Cron, Mock Data, Password, AES',
     description:
-      'Free developer and QA tools: cron expression generator, mock data generator, password generator, AES encryption, chmod calculator, htpasswd, keyboard tester and XPath.',
+      'Free developer and QA tools: cron generator, mock data generator, password generator, AES encryption, chmod calculator, htpasswd, keyboard tester and XPath.',
   },
 ];
 

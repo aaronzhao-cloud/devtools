@@ -18,7 +18,11 @@ const cat = categoryById(tool.category);
 const canonical = `${site.domain}/${tool.slug}/guide/`;
 const toolUrl = `${site.domain}/${tool.slug}/`;
 const title = `${tool.name} Guide — How It Works & FAQ`;
-const description = `How ${tool.name} works: step-by-step instructions, privacy notes, troubleshooting and answers to common questions. Free in your browser, no signup.`;
+const fullDescription = `How ${tool.name} works: step-by-step instructions, privacy notes, troubleshooting and answers to common questions. Free in your browser, no signup.`;
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const description = escapeHtml(fullDescription).length > 165
+  ? `How ${tool.name} works: steps, privacy notes, troubleshooting and FAQ. Free in your browser, no signup.`
+  : fullDescription;
 
 const clientOnlyNetwork = new Set([
   'qr-code-decoder', 'qr-code-generator', 'subnet-calculator',

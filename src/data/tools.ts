@@ -564,7 +564,7 @@ export const tools: Tool[] = [
     name: 'Unix Timestamp Converter',
     brand: 'Timestamp',
     brandHtml: 'Time<span>stamp</span>',
-    title: 'Unix Timestamp Converter — Epoch to Date & Date to Epoch, Free',
+    title: 'Unix Timestamp Converter — Epoch to Date & Date to Epoch',
     description:
       'Convert Unix timestamps in seconds or milliseconds to dates and dates to epoch time. See ISO 8601, UTC, any time zone, RFC 2822 and relative time.',
     h1: 'Unix timestamp to date, and date to timestamp',
@@ -1780,7 +1780,7 @@ export const tools: Tool[] = [
     name: 'Word Counter',
     brand: 'Word Count',
     brandHtml: 'Word<span>Counter</span>',
-    title: 'Word Counter — Word & Character Count, Readability & Limits',
+    title: 'Word Counter — Word and Character Count, Readability',
     description:
       'Count words and characters live, set a writing goal, check 12 platform limits, Flesch readability and keyword density — private, in your browser.',
     h1: 'Word counter with goals, platform limits and readability',
@@ -2839,9 +2839,9 @@ export const tools: Tool[] = [
     name: 'Hex Converter',
     brand: 'Hex',
     brandHtml: 'Hex<span>Converter</span>',
-    title: 'Hex Converter — Text to Hex & English to Hex Translator Online',
+    title: 'Hex Converter — Text to Hex & English to Hex Translator',
     description:
-      'Translate text to hex (English to hexadecimal translator) and convert hex back to readable text. Supports UTF-8 and Latin-1, 0x or \\x prefixes — runs in your browser.',
+      'Translate text to hex (English to hexadecimal translator) and convert hex back to readable text. Supports UTF-8 and Latin-1, 0x or \\x prefixes — in your browser.',
     h1: 'Text to hex and hex to text converter',
     intro:
       'Hex Converter runs entirely in your browser — turn text into UTF-8 hex bytes or paste hex back to readable text, with no sign-up and no upload. Encoding uses UTF-8 so accents, CJK characters and emoji convert exactly, with options for uppercase letters and space, colon, comma, 0x or \\x formatting. Decoding accepts hex pasted in almost any common style and reports unexpected characters, odd digit counts and invalid UTF-8 clearly.',
@@ -2875,7 +2875,7 @@ export const tools: Tool[] = [
     name: 'Unicode Converter',
     brand: 'Unicode',
     brandHtml: 'Unicode<span>Converter</span>',
-    title: 'Unicode Converter — Escape & Unescape \\u, U+ and HTML Entities',
+    title: 'Unicode Converter — Escape & Decode \\u, U+ and HTML Entities',
     description:
       'Escape text into \\uXXXX, \\u{…}, U+XXXX or HTML numeric entities, and decode any of them back to readable text. Emoji surrogate pairs handled — free and private.',
     h1: 'Unicode escape and unescape converter',
@@ -2952,7 +2952,7 @@ export const tools: Tool[] = [
     brandHtml: 'User-Agent<span>Parser</span>',
     title: 'User Agent String Parser — Detect Browser, OS & Device Online',
     description:
-      'Use this user agent string parser to see the browser, browser version, rendering engine, operating system, device type and whether a UA is a bot. Free, instant, private.',
+      'Use this user agent string parser to see browser, version, rendering engine, operating system, device type and whether a UA is a bot. Free, instant, private.',
     h1: 'User-Agent string parser',
     intro:
       'Decode a User-Agent header into something readable. Paste the string from a log, analytics report or HTTP request and instantly see the browser and version, rendering engine, operating system and version, device type (desktop, mobile, tablet or bot) and whether it is a crawler. Covers Chrome, Safari, Firefox, Edge, Opera, Samsung Internet, curl, Postman, Googlebot and more.',
@@ -3938,7 +3938,7 @@ export const tools: Tool[] = [
     name: 'JSON Schema Validator',
     brand: 'JSON Schema',
     brandHtml: 'JSON Schema<span>Validator</span>',
-    title: 'JSON Schema Validator — Check JSON Online (Draft-07 & 2020-12)',
+    title: 'JSON Schema Validator — Check JSON (Draft-07 and 2020-12)',
     description:
       'Validate JSON against a JSON Schema in your browser. Supports Draft-07 and Draft 2020-12, shows the exact error path and explains each failed keyword.',
     h1: 'JSON Schema validator — check JSON data against Draft-07 or Draft 2020-12 schemas',
@@ -3965,7 +3965,7 @@ export const tools: Tool[] = [
     name: 'YAML Validator',
     brand: 'YAML',
     brandHtml: 'YAML<span>Validator</span>',
-    title: 'YAML Validator — Check Syntax, Format & Convert to JSON Online',
+    title: 'YAML Validator — Check Syntax, Format, Convert to JSON',
     description:
       'Validate YAML syntax online with exact line and column errors. Format with 2- or 4-space indentation, keep comments, handle multi-document files and convert to JSON.',
     h1: 'YAML validator — check syntax errors, format indentation and convert YAML to JSON',
@@ -4626,7 +4626,7 @@ export const tools: Tool[] = [
     name: 'JSON to PHP',
     brand: 'JSON to PHP',
     brandHtml: 'JSON<span>→PHP</span>',
-    title: 'JSON to PHP Converter — Associative Arrays & Typed DTO Classes',
+    title: 'JSON to PHP Converter — Arrays & Typed DTO Classes',
     description:
       'Convert JSON to PHP associative arrays or typed classes with fromArray() and toArray(). Infers property types, handles nested objects, nulls and odd keys.',
     h1: 'JSON to PHP converter — associative arrays and typed DTO classes',
@@ -4763,7 +4763,7 @@ export const tools: Tool[] = [
     brand: "Hreflang",
     brandHtml: "Hreflang<span>Generator</span>",
     title: "Hreflang Generator & Checker — SEO Tags and Sitemap XML",
-    description: "Generate hreflang link tags and sitemap xhtml:link blocks, auto-add x-default and check pasted tags for duplicate languages, relative URLs and missing self-references.",
+    description: "Generate hreflang link tags and sitemap xhtml:link blocks, auto-add x-default and check pasted tags for duplicate languages, relative URLs and missing self-links.",
     h1: "Hreflang generator and checker — correct alternate-language tags in seconds",
     intro: "Generate the alternate-language annotations for a multilingual site without hand-writing them for every page. Add one row per language with its BCP 47 code — en, en-US, zh-CN, es-419, x-default and dozens more are suggested as you type — and the absolute URL of that version. The generator adds the required self-referencing tag for each page, appends an x-default fallback (pointing at the first row, any row you choose, or omitted if you prefer), and flags mistakes before you deploy: duplicate language codes, invalid codes such as “French” or uppercase regions in the wrong place, relative or malformed URLs, http links, rows that reuse the same URL for two languages and a missing self-reference for the page URL you enter. Copy the link tags for the head section or switch to the sitemap output, which lists every page as a url entry with all xhtml:link alternates. A checker tab validates tags pasted from a live page.",
     steps: [
@@ -4814,7 +4814,7 @@ export const tools: Tool[] = [
     name: "GraphQL Formatter",
     brand: "GraphQL",
     brandHtml: "GraphQL<span>Formatter</span>",
-    title: "GraphQL Formatter & Validator — Pretty-Print and Check Queries",
+    title: "GraphQL Formatter & Validator — Format and Check Queries",
     description: "Format, minify and validate GraphQL queries in your browser: indentation, arguments, directives, fragments and clear syntax errors with line and column.",
     h1: "GraphQL formatter and validator — readable queries with instant syntax checks",
     intro: "Paste a GraphQL query, mutation, subscription or fragment — including a minified one-liner from a network tab — and get it back neatly indented, with one field per line, readable arguments and nested input objects, aliases such as viewer: user kept on one line, directives like @include attached to their field, inline fragments (... on Admin) and fragment spreads preserved, variable definitions and defaults formatted, long argument lists wrapped one per line, and comments kept. Before formatting, a built-in syntax checker reports the exact line and column for the usual mistakes: a missing selection set after an operation, unbalanced braces or brackets, an empty selection set {}, unterminated strings, a missing value after a colon, a stray $ or @, an unknown fragment spread, duplicate operation names and mixed anonymous and named operations. Switch to Minify to collapse the same query into a single line with commas and comments removed.",
