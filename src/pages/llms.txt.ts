@@ -42,6 +42,8 @@ export const GET: APIRoute = () => {
     '### Is my data stored?',
     'No. Tool inputs and results are not stored on our servers. Everything you generate stays in your browser tab.',
     '',
+    `Last updated: ${new Date().toISOString().slice(0, 10)}`,
+    '',
     '## Optional',
     `- [llms-full.txt](${site.domain}/llms-full.txt): complete text of every tool page — descriptions, how-to steps and FAQs`,
     '',
