@@ -3198,7 +3198,7 @@ export const tools: Tool[] = [
     slug: 'http-status-codes',
     category: 'network',
     emoji: '📡',
-    name: 'HTTP Status Codes Lookup & Checker',
+    name: 'HTTP Status Codes Lookup Tool',
     brand: 'HTTP',
     brandHtml: 'HTTP<span>Status Codes</span>',
     title: 'HTTP Status Codes List & Lookup — 404, 429, 500 Explained',
