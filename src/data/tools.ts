@@ -2942,21 +2942,52 @@ export const tools: Tool[] = [
     brandHtml: 'Unicode<span>Converter</span>',
     title: 'Unicode Converter — Escape & Decode \\u, U+ and HTML Entities',
     description:
-      'Escape text into \\uXXXX, \\u{…}, U+XXXX or HTML numeric entities, and decode any of them back to readable text. Emoji surrogate pairs handled — free and private.',
-    h1: 'Unicode escape and unescape converter',
+      'Escape text to \\uXXXX, \\u{…}, U+XXXX, HTML or CSS escapes and decode mixed escapes back to plain text. Character inspector, runs locally in your browser.',
+    h1: 'Unicode escape and unescape converter with a character inspector',
     intro:
-      'See the hidden code points behind any text, and turn escaped text back into something readable. Escape to JavaScript \\uXXXX sequences (including UTF-16 surrogate pairs), ES6 \\u{…} code points, HTML entities like &#x4E16; or U+XXXX notation, and unescape any mix of those formats back to plain text. Handy for debugging JSON, i18n strings, regexes and "weird characters" in logs.',
+      'Turn readable text into JavaScript, ES6, HTML, CSS, Python or U+ escapes, or paste a mix of escaped sequences and get the original characters back. A per-character inspector shows each code point with its decimal value, UTF-8 bytes, UTF-16 units and every escape form, and it all runs in your browser — nothing is uploaded.',
     steps: [
-      'Pick Text → Escaped or Escaped → Text.',
-      'Choose the output notation, then type or paste your text.',
-      'Press the convert button and copy the result, or Swap sides to reverse it.',
+      'Pick Text → Escaped or Escaped → Text, or keep the sample and edit it.',
+      'Choose the output notation, character scope and normalization, then type or drop a file.',
+      'Review the escaped or decoded output, copy or download it, and check the character inspector table below.',
     ],
     faq: [
-      { q: 'What is the difference between \\uXXXX and \\u{…}?', a: '\\uXXXX is the classic JavaScript escape and only holds four hex digits, so characters above U+FFFF such as emoji are written as a surrogate pair. ES6 \\u{…} takes the full code point in one escape and requires the u flag in regexes.' },
-      { q: 'Which escaped formats can it decode?', a: 'It understands \\uXXXX, \\u{1F600}, \\xXX, U+XXXX lists, HTML hexadecimal entities like &#x4E16; and decimal entities like &#19990;.' },
-      { q: 'Is the conversion done locally?', a: 'Yes. Nothing you paste leaves your browser.' },
+      {
+        q: 'What is the difference between \\uXXXX and \\u{…}?',
+        a: '\\uXXXX holds exactly four hex digits, so characters above U+FFFF such as emoji are written as a UTF-16 surrogate pair like \\uD83D\\uDE00. ES6 \\u{…} takes the full code point in one escape, for example \\u{1F600}, and needs the u flag in JavaScript regexes.',
+      },
+      {
+        q: 'Which escaped formats can the decoder read?',
+        a: 'It reads mixed input in one pass: \\uXXXX and surrogate pairs, \\u{1F600}, Python \\U0001F600, \\xXX, CSS hex escapes, U+XXXX code points, HTML numeric entities such as &#x4E16; and &#19990;, legacy %uXXXX and optional %XX UTF-8 percent bytes. Plain text around them is kept as written.',
+      },
+      {
+        q: 'Does it decode named HTML entities like &eacute;?',
+        a: 'No. Only numeric character references such as &#xE9; and &#233; are decoded. Named entities need an HTML entity table; use the HTML Escape / Unescape tool for those.',
+      },
+      {
+        q: 'Why do I see an error about a lone surrogate or malformed escape?',
+        a: 'Decoding reports the exact line and column when a sequence is incomplete, outside U+0000–U+10FFFF, or when a high surrogate is not followed by a low surrogate. That is usually a truncated escape or a copy-paste that cut off a character.',
+      },
+      {
+        q: 'What does the character inspector show?',
+        a: 'One row per Unicode code point with the character (invisible characters such as BOM, ZWSP and NBSP are labelled and highlighted), its U+ and decimal code point, UTF-8 bytes, UTF-16 units, and JavaScript, HTML hex, HTML decimal, CSS and Python escapes. You can copy or download the table as TSV.',
+      },
+      {
+        q: 'Is my text uploaded, and can I use the output commercially?',
+        a: 'No upload: encoding, decoding and inspection all run in this browser tab, so source snippets, logs and private text stay on your device. The text and output are yours to use in personal or commercial projects, and escaping is not encryption — anyone can reverse it.',
+      },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      { symptom: 'Decode error: incomplete or invalid \\uXXXX escape', cause: 'A backslash-u escape has fewer than four hex digits, or contains a non-hex character.', fix: 'Click the problem row to jump to the line and column, then complete the four hex digits. Use Text → Escaped again if you need a fresh escape.' },
+      { symptom: 'Decode error: lone high surrogate \\uD83D', cause: 'An emoji or other character above U+FFFF was split into two escapes and only the first half is present.', fix: 'Paste both halves of the surrogate pair, or use ES6 \\u{1F600} notation instead.' },
+      { symptom: 'Emoji shows as two boxes or is escaped as two sequences', cause: 'The JavaScript \\uXXXX format stores characters above U+FFFF as a UTF-16 surrogate pair.', fix: 'That is expected for JavaScript/JSON strings. Pick ES6 \\u{…} or U+XXXX notation when you want one escape per code point.' },
+      { symptom: 'The output changed spaces or shows extra invisible characters', cause: 'The input contains non-breaking spaces, zero-width characters or bidi marks, which look like normal text.', fix: 'Check the Character inspector warning — invisible/control rows are highlighted and named, then remove them in the input if they are not wanted.' },
+    ],
+    examples: [
+      { title: 'Escape accents, CJK and emoji to JavaScript \\u escapes', input: 'Café ☕ — 世界 😀', output: 'Caf\\u00E9 \\u2615 \\u2014 \\u4E16\\u754C \\uD83D\\uDE00', note: 'Default options: JavaScript \\uXXXX, non-ASCII characters only; the emoji becomes a UTF-16 surrogate pair.' },
+      { title: 'Decode a mixed string in one pass', input: '\\u4E2D\\u6587 \\u{1F600} U+0041 &#x4E16;', output: '中文 😀 A 世', note: 'JavaScript escapes, an ES6 code-point escape, U+ notation and an HTML numeric entity all decode together.' },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'robots-txt-generator',

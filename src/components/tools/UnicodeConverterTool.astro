@@ -1,133 +1,1139 @@
 ---
 import '../../styles/tool-ui.css';
+const encodeSample = 'Café ☕ — 世界 😀';
 ---
 
-<div class="tu unicodec">
-  <div class="tu-pane">
-    <div class="tu-outhead">
-      <span class="tu-head">Escape format</span>
-      <div class="tu-actions unicodec-modes" role="tablist">
-        <button class="tu-btn primary" type="button" data-mode="escape">Text → Escaped</button>
-        <button class="tu-btn" type="button" data-mode="unescape">Escaped → Text</button>
-      </div>
+<div class="tu unc" data-unc>
+  <div class="tu-pane unc-input-pane">
+    <div class="unc-pane-head">
+      <span class="tu-head">Unicode input</span>
+      <span class="unc-pill">Local only · up to 5 MB</span>
     </div>
-    <div class="tu-row2" style="margin-top:10px;flex-wrap:wrap;gap:14px">
-      <label class="tu-field unicodec-fmt-wrap" style="flex:0 0 240px">
+
+    <div class="unc-mode-row">
+      <div class="unc-modes" role="group" aria-label="Conversion direction">
+        <button class="tu-btn unc-mode-encode is-active" type="button" aria-pressed="true">Text → Escaped</button>
+        <button class="tu-btn unc-mode-decode" type="button" aria-pressed="false">Escaped → Text</button>
+      </div>
+      <span class="unc-mode-hint">Converts as you type</span>
+    </div>
+
+    <textarea
+      class="tu-ta unc-in"
+      rows="7"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-label="Unicode input"
+      placeholder="Type text to escape, e.g. Café — 世界 😀"
+      set:text={encodeSample}
+    ></textarea>
+
+    <div class="unc-drop" tabindex="0" role="button" aria-label="Upload a text file">
+      <input
+        class="unc-file"
+        type="file"
+        accept=".txt,.json,.js,.ts,.html,.xml,.csv,.log,text/plain,application/json"
+        hidden
+      />
+      <span class="unc-drop-icon" aria-hidden="true">↑</span>
+      <span class="unc-drop-copy">
+        <strong>Drop a text file here</strong>
+        <small>or click to browse — .txt, .json, .js, .log, .html up to 5 MB, read locally in this tab</small>
+      </span>
+    </div>
+
+    <div class="unc-filecard" hidden>
+      <div class="unc-fileinfo">
+        <strong class="unc-file-name"></strong>
+        <span class="unc-file-meta"></span>
+      </div>
+      <button class="tu-btn unc-file-remove" type="button">Remove file</button>
+    </div>
+
+    <div class="unc-controls unc-encode-opts">
+      <label class="unc-opt">
         <span>Output notation</span>
-        <select class="tu-input unicodec-fmt">
-          <option value="js">JavaScript \uXXXX (with surrogate pairs)</option>
+        <select class="unc-fmt" aria-label="Output notation">
+          <option value="js" selected>JavaScript \uXXXX (surrogate pairs)</option>
           <option value="es6">ES6 \u{'{}'} code point escapes</option>
-          <option value="html">HTML numeric entities &#x…;</option>
-          <option value="uplus">Unicode code points U+XXXX</option>
+          <option value="html">HTML hex entities &#x…;</option>
+          <option value="htmlDec">HTML decimal entities &#…;</option>
+          <option value="uplus">Code points U+XXXX</option>
+          <option value="python">Python \uXXXX / \UXXXXXXXX</option>
+          <option value="css">CSS \XXXXXX escapes</option>
+          <option value="url">URL percent-encoding %XX</option>
         </select>
       </label>
-      <label class="unicodec-ascii-wrap" style="display:flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer;margin-top:22px">
-        <input class="unicodec-ascii" type="checkbox" checked /> Escape non-ASCII characters only
+      <label class="unc-opt">
+        <span>Characters</span>
+        <select class="unc-scope" aria-label="Characters to escape">
+          <option value="nonAscii" selected>Non-ASCII only</option>
+          <option value="nonPrint">Non-ASCII + control chars</option>
+          <option value="all">All characters</option>
+        </select>
+      </label>
+      <label class="unc-opt">
+        <span>Unicode normalization</span>
+        <select class="unc-norm" aria-label="Unicode normalization">
+          <option value="none" selected>None (keep as typed)</option>
+          <option value="NFC">NFC — canonical composed</option>
+          <option value="NFD">NFD — canonical decomposed</option>
+          <option value="NFKC">NFKC — compatibility composed</option>
+          <option value="NFKD">NFKD — compatibility decomposed</option>
+        </select>
+      </label>
+      <label class="unc-check">
+        <input class="unc-upper" type="checkbox" checked />
+        <span>Uppercase hex digits</span>
       </label>
     </div>
-    <span class="tu-head unicodec-inlabel" style="display:block;margin-top:12px">Input</span>
-    <textarea class="tu-ta unicodec-in" rows="8" spellcheck="false" placeholder="Type text to escape, e.g. Café — 世界 😀"></textarea>
-    <div class="tu-btns">
-      <button class="tu-btn primary unicodec-run" type="button">Escape Unicode</button>
-      <button class="tu-btn unicodec-swap" type="button">Swap sides</button>
-      <button class="tu-btn unicodec-clear" type="button">Clear</button>
+
+    <div class="unc-controls unc-decode-opts" hidden>
+      <label class="unc-check">
+        <input class="unc-pct" type="checkbox" checked />
+        <span>Also decode %XX URL bytes and %uXXXX</span>
+      </label>
+      <span class="unc-decode-hint">Auto-detects \uXXXX, \u&#123;…&#125;, \UXXXXXXXX, \xXX, CSS \XXXXXX, U+XXXX, HTML &#x…; / &#…; and surrogate pairs in one pass.</span>
     </div>
-    <p class="tu-status unicodec-status" role="status"></p>
+
+    <div class="tu-btns unc-actions">
+      <button class="tu-btn primary unc-run" type="button">Escape Unicode</button>
+      <button class="tu-btn unc-swap" type="button">Use output as input</button>
+      <button class="tu-btn unc-sample" type="button">Load sample</button>
+      <button class="tu-btn unc-clear" type="button">Clear</button>
+    </div>
+    <p class="unc-shortcuts">⌘/Ctrl + Enter runs immediately · checked as you type · nothing leaves this tab</p>
+    <p class="tu-status unc-status" role="status" aria-live="polite"></p>
   </div>
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Output</span>
-      <div class="tu-actions"><button class="tu-btn unicodec-copy" type="button">Copy result</button></div>
+
+  <div class="unc-kpis" aria-live="polite">
+    <div class="unc-kpi"><span>Code points</span><strong class="unc-k-points">—</strong></div>
+    <div class="unc-kpi"><span class="unc-k2-label">Escaped chars</span><strong class="unc-k-escaped">—</strong></div>
+    <div class="unc-kpi"><span>UTF-8 bytes</span><strong class="unc-k-bytes">—</strong></div>
+    <div class="unc-kpi"><span>Output size</span><strong class="unc-k-output">—</strong></div>
+  </div>
+
+  <div class="unc-stats" hidden>
+    <span>Input <b class="unc-st-input">0 B</b></span>
+    <span>Output <b class="unc-st-bytes">0 B</b></span>
+    <span>Surrogate pairs <b class="unc-st-astral">0</b></span>
+    <span>Invisible / control <b class="unc-st-invis">0</b></span>
+    <span>Inspector rows <b class="unc-st-rows">0</b></span>
+    <span>Time <b class="unc-st-time">0 ms</b></span>
+  </div>
+
+  <div class="tu-pane unc-output-pane">
+    <div class="tu-outhead unc-outhead">
+      <span class="tu-head unc-out-title">Escaped Unicode</span>
+      <div class="tu-actions">
+        <button class="tu-btn unc-copy" type="button" disabled>Copy output</button>
+        <button class="tu-btn primary unc-dl" type="button" disabled>Download .txt</button>
+      </div>
     </div>
-    <textarea class="tu-ta unicodec-out" rows="8" readonly spellcheck="false" placeholder="Converted text appears here…"></textarea>
+    <div class="unc-preview-meta">
+      <span class="unc-preview-count"></span>
+      <span class="unc-preview-note"></span>
+    </div>
+
+    <div class="unc-code-wrap">
+      <pre class="unc-out" role="region" aria-label="Converted output" aria-live="polite" hidden></pre>
+      <div class="unc-empty">
+        <strong>No result yet</strong>
+        <span>Type text or drop a file, then press Escape Unicode or switch to Escaped → Text.</span>
+      </div>
+    </div>
+
+    <div class="unc-error" hidden role="alert">
+      <div class="unc-error-head">
+        <strong class="unc-error-title">Escape sequence error</strong>
+        <button class="tu-btn unc-jump" type="button">Jump to first error</button>
+      </div>
+      <p class="unc-error-msg"></p>
+      <div class="unc-problems" role="list"></div>
+      <pre class="unc-error-pre"></pre>
+    </div>
+
+    <p class="unc-note">
+      Decoding handles mixed input in one pass, merges surrogate pairs and does not double-decode escaped backslashes. Named HTML entities such as &amp;eacute; are left untouched, lone surrogates and malformed escapes are reported with line and column, and escaping is not encryption.
+    </p>
+  </div>
+
+  <div class="tu-pane unc-inspector">
+    <div class="tu-outhead unc-outhead">
+      <div class="unc-insp-title-wrap">
+        <span class="tu-head">Character inspector</span>
+        <span class="unc-insp-badge">0 code points</span>
+      </div>
+      <div class="tu-actions">
+        <button class="tu-btn unc-insp-copy" type="button" disabled>Copy table</button>
+        <button class="tu-btn unc-insp-dl" type="button" disabled>Download .tsv</button>
+      </div>
+    </div>
+    <div class="unc-inv-warn" hidden></div>
+    <div class="unc-table-wrap">
+      <table class="unc-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Char</th>
+            <th>Code point</th>
+            <th>Dec</th>
+            <th>UTF-8 bytes</th>
+            <th>UTF-16 units</th>
+            <th>JS escape</th>
+            <th>HTML hex</th>
+            <th>HTML dec</th>
+            <th>CSS</th>
+            <th>Python</th>
+            <th>Range</th>
+          </tr>
+        </thead>
+        <tbody class="unc-tbody"></tbody>
+      </table>
+      <p class="unc-insp-empty">No characters yet — type something to see its code points and byte sequences.</p>
+    </div>
+    <p class="unc-insp-note"></p>
   </div>
 </div>
 
+<style is:global>
+  .unc {
+    --unc-ok: #15803d;
+    --unc-bad: #b91c1c;
+    --unc-err-bg: #fef2f2;
+    --unc-err-border: #fecaca;
+    --unc-err-fg: #7f1d1d;
+    --unc-err-pre-bg: #fff1f2;
+    --unc-warn-bg: #fffbeb;
+    --unc-warn-border: #fde68a;
+    --unc-warn-fg: #92400e;
+    --unc-tag: #0f766e;
+    --unc-attr: #1d4ed8;
+    --unc-str: #b45309;
+    --unc-muted-row: #f8fafc;
+    --unc-inv-bg: #fef9c3;
+  }
+  html[data-theme="dark"] .unc {
+    --unc-ok: #86efac;
+    --unc-bad: #fca5a5;
+    --unc-err-bg: rgba(220, 38, 38, 0.1);
+    --unc-err-border: rgba(220, 38, 38, 0.45);
+    --unc-err-fg: #fecaca;
+    --unc-err-pre-bg: rgba(127, 29, 29, 0.3);
+    --unc-warn-bg: rgba(245, 158, 11, 0.12);
+    --unc-warn-border: rgba(245, 158, 11, 0.4);
+    --unc-warn-fg: #fde68a;
+    --unc-tag: #5eead4;
+    --unc-attr: #93c5fd;
+    --unc-str: #fcd34d;
+    --unc-muted-row: rgba(15, 23, 42, 0.4);
+    --unc-inv-bg: rgba(250, 204, 21, 0.15);
+  }
+  .unc [hidden] { display: none !important; }
+
+  .unc .unc-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .unc .unc-pane-head .tu-head { margin-bottom: 0; }
+  .unc .unc-pill {
+    font-size: 11.5px;
+    color: var(--muted, #64748b);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .unc .unc-mode-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .unc .unc-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .unc .unc-modes .tu-btn { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+  .unc .unc-mode-encode.is-active,
+  .unc .unc-mode-decode.is-active {
+    border-color: var(--accent, #2563eb);
+    box-shadow: inset 0 0 0 1px var(--accent, #2563eb);
+  }
+  .unc .unc-mode-hint { font-size: 12px; color: var(--muted, #64748b); }
+  .unc .unc-in { min-height: 170px; line-height: 1.55; }
+
+  .unc .unc-drop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 11px 14px;
+    border: 1px dashed var(--line, #cbd5e1);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    color: var(--fg, #0f172a);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .unc .unc-drop:hover,
+  .unc .unc-drop:focus-visible,
+  .unc .unc-drop.dragover {
+    border-color: var(--accent, #2563eb);
+    background: var(--accent-soft, rgba(37, 99, 235, 0.08));
+    outline: none;
+  }
+  .unc .unc-drop-icon {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent-soft, rgba(37, 99, 235, 0.12));
+    color: var(--accent, #2563eb);
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .unc .unc-drop-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .unc .unc-drop-copy strong { font-size: 13.5px; font-weight: 600; }
+  .unc .unc-drop-copy small { color: var(--muted, #64748b); font-size: 12px; line-height: 1.4; }
+
+  .unc .unc-filecard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+  }
+  .unc .unc-fileinfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .unc .unc-file-name { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unc .unc-file-meta { font-size: 12px; color: var(--muted, #64748b); }
+  .unc .unc-filecard .tu-btn { flex: none; padding: 6px 10px; font-size: 12.5px; min-height: 34px; }
+
+  .unc .unc-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 16px;
+    margin-top: 12px;
+  }
+  .unc .unc-opt {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted, #64748b);
+    min-width: 0;
+  }
+  .unc .unc-opt select {
+    font: inherit;
+    font-size: 13.5px;
+    letter-spacing: 0;
+    text-transform: none;
+    min-height: 38px;
+    padding: 6px 9px;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 8px;
+    background: var(--code-bg, #f8fafc);
+    color: var(--fg, #0f172a);
+    max-width: 100%;
+  }
+  .unc .unc-fmt { min-width: 230px; }
+  .unc .unc-scope, .unc .unc-norm { min-width: 170px; }
+  .unc .unc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    color: var(--fg, #0f172a);
+    min-height: 38px;
+    cursor: pointer;
+  }
+  .unc .unc-check input { width: 16px; height: 16px; accent-color: var(--accent, #2563eb); }
+  .unc .unc-decode-opts { align-items: center; gap: 8px 14px; }
+  .unc .unc-decode-hint { flex: 1 1 280px; font-size: 12px; line-height: 1.45; color: var(--muted, #64748b); }
+
+  .unc .unc-actions { margin-top: 12px; flex-wrap: wrap; }
+  .unc .unc-shortcuts {
+    margin: 9px 0 0;
+    font-size: 12px;
+    color: var(--muted, #64748b);
+    line-height: 1.5;
+  }
+  .unc .unc-status.ok { color: var(--unc-ok); }
+  .unc .unc-status.bad { color: var(--unc-bad); }
+
+  .unc .unc-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .unc .unc-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 13px;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 11px;
+    background: var(--card, #fff);
+    min-width: 0;
+  }
+  .unc .unc-kpi span {
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted, #64748b);
+  }
+  .unc .unc-kpi strong {
+    font-size: 17px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .unc .unc-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 10px;
+    padding: 0 2px;
+    font-size: 12.5px;
+    color: var(--muted, #64748b);
+  }
+  .unc .unc-stats b { color: var(--fg, #0f172a); font-weight: 600; }
+
+  .unc .unc-output-pane, .unc .unc-inspector { margin-top: 16px; }
+  .unc .unc-outhead { align-items: center; margin-bottom: 4px; gap: 10px; flex-wrap: wrap; }
+  .unc .unc-preview-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    min-height: 18px;
+    margin: 2px 0 8px;
+    font-size: 12px;
+    color: var(--muted, #64748b);
+  }
+  .unc .unc-preview-count { font-weight: 600; color: var(--fg, #0f172a); }
+  .unc .unc-code-wrap {
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 10px;
+    background: var(--code-bg, #f8fafc);
+    min-height: 150px;
+    max-height: 430px;
+    overflow: auto;
+    position: relative;
+  }
+  .unc .unc-out {
+    margin: 0;
+    padding: 14px 16px;
+    font: 13px/1.65 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    color: var(--fg, #0f172a);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    min-height: 120px;
+  }
+  .unc .unc-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 150px;
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--muted, #64748b);
+    font-size: 13.5px;
+  }
+  .unc .unc-empty strong { color: var(--fg, #0f172a); font-size: 14.5px; }
+
+  .unc .unc-error {
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--unc-err-border);
+    border-radius: 10px;
+    background: var(--unc-err-bg);
+    color: var(--unc-err-fg);
+  }
+  .unc .unc-error-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .unc .unc-error-head .tu-btn { padding: 4px 10px; font-size: 12.5px; min-height: 30px; }
+  .unc .unc-error-msg { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; }
+  .unc .unc-error-pre {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--unc-err-pre-bg);
+    color: inherit;
+    overflow: auto;
+    max-height: 220px;
+    font: 12.5px/1.6 var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    white-space: pre;
+  }
+  .unc .unc-problems { display: flex; flex-direction: column; gap: 5px; margin: 0 0 8px; }
+  .unc .unc-problem {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 9px;
+    border: 1px solid var(--unc-err-border);
+    border-radius: 7px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+  }
+  .unc .unc-problem:hover,
+  .unc .unc-problem:focus-visible {
+    background: rgba(127, 29, 29, 0.06);
+    outline: none;
+    border-color: currentColor;
+  }
+  .unc .unc-problem b { flex: none; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .unc .unc-problem span { min-width: 0; }
+  .unc .unc-note {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted, #64748b);
+  }
+
+  .unc .unc-insp-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .unc .unc-insp-title-wrap .tu-head { margin-bottom: 0; }
+  .unc .unc-insp-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted, #64748b);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .unc .unc-inv-warn {
+    margin: 8px 0 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--unc-warn-border);
+    border-radius: 9px;
+    background: var(--unc-warn-bg);
+    color: var(--unc-warn-fg);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .unc .unc-table-wrap {
+    margin-top: 8px;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 10px;
+    background: var(--card, #fff);
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .unc .unc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 860px;
+  }
+  .unc .unc-table th {
+    position: sticky;
+    top: 0;
+    background: var(--code-bg, #f8fafc);
+    color: var(--muted, #64748b);
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line, #e2e8f0);
+    white-space: nowrap;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .unc .unc-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line, #e2e8f0);
+    color: var(--fg, #0f172a);
+    font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .unc .unc-table tr:last-child td { border-bottom: 0; }
+  .unc .unc-table tbody tr:nth-child(even) { background: var(--unc-muted-row); }
+  .unc .unc-table tr.unc-inv-row { background: var(--unc-inv-bg) !important; }
+  .unc .unc-table .unc-c-idx { color: var(--muted, #64748b); font-variant-numeric: tabular-nums; }
+  .unc .unc-table .unc-c-char { font-size: 16px; line-height: 1.2; }
+  .unc .unc-table .unc-c-display { color: var(--unc-tag); font-weight: 600; }
+  .unc .unc-table .unc-c-point { color: var(--unc-attr); font-weight: 600; }
+  .unc .unc-table .unc-c-range { color: var(--muted, #64748b); font-family: inherit; }
+  .unc .unc-insp-empty {
+    margin: 0;
+    padding: 22px 16px;
+    text-align: center;
+    color: var(--muted, #64748b);
+    font-size: 13px;
+  }
+  .unc .unc-insp-note { margin: 8px 0 0; font-size: 12px; color: var(--muted, #64748b); line-height: 1.5; }
+
+  @media (max-width: 720px) {
+    .unc .unc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .unc .unc-outhead { align-items: flex-start; }
+    .unc .unc-outhead .tu-actions { flex-wrap: wrap; }
+    .unc .unc-opt { width: 100%; }
+    .unc .unc-opt select,
+    .unc .unc-fmt,
+    .unc .unc-scope,
+    .unc .unc-norm { width: 100%; min-width: 0; }
+    .unc .unc-code-wrap { max-height: 340px; }
+    .unc .unc-drop { align-items: flex-start; }
+  }
+</style>
+
 <script>
-  import { escapeUnicode, unescapeUnicode, type UnicodeFormat } from '../../lib/encoders';
+  import {
+    decodeUnicodeText,
+    escapeToUnicode,
+    inspectUnicodeText,
+    unicodeDownloadName,
+    unicodeInspectorTsv,
+    formatUnicodeBytes,
+    type UnicodeMode,
+    type UnicodeOutputFormat,
+    type EscapeScope,
+    type NormalizationForm,
+    type UnicodeCharRow,
+  } from '../../lib/unicode-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.unicodec')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.unicodec-in')!;
-    const out = root.querySelector<HTMLTextAreaElement>('.unicodec-out')!;
-    const status = root.querySelector<HTMLElement>('.unicodec-status')!;
-    const runBtn = root.querySelector<HTMLButtonElement>('.unicodec-run')!;
-    const fmtSel = root.querySelector<HTMLSelectElement>('.unicodec-fmt')!;
-    const fmtWrap = root.querySelector<HTMLElement>('.unicodec-fmt-wrap')!;
-    const ascii = root.querySelector<HTMLInputElement>('.unicodec-ascii')!;
-    const asciiWrap = root.querySelector<HTMLElement>('.unicodec-ascii-wrap')!;
-    const modeBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.unicodec-modes button'));
-    let mode: 'escape' | 'unescape' = 'escape';
+  const MAX_FILE_BYTES = 5 * 1024 * 1024;
+  const MAX_TABLE_ROWS = 500;
+  const MAX_PREVIEW_CHARS = 20000;
+  const MAX_PROBLEMS_SHOWN = 12;
+  const ENCODE_SAMPLE = 'Café ☕ — 世界 😀';
+  const DECODE_SAMPLE = 'Say \\u4E2D\\u6587 \\u{1F600} U+0041 \\uD83C\\uDF89 &#x4E16; &#30028; \\x41 %E4%B8%96';
 
-    const setStatus = (msg: string, cls = '') => {
-      status.textContent = msg;
-      status.className = 'tu-status unicodec-status' + (cls ? ' ' + cls : '');
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      /* fall through */
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function initUnicodeConverter(root: HTMLElement) {
+    const input = root.querySelector<HTMLTextAreaElement>('.unc-in')!;
+    const drop = root.querySelector<HTMLElement>('.unc-drop')!;
+    const fileIn = root.querySelector<HTMLInputElement>('.unc-file')!;
+    const fileCard = root.querySelector<HTMLElement>('.unc-filecard')!;
+    const fileNameEl = root.querySelector<HTMLElement>('.unc-file-name')!;
+    const fileMetaEl = root.querySelector<HTMLElement>('.unc-file-meta')!;
+    const fileRemoveBtn = root.querySelector<HTMLButtonElement>('.unc-file-remove')!;
+    const modeEncodeBtn = root.querySelector<HTMLButtonElement>('.unc-mode-encode')!;
+    const modeDecodeBtn = root.querySelector<HTMLButtonElement>('.unc-mode-decode')!;
+    const encodeOpts = root.querySelector<HTMLElement>('.unc-encode-opts')!;
+    const decodeOpts = root.querySelector<HTMLElement>('.unc-decode-opts')!;
+    const fmtSel = root.querySelector<HTMLSelectElement>('.unc-fmt')!;
+    const scopeSel = root.querySelector<HTMLSelectElement>('.unc-scope')!;
+    const normSel = root.querySelector<HTMLSelectElement>('.unc-norm')!;
+    const upperChk = root.querySelector<HTMLInputElement>('.unc-upper')!;
+    const pctChk = root.querySelector<HTMLInputElement>('.unc-pct')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.unc-run')!;
+    const swapBtn = root.querySelector<HTMLButtonElement>('.unc-swap')!;
+    const sampleBtn = root.querySelector<HTMLButtonElement>('.unc-sample')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.unc-clear')!;
+    const statusEl = root.querySelector<HTMLElement>('.unc-status')!;
+    const kPoints = root.querySelector<HTMLElement>('.unc-k-points')!;
+    const k2Label = root.querySelector<HTMLElement>('.unc-k2-label')!;
+    const kEscaped = root.querySelector<HTMLElement>('.unc-k-escaped')!;
+    const kBytes = root.querySelector<HTMLElement>('.unc-k-bytes')!;
+    const kOutput = root.querySelector<HTMLElement>('.unc-k-output')!;
+    const statsEl = root.querySelector<HTMLElement>('.unc-stats')!;
+    const stInput = root.querySelector<HTMLElement>('.unc-st-input')!;
+    const stBytes = root.querySelector<HTMLElement>('.unc-st-bytes')!;
+    const stAstral = root.querySelector<HTMLElement>('.unc-st-astral')!;
+    const stInvis = root.querySelector<HTMLElement>('.unc-st-invis')!;
+    const stRows = root.querySelector<HTMLElement>('.unc-st-rows')!;
+    const stTime = root.querySelector<HTMLElement>('.unc-st-time')!;
+    const outTitle = root.querySelector<HTMLElement>('.unc-out-title')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.unc-copy')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.unc-dl')!;
+    const previewCount = root.querySelector<HTMLElement>('.unc-preview-count')!;
+    const previewNote = root.querySelector<HTMLElement>('.unc-preview-note')!;
+    const codeWrap = root.querySelector<HTMLElement>('.unc-code-wrap')!;
+    const outEl = root.querySelector<HTMLElement>('.unc-out')!;
+    const emptyEl = root.querySelector<HTMLElement>('.unc-empty')!;
+    const errorEl = root.querySelector<HTMLElement>('.unc-error')!;
+    const errorMsg = root.querySelector<HTMLElement>('.unc-error-msg')!;
+    const errorPre = root.querySelector<HTMLElement>('.unc-error-pre')!;
+    const problemsEl = root.querySelector<HTMLElement>('.unc-problems')!;
+    const jumpBtn = root.querySelector<HTMLButtonElement>('.unc-jump')!;
+    const inspBadge = root.querySelector<HTMLElement>('.unc-insp-badge')!;
+    const invWarn = root.querySelector<HTMLElement>('.unc-inv-warn')!;
+    const tbody = root.querySelector<HTMLElement>('.unc-tbody')!;
+    const inspEmpty = root.querySelector<HTMLElement>('.unc-insp-empty')!;
+    const inspNote = root.querySelector<HTMLElement>('.unc-insp-note')!;
+    const inspCopyBtn = root.querySelector<HTMLButtonElement>('.unc-insp-copy')!;
+    const inspDlBtn = root.querySelector<HTMLButtonElement>('.unc-insp-dl')!;
+
+    let mode: UnicodeMode = 'encode';
+    let lastOutput = '';
+    let lastMode: UnicodeMode = 'encode';
+    let lastInspRows: UnicodeCharRow[] = [];
+    let currentFileName = '';
+    let firstErrorPos = -1;
+    let timer = 0;
+
+    const setStatus = (msg: string, kind: '' | 'ok' | 'bad' = '') => {
+      statusEl.textContent = msg;
+      statusEl.className = 'tu-status unc-status' + (kind ? ' ' + kind : '');
     };
 
-    const syncMode = () => {
-      for (const b of modeBtns) b.classList.toggle('primary', b.dataset.mode === mode);
-      const esc = mode === 'escape';
-      runBtn.textContent = esc ? 'Escape Unicode' : 'Unescape to text';
-      input.placeholder = esc ? 'Type text to escape, e.g. Café — 世界 😀' : 'Paste escaped text: \\u4E16, \\u{1F600}, U+4E16, &#x4E16; or &#19990;';
-      out.placeholder = esc ? 'Escaped output appears here…' : 'Decoded text appears here…';
-      fmtWrap.style.display = esc ? '' : 'none';
-      asciiWrap.style.display = esc ? 'flex' : 'none';
-      out.value = '';
-      setStatus(esc ? 'Shows the hidden code points behind any text — accents, CJK, emoji.' : 'Understands \\uXXXX, \\u{…}, \\xXX, U+XXXX and HTML entities &#x…; / &#…;');
+    const setModeButtons = () => {
+      const enc = mode === 'encode';
+      modeEncodeBtn.classList.toggle('is-active', enc);
+      modeDecodeBtn.classList.toggle('is-active', !enc);
+      modeEncodeBtn.setAttribute('aria-pressed', String(enc));
+      modeDecodeBtn.setAttribute('aria-pressed', String(!enc));
+      encodeOpts.hidden = !enc;
+      decodeOpts.hidden = enc;
+      runBtn.textContent = enc ? 'Escape Unicode' : 'Decode to text';
+      input.placeholder = enc
+        ? 'Type text to escape, e.g. Café — 世界 😀'
+        : 'Paste escaped text: \\u4E16, \\u{1F600}, U+4E16, &#x4E16;, \\x41 or %E4%B8%96';
+      k2Label.textContent = enc ? 'Escaped chars' : 'Decoded escapes';
+    };
+
+    const resetOutput = () => {
+      lastOutput = '';
+      copyBtn.disabled = true;
+      dlBtn.disabled = true;
+      outEl.hidden = true;
+      outEl.textContent = '';
+      emptyEl.hidden = false;
+      previewCount.textContent = '';
+      previewNote.textContent = '';
+      errorEl.hidden = true;
+      errorMsg.textContent = '';
+      problemsEl.textContent = '';
+      errorPre.textContent = '';
+      firstErrorPos = -1;
+    };
+
+    const resetStats = () => {
+      kPoints.textContent = '—';
+      kEscaped.textContent = '—';
+      kBytes.textContent = '—';
+      kOutput.textContent = '—';
+      statsEl.hidden = true;
+      inspBadge.textContent = '0 code points';
+      invWarn.hidden = true;
+      invWarn.textContent = '';
+      tbody.textContent = '';
+      inspEmpty.hidden = false;
+      inspNote.textContent = '';
+      inspCopyBtn.disabled = true;
+      inspDlBtn.disabled = true;
+      lastInspRows = [];
+    };
+
+    const cell = (text: string, cls = '') => {
+      const td = document.createElement('td');
+      if (cls) td.className = cls;
+      td.textContent = text;
+      return td;
+    };
+
+    const renderInspector = (rows: UnicodeCharRow[], total: number, truncated: boolean, invisibleCount: number) => {
+      lastInspRows = rows;
+      const shown = rows.slice(0, MAX_TABLE_ROWS);
+      tbody.textContent = '';
+      for (const r of shown) {
+        const tr = document.createElement('tr');
+        if (r.invisible) tr.className = 'unc-inv-row';
+        tr.appendChild(cell(String(r.index), 'unc-c-idx'));
+        tr.appendChild(cell(r.display, 'unc-c-char unc-c-display'));
+        tr.appendChild(cell(r.uplus, 'unc-c-point'));
+        tr.appendChild(cell(String(r.decimal)));
+        tr.appendChild(cell(r.utf8));
+        tr.appendChild(cell(r.utf16));
+        tr.appendChild(cell(r.js));
+        tr.appendChild(cell(r.htmlHex));
+        tr.appendChild(cell(r.htmlDec));
+        tr.appendChild(cell(r.css.trim()));
+        tr.appendChild(cell(r.python));
+        tr.appendChild(cell(r.range, 'unc-c-range'));
+        tbody.appendChild(tr);
+      }
+      inspEmpty.hidden = shown.length > 0;
+      inspBadge.textContent = `${total.toLocaleString()} code point${total === 1 ? '' : 's'}`;
+      if (invisibleCount > 0) {
+        invWarn.hidden = false;
+        invWarn.textContent = `${invisibleCount.toLocaleString()} invisible or control character${invisibleCount === 1 ? '' : 's'} found (highlighted rows) — e.g. BOM, zero-width space, NBSP, bidi marks or tabs.`;
+      } else {
+        invWarn.hidden = true;
+        invWarn.textContent = '';
+      }
+      const parts: string[] = [];
+      if (truncated) parts.push(`Rows are based on the first ${rows.length.toLocaleString()} of ${total.toLocaleString()} code points for speed.`);
+      else parts.push('Each row is one Unicode code point — astral characters such as emoji stay in one piece instead of being split into surrogate halves.');
+      if (rows.length > shown.length) parts.push(`Table shows the first ${shown.length.toLocaleString()} rows; Copy/Download table includes ${rows.length.toLocaleString()} rows.`);
+      parts.push('Click Copy table to get tab-separated rows for a spreadsheet.');
+      inspNote.textContent = parts.join(' ');
+      inspCopyBtn.disabled = rows.length === 0;
+      inspDlBtn.disabled = rows.length === 0;
+    };
+
+    const jumpTo = (pos: number) => {
+      if (!Number.isFinite(pos) || pos < 0) return;
+      const at = Math.min(pos, input.value.length);
+      input.focus();
+      input.setSelectionRange(at, Math.min(at + 1, input.value.length));
+      const line = input.value.slice(0, at).split('\n').length;
+      const lineHeight = parseFloat(getComputedStyle(input).lineHeight) || 20;
+      input.scrollTop = Math.max(0, (line - 3) * lineHeight);
+    };
+
+    const renderError = (res: Extract<ReturnType<typeof decodeUnicodeText>, { ok: false }>) => {
+      lastOutput = '';
+      copyBtn.disabled = true;
+      dlBtn.disabled = true;
+      outEl.hidden = true;
+      outEl.textContent = '';
+      emptyEl.hidden = true;
+      previewCount.textContent = '';
+      previewNote.textContent = '';
+      errorEl.hidden = false;
+      firstErrorPos = res.position;
+      errorMsg.textContent = `Line ${res.line}, column ${res.column}: ${res.message}`;
+      errorPre.textContent = res.snippet;
+      problemsEl.textContent = '';
+      const shown = res.problems.slice(0, MAX_PROBLEMS_SHOWN);
+      for (const p of shown) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'unc-problem';
+        btn.setAttribute('role', 'listitem');
+        btn.dataset.pos = String(p.position);
+        const loc = document.createElement('b');
+        loc.textContent = `${p.line}:${p.column}`;
+        const msg = document.createElement('span');
+        msg.textContent = p.message;
+        btn.append(loc, msg);
+        problemsEl.appendChild(btn);
+      }
+      if (res.problems.length > shown.length) {
+        const more = document.createElement('p');
+        more.className = 'unc-note';
+        more.textContent = `Plus ${res.problems.length - shown.length} more issue${res.problems.length - shown.length === 1 ? '' : 's'} — fix the first ones and the result refreshes.`;
+        problemsEl.appendChild(more);
+      }
+      outTitle.textContent = 'Escape sequence error';
+    };
+
+    const setOutput = (output: string, outMode: UnicodeMode) => {
+      lastOutput = output;
+      lastMode = outMode;
+      copyBtn.disabled = false;
+      dlBtn.disabled = false;
+      errorEl.hidden = true;
+      firstErrorPos = -1;
+      outTitle.textContent = outMode === 'encode' ? 'Escaped Unicode' : 'Decoded text';
+      const chars = Array.from(output);
+      const shown = chars.slice(0, MAX_PREVIEW_CHARS).join('');
+      outEl.textContent = shown;
+      outEl.hidden = false;
+      emptyEl.hidden = true;
+      codeWrap.scrollTop = 0;
+      const lines = output.split('\n').length;
+      previewCount.textContent = chars.length > MAX_PREVIEW_CHARS
+        ? `Showing first ${MAX_PREVIEW_CHARS.toLocaleString()} of ${chars.length.toLocaleString()} characters`
+        : `${chars.length.toLocaleString()} character${chars.length === 1 ? '' : 's'} · ${lines.toLocaleString()} line${lines === 1 ? '' : 's'}`;
+      previewNote.textContent = chars.length > MAX_PREVIEW_CHARS
+        ? 'Preview is capped for speed — Copy and Download always include the complete output.'
+        : 'Copy and Download return this exact output.';
     };
 
     const run = () => {
-      const src = input.value;
-      if (!src) {
-        out.value = '';
-        setStatus('Type or paste something first.', 'bad');
+      window.clearTimeout(timer);
+      const text = input.value;
+      if (!text) {
+        resetOutput();
+        resetStats();
+        outTitle.textContent = mode === 'encode' ? 'Escaped Unicode' : 'Decoded text';
+        setStatus(mode === 'encode' ? 'Type or paste some text to escape. It stays in this browser tab.' : 'Paste escaped text to decode. It stays in this browser tab.', '');
         return;
       }
-      if (mode === 'escape') {
-        out.value = escapeUnicode(src, { format: fmtSel.value as UnicodeFormat, asciiOnly: ascii.checked });
-        setStatus('Escaped. Nothing left your browser.', 'ok');
+      const t0 = performance.now();
+      if (mode === 'encode') {
+        const res = escapeToUnicode(text, {
+          format: fmtSel.value as UnicodeOutputFormat,
+          scope: scopeSel.value as EscapeScope,
+          uppercase: upperChk.checked,
+          normalize: normSel.value as NormalizationForm,
+        });
+        setOutput(res.output, 'encode');
+        kPoints.textContent = res.stats.codePoints.toLocaleString();
+        kEscaped.textContent = res.stats.escapedCount.toLocaleString();
+        kBytes.textContent = formatUnicodeBytes(res.stats.inputBytes);
+        kOutput.textContent = formatUnicodeBytes(res.stats.outputBytes);
+        stInput.textContent = formatUnicodeBytes(res.stats.inputBytes);
+        stBytes.textContent = formatUnicodeBytes(res.stats.outputBytes);
+        stAstral.textContent = res.stats.surrogatePairs.toLocaleString();
+        stInvis.textContent = res.stats.invisibleCount.toLocaleString();
+        stRows.textContent = res.rowsTotal.toLocaleString();
+        stTime.textContent = `${(performance.now() - t0) < 10 ? (performance.now() - t0).toFixed(1) : Math.round(performance.now() - t0)} ms`;
+        statsEl.hidden = false;
+        renderInspector(res.rows, res.rowsTotal, res.truncated, res.stats.invisibleCount);
+        const fmt = fmtSel.value;
+        const special = fmt === 'uplus' || fmt === 'url';
+        setStatus(`Escaped ${res.stats.escapedCount.toLocaleString()} of ${res.stats.codePoints.toLocaleString()} code point${res.stats.codePoints === 1 ? '' : 's'}${special ? ' (this notation always covers the whole text)' : ''} — processed locally, nothing uploaded.`, 'ok');
       } else {
-        const res = unescapeUnicode(src);
+        const res = decodeUnicodeText(text, { decodePercent: pctChk.checked });
         if (!res.ok) {
-          out.value = '';
-          setStatus(res.message, 'bad');
+          resetStats();
+          renderError(res);
+          setStatus(`Decode error on line ${res.line}, column ${res.column} — ${res.problems.length} problem${res.problems.length === 1 ? '' : 's'} found.`, 'bad');
           return;
         }
-        out.value = res.value;
-        setStatus('Decoded to plain text.', 'ok');
+        setOutput(res.output, 'decode');
+        const insp = inspectUnicodeText(res.output);
+        kPoints.textContent = insp.total.toLocaleString();
+        kEscaped.textContent = res.replacements.toLocaleString();
+        kBytes.textContent = formatUnicodeBytes(insp.utf8Bytes);
+        kOutput.textContent = formatUnicodeBytes(new Blob([res.output]).size);
+        stInput.textContent = formatUnicodeBytes(new Blob([text]).size);
+        stBytes.textContent = formatUnicodeBytes(new Blob([res.output]).size);
+        stAstral.textContent = insp.astralCount.toLocaleString();
+        stInvis.textContent = insp.invisibleCount.toLocaleString();
+        stRows.textContent = insp.total.toLocaleString();
+        stTime.textContent = `${(performance.now() - t0) < 10 ? (performance.now() - t0).toFixed(1) : Math.round(performance.now() - t0)} ms`;
+        statsEl.hidden = false;
+        renderInspector(insp.rows, insp.total, insp.truncated, insp.invisibleCount);
+        const warn = res.warnings.length ? ` ${res.warnings[0]}` : '';
+        setStatus(`Decoded ${res.replacements.toLocaleString()} escape sequence${res.replacements === 1 ? '' : 's'} — processed locally, nothing uploaded.${warn}`, res.replacements === 0 ? '' : 'ok');
       }
     };
 
-    for (const b of modeBtns) {
-      b.addEventListener('click', () => {
-        mode = b.dataset.mode === 'unescape' ? 'unescape' : 'escape';
-        syncMode();
-      });
-    }
-    runBtn.addEventListener('click', run);
-    root.querySelector('.unicodec-swap')!.addEventListener('click', () => {
-      mode = mode === 'escape' ? 'unescape' : 'escape';
-      const carry = out.value;
-      syncMode();
-      if (carry) { input.value = carry; run(); }
-    });
-    root.querySelector('.unicodec-clear')!.addEventListener('click', () => {
-      input.value = '';
-      out.value = '';
-      setStatus('');
-      input.focus();
-    });
-    root.querySelector('.unicodec-copy')!.addEventListener('click', async () => {
-      if (!out.value) { setStatus('Nothing to copy yet — click the convert button first.', 'bad'); return; }
-      try {
-        await navigator.clipboard.writeText(out.value);
-        setStatus('Copied to clipboard.', 'ok');
-      } catch {
-        setStatus('Copy blocked — select the text manually.', 'bad');
+    const scheduleRun = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(run, 260);
+    };
+
+    const setMode = (next: UnicodeMode) => {
+      mode = next;
+      setModeButtons();
+      run();
+    };
+
+    const showFile = (name: string, size: number) => {
+      currentFileName = name;
+      fileNameEl.textContent = name;
+      fileMetaEl.textContent = `${formatUnicodeBytes(size)} · read locally, never uploaded`;
+      fileCard.hidden = false;
+    };
+
+    const clearFile = () => {
+      currentFileName = '';
+      fileIn.value = '';
+      fileCard.hidden = true;
+    };
+
+    const readFile = (file: File) => {
+      if (file.size > MAX_FILE_BYTES) {
+        setStatus(`${file.name} is ${formatUnicodeBytes(file.size)} — over the 5 MB limit. Split the file or paste the part you need.`, 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        input.value = String(reader.result ?? '');
+        showFile(file.name, file.size);
+        run();
+      };
+      reader.onerror = () => {
+        setStatus(`Could not read ${file.name} — try copying the text and pasting it instead.`, 'bad');
+      };
+      reader.readAsText(file);
+    };
+
+    modeEncodeBtn.addEventListener('click', () => { if (mode !== 'encode') setMode('encode'); });
+    modeDecodeBtn.addEventListener('click', () => { if (mode !== 'decode') setMode('decode'); });
+    fmtSel.addEventListener('change', run);
+    scopeSel.addEventListener('change', run);
+    normSel.addEventListener('change', run);
+    upperChk.addEventListener('change', run);
+    pctChk.addEventListener('change', run);
+    input.addEventListener('input', scheduleRun);
+    input.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        run();
       }
     });
-    input.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run();
+
+    copyBtn.addEventListener('click', async () => {
+      if (!lastOutput) {
+        setStatus('Nothing to copy yet — convert something first.', 'bad');
+        return;
+      }
+      const ok = await copyText(lastOutput);
+      if (ok) {
+        const old = copyBtn.textContent;
+        copyBtn.textContent = 'Copied ✓';
+        window.setTimeout(() => { copyBtn.textContent = old || 'Copy output'; }, 1400);
+        setStatus(`Copied ${formatUnicodeBytes(new Blob([lastOutput]).size)} of output to the clipboard.`, 'ok');
+      } else {
+        setStatus('Copy was blocked by the browser — download the file or select the output text instead.', 'bad');
+      }
     });
-    syncMode();
+
+    dlBtn.addEventListener('click', () => {
+      if (!lastOutput) {
+        setStatus('Nothing to download yet — convert something first.', 'bad');
+        return;
+      }
+      const name = unicodeDownloadName(currentFileName, lastMode);
+      const blob = new Blob([lastOutput], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus(`Downloaded ${name} (${formatUnicodeBytes(blob.size)}) from your browser.`, 'ok');
+    });
+
+    swapBtn.addEventListener('click', () => {
+      if (!lastOutput) {
+        setStatus('Convert something first, then you can feed the output back in.', 'bad');
+        return;
+      }
+      input.value = lastOutput;
+      clearFile();
+      mode = lastMode === 'encode' ? 'decode' : 'encode';
+      setModeButtons();
+      run();
+      input.focus();
+    });
+
+    sampleBtn.addEventListener('click', () => {
+      input.value = mode === 'encode' ? ENCODE_SAMPLE : DECODE_SAMPLE;
+      clearFile();
+      run();
+      setStatus(mode === 'encode' ? 'Loaded the sample text — edit it freely or paste your own.' : 'Loaded a mixed-escape sample — edit it freely or paste your own.', 'ok');
+    });
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      clearFile();
+      resetOutput();
+      resetStats();
+      outTitle.textContent = mode === 'encode' ? 'Escaped Unicode' : 'Decoded text';
+      setStatus('Cleared. Type or drop text whenever you are ready.', '');
+      input.focus();
+    });
+
+    jumpBtn.addEventListener('click', () => jumpTo(firstErrorPos));
+    problemsEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.unc-problem');
+      if (!btn) return;
+      jumpTo(Number(btn.dataset.pos));
+    });
+
+    inspCopyBtn.addEventListener('click', async () => {
+      if (!lastInspRows.length) return;
+      const tsv = unicodeInspectorTsv(lastInspRows);
+      const ok = await copyText(tsv);
+      setStatus(ok ? `Copied ${lastInspRows.length.toLocaleString()} inspector rows as tab-separated text.` : 'Copy was blocked by the browser — download the .tsv instead.', ok ? 'ok' : 'bad');
+    });
+
+    inspDlBtn.addEventListener('click', () => {
+      if (!lastInspRows.length) return;
+      const tsv = unicodeInspectorTsv(lastInspRows);
+      const blob = new Blob([tsv], { type: 'text/tab-separated-values;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'unicode-inspector.tsv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus(`Downloaded unicode-inspector.tsv (${lastInspRows.length.toLocaleString()} rows).`, 'ok');
+    });
+
+    drop.addEventListener('click', () => fileIn.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileIn.click();
+      }
+    });
+    fileIn.addEventListener('change', () => {
+      const f = fileIn.files && fileIn.files[0];
+      if (f) readFile(f);
+    });
+    fileRemoveBtn.addEventListener('click', () => {
+      clearFile();
+      setStatus('Removed the file from this page. Your loaded text is still in the input box.', '');
+    });
+    ['dragenter', 'dragover'].forEach((ev) => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        drop.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        drop.classList.remove('dragover');
+      });
+    });
+    drop.addEventListener('drop', (e) => {
+      const dt = (e as DragEvent).dataTransfer;
+      const f = dt && dt.files && dt.files[0];
+      if (f) readFile(f);
+    });
+
+    setModeButtons();
+    run();
   }
+
+  document.querySelectorAll<HTMLElement>('.unc').forEach((root) => initUnicodeConverter(root));
 </script>
