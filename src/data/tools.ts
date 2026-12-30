@@ -1407,7 +1407,7 @@ export const tools: Tool[] = [
     brandHtml: 'Base<span>Converter</span>',
     title: 'Number Base Converter — Binary, Decimal, Hex & Any Base 2–36',
     description:
-      'Convert binary, octal, decimal, hex and any base 2–36 with BigInt precision. Batch mode, two\'s complement bits, copy and download — free and local.',
+      'Convert binary, octal, decimal, hex and any base 2–36 with BigInt precision. Batch mode, two’s complement bits, copy and download — free and local.',
     h1: 'Binary, decimal, hex and any base converter with two\'s complement bits',
     intro:
       'Type a number once and see it in binary, octal, decimal, hexadecimal, base 36 and any extra base from 2 to 36. BigInt arithmetic keeps very large values exact, batch mode converts one value per line, and a two\'s complement panel shows the exact bits, unsigned value and signed value for 8 to 64 bits. It all runs in your browser — nothing is uploaded.',
