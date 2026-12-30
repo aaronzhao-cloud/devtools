@@ -1,95 +1,621 @@
 ---
 import '../../styles/tool-ui.css';
+import {
+  UA_DEFAULT_SAMPLE,
+  sampleByCategory,
+  parseUserAgentDetail,
+  uaTokenLegend,
+  type UaDetail,
+} from '../../lib/user-agent-parser';
+
+const initialUa = UA_DEFAULT_SAMPLE.ua;
+const initial = parseUserAgentDetail(initialUa);
+const sampleGroups = sampleByCategory();
+const legend = uaTokenLegend();
+
+const fieldRows = (d: UaDetail): Array<[string, string]> => [
+  ['Browser', d.browser + (d.browserVersion ? ' ' + d.browserVersion : '')],
+  ['Rendering engine', d.engine ? d.engine + (d.engineVersion ? ' ' + d.engineVersion : '') : '—'],
+  ['Operating system', d.os + (d.osVersion ? ' ' + d.osVersion : '')],
+  ['Device type', d.deviceType],
+  ['Device vendor / model', [d.deviceVendor, d.deviceModel].filter(Boolean).join(' ') || '—'],
+  ['CPU architecture', d.cpu || '—'],
+  ['Bot / crawler', d.isBot ? `Yes — ${d.botName}${d.botCategory ? ' (' + d.botCategory + ')' : ''}` : 'No'],
+];
+
+const initialFields = fieldRows(initial);
+const initialNotes = [...initial.reductionNotes.map((n) => `${n.field}: ${n.text}`), ...initial.notes];
 ---
 
-<div class="tu uap">
-  <div class="tu-pane">
-    <div class="tu-outhead">
-      <span class="tu-head">User-Agent string</span>
-      <div class="tu-actions uap-samples">
-        <button class="tu-btn" type="button" data-ua="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36">Chrome / macOS</button>
-        <button class="tu-btn" type="button" data-ua="Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1">iPhone</button>
-        <button class="tu-btn" type="button" data-ua="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)">Googlebot</button>
+<div class="tu uax" data-uax>
+  <div class="uax-input-card">
+    <div class="uax-head">
+      <span class="uax-head-title">User-Agent string or header block</span>
+      <span class="uax-privacy">Parsed in your browser · nothing uploaded</span>
+    </div>
+    <textarea
+      class="uax-in"
+      rows="4"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-label="User-Agent string"
+      placeholder="Paste a User-Agent string, a header block, or one User-Agent per line for batch parsing…">{initialUa}</textarea>
+
+    <div class="uax-samples">
+      {sampleGroups.map((group) => (
+        <div class="uax-sample-group">
+          <span class="uax-sample-cat">{group.category}</span>
+          <div class="uax-sample-chips">
+            {group.items.map((s) => (
+              <button class="uax-chip uax-sample" type="button" data-sample={s.id} title={s.note}>{s.label}</button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <div class="uax-actions">
+      <button class="uax-btn primary uax-run" type="button">Parse</button>
+      <button class="uax-btn uax-mine" type="button">Use my browser's UA</button>
+      <button class="uax-btn uax-clear" type="button">Clear</button>
+      <span class="uax-kbd-hint">Tip: press Ctrl/⌘ + Enter to re-parse</span>
+    </div>
+    <p class="tu-status uax-status" role="status">Parsed locally in your browser — the string is never sent anywhere.</p>
+  </div>
+
+  <div class="uax-empty" hidden>
+    <p>Paste a User-Agent string or pick a sample above to see the decoded result.</p>
+  </div>
+
+  <!-- ============ SINGLE RESULT ============ -->
+  <section class="uax-single" aria-live="polite">
+    <div class="uax-summary-card">
+      <div class="uax-summary-row">
+        <h2 class="uax-summary">{initial.summary}</h2>
+        <div class="uax-badges">
+          <span class={`uax-badge ${initial.isBot ? 'is-bot' : 'is-human'}`}>{initial.isBot ? 'Bot / client' : 'Human browser'}</span>
+          <span class="uax-badge is-type">{initial.deviceType}</span>
+        </div>
+      </div>
+      <div class="uax-grid">
+        {initialFields.map(([label, value]) => (
+          <div class="uax-field">
+            <span class="uax-flabel">{label}</span>
+            <strong class="uax-fvalue">{value}</strong>
+          </div>
+        ))}
+      </div>
+      <div class="uax-actions uax-actions-out">
+        <button class="uax-btn uax-copy-summary" type="button">Copy summary</button>
+        <button class="uax-btn uax-copy-json" type="button">Copy JSON</button>
+        <button class="uax-btn uax-dl-json" type="button">Download JSON</button>
+        <button class="uax-btn uax-dl-csv" type="button">Download CSV</button>
       </div>
     </div>
-    <textarea class="tu-ta uap-in" rows="4" spellcheck="false" placeholder="Paste a User-Agent header value here…"></textarea>
-    <div class="tu-btns">
-      <button class="tu-btn primary uap-run" type="button">Parse User-Agent</button>
-      <button class="tu-btn uap-copy" type="button">Copy UA</button>
-      <button class="tu-btn uap-clear" type="button">Clear</button>
-    </div>
-    <p class="tu-status uap-status" role="status"></p>
-  </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Parsed result</span>
-    <div class="tu-rows uap-rows"></div>
-  </div>
+    <div class="uax-card uax-breakdown">
+      <div class="uax-card-head">
+        <h3>How the string breaks down</h3>
+        <div class="uax-legend">
+          {legend.map((l) => (
+            <span class={`uax-leg uax-k-${l.kind}`}><i aria-hidden="true"></i>{l.label}</span>
+          ))}
+        </div>
+      </div>
+      <div class="uax-tokens">
+        {initial.tokens.map((t) => (
+          <span class={`uax-tok uax-k-${t.kind}`} title={t.note}>{t.text}</span>
+        ))}
+      </div>
+      <ul class="uax-toklist">
+        {initial.tokens.map((t) => (
+          <li>
+            <code>{t.text}</code>
+            <span>{t.note}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="uax-card uax-notes-card" hidden={initialNotes.length === 0}>
+      <h3>User-Agent reduction &amp; caveats</h3>
+      <ul class="uax-notes">
+        {initialNotes.map((n) => <li>{n}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ BULK RESULT ============ -->
+  <section class="uax-bulk" hidden>
+    <div class="uax-card">
+      <div class="uax-bulk-head">
+        <h3>Batch results</h3>
+        <div class="uax-bulk-summary"></div>
+      </div>
+      <div class="uax-table-wrap">
+        <table class="uax-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Browser</th>
+              <th scope="col">Version</th>
+              <th scope="col">Engine</th>
+              <th scope="col">OS</th>
+              <th scope="col">Device</th>
+              <th scope="col">Bot</th>
+              <th scope="col">User-Agent</th>
+            </tr>
+          </thead>
+          <tbody class="uax-tbody"></tbody>
+        </table>
+      </div>
+      <div class="uax-actions uax-actions-out">
+        <button class="uax-btn uax-copy-tsv" type="button">Copy TSV</button>
+        <button class="uax-btn uax-dl-bcsv" type="button">Download CSV</button>
+        <button class="uax-btn uax-dl-bjson" type="button">Download JSON</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CLIENT HINTS ============ -->
+  <section class="uax-card uax-hints">
+    <div class="uax-hints-head">
+      <h3>Your browser's Client Hints</h3>
+      <button class="uax-btn uax-hints-btn" type="button">Show my Client Hints</button>
+    </div>
+    <p class="uax-hints-note">Client Hints (navigator.userAgentData) are an optional Chromium API that exposes the full browser version and platform outside the frozen UA string. Nothing is sent anywhere — the values are read from this tab.</p>
+    <div class="uax-hints-body" hidden></div>
+  </section>
+
+  <p class="uax-footnote">Everything runs offline in this tab: no requests are made, no string is stored or logged.</p>
 </div>
 
+<style is:global>
+  .uax { --uax-border: var(--line, #e3e6ea); --uax-soft: var(--bg-soft, #f6f8fa); }
+  .uax .uax-input-card,
+  .uax .uax-summary-card,
+  .uax .uax-card,
+  .uax .uax-empty {
+    border: 1px solid var(--uax-border);
+    border-radius: 14px;
+    background: var(--card, #fff);
+    padding: 16px;
+  }
+  .uax .uax-input-card { margin-bottom: 16px; }
+  .uax .uax-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .uax .uax-head-title { font-weight: 700; font-size: 15px; }
+  .uax .uax-privacy { font-size: 12px; color: var(--muted, #667085); }
+  .uax .uax-in {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 92px;
+    padding: 10px 12px;
+    border: 1px solid var(--uax-border);
+    border-radius: 10px;
+    background: var(--bg, #fff);
+    color: var(--fg, #101828);
+    font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    word-break: break-all;
+  }
+  .uax .uax-samples { display: grid; gap: 8px; margin-top: 12px; }
+  .uax .uax-sample-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .uax .uax-sample-cat { flex: none; width: 108px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted, #667085); }
+  .uax .uax-sample-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 200px; min-width: 0; }
+  .uax .uax-chip {
+    border: 1px solid var(--uax-border);
+    background: var(--uax-soft);
+    color: var(--fg, #101828);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .uax .uax-chip:hover { border-color: var(--accent, #2563eb); color: var(--accent, #2563eb); }
+  .uax .uax-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .uax .uax-btn {
+    border: 1px solid var(--uax-border);
+    background: var(--bg, #fff);
+    color: var(--fg, #101828);
+    border-radius: 9px;
+    padding: 7px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.3;
+  }
+  .uax .uax-btn:hover { border-color: var(--accent, #2563eb); }
+  .uax .uax-btn.primary { background: var(--accent, #2563eb); border-color: var(--accent, #2563eb); color: #fff; }
+  .uax .uax-btn.primary:hover { background: var(--accent-hover, #1d4ed8); }
+  .uax .uax-kbd-hint { font-size: 12px; color: var(--muted, #667085); }
+  .uax .uax-status { margin: 10px 0 0; }
+  .uax .uax-empty { margin-bottom: 16px; color: var(--muted, #667085); font-size: 14px; }
+  .uax .uax-single { display: grid; gap: 14px; }
+  .uax .uax-summary-card { display: grid; gap: 14px; }
+  .uax .uax-summary-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .uax .uax-summary { margin: 0; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.25; letter-spacing: -0.01em; word-break: break-word; }
+  .uax .uax-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .uax .uax-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid transparent; }
+  .uax .uax-badge.is-human { background: #ecfdf3; color: #067647; border-color: #abefc6; }
+  .uax .uax-badge.is-bot { background: #fef3f2; color: #b42318; border-color: #fecdca; }
+  .uax .uax-badge.is-type { background: var(--accent-soft, #eef4ff); color: var(--accent, #2563eb); border-color: var(--accent-border, #c7d7fe); }
+  .uax .uax-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .uax .uax-field { border: 1px solid var(--uax-border); border-radius: 10px; background: var(--uax-soft); padding: 10px 12px; min-width: 0; }
+  .uax .uax-flabel { display: block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted, #667085); margin-bottom: 3px; }
+  .uax .uax-fvalue { display: block; font-size: 14px; font-weight: 600; word-break: break-word; }
+  .uax .uax-card h3 { margin: 0 0 10px; font-size: 16px; line-height: 1.3; }
+  .uax .uax-card { margin-bottom: 14px; }
+  .uax .uax-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .uax .uax-card-head h3 { margin: 0; }
+  .uax .uax-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+  .uax .uax-leg { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted, #667085); }
+  .uax .uax-leg i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; background: #98a2b3; }
+  .uax .uax-leg.uax-k-prefix i { background: #98a2b3; }
+  .uax .uax-leg.uax-k-platform i { background: #2563eb; }
+  .uax .uax-leg.uax-k-engine i { background: #7c3aed; }
+  .uax .uax-leg.uax-k-browser i { background: #059669; }
+  .uax .uax-leg.uax-k-compat i { background: #d97706; }
+  .uax .uax-leg.uax-k-bot i { background: #dc2626; }
+  .uax .uax-leg.uax-k-other i { background: #0e7490; }
+  .uax .uax-tokens { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .uax .uax-tok { display: inline-block; padding: 4px 8px; border-radius: 7px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 1px solid transparent; max-width: 100%; word-break: break-all; }
+  .uax .uax-tok.uax-k-prefix { background: #f2f4f7; color: #475467; border-color: #e4e7ec; }
+  .uax .uax-tok.uax-k-platform { background: #eff4ff; color: #1d4ed8; border-color: #c7d7fe; }
+  .uax .uax-tok.uax-k-engine { background: #f4f0ff; color: #6941c6; border-color: #d9cffb; }
+  .uax .uax-tok.uax-k-browser { background: #ecfdf3; color: #067647; border-color: #abefc6; }
+  .uax .uax-tok.uax-k-compat { background: #fffaeb; color: #b54708; border-color: #fedf89; }
+  .uax .uax-tok.uax-k-bot { background: #fef3f2; color: #b42318; border-color: #fecdca; }
+  .uax .uax-tok.uax-k-other { background: #ecfeff; color: #0e7490; border-color: #a5f0fc; }
+  .uax .uax-toklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .uax .uax-toklist li { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 13px; line-height: 1.5; }
+  .uax .uax-toklist code { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--uax-soft); border: 1px solid var(--uax-border); border-radius: 6px; padding: 1px 6px; word-break: break-all; }
+  .uax .uax-toklist span { color: var(--muted, #667085); }
+  .uax .uax-notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.55; }
+  .uax .uax-bulk-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .uax .uax-bulk-head h3 { margin: 0; }
+  .uax .uax-bulk-summary { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: var(--muted, #667085); }
+  .uax .uax-bulk-summary b { color: var(--fg, #101828); }
+  .uax .uax-table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--uax-border); border-radius: 10px; }
+  .uax .uax-table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 13px; }
+  .uax .uax-table th, .uax .uax-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--uax-border); vertical-align: top; }
+  .uax .uax-table th { background: var(--uax-soft); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #667085); }
+  .uax .uax-table tr:last-child td { border-bottom: 0; }
+  .uax .uax-table td.uax-ua-cell { max-width: 280px; word-break: break-all; font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted, #667085); }
+  .uax .uax-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .uax .uax-pill.is-bot { background: #fef3f2; color: #b42318; }
+  .uax .uax-pill.is-no { background: #ecfdf3; color: #067647; }
+  .uax .uax-hints-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .uax .uax-hints-head h3 { margin: 0; }
+  .uax .uax-hints-note { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted, #667085); }
+  .uax .uax-hints-body { margin-top: 10px; font-size: 13px; line-height: 1.6; }
+  .uax .uax-hints-body ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+  .uax .uax-footnote { margin: 6px 0 0; font-size: 12.5px; color: var(--muted, #667085); }
+
+  @media (max-width: 720px) {
+    .uax .uax-input-card, .uax .uax-summary-card, .uax .uax-card { padding: 12px; }
+    .uax .uax-sample-cat { width: 100%; }
+    .uax .uax-grid { grid-template-columns: 1fr 1fr; }
+    .uax .uax-toklist li { grid-template-columns: 1fr; gap: 2px; }
+    .uax .uax-btn { padding: 8px 12px; }
+  }
+  @media (max-width: 460px) {
+    .uax .uax-grid { grid-template-columns: 1fr; }
+    .uax .uax-actions .uax-btn { flex: 1 1 auto; }
+    .uax .uax-kbd-hint { flex: 1 1 100%; }
+  }
+</style>
+
 <script>
-  import { parseUserAgent } from '../../lib/web-extra';
+  import {
+    UA_SAMPLES,
+    parseUserAgentLines,
+    summarizeBatch,
+    uaSummaryText,
+    uaToCsv,
+    uaToTsv,
+    uaToJson,
+    uaDownloadName,
+    type UaDetail,
+    type UaBatchRow,
+  } from '../../lib/user-agent-parser';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.uap')) {
-    const input = root.querySelector<HTMLTextAreaElement>('.uap-in')!;
-    const rowsEl = root.querySelector<HTMLElement>('.uap-rows')!;
-    const status = root.querySelector<HTMLElement>('.uap-status')!;
+  const sampleMap = new Map(UA_SAMPLES.map((s) => [s.id, s]));
 
-    const addRow = (label: string, value: string) => {
-      const row = document.createElement('div');
-      row.className = 'tu-row';
-      const k = document.createElement('span');
-      k.textContent = label;
-      const v = document.createElement('strong');
-      v.textContent = value;
-      row.append(k, v);
-      rowsEl.appendChild(row);
+  const el = (tag: string, className?: string, text?: string): HTMLElement => {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+
+  const copyText = async (text: string): Promise<boolean> => {
+    if (!text) return false;
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  const download = (name: string, text: string, mime: string) => {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const fieldRows = (d: UaDetail): Array<[string, string]> => [
+    ['Browser', d.browser + (d.browserVersion ? ' ' + d.browserVersion : '')],
+    ['Rendering engine', d.engine ? d.engine + (d.engineVersion ? ' ' + d.engineVersion : '') : '—'],
+    ['Operating system', d.os + (d.osVersion ? ' ' + d.osVersion : '')],
+    ['Device type', d.deviceType],
+    ['Device vendor / model', [d.deviceVendor, d.deviceModel].filter(Boolean).join(' ') || '—'],
+    ['CPU architecture', d.cpu || '—'],
+    ['Bot / crawler', d.isBot ? `Yes — ${d.botName}${d.botCategory ? ' (' + d.botCategory + ')' : ''}` : 'No'],
+  ];
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-uax]')) {
+    const input = root.querySelector<HTMLTextAreaElement>('.uax-in')!;
+    const status = root.querySelector<HTMLElement>('.uax-status')!;
+    const emptyEl = root.querySelector<HTMLElement>('.uax-empty')!;
+    const singleEl = root.querySelector<HTMLElement>('.uax-single')!;
+    const bulkEl = root.querySelector<HTMLElement>('.uax-bulk')!;
+    const hintsBody = root.querySelector<HTMLElement>('.uax-hints-body')!;
+    const summaryEl = root.querySelector<HTMLElement>('.uax-summary')!;
+    const badgesEl = root.querySelector<HTMLElement>('.uax-badges')!;
+    const gridEl = root.querySelector<HTMLElement>('.uax-grid')!;
+    const tokensEl = root.querySelector<HTMLElement>('.uax-tokens')!;
+    const tokListEl = root.querySelector<HTMLElement>('.uax-toklist')!;
+    const notesCard = root.querySelector<HTMLElement>('.uax-notes-card')!;
+    const notesEl = root.querySelector<HTMLElement>('.uax-notes')!;
+    const bSummary = root.querySelector<HTMLElement>('.uax-bulk-summary')!;
+    const tbody = root.querySelector<HTMLElement>('.uax-tbody')!;
+
+    const setStatus = (msg: string, tone = '') => {
+      status.textContent = msg;
+      status.className = 'tu-status uax-status' + (tone ? ' ' + tone : '');
     };
 
-    const run = () => {
-      const ua = input.value.trim();
-      rowsEl.replaceChildren();
-      if (!ua) {
-        status.textContent = 'Paste a User-Agent string or choose a sample above.';
-        status.className = 'tu-status uap-status bad';
+    let rows: UaBatchRow[] = [];
+    let detail: UaDetail | null = null;
+
+    const renderSingle = (d: UaDetail) => {
+      summaryEl.textContent = d.summary;
+      badgesEl.replaceChildren();
+      badgesEl.append(el('span', `uax-badge ${d.isBot ? 'is-bot' : 'is-human'}`, d.isBot ? 'Bot / client' : 'Human browser'));
+      badgesEl.append(el('span', 'uax-badge is-type', d.deviceType));
+
+      gridEl.replaceChildren();
+      for (const [label, value] of fieldRows(d)) {
+        const card = el('div', 'uax-field');
+        card.append(el('span', 'uax-flabel', label));
+        card.append(el('strong', 'uax-fvalue', value));
+        gridEl.append(card);
+      }
+
+      tokensEl.replaceChildren();
+      tokListEl.replaceChildren();
+      for (const t of d.tokens) {
+        const chip = el('span', `uax-tok uax-k-${t.kind}`, t.text);
+        chip.title = t.note;
+        tokensEl.append(chip);
+        const li = document.createElement('li');
+        li.append(el('code', undefined, t.text));
+        li.append(el('span', undefined, t.note));
+        tokListEl.append(li);
+      }
+
+      const notes = [...d.reductionNotes.map((n) => `${n.field}: ${n.text}`), ...d.notes];
+      notesEl.replaceChildren();
+      for (const n of notes) notesEl.append(el('li', undefined, n));
+      notesCard.hidden = notes.length === 0;
+    };
+
+    const renderBulk = (list: UaBatchRow[]) => {
+      const s = summarizeBatch(list);
+      bSummary.replaceChildren();
+      const piece = (label: string, value: string | number) => {
+        const span = el('span');
+        span.append(`${label} `);
+        span.append(el('b', undefined, String(value)));
+        bSummary.append(span);
+      };
+      piece('Strings', s.total);
+      piece('Desktop', s.desktop);
+      piece('Mobile', s.mobile);
+      piece('Tablet', s.tablet);
+      piece('Bots / clients', s.bots);
+      if (s.browsers.length) piece('Top browser', `${s.browsers[0].name} ×${s.browsers[0].count}`);
+
+      tbody.replaceChildren();
+      for (const r of list) {
+        const d = r.detail;
+        const tr = document.createElement('tr');
+        const cells = [
+          String(r.line),
+          d.browser + (d.browserMajor ? ' ' + d.browserMajor : ''),
+          d.browserVersion || '—',
+          d.engine || '—',
+          d.os + (d.osVersion ? ' ' + d.osVersion : ''),
+          [d.deviceType, d.deviceVendor, d.deviceModel].filter(Boolean).join(' '),
+        ];
+        for (const text of cells) tr.append(el('td', undefined, text));
+        const botTd = document.createElement('td');
+        const pill = el('span', `uax-pill ${d.isBot ? 'is-bot' : 'is-no'}`, d.isBot ? 'Bot' : 'No');
+        if (d.isBot) pill.title = `${d.botName}${d.botCategory ? ' — ' + d.botCategory : ''}`;
+        botTd.append(pill);
+        tr.append(botTd);
+        const uaTd = el('td', 'uax-ua-cell', d.ua);
+        uaTd.title = d.ua;
+        tr.append(uaTd);
+        tbody.append(tr);
+      }
+    };
+
+    const render = () => {
+      rows = parseUserAgentLines(input.value);
+      if (rows.length === 0) {
+        detail = null;
+        singleEl.hidden = true;
+        bulkEl.hidden = true;
+        emptyEl.hidden = false;
+        setStatus('');
         return;
       }
-      const info = parseUserAgent(ua);
-      addRow('Browser', info.browser);
-      addRow('Browser version', info.browserVersion || '—');
-      addRow('Engine', info.engine);
-      addRow('Operating system', info.os);
-      addRow('OS version', info.osVersion || '—');
-      addRow('Device type', info.deviceType);
-      addRow('Bot / crawler', info.isBot ? 'Yes' : 'No');
-      status.textContent = 'Parsed locally in your browser — the UA string is never sent anywhere.';
-      status.className = 'tu-status uap-status ok';
+      emptyEl.hidden = true;
+      if (rows.length === 1) {
+        detail = rows[0].detail;
+        renderSingle(detail);
+        singleEl.hidden = false;
+        bulkEl.hidden = true;
+      } else {
+        detail = null;
+        bulkEl.hidden = false;
+        singleEl.hidden = true;
+        renderBulk(rows);
+      }
     };
 
-    root.querySelector('.uap-run')!.addEventListener('click', run);
-    root.querySelectorAll<HTMLButtonElement>('.uap-samples button').forEach((b) => {
+    let timer = 0;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(render, 160);
+    };
+
+    input.addEventListener('input', schedule);
+
+    root.querySelectorAll<HTMLButtonElement>('.uax-sample').forEach((b) => {
       b.addEventListener('click', () => {
-        input.value = b.dataset.ua || '';
-        run();
+        const s = sampleMap.get(b.dataset.sample || '');
+        if (!s) return;
+        input.value = s.ua;
+        render();
+        setStatus(`Loaded sample: ${s.label}. ${s.note}`, 'ok');
       });
     });
-    root.querySelector('.uap-clear')!.addEventListener('click', () => {
+
+    root.querySelector('.uax-mine')!.addEventListener('click', () => {
+      input.value = navigator.userAgent;
+      render();
+      setStatus('Loaded the User-Agent string this browser is sending right now.', 'ok');
+    });
+
+    const parseNow = () => {
+      render();
+      if (rows.length) setStatus(`Parsed ${rows.length} User-Agent string${rows.length > 1 ? 's' : ''} locally in your browser — nothing was uploaded.`, 'ok');
+    };
+    root.querySelector('.uax-run')!.addEventListener('click', parseNow);
+
+    root.querySelector('.uax-clear')!.addEventListener('click', () => {
       input.value = '';
-      rowsEl.replaceChildren();
-      status.textContent = '';
+      detail = null;
+      rows = [];
+      render();
       input.focus();
     });
-    root.querySelector('.uap-copy')!.addEventListener('click', async () => {
-      if (!input.value.trim()) { status.textContent = 'Nothing to copy yet.'; status.className = 'tu-status uap-status bad'; return; }
-      try {
-        await navigator.clipboard.writeText(input.value.trim());
-        status.textContent = 'User-Agent copied.';
-        status.className = 'tu-status uap-status ok';
-      } catch {
-        status.textContent = 'Copy blocked — select the text manually.';
-        status.className = 'tu-status uap-status bad';
+
+    const requireDetail = (): UaDetail | null => {
+      if (!detail) {
+        setStatus(rows.length > 1 ? 'Batch mode has many strings — use the batch buttons below.' : 'Paste a User-Agent string or choose a sample first.', 'bad');
+        return null;
+      }
+      return detail;
+    };
+
+    root.querySelector('.uax-copy-summary')!.addEventListener('click', async () => {
+      const d = requireDetail();
+      if (!d) return;
+      const ok = await copyText(uaSummaryText(d));
+      setStatus(ok ? 'Summary copied to clipboard.' : 'Copy blocked — select the summary text manually.', ok ? 'ok' : 'bad');
+    });
+
+    root.querySelector('.uax-copy-json')!.addEventListener('click', async () => {
+      const d = requireDetail();
+      if (!d) return;
+      const ok = await copyText(uaToJson([{ line: 1, raw: d.ua, ua: d.ua, detail: d }]));
+      setStatus(ok ? 'Parsed result copied as JSON.' : 'Copy blocked — use Download JSON instead.', ok ? 'ok' : 'bad');
+    });
+
+    const downloadCurrent = (kind: 'json' | 'csv' | 'txt') => {
+      const bulk = rows.length > 1;
+      if (!rows.length) {
+        setStatus('Nothing to download yet — paste a User-Agent string first.', 'bad');
+        return;
+      }
+      const text = kind === 'json' ? uaToJson(rows) : kind === 'csv' ? uaToCsv(rows) : uaToTsv(rows);
+      const mime = kind === 'json' ? 'application/json' : kind === 'csv' ? 'text/csv' : 'text/tab-separated-values';
+      const name = uaDownloadName(kind, bulk);
+      download(name, text, mime + ';charset=utf-8');
+      setStatus(`Downloaded ${name}.`, 'ok');
+    };
+
+    root.querySelector('.uax-dl-json')!.addEventListener('click', () => downloadCurrent('json'));
+    root.querySelector('.uax-dl-csv')!.addEventListener('click', () => downloadCurrent('csv'));
+    root.querySelector('.uax-dl-bjson')!.addEventListener('click', () => downloadCurrent('json'));
+    root.querySelector('.uax-dl-bcsv')!.addEventListener('click', () => downloadCurrent('csv'));
+
+    root.querySelector('.uax-copy-tsv')!.addEventListener('click', async () => {
+      if (rows.length < 2) {
+        setStatus('Batch Copy TSV needs two or more User-Agent lines.', 'bad');
+        return;
+      }
+      const ok = await copyText(uaToTsv(rows));
+      setStatus(ok ? `Copied ${rows.length} rows as TSV — paste straight into a spreadsheet.` : 'Copy blocked — use Download CSV instead.', ok ? 'ok' : 'bad');
+    });
+
+    root.querySelector('.uax-hints-btn')!.addEventListener('click', () => {
+      type UaData = {
+        brands?: Array<{ brand: string; version: string }>;
+        mobile?: boolean;
+        platform?: string;
+        fullVersionList?: Array<{ brand: string; version: string }>;
+      };
+      const uaData = (navigator as unknown as { userAgentData?: UaData }).userAgentData;
+      hintsBody.replaceChildren();
+      hintsBody.hidden = false;
+      if (!uaData) {
+        hintsBody.append(el('p', undefined, 'This browser does not expose navigator.userAgentData — Client Hints are a Chromium-only API. The result above comes from the User-Agent string alone.'));
+        return;
+      }
+      const ul = document.createElement('ul');
+      const brands = uaData.brands || [];
+      ul.append(el('li', undefined, `Brands: ${brands.map((b) => `${b.brand} ${b.version}`).join(', ') || '—'}`));
+      if (uaData.fullVersionList && uaData.fullVersionList.length) {
+        ul.append(el('li', undefined, `Full versions: ${uaData.fullVersionList.map((b) => `${b.brand} ${b.version}`).join(', ')}`));
+      }
+      ul.append(el('li', undefined, `Mobile: ${uaData.mobile ? 'Yes' : 'No'}`));
+      ul.append(el('li', undefined, `Platform: ${uaData.platform || '—'}`));
+      hintsBody.append(ul);
+      hintsBody.append(el('p', 'uax-hints-note', 'Client Hints are read directly from this tab and never uploaded.'));
+    });
+
+    root.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        parseNow();
       }
     });
-    run();
+
+    render();
   }
 </script>

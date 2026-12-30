@@ -3223,26 +3223,68 @@ export const tools: Tool[] = [
     slug: 'user-agent-parser',
     category: 'network',
     emoji: '🧭',
-    name: 'User-Agent Parser',
+    name: 'User-Agent Parser & Analyzer',
     brand: 'User-Agent',
     brandHtml: 'User-Agent<span>Parser</span>',
-    title: 'User Agent String Parser — Detect Browser, OS & Device Online',
+    title: 'User-Agent Parser & Analyzer — Browser, OS & Bot Detection',
     description:
-      'Use this user agent string parser to see browser, version, rendering engine, operating system, device type and whether a UA is a bot. Free, instant, private.',
-    h1: 'User-Agent string parser',
+      'Paste any User-Agent string to see browser, version, engine, OS, device, CPU and bot type. Batch mode turns a list of strings into a table, locally.',
+    h1: 'User-Agent parser and analyzer',
     intro:
-      'Decode a User-Agent header into something readable. Paste the string from a log, analytics report or HTTP request and instantly see the browser and version, rendering engine, operating system and version, device type (desktop, mobile, tablet or bot) and whether it is a crawler. Covers Chrome, Safari, Firefox, Edge, Opera, Samsung Internet, curl, Postman, Googlebot and more.',
+      'Decode a User-Agent string into browser and version, rendering engine, operating system, device type and model, CPU architecture, and whether it claims to be a search crawler, AI crawler, SEO bot, social preview fetcher or HTTP library. The result updates as you type, each token is colour-coded with a plain-English note, and frozen User-Agent reduction fields are flagged. Paste one string per line for a batch table you can copy as TSV or download as CSV or JSON — everything runs in your browser tab.',
     steps: [
-      'Paste a User-Agent string, or click a sample such as Chrome / macOS.',
-      'Press Parse User-Agent to see the decoded fields.',
-      'Use Copy UA to copy the cleaned string for bug reports or tickets.',
+      'Paste a User-Agent string, a header block containing a User-Agent line, or one string per line for batch parsing — or click a sample chip.',
+      'Read the summary, the field cards, the colour-coded token breakdown and any User-Agent reduction notes.',
+      'Copy the summary or JSON, download CSV or JSON, or switch to batch mode to copy the whole table as TSV.',
     ],
     faq: [
-      { q: 'What information does a User-Agent contain?', a: 'A UA string normally lists the browser name and version, the rendering engine, the operating system and sometimes the device model. It is self-reported by the client and can be spoofed or frozen, so treat it as a hint rather than proof.' },
-      { q: 'How are bots detected?', a: 'Common crawler names such as Googlebot, Bingbot, YandexBot, Applebot, Slackbot and Twitterbot are matched first, then any string containing bot, crawler, spider or slurp is flagged as a bot.' },
-      { q: 'Is the UA string sent anywhere?', a: 'No. Parsing happens entirely in your browser.' },
+      { q: 'What can a User-Agent string tell me?', a: 'Usually the browser name and version, the rendering engine, the operating system and version, the device type, and on Android often the device vendor and model. It can also carry a CPU hint. The string is self-reported by the client, so it can be spoofed or deliberately frozen — treat it as a hint, not proof of who sent a request.' },
+      { q: 'Why does Chrome report macOS 10.15.7 or Windows NT 10.0?', a: 'Chrome, Edge and Safari freeze parts of the User-Agent (User-Agent reduction). Recent macOS builds all send 10.15.7, Windows 10 and 11 both send NT 10.0, and recent Chrome versions send only their major number such as 126.0.0.0. The tool flags these frozen values under User-Agent reduction so you do not mistake them for the real OS or browser release.' },
+      { q: 'How does bot and crawler detection work?', a: 'An ordered rule list checks known search crawlers (Googlebot, Bingbot, YandexBot, Baiduspider, Applebot), AI crawlers (GPTBot, ClaudeBot, PerplexityBot, CCBot), SEO tools (AhrefsBot, SemrushBot), social preview fetchers (facebookexternalhit, Twitterbot, Slackbot), HTTP libraries (curl, python-requests, Go-http-client) and headless browsers (HeadlessChrome, PhantomJS). A product token ending in bot, crawler, spider or slurp is also flagged, while device names such as CUBOT_X30 are excluded. It is a text match, not verification — confirm real search crawlers by IP or reverse DNS if it matters.' },
+      { q: 'Can I parse many User-Agent strings at once?', a: 'Yes. Paste one User-Agent per line and the tool switches to a batch table with a count of desktop, mobile, tablet and bot rows plus the top browser. Copy the table as TSV for a spreadsheet, or download it as CSV or JSON. Lines pasted from a header block that start with User-Agent: are unwrapped automatically.' },
+      { q: 'Is the User-Agent string uploaded or stored?', a: 'No. Parsing runs entirely in your browser tab with JavaScript — the string is never sent to a server, stored in a database or logged. You can load the page once and keep working offline.' },
+      { q: 'Is it free for commercial use?', a: 'Yes. The parser is free to use for work, client projects and commercial analysis with no account, no attribution and no usage limit. The output is generated from your input, so you are free to use the exported CSV or JSON in your own reports.' },
+      { q: 'What are Client Hints and why are they separate?', a: 'Client Hints are an optional Chromium API (navigator.userAgentData) that exposes the full browser version, platform and mobile flag outside the frozen User-Agent string. The Show my Client Hints button reads those values directly from your own tab; browsers without the API, such as Firefox and Safari, do not expose them.' },
+      { q: 'Why does Chrome or Firefox on iPhone show WebKit?', a: 'Apple requires every browser on iOS and iPadOS to use the WebKit rendering engine. Chrome on iPhone sends a CriOS token and Firefox sends FxiOS, but both run on WebKit — the parser shows the browser name you would expect while reporting WebKit as the engine.' },
     ],
-    updated: '2026-12-20',
+    examples: [
+      {
+        title: 'Chrome 126 on macOS — frozen macOS version flagged',
+        input: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        output:
+          'Summary: Chrome 126 on macOS 10.15.7 — Desktop\nBrowser: Chrome 126.0.0.0\nEngine: Blink 126.0.0.0\nOperating system: macOS 10.15.7\nDevice type: Desktop\nDevice: Apple Mac\nCPU: Intel\nBot / crawler: No\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        note: 'Chrome reports only its major version (126.0.0.0) and freezes macOS at 10.15.7 — both are flagged under User-Agent reduction.',
+      },
+      {
+        title: 'Safari on iPhone — WebKit engine, Apple iPhone',
+        input: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+        output:
+          'Summary: Safari 17 on iOS 17.5 — Mobile\nBrowser: Safari 17.5\nEngine: WebKit 605.1.15\nOperating system: iOS 17.5\nDevice type: Mobile\nDevice: Apple iPhone\nCPU: —\nBot / crawler: No\nUser-Agent: Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+        note: 'The Safari version comes from the Version/ token, the Mobile token marks a phone, and every iOS browser runs on WebKit.',
+      },
+      {
+        title: 'Googlebot — search crawler',
+        input: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        output:
+          'Summary: Googlebot · Search crawler — Bot\nBrowser: Googlebot\nEngine: —\nOperating system: Unknown\nDevice type: Bot\nDevice: —\nCPU: —\nBot / crawler: Yes — Googlebot (Search crawler)\nUser-Agent: Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        note: 'Crawler names inside the compatibility comment are matched by name and grouped by category.',
+      },
+      {
+        title: 'GPTBot — AI crawler',
+        input: 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.1; +https://openai.com/gptbot)',
+        output:
+          'Summary: GPTBot · AI crawler — Bot\nBrowser: GPTBot\nEngine: WebKit 537.36\nOperating system: Unknown\nDevice type: Bot\nDevice: —\nCPU: —\nBot / crawler: Yes — GPTBot (AI crawler)\nUser-Agent: Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.1; +https://openai.com/gptbot)',
+        note: 'AI crawlers are labelled separately from search crawlers and HTTP libraries so you can decide whether to allow them.',
+      },
+    ],
+    troubleshoot: [
+      { symptom: 'Edge or Opera is reported as Chrome', cause: 'Edge and Opera also send a Chrome/ token so old scripts treat them as Chrome.', fix: 'The parser checks the dedicated Edg/ and OPR/ tokens first, so the Browser field shows Microsoft Edge or Opera. If you still see Chrome, the string may be an old EdgeHTML build that uses Edge/ instead.' },
+      { symptom: 'A brand-new Mac shows macOS 10.15.7', cause: 'Chrome, Edge and Safari freeze the macOS token at 10.15.7 as part of User-Agent reduction.', fix: 'Treat the OS version as a floor, not the real release. In a Chromium browser press Show my Client Hints to read the platform outside the UA, or use server-side analytics for exact OS versions.' },
+      { symptom: 'Android device model shows just "K"', cause: 'Reduced Android User-Agent strings send "Android 10; K" and hide the real model and Android version.', fix: 'This is expected for recent Chrome on Android. Use Client Hints or server-side device detection when you need the exact model.' },
+      { symptom: 'A phone or a browser was flagged as a bot', cause: 'Bot detection looks for crawler names and for product tokens ending in bot, crawler, spider or slurp.', fix: 'Open the Bot / crawler field and the token notes to see which rule matched. Device names such as CUBOT_X30 are excluded, but any custom client whose product name ends in Bot will be flagged.' },
+      { symptom: 'Pasting several strings shows only one result', cause: 'Batch mode needs one User-Agent per line.', fix: 'Put each string on its own line, or paste the User-Agent column from a log or spreadsheet. Header lines that start with User-Agent: are unwrapped automatically.' },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'bcrypt-generator',
