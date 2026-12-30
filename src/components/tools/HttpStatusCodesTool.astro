@@ -1,100 +1,625 @@
 ---
 import '../../styles/tool-ui.css';
-import { HTTP_STATUS_CLASSES } from '../../lib/web-extra';
+import {
+  STATUS_CODES,
+  STATUS_CLASSES,
+  COMMON_COUNT,
+  VENDOR_COUNT,
+  BATCH_SAMPLES,
+  BATCH_SAMPLE_TEXT,
+  analyzeBatch,
+  classMeta,
+  relatedEntries,
+  statusByCode,
+  statusLine,
+  countByClass,
+} from '../../lib/http-status-tool';
+
+const initial = statusByCode(404)!;
+const initialMeta = classMeta(initial.cls);
+const initialRelated = relatedEntries(initial);
+const allRows = STATUS_CODES.slice().sort((a, b) => a.code - b.code);
+const counts = countByClass(STATUS_CODES);
+const initialBatch = analyzeBatch(BATCH_SAMPLE_TEXT);
+const classTone: Record<number, string> = { 1: 'info', 2: 'ok', 3: 'redir', 4: 'warn', 5: 'err' };
 ---
 
-<div class="tu httpc">
-  <div class="tu-pane">
-    <span class="tu-head">Search HTTP status codes</span>
-    <input class="tu-input httpc-q" type="search" spellcheck="false" placeholder="Try 404, 429, redirect, timeout, teapot…" aria-label="Search status codes" />
-    <div class="tu-chips httpc-classes" role="tablist" style="margin-top:12px">
-      {HTTP_STATUS_CLASSES.map((c, i) => (
-        <button class={'tu-btn' + (i === 0 ? ' primary' : '')} type="button" data-cls={c.id}>{c.label}</button>
+<div class="tu hsc" data-hsc>
+  <section class="hsc-lookup">
+    <label class="hsc-label" for="hsc-q">Look up a status code or search</label>
+    <div class="hsc-searchrow">
+      <input
+        id="hsc-q"
+        class="hsc-input hsc-q"
+        type="search"
+        spellcheck="false"
+        autocomplete="off"
+        placeholder="404, HTTP/2 429, redirect, rate limit…"
+        aria-label="Look up an HTTP status code or search"
+      />
+      <button class="hsc-btn hsc-primary hsc-go" type="button">Look up</button>
+      <button class="hsc-btn hsc-clear" type="button">Clear</button>
+    </div>
+    <p class="hsc-hint">
+      Type a code, paste a status line like <code>HTTP/1.1 502 Bad Gateway</code>, or search by keyword such as
+      <button class="hsc-linkish hsc-example" type="button" data-example="429">429</button>,
+      <button class="hsc-linkish hsc-example" type="button" data-example="redirect">redirect</button> or
+      <button class="hsc-linkish hsc-example" type="button" data-example="rate limit">rate limit</button>.
+      Everything runs in your browser — nothing is sent to a server.
+    </p>
+    <p class="hsc-msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="hsc-detail" aria-live="polite" data-selected={initial.code}>
+    <div class="hsc-dhead">
+      <div class="hsc-codebox hsc-tone-{classTone[initial.cls]}">
+        <span class="hsc-codenum">{initial.code}</span>
+        <span class="hsc-codename">{initial.name}</span>
+      </div>
+      <div class="hsc-tags">
+        <span class="hsc-tag hsc-tag-cls hsc-tone-{classTone[initial.cls]}">{initialMeta.label}</span>
+        <span class="hsc-tag hsc-tag-rfc">{initial.rfc}</span>
+        <span class="hsc-tag hsc-tag-cache">Cacheable by default: {initial.cacheable ? 'yes' : 'no'}</span>
+        {initial.vendor && <span class="hsc-tag hsc-tag-vendor">{initial.vendor} · non-standard</span>}
+      </div>
+    </div>
+    <p class="hsc-summary">{initial.summary}</p>
+    <div class="hsc-dcols">
+      <div class="hsc-dcol">
+        <h3 class="hsc-sub">Common causes</h3>
+        <ul class="hsc-list hsc-causes">{initial.causes.map((c) => <li>{c}</li>)}</ul>
+      </div>
+      <div class="hsc-dcol">
+        <h3 class="hsc-sub">First checks &amp; fixes</h3>
+        <ul class="hsc-list hsc-fixes">{initial.fixes.map((f) => <li>{f}</li>)}</ul>
+      </div>
+    </div>
+    <div class="hsc-related">
+      <span class="hsc-related-label">Related:</span>
+      {initialRelated.map((r) => (
+        <button class="hsc-chip hsc-rel" type="button" data-code={r.code}>{r.code} {r.name}</button>
       ))}
     </div>
-    <p class="tu-status httpc-status" role="status"></p>
-  </div>
-
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Codes</span>
-      <div class="tu-actions"><button class="tu-btn httpc-copy" type="button">Copy code + name</button></div>
+    <div class="hsc-dactions">
+      <code class="hsc-line">{statusLine(initial)}</code>
+      <button class="hsc-btn hsc-copy-line" type="button">Copy status line</button>
+      <button class="hsc-btn hsc-copy-detail" type="button">Copy full detail</button>
     </div>
-    <div class="tu-scroll" style="max-height:520px;overflow:auto">
-      <table class="tu-table">
-        <thead><tr><th style="width:74px">Code</th><th style="width:200px">Name</th><th>Meaning</th></tr></thead>
-        <tbody class="httpc-body"></tbody>
+  </section>
+
+  <section class="hsc-ref">
+    <div class="hsc-refhead">
+      <h3 class="hsc-h3">Reference table</h3>
+      <div class="hsc-actions">
+        <button class="hsc-btn hsc-copy-list" type="button">Copy list</button>
+        <button class="hsc-btn hsc-dl-csv" type="button">Download CSV</button>
+        <button class="hsc-btn hsc-dl-json" type="button">Download JSON</button>
+      </div>
+    </div>
+    <div class="hsc-chips hsc-filters" role="tablist" aria-label="Filter status codes">
+      <button class="hsc-chip is-active" type="button" data-filter="all">All ({counts.all})</button>
+      <button class="hsc-chip" type="button" data-filter="common">Essentials ({COMMON_COUNT})</button>
+      {STATUS_CLASSES.map((c) => (
+        <button class="hsc-chip" type="button" data-filter={c.id}>{c.label} ({counts[c.id]})</button>
+      ))}
+      <button class="hsc-chip" type="button" data-filter="vendor">Vendor codes ({VENDOR_COUNT})</button>
+    </div>
+    <div class="hsc-tablewrap">
+      <table class="hsc-table">
+        <thead>
+          <tr><th>Code</th><th>Name</th><th>Meaning</th><th>Source</th></tr>
+        </thead>
+        <tbody class="hsc-tbody">
+          {allRows.map((e) => (
+            <tr class={'hsc-row' + (e.code === initial.code ? ' is-selected' : '')} data-code={e.code}>
+              <td><strong class="hsc-tdcode">{e.code}</strong></td>
+              <td class="hsc-tdname">{e.name}</td>
+              <td class="hsc-tdsum">{e.summary}</td>
+              <td class="hsc-tdsrc">{e.vendor || e.rfc}</td>
+            </tr>
+          ))}
+        </tbody>
       </table>
     </div>
-  </div>
+    <p class="hsc-status" role="status">Showing {counts.all} of {counts.all} codes. Click any row to see common causes and fixes.</p>
+  </section>
+
+  <section class="hsc-batch">
+    <h3 class="hsc-h3">Analyze status lines from logs</h3>
+    <p class="hsc-hint">
+      Paste one status line or log line per line — for example <code>HTTP/2 200</code>,
+      <code>HTTP/1.1 404 Not Found</code>, or <code>POST /api/orders -&gt; 201</code>.
+      The tool reads the code on each line and explains it. It does not fetch URLs.
+    </p>
+    <div class="hsc-chips hsc-bsamples">
+      {BATCH_SAMPLES.map((s, i) => (
+        <button class={'hsc-chip hsc-sample' + (i === 0 ? ' is-active' : '')} type="button" data-sample={s.id}>{s.label}</button>
+      ))}
+    </div>
+    <textarea class="hsc-input hsc-batch-in" rows="6" spellcheck="false" aria-label="Status lines to analyze">{BATCH_SAMPLE_TEXT}</textarea>
+    <div class="hsc-actions hsc-batch-actions">
+      <button class="hsc-btn hsc-primary hsc-analyze" type="button">Analyze</button>
+      <button class="hsc-btn hsc-batch-clear" type="button">Clear</button>
+      <button class="hsc-btn hsc-batch-copy" type="button">Copy TSV</button>
+      <button class="hsc-btn hsc-batch-csv" type="button">Download CSV</button>
+      <button class="hsc-btn hsc-batch-json" type="button">Download JSON</button>
+    </div>
+    <div class="hsc-bsummary" aria-live="polite">
+      <span class="hsc-pill">{initialBatch.counts.lines} lines</span>
+      <span class="hsc-pill hsc-pill-ok">{initialBatch.counts.matched} recognized</span>
+      {initialBatch.counts.unknown > 0 && <span class="hsc-pill hsc-pill-warn">{initialBatch.counts.unknown} unknown</span>}
+      {initialBatch.counts.unmatched > 0 && <span class="hsc-pill hsc-pill-err">{initialBatch.counts.unmatched} no code</span>}
+      {STATUS_CLASSES.map((c) => (initialBatch.counts.byClass[c.id] ? (
+        <span class={`hsc-pill hsc-pill-c${c.id}`}>{initialBatch.counts.byClass[c.id]} × {c.short.toLowerCase()}</span>
+      ) : null))}
+    </div>
+    <div class="hsc-tablewrap">
+      <table class="hsc-table hsc-btable">
+        <thead>
+          <tr><th>Line</th><th>Code</th><th>Class</th><th>Name</th><th>Meaning</th></tr>
+        </thead>
+        <tbody class="hsc-bbody">
+          {initialBatch.rows.map((r) => (
+            <tr class={'hsc-brow' + (r.ok ? '' : ' is-bad')}>
+              <td>{r.line}</td>
+              <td><strong>{r.code ?? '—'}</strong></td>
+              <td>{r.cls ? classMeta(r.cls).short : 'Unknown'}</td>
+              <td>{r.name}</td>
+              <td>{r.ok ? r.message : `[${r.name}] ${r.message}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="hsc-status hsc-bstatus" role="status"></p>
+  </section>
 </div>
 
 <script>
-  import { HTTP_STATUS_CODES, searchHttpStatus } from '../../lib/web-extra';
+  import {
+    STATUS_CODES,
+    STATUS_CLASSES,
+    BATCH_SAMPLES,
+    analyzeBatch,
+    batchToJson,
+    batchToTsv,
+    classMeta,
+    lookupInput,
+    relatedEntries,
+    searchStatuses,
+    statusDetailText,
+    statusLine,
+    statusesToCsv,
+    statusesToJson,
+    statusesToTsv,
+    statusByCode,
+    downloadName,
+    type BatchResult,
+    type ClassFilter,
+    type StatusEntry,
+  } from '../../lib/http-status-tool';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.httpc')) {
-    const qIn = root.querySelector<HTMLInputElement>('.httpc-q')!;
-    const body = root.querySelector<HTMLTableSectionElement>('.httpc-body')!;
-    const status = root.querySelector<HTMLElement>('.httpc-status')!;
-    const classBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.httpc-classes button'));
-    let cls = 'all';
-    let lastPick = '';
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  const tone = (cls: number) => ({ 1: 'info', 2: 'ok', 3: 'redir', 4: 'warn', 5: 'err' }[cls] || 'info');
+  const MAX_ROWS = 300;
 
-    const render = () => {
-      const list = searchHttpStatus(qIn.value, cls);
-      body.replaceChildren();
-      for (const s of list) {
-        const tr = document.createElement('tr');
-        tr.style.cursor = 'pointer';
-        tr.dataset.pick = `${s.code} ${s.name}`;
-        const td1 = document.createElement('td');
-        const code = document.createElement('strong');
-        code.textContent = String(s.code);
-        td1.appendChild(code);
-        const td2 = document.createElement('td');
-        td2.textContent = s.name;
-        const td3 = document.createElement('td');
-        td3.textContent = s.description;
-        td3.style.color = 'var(--muted)';
-        tr.append(td1, td2, td3);
-        tr.addEventListener('click', () => {
-          lastPick = tr.dataset.pick || '';
-          body.querySelectorAll('tr').forEach((r) => (r.style.background = ''));
-          tr.style.background = 'rgba(37,99,235,.08)';
-          status.textContent = `Selected: ${lastPick} — click "Copy code + name" to copy.`;
-          status.className = 'tu-status httpc-status';
-        });
-        body.appendChild(tr);
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
       }
-      status.textContent = list.length === 0
-        ? 'No status code matches that search.'
-        : `Showing ${list.length} of ${HTTP_STATUS_CODES.length} standard HTTP status codes. Click a row to select it.`;
-      status.className = 'tu-status httpc-status' + (list.length === 0 ? ' bad' : '');
+    } catch {
+      /* fall through to execCommand */
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function downloadText(name: string, content: string, type: string) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.hsc')) {
+    const qIn = root.querySelector<HTMLInputElement>('.hsc-q')!;
+    const msg = root.querySelector<HTMLElement>('.hsc-msg')!;
+    const detail = root.querySelector<HTMLElement>('.hsc-detail')!;
+    const tbody = root.querySelector<HTMLTableSectionElement>('.hsc-tbody')!;
+    const statusEl = root.querySelector<HTMLElement>('.hsc-ref .hsc-status')!;
+    const filterBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.hsc-filters .hsc-chip'));
+    const batchIn = root.querySelector<HTMLTextAreaElement>('.hsc-batch-in')!;
+    const bbody = root.querySelector<HTMLTableSectionElement>('.hsc-bbody')!;
+    const bsummary = root.querySelector<HTMLElement>('.hsc-bsummary')!;
+    const bstatus = root.querySelector<HTMLElement>('.hsc-bstatus')!;
+    const sampleBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.hsc-sample'));
+
+    let selected: StatusEntry = statusByCode(404)!;
+    let filter: ClassFilter = 'all';
+    let searchQuery = '';
+    let currentList: StatusEntry[] = STATUS_CODES.slice().sort((a, b) => a.code - b.code);
+    let lastBatch: BatchResult = analyzeBatch(batchIn.value);
+
+    const setMsg = (text: string, bad = false) => {
+      msg.textContent = text;
+      msg.className = 'hsc-msg' + (bad ? ' is-bad' : text ? ' is-ok' : '');
     };
 
-    for (const b of classBtns) {
-      b.addEventListener('click', () => {
-        cls = b.dataset.cls || 'all';
-        for (const x of classBtns) x.classList.toggle('primary', x === b);
-        render();
-      });
-    }
-    qIn.addEventListener('input', render);
-    root.querySelector('.httpc-copy')!.addEventListener('click', async () => {
-      if (!lastPick) {
-        status.textContent = 'Click a row in the table first, then press Copy.';
-        status.className = 'tu-status httpc-status bad';
+    const renderDetail = (e: StatusEntry) => {
+      selected = e;
+      detail.dataset.selected = String(e.code);
+      const meta = classMeta(e.cls);
+      const rel = relatedEntries(e);
+      detail.innerHTML = `
+        <div class="hsc-dhead">
+          <div class="hsc-codebox hsc-tone-${tone(e.cls)}">
+            <span class="hsc-codenum">${e.code}</span>
+            <span class="hsc-codename">${esc(e.name)}</span>
+          </div>
+          <div class="hsc-tags">
+            <span class="hsc-tag hsc-tag-cls hsc-tone-${tone(e.cls)}">${esc(meta.label)}</span>
+            <span class="hsc-tag hsc-tag-rfc">${esc(e.rfc)}</span>
+            <span class="hsc-tag hsc-tag-cache">Cacheable by default: ${e.cacheable ? 'yes' : 'no'}</span>
+            ${e.vendor ? `<span class="hsc-tag hsc-tag-vendor">${esc(e.vendor)} · non-standard</span>` : ''}
+          </div>
+        </div>
+        <p class="hsc-summary">${esc(e.summary)}</p>
+        <div class="hsc-dcols">
+          <div class="hsc-dcol">
+            <h3 class="hsc-sub">Common causes</h3>
+            <ul class="hsc-list hsc-causes">${e.causes.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+          </div>
+          <div class="hsc-dcol">
+            <h3 class="hsc-sub">First checks &amp; fixes</h3>
+            <ul class="hsc-list hsc-fixes">${e.fixes.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div class="hsc-related">
+          <span class="hsc-related-label">Related:</span>
+          ${rel.map((r) => `<button class="hsc-chip hsc-rel" type="button" data-code="${r.code}">${r.code} ${esc(r.name)}</button>`).join('')}
+        </div>
+        <div class="hsc-dactions">
+          <code class="hsc-line">${esc(statusLine(e))}</code>
+          <button class="hsc-btn hsc-copy-line" type="button">Copy status line</button>
+          <button class="hsc-btn hsc-copy-detail" type="button">Copy full detail</button>
+        </div>`;
+    };
+
+    const renderTable = () => {
+      const list = searchStatuses(searchQuery, filter);
+      currentList = list;
+      const shown = list.slice(0, MAX_ROWS);
+      tbody.innerHTML = shown
+        .map((e) => `<tr class="hsc-row${e.code === selected.code ? ' is-selected' : ''}" data-code="${e.code}">
+          <td><strong class="hsc-tdcode">${e.code}</strong></td>
+          <td class="hsc-tdname">${esc(e.name)}</td>
+          <td class="hsc-tdsum">${esc(e.summary)}</td>
+          <td class="hsc-tdsrc">${esc(e.vendor || e.rfc)}</td>
+        </tr>`)
+        .join('');
+      if (!list.length) {
+        tbody.innerHTML = '<tr class="hsc-empty"><td colspan="4">No status code matches that search. Try a number such as 429, or a word like timeout.</td></tr>';
+      }
+      const q = qIn.value.trim();
+      statusEl.textContent = !list.length
+        ? `No status codes match “${q}”.`
+        : searchQuery
+          ? `Showing ${list.length} of ${STATUS_CODES.length} codes matching “${searchQuery}”. Click a row for details.`
+          : `Showing ${list.length} of ${STATUS_CODES.length} codes. Click any row to see common causes and fixes.`;
+      statusEl.className = 'hsc-status' + (list.length ? '' : ' is-bad');
+    };
+
+    const applyLookup = (fromTyping: boolean) => {
+      const res = lookupInput(qIn.value);
+      if (res.kind === 'empty') {
+        searchQuery = '';
+        filter = 'all';
+        filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.filter === 'all'));
+        renderTable();
+        if (!fromTyping) setMsg('Showing all codes. Type a code or keyword to narrow down.');
+        else setMsg('');
         return;
       }
-      try {
-        await navigator.clipboard.writeText(lastPick);
-        status.textContent = `Copied "${lastPick}".`;
-        status.className = 'tu-status httpc-status ok';
-      } catch {
-        status.textContent = 'Copy blocked — select the row text manually.';
-        status.className = 'tu-status httpc-status bad';
+      if (res.kind === 'code') {
+        searchQuery = '';
+        renderDetail(res.entry);
+        renderTable();
+        setMsg(`Showing detail for ${res.entry.code} ${res.entry.name}.`);
+        return;
+      }
+      if (res.kind === 'unknown') {
+        renderTable();
+        setMsg(`${res.code} is not in this reference (100–599 standard and common vendor codes). Try a standard code or search by name.`, true);
+        return;
+      }
+      searchQuery = res.query;
+      renderTable();
+      setMsg(currentList.length ? `Found ${currentList.length} code${currentList.length === 1 ? '' : 's'} for “${searchQuery}”.` : '', !currentList.length);
+    };
+
+    const selectCode = (code: number, note?: string) => {
+      const entry = statusByCode(code);
+      if (!entry) return;
+      renderDetail(entry);
+      searchQuery = '';
+      qIn.value = '';
+      renderTable();
+      setMsg(note || `Selected ${entry.code} ${entry.name}.`);
+    };
+
+    const renderBatch = () => {
+      const res = analyzeBatch(batchIn.value);
+      lastBatch = res;
+      const c = res.counts;
+      const pills: string[] = [`<span class="hsc-pill">${c.lines} line${c.lines === 1 ? '' : 's'}</span>`];
+      pills.push(`<span class="hsc-pill hsc-pill-ok">${c.matched} recognized</span>`);
+      if (c.unknown) pills.push(`<span class="hsc-pill hsc-pill-warn">${c.unknown} unknown code${c.unknown === 1 ? '' : 's'}</span>`);
+      if (c.unmatched) pills.push(`<span class="hsc-pill hsc-pill-err">${c.unmatched} line${c.unmatched === 1 ? '' : 's'} with no code</span>`);
+      for (const cls of STATUS_CLASSES) {
+        if (c.byClass[cls.id]) pills.push(`<span class="hsc-pill hsc-pill-c${cls.id}">${c.byClass[cls.id]} × ${cls.short.toLowerCase()}</span>`);
+      }
+      bsummary.innerHTML = pills.join('');
+      const shown = res.rows.slice(0, MAX_ROWS);
+      if (!res.rows.length) {
+        bbody.innerHTML = '<tr class="hsc-empty"><td colspan="5">Paste status lines above (one per line) to see them explained here.</td></tr>';
+      } else {
+        bbody.innerHTML = shown
+          .map((r) => `<tr class="hsc-brow${r.ok ? '' : ' is-bad'}">
+            <td>${r.line}</td>
+            <td><strong>${r.code === null ? '—' : r.code}</strong></td>
+            <td>${r.cls ? esc(classMeta(r.cls).short) : 'Unknown'}</td>
+            <td>${esc(r.name)}</td>
+            <td>${esc(r.ok ? r.message : `[${r.name}] ${r.message}`)}</td>
+          </tr>`)
+          .join('');
+      }
+      const extra = res.rows.length > MAX_ROWS ? ` Showing the first ${MAX_ROWS} rows; exports include all ${res.rows.length}.` : '';
+      bstatus.textContent = (!res.rows.length ? 'No lines yet.' : `${c.lines} line${c.lines === 1 ? '' : 's'} analyzed: ${c.matched} recognized, ${c.unknown} unknown code, ${c.unmatched} without a code.${extra}`)
+        + (c.lines && !c.matched ? ' Check the input — each line needs a 3-digit status code.' : '');
+      bstatus.className = 'hsc-status hsc-bstatus' + (c.lines && !c.matched ? ' is-bad' : '');
+    };
+
+    const batchCsv = (res: BatchResult) => {
+      const cell = (v: string) => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+      const head = ['Line', 'Code', 'Class', 'Name', 'Meaning', 'Raw'];
+      const lines = res.rows.map((r) => [
+        String(r.line), r.code === null ? '' : String(r.code), r.cls ? classMeta(r.cls).short : 'Unknown', r.name,
+        r.ok ? r.message : `[${r.name}] ${r.message}`, r.raw,
+      ].map(cell).join(','));
+      return [head.join(','), ...lines].join('\r\n');
+    };
+
+    // ----- events -----
+    let debounce = 0;
+    qIn.addEventListener('input', () => {
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(() => applyLookup(true), 180);
+    });
+    root.querySelector('.hsc-go')!.addEventListener('click', () => applyLookup(false));
+    root.querySelector('.hsc-clear')!.addEventListener('click', () => {
+      qIn.value = '';
+      searchQuery = '';
+      filter = 'all';
+      filterBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.filter === 'all'));
+      renderDetail(statusByCode(404)!);
+      renderTable();
+      setMsg('Cleared — back to 404 Not Found and the full list.');
+      qIn.focus();
+    });
+    for (const ex of Array.from(root.querySelectorAll<HTMLButtonElement>('.hsc-example'))) {
+      ex.addEventListener('click', () => {
+        qIn.value = ex.dataset.example || '';
+        applyLookup(false);
+        qIn.focus();
+      });
+    }
+
+    for (const b of filterBtns) {
+      b.addEventListener('click', () => {
+        filter = (b.dataset.filter || 'all') as ClassFilter;
+        filterBtns.forEach((x) => x.classList.toggle('is-active', x === b));
+        const res = lookupInput(qIn.value);
+        searchQuery = res.kind === 'search' ? res.query : '';
+        renderTable();
+      });
+    }
+
+    tbody.addEventListener('click', (ev) => {
+      const tr = (ev.target as HTMLElement).closest<HTMLTableRowElement>('.hsc-row');
+      if (!tr) return;
+      const code = Number(tr.dataset.code);
+      if (code) selectCode(code);
+    });
+
+    detail.addEventListener('click', async (ev) => {
+      const t = ev.target as HTMLElement;
+      const rel = t.closest<HTMLButtonElement>('.hsc-rel');
+      if (rel) {
+        selectCode(Number(rel.dataset.code));
+        return;
+      }
+      if (t.closest('.hsc-copy-line')) {
+        const ok = await copyText(statusLine(selected));
+        setMsg(ok ? `Copied “${statusLine(selected)}”.` : 'Copy blocked — select the status line text manually.', !ok);
+      }
+      if (t.closest('.hsc-copy-detail')) {
+        const ok = await copyText(statusDetailText(selected));
+        setMsg(ok ? `Copied the full ${selected.code} ${selected.name} details.` : 'Copy blocked — select the text manually.', !ok);
       }
     });
-    render();
+
+    root.querySelector('.hsc-copy-list')!.addEventListener('click', async () => {
+      const ok = await copyText(statusesToTsv(currentList));
+      setMsg(ok ? `Copied ${currentList.length} codes as TSV.` : 'Copy blocked — download CSV instead.', !ok);
+    });
+    root.querySelector('.hsc-dl-csv')!.addEventListener('click', () => {
+      downloadText(downloadName('csv'), statusesToCsv(currentList), 'text/csv;charset=utf-8');
+      setMsg(`Downloaded ${currentList.length} codes as CSV.`);
+    });
+    root.querySelector('.hsc-dl-json')!.addEventListener('click', () => {
+      downloadText(downloadName('json'), statusesToJson(currentList), 'application/json');
+      setMsg(`Downloaded ${currentList.length} codes as JSON.`);
+    });
+
+    let bdebounce = 0;
+    batchIn.addEventListener('input', () => {
+      window.clearTimeout(bdebounce);
+      bdebounce = window.setTimeout(renderBatch, 220);
+    });
+    root.querySelector('.hsc-analyze')!.addEventListener('click', () => {
+      renderBatch();
+      setMsg(`Analyzed ${lastBatch.counts.lines} line${lastBatch.counts.lines === 1 ? '' : 's'}.`);
+    });
+    root.querySelector('.hsc-batch-clear')!.addEventListener('click', () => {
+      batchIn.value = '';
+      sampleBtns.forEach((b) => b.classList.remove('is-active'));
+      renderBatch();
+      setMsg('Batch input cleared.');
+    });
+    for (const b of sampleBtns) {
+      b.addEventListener('click', () => {
+        const s = BATCH_SAMPLES.find((x) => x.id === b.dataset.sample);
+        if (!s) return;
+        batchIn.value = s.text;
+        sampleBtns.forEach((x) => x.classList.toggle('is-active', x === b));
+        renderBatch();
+        setMsg(`Loaded sample: ${s.label}.`);
+      });
+    }
+    root.querySelector('.hsc-batch-copy')!.addEventListener('click', async () => {
+      if (!lastBatch.rows.length) { setMsg('Nothing to copy — paste some status lines first.', true); return; }
+      const ok = await copyText(batchToTsv(lastBatch));
+      setMsg(ok ? `Copied ${lastBatch.rows.length} analyzed rows as TSV.` : 'Copy blocked — download CSV instead.', !ok);
+    });
+    root.querySelector('.hsc-batch-csv')!.addEventListener('click', () => {
+      if (!lastBatch.rows.length) { setMsg('Nothing to download — paste some status lines first.', true); return; }
+      downloadText('http-status-batch.csv', batchCsv(lastBatch), 'text/csv;charset=utf-8');
+      setMsg(`Downloaded ${lastBatch.rows.length} analyzed rows as CSV.`);
+    });
+    root.querySelector('.hsc-batch-json')!.addEventListener('click', () => {
+      if (!lastBatch.rows.length) { setMsg('Nothing to download — paste some status lines first.', true); return; }
+      downloadText('http-status-batch.json', batchToJson(lastBatch), 'application/json');
+      setMsg(`Downloaded ${lastBatch.rows.length} analyzed rows as JSON.`);
+    });
+
+    root.addEventListener('keydown', (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        applyLookup(false);
+        renderBatch();
+      }
+    });
+
+    // sync initial UI state
+    renderTable();
+    renderBatch();
   }
 </script>
+
+<style is:global>
+  .hsc [hidden] { display: none !important; }
+  .hsc-label { display: block; margin: 0 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #64748b); }
+  .hsc-searchrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hsc-input { min-height: 42px; padding: 9px 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; background: var(--card, #fff); color: var(--fg, #0f172a); font-size: 14px; box-sizing: border-box; }
+  .hsc-q { flex: 1 1 260px; min-width: 0; font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); }
+  .hsc-input:focus { outline: none; border-color: var(--accent, #2563eb); box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.15)); }
+  .hsc-btn { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line, #e2e8f0); border-radius: 9px; background: var(--card, #fff); color: var(--fg, #0f172a); font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .hsc-btn:hover { border-color: var(--accent, #2563eb); }
+  .hsc-btn.hsc-primary { background: var(--accent, #2563eb); border-color: var(--accent, #2563eb); color: #fff; }
+  .hsc-btn.hsc-primary:hover { filter: brightness(1.05); }
+  .hsc-hint { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted, #64748b); }
+  .hsc-hint code, .hsc-line { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12.5px; padding: 1px 5px; border-radius: 5px; background: var(--bg-soft, #f3f4f6); border: 1px solid var(--line, #e2e8f0); }
+  .hsc-linkish { border: 0; background: none; padding: 0; color: var(--accent, #2563eb); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+  .hsc-msg { min-height: 20px; margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted, #64748b); }
+  .hsc-msg.is-ok { color: #166534; }
+  .hsc-msg.is-bad { color: #b91c1c; }
+
+  .hsc-detail { margin-top: 14px; padding: 16px; border: 1px solid var(--line, #e2e8f0); border-radius: 12px; background: var(--card, #fff); }
+  .hsc-dhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .hsc-codebox { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .hsc-codenum { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+  .hsc-codename { font-size: 19px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .hsc-tone-info { color: #0e7490; }
+  .hsc-tone-ok { color: #15803d; }
+  .hsc-tone-redir { color: #1d4ed8; }
+  .hsc-tone-warn { color: #b45309; }
+  .hsc-tone-err { color: #b91c1c; }
+  .hsc-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hsc-tag { display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid var(--line, #e2e8f0); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted, #475569); background: var(--bg-soft, #f8fafc); white-space: nowrap; }
+  .hsc-tag-cls { border-color: currentColor; background: transparent; }
+  .hsc-summary { margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: var(--fg, #0f172a); }
+  .hsc-dcols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin-top: 14px; }
+  .hsc-dcol { min-width: 0; }
+  .hsc-sub { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #64748b); }
+  .hsc-list { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: var(--fg, #1e293b); }
+  .hsc-list li + li { margin-top: 4px; }
+  .hsc-related { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+  .hsc-related-label { font-size: 12.5px; font-weight: 600; color: var(--muted, #64748b); margin-right: 2px; }
+  .hsc-chip { min-height: 34px; padding: 5px 11px; border: 1px solid var(--line, #e2e8f0); border-radius: 999px; background: var(--card, #fff); color: var(--fg, #0f172a); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .hsc-chip:hover { border-color: var(--accent, #2563eb); }
+  .hsc-chip.is-active { background: var(--accent-soft, rgba(37, 99, 235, 0.12)); border-color: var(--accent, #2563eb); color: var(--accent, #2563eb); font-weight: 600; }
+  .hsc-rel { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; }
+  .hsc-dactions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line, #e2e8f0); }
+  .hsc-line { font-size: 13px; }
+
+  .hsc-ref, .hsc-batch { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line, #e2e8f0); }
+  .hsc-refhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .hsc-h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--fg, #0f172a); }
+  .hsc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hsc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .hsc-tablewrap { margin-top: 10px; overflow-x: auto; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; background: var(--card, #fff); }
+  .hsc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .hsc-table th { text-align: left; padding: 9px 10px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted, #64748b); background: var(--bg-soft, #f8fafc); border-bottom: 1px solid var(--line, #e2e8f0); white-space: nowrap; }
+  .hsc-table td { padding: 8px 10px; vertical-align: top; line-height: 1.5; border-bottom: 1px solid var(--line, #eef2f7); color: var(--fg, #1e293b); }
+  .hsc-table tbody tr:last-child td { border-bottom: 0; }
+  .hsc-row { cursor: pointer; }
+  .hsc-row:hover { background: var(--bg-soft, #f8fafc); }
+  .hsc-row.is-selected { background: var(--accent-soft, rgba(37, 99, 235, 0.1)); }
+  .hsc-tdcode { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); color: var(--fg, #0f172a); }
+  .hsc-tdname { font-weight: 600; white-space: nowrap; }
+  .hsc-tdsrc { white-space: nowrap; color: var(--muted, #64748b); font-size: 12px; }
+  .hsc-empty td { text-align: center; color: var(--muted, #64748b); padding: 18px 10px; }
+  .hsc-status { min-height: 20px; margin: 8px 0 0; font-size: 12.5px; color: var(--muted, #64748b); }
+  .hsc-status.is-bad { color: #b91c1c; }
+
+  .hsc-batch-in { display: block; width: 100%; min-height: 128px; margin-top: 10px; font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px; line-height: 1.55; resize: vertical; }
+  .hsc-bsummary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .hsc-pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--bg-soft, #f3f4f6); color: var(--muted, #475569); border: 1px solid var(--line, #e2e8f0); white-space: nowrap; }
+  .hsc-pill-ok, .hsc-pill-c2 { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .hsc-pill-warn { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+  .hsc-pill-err, .hsc-pill-c5 { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+  .hsc-pill-c1 { background: #cffafe; color: #155e75; border-color: #a5f3fc; }
+  .hsc-pill-c3 { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+  .hsc-pill-c4 { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+  .hsc-brow.is-bad td { background: #fef2f2; color: #991b1b; }
+
+  @media (max-width: 720px) {
+    .hsc-dcols { grid-template-columns: 1fr; }
+    .hsc-codenum { font-size: 28px; }
+    .hsc-codename { font-size: 17px; }
+    .hsc-btn { min-height: 42px; }
+    .hsc-detail { padding: 13px; }
+    .hsc-searchrow .hsc-btn { flex: 1 1 auto; }
+    .hsc-table { min-width: 560px; }
+  }
+</style>
