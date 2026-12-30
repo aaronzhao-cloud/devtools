@@ -1,146 +1,915 @@
 ---
 import '../../styles/tool-ui.css';
+import { UC_CATEGORIES, UC_PRESETS } from '../../lib/unit-converter';
+
+const initialCat = UC_CATEGORIES.find((c) => c.id === 'length')!;
+const initialFrom = 'km';
+const initialTo = 'mi';
 ---
 
-<div class="tu uc">
-  <div class="tu-pane">
-    <span class="tu-head">Unit converter</span>
-    <div class="tu-row2">
-      <label class="tu-field" style="flex:0 0 190px">
+<div class="tu ucx" data-ucx>
+  <div class="tu-pane ucx-input-pane">
+    <div class="ucx-pane-head">
+      <span class="tu-head">Unit converter</span>
+      <span class="ucx-pill">Local only · {UC_CATEGORIES.length} categories</span>
+    </div>
+
+    <div class="ucx-top-grid">
+      <label class="ucx-opt ucx-cat-wrap">
         <span>Category</span>
-        <select class="uc-cat"></select>
+        <select class="ucx-cat" aria-label="Unit category">
+          {UC_CATEGORIES.map((c) => (
+            <option value={c.id} selected={c.id === initialCat.id}>{c.label} ({c.units.length} units)</option>
+          ))}
+        </select>
       </label>
-      <label class="tu-field">
-        <span>From</span>
-        <select class="uc-from"></select>
-      </label>
-      <label class="tu-field" style="flex:0 0 160px">
+      <label class="ucx-opt">
         <span>Value</span>
-        <input class="uc-val" type="text" inputmode="decimal" value="1" placeholder="Enter a number" />
+        <input class="ucx-val" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1" placeholder="e.g. 12.5 or 1,000" aria-label="Value to convert" />
+      </label>
+      <label class="ucx-opt">
+        <span>From</span>
+        <select class="ucx-from" aria-label="Convert from unit">
+          {initialCat.units.map((u) => (
+            <option value={u.id} selected={u.id === initialFrom}>{u.label}</option>
+          ))}
+        </select>
+      </label>
+      <label class="ucx-opt">
+        <span>To</span>
+        <select class="ucx-to" aria-label="Convert to unit">
+          {initialCat.units.map((u) => (
+            <option value={u.id} selected={u.id === initialTo}>{u.label}</option>
+          ))}
+        </select>
       </label>
     </div>
-    <div class="tu-btns" style="margin-top:12px">
-      <button class="tu-btn uc-clear" type="button">Clear</button>
+
+    <div class="ucx-chips" role="group" aria-label="Popular conversions">
+      {UC_PRESETS.map((p) => (
+        <button
+          class="ucx-chip"
+          type="button"
+          data-cat={p.category}
+          data-from={p.from}
+          data-to={p.to}
+          data-value={p.value}
+        >{p.label}</button>
+      ))}
     </div>
-    <p class="tu-status uc-status" role="status"></p>
+
+    <div class="ucx-controls">
+      <label class="ucx-opt">
+        <span>Precision</span>
+        <select class="ucx-sig" aria-label="Precision in significant digits">
+          <option value="10" selected>Auto (up to 10 significant digits)</option>
+          <option value="8">8 significant digits</option>
+          <option value="6">6 significant digits</option>
+          <option value="4">4 significant digits</option>
+          <option value="2">2 significant digits</option>
+        </select>
+      </label>
+      <div class="ucx-checks">
+        <label class="ucx-check">
+          <input class="ucx-group" type="checkbox" />
+          <span>Thousands separators (1,234.5)</span>
+        </label>
+        <label class="ucx-check">
+          <input class="ucx-batch" type="checkbox" />
+          <span>Batch mode (one value per line)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="ucx-batch-wrap" hidden>
+      <label class="ucx-batch-label">
+        <span>Values to convert (one per line, in the From unit)</span>
+        <textarea class="tu-ta ucx-batch-in" rows="4" spellcheck="false" autocomplete="off" placeholder="1&#10;5&#10;10&#10;26.2" aria-label="Batch values, one per line"></textarea>
+      </label>
+      <div class="ucx-drop" tabindex="0" role="button" aria-label="Upload a text file of values">
+        <input class="ucx-file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden />
+        <span class="ucx-drop-icon" aria-hidden="true">↑</span>
+        <span class="ucx-drop-copy">
+          <strong>Drop a text file here</strong>
+          <small>or click to browse — .txt or .csv with one value per line, up to 2 MB, read locally</small>
+        </span>
+      </div>
+      <div class="ucx-filecard" hidden>
+        <div class="ucx-fileinfo">
+          <strong class="ucx-file-name"></strong>
+          <span class="ucx-file-meta"></span>
+        </div>
+        <button class="tu-btn ucx-file-remove" type="button">Remove file</button>
+      </div>
+    </div>
+
+    <div class="tu-btns ucx-actions">
+      <button class="tu-btn primary ucx-run" type="button">Convert</button>
+      <button class="tu-btn ucx-swap" type="button">Swap units</button>
+      <button class="tu-btn ucx-sample" type="button">Load sample</button>
+      <button class="tu-btn ucx-clear" type="button">Clear</button>
+    </div>
+    <p class="ucx-shortcuts">Cmd/Ctrl + Enter converts immediately · updates as you type · nothing leaves this tab</p>
+    <p class="tu-status ucx-status" role="status" aria-live="polite"></p>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Converted to every unit in this category</span>
-    <div class="tu-rows uc-rows"></div>
+  <div class="ucx-result-card" aria-live="polite">
+    <div class="ucx-result-main">
+      <span class="ucx-result-kicker">Result</span>
+      <strong class="ucx-result-line">1 km = 0.6213711922 mi</strong>
+      <span class="ucx-formula">1 km = 0.6213711922 mi · divide by 1.609344</span>
+    </div>
+    <button class="tu-btn ucx-copy-res" type="button">Copy result</button>
+  </div>
+  <p class="ucx-warn" hidden role="alert"></p>
+
+  <div class="ucx-kpis">
+    <div class="ucx-kpi"><span>Category</span><strong class="ucx-k-cat">Length</strong></div>
+    <div class="ucx-kpi"><span>Input</span><strong class="ucx-k-in">1 km</strong></div>
+    <div class="ucx-kpi"><span>Result</span><strong class="ucx-k-out">0.6213711922 mi</strong></div>
+    <div class="ucx-kpi"><span>Units in category</span><strong class="ucx-k-units">12</strong></div>
+  </div>
+
+  <div class="tu-pane ucx-output-pane">
+    <div class="tu-outhead ucx-outhead">
+      <span class="tu-head ucx-out-title">All units in this category</span>
+      <div class="tu-actions">
+        <button class="tu-btn ucx-copy-all" type="button">Copy all</button>
+        <button class="tu-btn primary ucx-dl" type="button">Download .txt</button>
+      </div>
+    </div>
+
+    <div class="ucx-error" hidden role="alert">
+      <strong class="ucx-error-title">Value error</strong>
+      <p class="ucx-error-msg"></p>
+    </div>
+
+    <div class="ucx-rows" aria-live="polite"></div>
+
+    <div class="ucx-batch-result" hidden>
+      <div class="ucx-batch-head">
+        <strong>Batch results</strong>
+        <span class="ucx-batch-stats"></span>
+      </div>
+      <div class="ucx-table-wrap">
+        <table class="ucx-table">
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th>Input</th>
+              <th>Result</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody class="ucx-tbody"></tbody>
+        </table>
+      </div>
+      <p class="ucx-batch-note"></p>
+    </div>
+
+    <p class="ucx-note">
+      Conversion factors follow SI and international definitions (1 in = 2.54 cm exactly, 1 lb = 0.45359237 kg, 1 cal = 4.184 J). Temperature uses real offset formulas, and decimal (kB, MB) and binary (KiB, MiB) data units are listed separately. Everything runs in this browser tab — nothing is uploaded.
+    </p>
   </div>
 </div>
 
+<style is:global>
+  .ucx {
+    --ucx-line: rgba(148, 163, 184, 0.28);
+    --ucx-soft: rgba(148, 163, 184, 0.12);
+    --ucx-accent: #2563eb;
+    --ucx-accent-soft: rgba(37, 99, 235, 0.12);
+    --ucx-bad: #dc2626;
+    --ucx-bad-soft: rgba(220, 38, 38, 0.1);
+    --ucx-good: #15803d;
+    --ucx-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .ucx * { box-sizing: border-box; }
+  .ucx .tu-pane { margin-top: 0; min-width: 0; }
+  .ucx-pane-head,
+  .ucx-outhead,
+  .ucx-batch-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ucx-pill {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--ucx-line);
+    opacity: 0.85;
+    white-space: nowrap;
+  }
+  .ucx-top-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .ucx-cat-wrap { grid-column: span 1; }
+  .ucx-opt {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .ucx-opt > span { opacity: 0.8; font-weight: 600; }
+  .ucx select,
+  .ucx input[type='text'] {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--ucx-line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .ucx-val {
+    font-family: var(--ucx-mono);
+    font-weight: 600;
+  }
+  .ucx-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 12px;
+  }
+  .ucx-chip {
+    border: 1px solid var(--ucx-line);
+    background: var(--ucx-soft);
+    color: inherit;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .ucx-chip:hover { filter: brightness(1.08); }
+  .ucx-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 16px;
+    align-items: end;
+    margin: 0 0 12px;
+  }
+  .ucx-checks { display: grid; gap: 7px; padding-bottom: 4px; }
+  .ucx-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.35;
+    min-width: 0;
+  }
+  .ucx-check input { margin-top: 2px; flex: 0 0 auto; }
+  .ucx-batch-wrap { display: grid; gap: 8px; margin: 0 0 12px; }
+  .ucx-batch-label { display: grid; gap: 4px; font-size: 13px; min-width: 0; }
+  .ucx-batch-label > span { opacity: 0.8; font-weight: 600; }
+  .ucx-batch-in {
+    width: 100%;
+    font-family: var(--ucx-mono);
+    line-height: 1.55;
+    resize: vertical;
+  }
+  .ucx-drop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1px dashed var(--ucx-line);
+    border-radius: 10px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .ucx-drop.is-drag { outline: 2px solid var(--ucx-accent); outline-offset: 2px; }
+  .ucx-drop-icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ucx-soft);
+    font-weight: 700;
+  }
+  .ucx-drop-copy { display: grid; gap: 2px; min-width: 0; }
+  .ucx-drop-copy small { opacity: 0.75; font-size: 12px; overflow-wrap: anywhere; }
+  .ucx-filecard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--ucx-line);
+    border-radius: 10px;
+  }
+  .ucx-fileinfo { display: grid; gap: 2px; min-width: 0; }
+  .ucx-file-name { overflow-wrap: anywhere; }
+  .ucx-file-meta { font-size: 12px; opacity: 0.75; }
+  .ucx-actions { flex-wrap: wrap; }
+  .ucx-shortcuts { font-size: 12px; opacity: 0.7; margin: 8px 0 4px; }
+  .ucx-status.ok { color: var(--ucx-good); }
+  .ucx-status.bad { color: var(--ucx-bad); }
+
+  .ucx-result-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--ucx-line);
+    border-radius: 12px;
+    background: var(--ucx-accent-soft);
+    min-width: 0;
+  }
+  .ucx-result-main { display: grid; gap: 4px; min-width: 0; flex: 1 1 220px; }
+  .ucx-result-kicker {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    opacity: 0.7;
+    font-weight: 700;
+  }
+  .ucx-result-line {
+    font-size: clamp(18px, 3vw, 26px);
+    line-height: 1.25;
+    font-family: var(--ucx-mono);
+    overflow-wrap: anywhere;
+  }
+  .ucx-formula { font-size: 12.5px; opacity: 0.78; overflow-wrap: anywhere; }
+  .ucx-warn {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(217, 119, 6, 0.45);
+    background: rgba(217, 119, 6, 0.12);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .ucx-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ucx-kpi {
+    border: 1px solid var(--ucx-line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .ucx-kpi span { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.05em; }
+  .ucx-kpi strong { font-size: 14px; overflow-wrap: anywhere; }
+  .ucx-error {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(220, 38, 38, 0.45);
+    background: var(--ucx-bad-soft);
+  }
+  .ucx-error-title { font-size: 13px; color: var(--ucx-bad); }
+  .ucx-error-msg { margin: 4px 0 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+  .ucx-rows { display: grid; gap: 6px; }
+  .ucx-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--ucx-line);
+    border-radius: 9px;
+    min-width: 0;
+  }
+  .ucx-row.is-to { border-color: var(--ucx-accent); background: var(--ucx-accent-soft); }
+  .ucx-row-main { display: grid; gap: 2px; min-width: 0; }
+  .ucx-row-k { font-size: 12px; opacity: 0.78; overflow-wrap: anywhere; }
+  .ucx-row-v {
+    font-family: var(--ucx-mono);
+    font-size: 13.5px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .ucx-row-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--ucx-line);
+    vertical-align: middle;
+  }
+  .ucx-row.is-to .ucx-row-badge { border-color: var(--ucx-accent); color: var(--ucx-accent); }
+  .ucx-row .tu-btn { flex: 0 0 auto; }
+  .ucx-batch-result { margin-top: 14px; }
+  .ucx-batch-stats { font-size: 12px; opacity: 0.78; font-family: var(--ucx-mono); }
+  .ucx-table-wrap {
+    margin-top: 8px;
+    overflow-x: auto;
+    border: 1px solid var(--ucx-line);
+    border-radius: 10px;
+    max-width: 100%;
+  }
+  .ucx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ucx-table th,
+  .ucx-table td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--ucx-line);
+    vertical-align: top;
+    white-space: nowrap;
+  }
+  .ucx-table td.ucx-td-err { color: var(--ucx-bad); white-space: normal; min-width: 180px; }
+  .ucx-table tr:last-child td { border-bottom: 0; }
+  .ucx-batch-note { font-size: 12px; opacity: 0.75; margin: 8px 0 0; line-height: 1.5; }
+  .ucx-note { font-size: 12px; opacity: 0.72; line-height: 1.55; margin: 12px 0 0; }
+  .ucx [hidden] { display: none !important; }
+
+  @media (max-width: 860px) {
+    .ucx-top-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ucx-controls { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .ucx-top-grid { grid-template-columns: 1fr; }
+    .ucx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ucx-outhead { align-items: flex-start; }
+    .ucx-actions { width: 100%; }
+    .ucx-result-card { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+
 <script>
-  import { UNIT_CATEGORIES, convertUnit, formatUnitNumber } from '../../lib/converters';
+  import {
+    UC_CATEGORIES,
+    UC_PRESETS,
+    convertUc,
+    convertUcAll,
+    convertUcBatch,
+    formatUcNumber,
+    formatUcReport,
+    formatUcBatchTsv,
+    parseUcNumber,
+    ucCategory,
+    ucFormula,
+    ucAbsoluteZeroWarning,
+    ucDownloadName,
+  } from '../../lib/unit-converter';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.uc')) {
-    const catSel = root.querySelector<HTMLSelectElement>('.uc-cat')!;
-    const fromSel = root.querySelector<HTMLSelectElement>('.uc-from')!;
-    const valIn = root.querySelector<HTMLInputElement>('.uc-val')!;
-    const rowsEl = root.querySelector<HTMLElement>('.uc-rows')!;
-    const status = root.querySelector<HTMLElement>('.uc-status')!;
-    let rows: Array<{ k: string; v: string; from: boolean }> = [];
+  const PREFERRED: Record<string, [string, string]> = {
+    length: ['km', 'mi'],
+    weight: ['kg', 'lb'],
+    temperature: ['c', 'f'],
+    area: ['m2', 'ft2'],
+    volume: ['l', 'gal'],
+    speed: ['kmh', 'mph'],
+    time: ['h', 'min'],
+    data: ['gb', 'mb'],
+    datatransfer: ['mbps', 'mbs'],
+    pressure: ['bar', 'psi'],
+    energy: ['kcal', 'kj'],
+    power: ['w', 'hp_mech'],
+    angle: ['deg', 'rad'],
+    frequency: ['ghz', 'mhz'],
+    force: ['n', 'lbf'],
+    fuel: ['l100', 'mpgus'],
+  };
+  const SAMPLE_VALUE = '1';
+  const SAMPLE_BATCH = '1\n5\n10\n26.2';
+  const MAX_FILE = 2 * 1024 * 1024;
 
-    const render = () => {
+  function copyText(text: string): Promise<boolean> {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text: string): boolean {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+  function downloadText(name: string, text: string) {
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function formatBytes(n: number): string {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.ucx')) {
+    const catSel = root.querySelector<HTMLSelectElement>('.ucx-cat')!;
+    const fromSel = root.querySelector<HTMLSelectElement>('.ucx-from')!;
+    const toSel = root.querySelector<HTMLSelectElement>('.ucx-to')!;
+    const valIn = root.querySelector<HTMLInputElement>('.ucx-val')!;
+    const sigSel = root.querySelector<HTMLSelectElement>('.ucx-sig')!;
+    const groupChk = root.querySelector<HTMLInputElement>('.ucx-group')!;
+    const batchChk = root.querySelector<HTMLInputElement>('.ucx-batch')!;
+    const batchWrap = root.querySelector<HTMLElement>('.ucx-batch-wrap')!;
+    const batchIn = root.querySelector<HTMLTextAreaElement>('.ucx-batch-in')!;
+    const fileInput = root.querySelector<HTMLInputElement>('.ucx-file')!;
+    const drop = root.querySelector<HTMLElement>('.ucx-drop')!;
+    const fileCard = root.querySelector<HTMLElement>('.ucx-filecard')!;
+    const fileNameEl = root.querySelector<HTMLElement>('.ucx-file-name')!;
+    const fileMetaEl = root.querySelector<HTMLElement>('.ucx-file-meta')!;
+    const status = root.querySelector<HTMLElement>('.ucx-status')!;
+    const resultLine = root.querySelector<HTMLElement>('.ucx-result-line')!;
+    const formulaEl = root.querySelector<HTMLElement>('.ucx-formula')!;
+    const copyResBtn = root.querySelector<HTMLButtonElement>('.ucx-copy-res')!;
+    const warnEl = root.querySelector<HTMLElement>('.ucx-warn')!;
+    const kCat = root.querySelector<HTMLElement>('.ucx-k-cat')!;
+    const kIn = root.querySelector<HTMLElement>('.ucx-k-in')!;
+    const kOut = root.querySelector<HTMLElement>('.ucx-k-out')!;
+    const kUnits = root.querySelector<HTMLElement>('.ucx-k-units')!;
+    const copyAllBtn = root.querySelector<HTMLButtonElement>('.ucx-copy-all')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.ucx-dl')!;
+    const errorBox = root.querySelector<HTMLElement>('.ucx-error')!;
+    const errorMsg = root.querySelector<HTMLElement>('.ucx-error-msg')!;
+    const rowsEl = root.querySelector<HTMLElement>('.ucx-rows')!;
+    const batchResult = root.querySelector<HTMLElement>('.ucx-batch-result')!;
+    const batchStats = root.querySelector<HTMLElement>('.ucx-batch-stats')!;
+    const tbody = root.querySelector<HTMLElement>('.ucx-tbody')!;
+    const batchNote = root.querySelector<HTMLElement>('.ucx-batch-note')!;
+
+    let reportText = '';
+    let resultCopyText = '';
+    let downloadName = 'unit-conversion.txt';
+    let hasResult = false;
+
+    const setStatus = (text: string, cls = '') => {
+      status.textContent = text;
+      status.className = 'tu-status ucx-status' + (cls ? ' ' + cls : '');
+    };
+
+    function fillUnits(catId: string) {
+      const cat = ucCategory(catId);
+      if (!cat) return;
+      const pref = PREFERRED[catId];
+      const fromId = pref && cat.units.some((u) => u.id === pref[0]) ? pref[0] : cat.units[0].id;
+      const toId =
+        pref && cat.units.some((u) => u.id === pref[1]) && pref[1] !== fromId
+          ? pref[1]
+          : (cat.units.find((u) => u.id !== fromId) || cat.units[0]).id;
+      const fill = (sel: HTMLSelectElement, picked: string) => {
+        sel.innerHTML = '';
+        let groupName = '';
+        let groupEl: HTMLOptGroupElement | null = null;
+        for (const u of cat.units) {
+          const o = document.createElement('option');
+          o.value = u.id;
+          o.textContent = u.label;
+          if (u.group) {
+            if (u.group !== groupName) {
+              groupName = u.group;
+              groupEl = document.createElement('optgroup');
+              groupEl.label = groupName;
+              sel.appendChild(groupEl);
+            }
+            groupEl!.appendChild(o);
+          } else {
+            groupName = '';
+            groupEl = null;
+            sel.appendChild(o);
+          }
+        }
+        sel.value = picked;
+      };
+      fill(fromSel, fromId);
+      fill(toSel, toId);
+    }
+
+    function clearOutputs() {
       rowsEl.innerHTML = '';
-      for (const r of rows) {
+      tbody.innerHTML = '';
+      batchResult.hidden = true;
+      resultLine.textContent = '—';
+      formulaEl.textContent = 'Enter a value to convert.';
+      kCat.textContent = ucCategory(catSel.value)?.label || '—';
+      kIn.textContent = '—';
+      kOut.textContent = '—';
+      kUnits.textContent = String(ucCategory(catSel.value)?.units.length || 0);
+      warnEl.hidden = true;
+      errorBox.hidden = true;
+      copyResBtn.disabled = true;
+      copyAllBtn.disabled = true;
+      dlBtn.disabled = true;
+      hasResult = false;
+      reportText = '';
+      resultCopyText = '';
+    }
+
+    function renderRows(value: number, sig: number, grouping: boolean) {
+      const catId = catSel.value;
+      const fromId = fromSel.value;
+      const toId = toSel.value;
+      const all = convertUcAll(value, catId, fromId, toId, sig, grouping);
+      rowsEl.innerHTML = '';
+      if (!all.ok) return;
+      for (const r of all.rows) {
         const row = document.createElement('div');
-        row.className = 'tu-row';
-        const left = document.createElement('div');
+        row.className = 'ucx-row' + (r.isTo ? ' is-to' : '');
+        const main = document.createElement('div');
+        main.className = 'ucx-row-main';
         const k = document.createElement('div');
-        k.className = 'k';
-        k.textContent = r.k + (r.from ? ' (from)' : '');
+        k.className = 'ucx-row-k';
+        k.textContent = r.unit.label;
+        if (r.isFrom || r.isTo) {
+          const badge = document.createElement('span');
+          badge.className = 'ucx-row-badge';
+          badge.textContent = r.isFrom ? 'From' : 'To';
+          k.appendChild(badge);
+        }
         const v = document.createElement('div');
-        v.className = 'v';
-        v.textContent = r.v;
-        left.append(k, v);
+        v.className = 'ucx-row-v';
+        v.textContent = r.formatted + ' ' + r.unit.symbol;
+        main.append(k, v);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'tu-btn';
         btn.textContent = 'Copy';
+        btn.dataset.unit = r.unit.id;
         btn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(r.v);
-            status.textContent = 'Copied ' + r.k + '.';
-            status.className = 'tu-status uc-status ok';
-          } catch {
-            status.textContent = 'Copy blocked — select the text manually.';
-            status.className = 'tu-status uc-status bad';
-          }
+          const ok = await copyText(r.formatted + ' ' + r.unit.symbol);
+          setStatus(ok ? 'Copied ' + r.unit.label + '.' : 'Copy blocked — select the text manually.', ok ? 'ok' : 'bad');
         });
-        row.append(left, btn);
-        rowsEl.append(row);
+        row.append(main, btn);
+        rowsEl.appendChild(row);
       }
-    };
-
-    const fillUnits = (keepFrom: string) => {
-      const cat = UNIT_CATEGORIES.find((c) => c.id === catSel.value)!;
-      fromSel.innerHTML = '';
-      for (const u of cat.units) {
-        const o = document.createElement('option');
-        o.value = u.id;
-        o.textContent = u.label;
-        fromSel.append(o);
-      }
-      if (keepFrom && cat.units.some((u) => u.id === keepFrom)) fromSel.value = keepFrom;
-      else if (cat.id === 'temperature') fromSel.value = 'c';
-    };
-
-    const run = () => {
-      const cat = UNIT_CATEGORIES.find((c) => c.id === catSel.value)!;
-      const raw = valIn.value.trim();
-      status.textContent = '';
-      if (!raw) {
-        rows = [];
-        render();
-        return;
-      }
-      const num = Number(raw);
-      if (!Number.isFinite(num)) {
-        rows = [];
-        render();
-        status.textContent = 'Enter a valid number.';
-        status.className = 'tu-status uc-status bad';
-        return;
-      }
-      const out: Array<{ k: string; v: string; from: boolean }> = [];
-      for (const u of cat.units) {
-        const res = convertUnit(num, cat.id, fromSel.value, u.id);
-        if (!res.ok) {
-          rows = [];
-          render();
-          status.textContent = res.message;
-          status.className = 'tu-status uc-status bad';
-          return;
-        }
-        out.push({ k: u.label, v: formatUnitNumber(res.value), from: u.id === fromSel.value });
-      }
-      rows = out;
-      render();
-      status.textContent = 'Converted — nothing left your browser.';
-      status.className = 'tu-status uc-status ok';
-    };
-
-    catSel.innerHTML = '';
-    for (const c of UNIT_CATEGORIES) {
-      const o = document.createElement('option');
-      o.value = c.id;
-      o.textContent = c.label;
-      catSel.append(o);
     }
-    catSel.value = 'length';
-    fillUnits('');
+
+    function renderBatch(catId: string, fromId: string, toId: string, sig: number, grouping: boolean) {
+      const to = ucCategory(catId)?.units.find((u) => u.id === toId);
+      const res = convertUcBatch(batchIn.value, catId, fromId, toId, sig, grouping);
+      tbody.innerHTML = '';
+      batchStats.textContent = res.rows.length
+        ? `${res.okCount} converted · ${res.errorCount} error${res.errorCount === 1 ? '' : 's'}`
+        : '0 values';
+      for (const r of res.rows) {
+        const tr = document.createElement('tr');
+        const tdLine = document.createElement('td');
+        tdLine.textContent = String(r.line);
+        const tdIn = document.createElement('td');
+        tdIn.textContent = r.input;
+        const tdRes = document.createElement('td');
+        tdRes.textContent = r.ok ? `${r.formatted} ${to ? to.symbol : ''}` : '—';
+        const tdSt = document.createElement('td');
+        if (r.ok) {
+          tdSt.textContent = 'OK';
+        } else {
+          tdSt.className = 'ucx-td-err';
+          tdSt.textContent = r.error || 'Error';
+        }
+        tr.append(tdLine, tdIn, tdRes, tdSt);
+        tbody.appendChild(tr);
+      }
+      batchResult.hidden = res.rows.length === 0;
+      batchNote.textContent = res.rows.length
+        ? `Each line is converted from ${fromSel.options[fromSel.selectedIndex]?.textContent || fromId} to ${to ? to.label : toId}. Blank lines are skipped.`
+        : 'Paste one value per line, or drop a .txt / .csv file above.';
+      return res;
+    }
+
+    const render = () => {
+      const catId = catSel.value;
+      const fromId = fromSel.value;
+      const toId = toSel.value;
+      const cat = ucCategory(catId);
+      const from = cat?.units.find((u) => u.id === fromId);
+      const to = cat?.units.find((u) => u.id === toId);
+      const sig = Number(sigSel.value) || 10;
+      const grouping = groupChk.checked;
+      if (!cat || !from || !to) return;
+      errorBox.hidden = true;
+      warnEl.hidden = true;
+      kCat.textContent = cat.label;
+      kUnits.textContent = String(cat.units.length);
+
+      const raw = valIn.value.trim();
+      if (!raw) {
+        clearOutputs();
+        setStatus('');
+        return;
+      }
+      const parsed = parseUcNumber(raw);
+      if (!parsed.ok) {
+        clearOutputs();
+        errorMsg.textContent = parsed.message;
+        errorBox.hidden = false;
+        resultLine.textContent = '—';
+        formulaEl.textContent = 'Fix the value to see the conversion.';
+        setStatus(parsed.message, 'bad');
+        return;
+      }
+      const value = parsed.value;
+      const res = convertUc(value, catId, fromId, toId);
+      if (!res.ok) {
+        clearOutputs();
+        errorMsg.textContent = res.message;
+        errorBox.hidden = false;
+        setStatus(res.message, 'bad');
+        return;
+      }
+      const inText = formatUcNumber(value, sig, grouping) + ' ' + from.symbol;
+      const outText = formatUcNumber(res.value, sig, grouping) + ' ' + to.symbol;
+      const formula = ucFormula(catId, fromId, toId);
+      resultLine.textContent = inText + ' = ' + outText;
+      formulaEl.textContent = formula;
+      kIn.textContent = inText;
+      kOut.textContent = outText;
+      resultCopyText = inText + ' = ' + outText;
+      reportText = formatUcReport(value, catId, fromId, toId, sig, grouping);
+      downloadName = ucDownloadName(catId, fromId, toId);
+      hasResult = true;
+      copyResBtn.disabled = false;
+      copyAllBtn.disabled = false;
+      dlBtn.disabled = false;
+      const warn = ucAbsoluteZeroWarning(catId, fromId, value);
+      warnEl.textContent = warn;
+      warnEl.hidden = !warn;
+      renderRows(value, sig, grouping);
+      if (batchChk.checked) {
+        const b = renderBatch(catId, fromId, toId, sig, grouping);
+        setStatus(`Converted ${b.okCount} value${b.okCount === 1 ? '' : 's'} — nothing left your browser.`, 'ok');
+      } else {
+        batchResult.hidden = true;
+        setStatus('Converted — nothing left your browser.', 'ok');
+      }
+    };
+
     catSel.addEventListener('change', () => {
-      fillUnits('');
-      run();
+      fillUnits(catSel.value);
+      render();
     });
-    fromSel.addEventListener('change', run);
-    valIn.addEventListener('input', run);
-    root.querySelector('.uc-clear')!.addEventListener('click', () => {
+    fromSel.addEventListener('change', render);
+    toSel.addEventListener('change', render);
+    valIn.addEventListener('input', render);
+    sigSel.addEventListener('change', render);
+    groupChk.addEventListener('change', render);
+    batchChk.addEventListener('change', () => {
+      batchWrap.hidden = !batchChk.checked;
+      if (batchChk.checked && !batchIn.value.trim()) batchIn.value = SAMPLE_BATCH;
+      render();
+      if (batchChk.checked) batchIn.focus();
+    });
+    batchIn.addEventListener('input', render);
+
+    root.querySelector('.ucx-run')!.addEventListener('click', () => {
+      render();
+    });
+    root.querySelector('.ucx-swap')!.addEventListener('click', () => {
+      const f = fromSel.value;
+      fromSel.value = toSel.value;
+      toSel.value = f;
+      render();
+    });
+    root.querySelector('.ucx-sample')!.addEventListener('click', () => {
+      batchChk.checked = false;
+      batchWrap.hidden = true;
+      fileCard.hidden = true;
+      fileInput.value = '';
+      catSel.value = 'length';
+      fillUnits('length');
+      fromSel.value = 'km';
+      toSel.value = 'mi';
+      valIn.value = SAMPLE_VALUE;
+      render();
+    });
+    root.querySelector('.ucx-clear')!.addEventListener('click', () => {
       valIn.value = '';
-      run();
+      batchIn.value = '';
+      fileCard.hidden = true;
+      fileInput.value = '';
+      setStatus('');
+      render();
+      valIn.focus();
     });
-    run();
+
+    root.querySelectorAll<HTMLButtonElement>('.ucx-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        catSel.value = chip.dataset.cat || 'length';
+        fillUnits(catSel.value);
+        if (chip.dataset.from) fromSel.value = chip.dataset.from;
+        if (chip.dataset.to) toSel.value = chip.dataset.to;
+        valIn.value = chip.dataset.value || '1';
+        render();
+      });
+    });
+
+    copyResBtn.addEventListener('click', async () => {
+      if (!resultCopyText) return;
+      const ok = await copyText(resultCopyText);
+      setStatus(ok ? 'Copied result: ' + resultCopyText : 'Copy blocked — select the text manually.', ok ? 'ok' : 'bad');
+    });
+    copyAllBtn.addEventListener('click', async () => {
+      if (!hasResult) return;
+      if (batchChk.checked) {
+        const to = ucCategory(catSel.value)?.units.find((u) => u.id === toSel.value);
+        const res = convertUcBatch(batchIn.value, catSel.value, fromSel.value, toSel.value, Number(sigSel.value) || 10, groupChk.checked);
+        const ok = await copyText(formatUcBatchTsv(res.rows, to ? to.symbol : ''));
+        setStatus(ok ? 'Copied batch results.' : 'Copy blocked — select the table manually.', ok ? 'ok' : 'bad');
+        return;
+      }
+      const ok = await copyText(reportText);
+      setStatus(ok ? 'Copied all conversions.' : 'Copy blocked — select the text manually.', ok ? 'ok' : 'bad');
+    });
+    dlBtn.addEventListener('click', () => {
+      if (!hasResult) return;
+      if (batchChk.checked) {
+        const to = ucCategory(catSel.value)?.units.find((u) => u.id === toSel.value);
+        const res = convertUcBatch(batchIn.value, catSel.value, fromSel.value, toSel.value, Number(sigSel.value) || 10, groupChk.checked);
+        downloadText(downloadName.replace(/\.txt$/, '-batch.txt'), formatUcBatchTsv(res.rows, to ? to.symbol : ''));
+        setStatus('Downloaded batch results.', 'ok');
+        return;
+      }
+      downloadText(downloadName, reportText);
+      setStatus('Downloaded ' + downloadName + '.', 'ok');
+    });
+
+    const readFile = (file: File | undefined | null) => {
+      if (!file) return;
+      if (file.size > MAX_FILE) {
+        setStatus('That file is larger than 2 MB. Trim it to one value per line and try again.', 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        batchChk.checked = true;
+        batchWrap.hidden = false;
+        batchIn.value = String(reader.result || '');
+        fileNameEl.textContent = file.name;
+        fileMetaEl.textContent = formatBytes(file.size) + ' · read locally';
+        fileCard.hidden = false;
+        render();
+        setStatus('Loaded ' + file.name + ' — nothing was uploaded.', 'ok');
+      };
+      reader.onerror = () => setStatus('Could not read that file. Try a plain .txt or .csv file.', 'bad');
+      reader.readAsText(file);
+    };
+    drop.addEventListener('click', () => fileInput.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener('change', () => readFile(fileInput.files && fileInput.files[0]));
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      drop.classList.add('is-drag');
+    });
+    drop.addEventListener('dragleave', () => drop.classList.remove('is-drag'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('is-drag');
+      readFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+    root.querySelector('.ucx-file-remove')!.addEventListener('click', () => {
+      fileCard.hidden = true;
+      fileInput.value = '';
+      batchIn.value = '';
+      render();
+    });
+
+    root.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        render();
+      }
+    });
+
+    // Keep the static initial selection (Length: km → mi) but normalise options the same way later changes do.
+    fillUnits(catSel.value);
+    fromSel.value = 'km';
+    toSel.value = 'mi';
+    render();
   }
 </script>

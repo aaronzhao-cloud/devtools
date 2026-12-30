@@ -1662,32 +1662,97 @@ export const tools: Tool[] = [
     name: 'Unit Converter',
     brand: 'Units',
     brandHtml: 'Unit<span>Converter</span>',
-    title: 'Unit Converter — Length, Weight, Temperature, Data & More',
+    title: 'Unit Converter — Length, Weight, Temperature, Data & 12 More',
     description:
-      'Convert length, weight, temperature, area, volume, speed, time and digital storage units instantly. Pick a value and unit, then copy any result. No signup.',
-    h1: 'Unit converter for length, weight, temperature and more',
+      'Convert length, weight, temperature, area, volume, speed, time, data, pressure and more. Every unit in the category at once — free, local, no signup.',
+    h1: 'Unit converter — convert a value to every unit in its category',
     intro:
-      'Enter a number, choose its unit and see it converted to every other unit in the same category. Covers length, weight, temperature, area, volume, speed, time and digital storage, with both decimal (kB, MB, GB) and binary (KiB, MiB, GiB) data units clearly labelled. Results avoid floating-point noise so 1 inch shows as 2.54 cm, not 2.5400000000000005.',
+      'Pick a category, type one number and get the converted value plus every other unit in that category at once: length, weight, temperature, area, volume, speed, time, digital storage, data transfer rate, pressure, energy, power, angle, frequency, force and fuel economy. The formula is shown under the result, decimal (kB, MB) and binary (KiB, MiB) storage units are listed separately, and batch mode converts a list or a dropped .txt / .csv file. Everything runs in your browser.',
     steps: [
-      'Pick a category such as Length, Weight or Temperature.',
-      'Choose the unit you are converting from and enter a value.',
-      'Read the converted values in the list and copy the one you need.',
+      'Pick a category and the From and To units, or tap a popular conversion chip.',
+      'Type a value — the result, its formula and every unit in the category update live.',
+      'Copy one value, Copy all or Download .txt; tick Batch mode to convert a whole list at once.',
     ],
     faq: [
       {
-        q: 'Does it handle temperature correctly?',
-        a: 'Yes. Celsius, Fahrenheit and Kelvin use the real offset formulas rather than a simple multiplier, so 0 °C gives 32 °F and 273.15 K, and -40 °C equals -40 °F.',
+        q: 'Which categories and units are covered?',
+        a: 'There are 16 categories and 142 units: length, weight and mass, temperature, area, volume (metric, US and UK), speed, time, digital storage (bits, decimal and binary bytes), data transfer rate, pressure, energy, power, angle, frequency, force and fuel economy. Each category lists every unit at once so you can compare without changing dropdowns.',
       },
       {
-        q: 'What is the difference between kB and KiB?',
-        a: 'kB, MB, GB use powers of 1000 as storage vendors and SI use, while KiB, MiB, GiB — and often what operating systems show — use powers of 1024. Both are listed so you can tell them apart.',
+        q: 'How are temperature conversions calculated?',
+        a: 'Celsius, Fahrenheit, Kelvin and Rankine use the real offset formulas rather than a simple multiplier — for example °F = °C × 9/5 + 32 and K = °C + 273.15 — so 0 °C gives 32 °F and 273.15 K, and -40 °C equals -40 °F. Values below absolute zero (-273.15 °C) show a warning instead of being silently accepted.',
       },
       {
-        q: 'Are gallons and cups US or imperial?',
-        a: 'Volume units are US customary (US gallon, quart, pint, cup, fluid ounce, tablespoon, teaspoon), which is the most common default in recipes and code. Length, weight and speed include both metric and imperial units.',
+        q: 'What is the difference between kB and KiB, or MB and MiB?',
+        a: 'kB, MB and GB use powers of 1000 as storage vendors and SI use, while KiB, MiB and GiB use powers of 1024 as many operating systems show. Both are listed side by side, so 1 GB shows as 1000 MB and 953.6743164 MiB. Data transfer rate units (Mbit/s versus MB/s) work the same way, with 1 MB/s = 8 Mbit/s.',
+      },
+      {
+        q: 'Does batch mode or file upload send my data anywhere?',
+        a: 'No. Parsing, conversion and the optional .txt or .csv upload (up to 2 MB) all happen in this browser tab using JavaScript. The file is read locally and never uploaded, stored or logged, so you can convert internal measurements or pricing lists safely.',
+      },
+      {
+        q: 'How accurate are the results?',
+        a: 'Factors follow SI and international definitions, such as 1 inch = 2.54 cm exactly, 1 pound = 0.45359237 kg and 1 calorie = 4.184 J. Results default to up to 10 significant digits and drop floating-point noise, so 1 inch shows 2.54 cm rather than 2.5400000000000005. You can switch to 2, 4, 6 or 8 significant digits; very small or very large values use scientific notation like 1e-10.',
+      },
+      {
+        q: 'Can I use the converted values in commercial work?',
+        a: 'Yes. The results are yours to use in commercial work, engineering notes, recipes, spreadsheets, listings, school work and client projects with no attribution required.',
       },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      {
+        symptom: 'A very small result shows as 1e-10 instead of a long decimal',
+        cause: 'Values below 1e-9 or above 1e15 switch to scientific notation so the digits stay readable.',
+        fix: 'This is expected; read 1e-10 as 0.0000000001, or pick a smaller From unit so the number stays in a normal range.',
+      },
+      {
+        symptom: 'Fuel economy shows "Fuel economy must be greater than 0."',
+        cause: 'L/100 km, km/L and mpg are inverse measures, so zero or a negative number cannot be converted.',
+        fix: 'Enter a positive value such as 5 (L/100 km) or 40 (mpg US).',
+      },
+      {
+        symptom: 'A temperature shows a warning about absolute zero',
+        cause: 'The value is below -273.15 °C (-459.67 °F), which is colder than physically possible.',
+        fix: 'Check the number and the From scale — a common slip is entering a Fahrenheit value while Celsius is selected.',
+      },
+      {
+        symptom: 'Copy says copy was blocked',
+        cause: 'Some browsers block clipboard access without a direct click or on insecure pages.',
+        fix: 'Click Copy again directly on the page, or select the value and press Cmd/Ctrl + C.',
+      },
+      {
+        symptom: 'A batch line shows "Enter a valid number"',
+        cause: 'Batch mode expects one plain number per line in the From unit, without unit names or labels.',
+        fix: 'Remove text such as "km" or "lbs" from the line and keep only the number, like 12.5 or 1,000.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Kilometers to miles',
+        input: '1 km → mi',
+        output: '0.6213711922 mi',
+        note: 'Formula shown: 1 km = 0.6213711922 mi · divide by 1.609344. The same conversion lists 1 km as 1000 m and 3280.839895 ft.',
+      },
+      {
+        title: 'Celsius to Fahrenheit and Kelvin',
+        input: '100 °C → °F',
+        output: '212 °F',
+        note: 'Formula shown: °F = °C × 9/5 + 32; the same input also gives 373.15 K and 671.67 °R.',
+      },
+      {
+        title: 'Decimal versus binary storage',
+        input: '1 GB → MiB',
+        output: '953.6743164 MiB',
+        note: '1 GB (1000³ bytes) is exactly 1000 MB but 953.6743164 MiB (1024² bytes).',
+      },
+      {
+        title: 'Pressure',
+        input: '1 bar → psi',
+        output: '14.50377377 psi',
+        note: 'Formula shown: 1 bar = 14.50377377 psi · multiply by 14.50377377.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'case-converter',
