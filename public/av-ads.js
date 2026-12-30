@@ -4,7 +4,7 @@
  *  - 只有 config/network.json ads.byDomain.<域名>.adsterra 有配置的域名才会被注入本脚本
  *  - 必须等 Cookie 同意里 Marketing 打开（或 GPC 未开启且非欧盟拒绝）才加载广告，同意前不请求任何广告脚本
  *  - 每个广告位单独放进自己的 iframe(srcdoc)，避免 Adsterra 脚本的全局 atOptions / document.write 互相打架或弄坏主页面
- *  - 位置：顶部横幅（电脑 728x90 / 手机 320x50）插在 header 后面；300x250 与 Native Banner 插在 footer 前
+ *  - 位置：顶部横幅（电脑 728x90 / 手机 320x50）插在 header 后面；300x250 与 Native Banner 插在工具工作区（.workspace）后面，非工具页才插在 footer 前
  *  - 账号、付款、法务等页面不放广告
  */
 (function () {
@@ -90,7 +90,7 @@
         if (header && header.parentNode) { header.parentNode.insertBefore(t.wrap, header.nextSibling); usedTop = true; }
       }
 
-      // 底部容器：footer 前；没有 footer 就 append 到 body
+      // 广告容器：工具页插在 .workspace 后面（工具结果下方、推荐工具/页脚之前）；其他页面才放 footer 前
       var root = doc.createElement("div");
       root.id = "av-ads-root";
       root.style.cssText = "width:100%;max-width:100%;box-sizing:border-box;";
@@ -114,6 +114,11 @@
         root.appendChild(s.wrap);
       }
       if (!root.childNodes.length) return;
+      var ws = doc.querySelector("main .workspace, .workspace");
+      if (ws && ws.parentNode) {
+        ws.parentNode.insertBefore(root, ws.nextSibling);
+        return;
+      }
       var footer = doc.querySelector("footer");
       if (footer && footer.parentNode) footer.parentNode.insertBefore(root, footer);
       else doc.body.appendChild(root);
