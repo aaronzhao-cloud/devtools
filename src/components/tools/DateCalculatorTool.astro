@@ -1,193 +1,698 @@
 ---
 import '../../styles/tool-ui.css';
+import {
+  differenceDetail,
+  addDetail,
+  dateFacts,
+  parseHolidays,
+  dateBatch,
+  formatDateBatchTsv,
+  formatRangeReport,
+  formatAddReport,
+  rangeDownloadName,
+  addDownloadName,
+  DATE_SCENARIOS,
+  type HolidayList,
+} from '../../lib/date-calculator';
+
+const nf = new Intl.NumberFormat('en-US');
+const defStart = '2026-01-01';
+const defEnd = '2026-12-31';
+const defBase = '2026-12-30';
+const defRange = differenceDetail(defStart, defEnd);
+if (!defRange.ok) throw new Error(defRange.message);
+const rv = defRange.value;
+const defAdd = addDetail({ start: defBase, days: 30 });
+if (!defAdd.ok) throw new Error(defAdd.message);
+const av = defAdd.value;
+const defFacts = dateFacts(defStart);
+if (!defFacts.ok) throw new Error(defFacts.message);
+const fv = defFacts.value;
+const emptyHol: HolidayList = { dates: new Set<string>(), recurring: new Set<string>(), errors: [], count: 0 };
 ---
 
-<div class="tu datecalc">
-  <div class="tu-pane">
-    <span class="tu-head">Days between two dates</span>
-    <div class="tu-row2">
-      <label class="tu-field">Start date
-        <input class="dc-start" type="date" />
-      </label>
-      <button class="tu-btn dc-swap" type="button" title="Swap dates" aria-label="Swap dates" style="margin-bottom:2px">⇄</button>
-      <label class="tu-field">End date
-        <input class="dc-end" type="date" />
-      </label>
+<div class="tu dcx" data-dcx>
+  <div class="tu-pane dcx-intro-pane">
+    <div class="dcx-pane-head">
+      <span class="tu-head">Date calculator</span>
+      <span class="dcx-pill">Local only · calendar days · DST-safe</span>
     </div>
-    <div class="dc-result">
-      <div class="dc-big"><b class="dc-days">—</b> <span class="dc-days-unit">days</span></div>
-      <div class="dc-sub"></div>
+    <div class="dcx-chips" role="group" aria-label="Example scenarios">
+      {DATE_SCENARIOS.map((s, i) => (
+        <button class="dcx-chip" type="button" data-scenario={i}>{s.label}</button>
+      ))}
     </div>
-    <p class="tu-status dc-status" role="status"></p>
+    <div class="tu-btns dcx-actions">
+      <button class="tu-btn primary dcx-recalc" type="button">Calculate</button>
+      <button class="tu-btn dcx-sample" type="button">Load sample</button>
+      <button class="tu-btn dcx-clear" type="button">Clear</button>
+    </div>
+    <p class="dcx-shortcuts">Updates as you type · Cmd/Ctrl + Enter recalculates · all dates stay in this tab</p>
   </div>
 
-  <div class="tu-grid even" style="margin-top:16px">
-    <div class="tu-pane">
-      <span class="tu-head">Add or subtract from a date</span>
-      <div class="tu-row2">
-        <label class="tu-field">Start date
-          <input class="dc-base" type="date" />
+  <div class="dcx-error" hidden role="alert">
+    <strong class="dcx-error-title">Date error</strong>
+    <p class="dcx-error-msg"></p>
+  </div>
+
+  <div class="dcx-grid">
+    <div class="dcx-card">
+      <div class="dcx-pane-head">
+        <span class="tu-head">Days between two dates</span>
+        <span class="dcx-pill">Start day not counted</span>
+      </div>
+      <div class="dcx-daterow">
+        <label class="dcx-field">Start date
+          <input class="dcx-start" type="date" value={defStart} min="0001-01-01" max="9999-12-31" aria-label="Start date" />
         </label>
-        <label class="tu-field" style="max-width:120px">Amount
-          <input class="dc-amount" type="number" value="30" step="1" />
-        </label>
-        <label class="tu-field" style="max-width:150px">Unit
-          <select class="dc-unit">
-            <option value="days">Days</option>
-            <option value="weeks">Weeks</option>
-            <option value="months">Months</option>
-            <option value="years">Years</option>
-          </select>
+        <button class="tu-btn dcx-swap" type="button" title="Swap dates" aria-label="Swap start and end dates">⇄</button>
+        <label class="dcx-field">End date
+          <input class="dcx-end" type="date" value={defEnd} min="0001-01-01" max="9999-12-31" aria-label="End date" />
         </label>
       </div>
-      <div class="dc-add-out">
-        <b class="dc-add-date">—</b>
-        <span class="dc-add-weekday"></span>
+      <label class="dcx-check">
+        <input class="dcx-include" type="checkbox" />
+        <span>Include the end date (count both ends, +1 day)</span>
+      </label>
+
+      <div class="dcx-result" aria-live="polite">
+        <div class="dcx-big"><b class="dcx-count">{nf.format(rv.countDays)}</b> <span class="dcx-count-unit">{rv.countDays === 1 ? 'day' : 'days'}</span></div>
+        <div class="dcx-count-sub">{rv.start} → {rv.end} · {rv.weeks} {rv.weeks === 1 ? 'week' : 'weeks'} {rv.extraDays} {rv.extraDays === 1 ? 'day' : 'days'} · {rv.holidaysDeducted > 0 ? `${rv.businessDays} business days` : `${rv.weekdays} weekdays`}</div>
       </div>
-      <p class="tu-status dc-add-status" role="status"></p>
+
+      <div class="tu-rows dcx-rows">
+        <div class="tu-row"><span>Calendar days</span><strong class="dcx-r-count">{nf.format(rv.countDays)}</strong></div>
+        <div class="tu-row"><span>Weeks + days</span><strong class="dcx-r-weeks">{rv.weeks} {rv.weeks === 1 ? 'week' : 'weeks'} {rv.extraDays} {rv.extraDays === 1 ? 'day' : 'days'}</strong></div>
+        <div class="tu-row"><span>Calendar span</span><strong class="dcx-r-span">{rv.years} {rv.years === 1 ? 'year' : 'years'}, {rv.months} {rv.months === 1 ? 'month' : 'months'}, {rv.days} {rv.days === 1 ? 'day' : 'days'}</strong></div>
+        <div class="tu-row"><span>Weekdays (Mon–Fri)</span><strong class="dcx-r-weekdays">{nf.format(rv.weekdays)}</strong></div>
+        <div class="tu-row"><span>Weekend days</span><strong class="dcx-r-weekends">{nf.format(rv.weekends)}</strong></div>
+        <div class="tu-row"><span>Holidays deducted</span><strong class="dcx-r-holidays">{nf.format(rv.holidaysDeducted)}</strong></div>
+        <div class="tu-row"><span>Business days</span><strong class="dcx-r-business">{nf.format(rv.businessDays)}</strong></div>
+      </div>
+      <div class="tu-btns dcx-card-actions">
+        <button class="tu-btn dcx-copy-range" type="button">Copy result</button>
+        <button class="tu-btn dcx-dl-range" type="button">Download .txt</button>
+      </div>
     </div>
 
-    <div class="tu-pane">
-      <span class="tu-head">Facts about the start date</span>
-      <div class="tu-kv dc-info"></div>
+    <div class="dcx-card">
+      <div class="dcx-pane-head">
+        <span class="tu-head">Add or subtract from a date</span>
+        <span class="dcx-pill">Months clamp to month end</span>
+      </div>
+      <div class="dcx-addtop">
+        <label class="dcx-field dcx-field-grow">Start date
+          <input class="dcx-base" type="date" value={defBase} min="0001-01-01" max="9999-12-31" aria-label="Start date for adding or subtracting" />
+        </label>
+        <div class="dcx-seg" role="group" aria-label="Add or subtract">
+          <button class="dcx-dir dcx-dir-add is-on" type="button" data-dir="add" aria-pressed="true">+ Add</button>
+          <button class="dcx-dir dcx-dir-sub" type="button" data-dir="subtract" aria-pressed="false">− Subtract</button>
+        </div>
+      </div>
+      <div class="dcx-amounts">
+        <label class="dcx-field">Years
+          <input class="dcx-years" type="number" value="0" step="1" min="0" max="9999" aria-label="Years" />
+        </label>
+        <label class="dcx-field">Months
+          <input class="dcx-months" type="number" value="0" step="1" min="0" max="99999" aria-label="Months" />
+        </label>
+        <label class="dcx-field">Weeks
+          <input class="dcx-weeks" type="number" value="0" step="1" min="0" max="99999" aria-label="Weeks" />
+        </label>
+        <label class="dcx-field">Days
+          <input class="dcx-days" type="number" value="30" step="1" min="0" max="99999" aria-label="Days" />
+        </label>
+      </div>
+      <label class="dcx-check">
+        <input class="dcx-biz" type="checkbox" />
+        <span>Count Days as business days (skip weekends and listed holidays)</span>
+      </label>
+
+      <div class="dcx-result" aria-live="polite">
+        <div class="dcx-big"><b class="dcx-add-date">{av.pretty}</b> <span class="dcx-add-weekday">{av.weekday}</span></div>
+        <div class="dcx-count-sub dcx-add-sub">{av.start} plus {av.days} days · ISO week W{String(av.isoWeek).padStart(2, '0')} of {av.isoWeekYear} · day {av.dayOfYear} of {av.daysInYear}</div>
+      </div>
+      <p class="dcx-clamp-note" hidden></p>
+      <div class="tu-btns dcx-card-actions">
+        <button class="tu-btn dcx-copy-add" type="button">Copy result</button>
+        <button class="tu-btn dcx-dl-add" type="button">Download .txt</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tu-pane dcx-holiday-pane">
+    <div class="dcx-pane-head">
+      <span class="tu-head">Public holidays (optional)</span>
+      <span class="dcx-pill">Used for business days</span>
+    </div>
+    <label class="dcx-field">One rule per line, or separated by commas
+      <textarea class="dcx-holidays" rows="2" placeholder="2026-12-25&#10;2026-12-24 to 2026-12-31&#10;12-25 (every year)"></textarea>
+    </label>
+    <p class="tu-status dcx-holiday-status" role="status">No holidays listed — business days count Monday to Friday only.</p>
+  </div>
+
+  <div class="dcx-grid dcx-grid-2">
+    <div class="dcx-card">
+      <div class="dcx-pane-head">
+        <span class="tu-head">Facts about {fv.date}</span>
+        <span class="dcx-pill">Follows the start date</span>
+      </div>
+      <div class="tu-kv dcx-facts">
+        <div class="tu-kv-item"><div class="k">Weekday</div><div class="v dcx-f-weekday">{fv.weekday}</div></div>
+        <div class="tu-kv-item"><div class="k">Day of year</div><div class="v dcx-f-doy">{fv.dayOfYear} of {fv.daysInYear}</div></div>
+        <div class="tu-kv-item"><div class="k">Days remaining</div><div class="v dcx-f-remain">{fv.daysRemaining}</div></div>
+        <div class="tu-kv-item"><div class="k">ISO week</div><div class="v dcx-f-week">W{String(fv.isoWeek).padStart(2, '0')} · {fv.isoWeekYear}</div></div>
+        <div class="tu-kv-item"><div class="k">Days in month</div><div class="v dcx-f-dim">{fv.daysInMonth}</div></div>
+        <div class="tu-kv-item"><div class="k">Quarter</div><div class="v dcx-f-q">Q{fv.quarter}</div></div>
+        <div class="tu-kv-item"><div class="k">Leap year</div><div class="v dcx-f-leap">{fv.isLeapYear ? 'Yes (366 days)' : 'No (365 days)'}</div></div>
+      </div>
+    </div>
+
+    <div class="dcx-card">
+      <div class="dcx-pane-head">
+        <span class="tu-head">Minutes, hours and weeks</span>
+        <span class="dcx-pill">For the days-between count</span>
+      </div>
+      <div class="tu-rows dcx-rows">
+        <div class="tu-row"><span>Total hours</span><strong class="dcx-r-hours">{nf.format(rv.countDays * 24)}</strong></div>
+        <div class="tu-row"><span>Total minutes</span><strong class="dcx-r-minutes">{nf.format(rv.countDays * 1440)}</strong></div>
+        <div class="tu-row"><span>Working weeks</span><strong class="dcx-r-workweeks">{(rv.businessDays / 5).toFixed(2)}</strong></div>
+        <div class="tu-row"><span>Years (365.25-day)</span><strong class="dcx-r-years">{(rv.countDays / 365.25).toFixed(2)}</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tu-pane dcx-batch-pane">
+    <div class="dcx-pane-head">
+      <span class="tu-head">Batch date calculator</span>
+      <span class="dcx-pill">Up to 2 MB · local file</span>
+    </div>
+    <label class="dcx-check dcx-batch-toggle">
+      <input class="dcx-batch-on" type="checkbox" />
+      <span>Show batch mode (paste or upload many start/end pairs)</span>
+    </label>
+    <div class="dcx-batch-body" hidden>
+      <label class="dcx-field">One pair per line: start, end — supports commas, semicolons, tabs or →
+        <textarea class="dcx-batch-text" rows="4" placeholder="2026-01-01, 2026-12-31&#10;2024-01-01 -> 2024-12-31"></textarea>
+      </label>
+      <div class="dcx-batch-tools">
+        <label class="tu-btn dcx-file-btn">Upload .txt / .csv
+          <input class="dcx-batch-file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden />
+        </label>
+        <span class="dcx-filecard" hidden><span class="dcx-file-name"></span><button class="dcx-file-remove" type="button" aria-label="Remove file">×</button></span>
+        <button class="tu-btn dcx-batch-sample" type="button">Load sample</button>
+        <button class="tu-btn dcx-batch-run" type="button">Calculate batch</button>
+      </div>
+      <p class="tu-status dcx-batch-status" role="status">Paste at least one start/end pair, then press Calculate batch.</p>
+      <div class="dcx-batch-summary" hidden></div>
+      <div class="dcx-table-wrap">
+        <table class="dcx-table">
+          <thead>
+            <tr><th>Line</th><th>Dates</th><th>Days</th><th>Weeks</th><th>Weekdays</th><th>Business</th><th>Span</th><th>Status</th></tr>
+          </thead>
+          <tbody class="dcx-batch-rows"></tbody>
+        </table>
+      </div>
+      <div class="tu-btns dcx-card-actions">
+        <button class="tu-btn dcx-batch-copy" type="button">Copy all (TSV)</button>
+        <button class="tu-btn dcx-batch-dl" type="button">Download .tsv</button>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-  import { daysBetween, addToDate, dateInfo, parseISODate } from '../../lib/time-tools';
+  import {
+    differenceDetail,
+    addDetail,
+    dateFacts,
+    parseHolidays,
+    dateBatch,
+    formatDateBatchTsv,
+    formatRangeReport,
+    formatAddReport,
+    rangeDownloadName,
+    addDownloadName,
+    DATE_SCENARIOS,
+    type HolidayList,
+    type RangeDetail,
+    type AddDetail,
+    type BatchRow,
+  } from '../../lib/date-calculator';
 
-  const isoOf = (d: Date) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return y + '-' + m + '-' + day;
-  };
-  const pretty = (iso: string) => {
-    const p = parseISODate(iso);
-    if (!p.ok) return iso;
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return months[p.m - 1] + ' ' + p.d + ', ' + p.y;
-  };
+  const nf = new Intl.NumberFormat('en-US');
+  const EMPTY_HOL: HolidayList = { dates: new Set<string>(), recurring: new Set<string>(), errors: [], count: 0 };
 
-  for (const root of document.querySelectorAll<HTMLElement>('.datecalc')) {
-    const startIn = root.querySelector<HTMLInputElement>('.dc-start')!;
-    const endIn = root.querySelector<HTMLInputElement>('.dc-end')!;
-    const daysEl = root.querySelector<HTMLElement>('.dc-days')!;
-    const daysUnit = root.querySelector<HTMLElement>('.dc-days-unit')!;
-    const subEl = root.querySelector<HTMLElement>('.dc-sub')!;
-    const status = root.querySelector<HTMLElement>('.dc-status')!;
+  const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
 
-    const baseIn = root.querySelector<HTMLInputElement>('.dc-base')!;
-    const amountIn = root.querySelector<HTMLInputElement>('.dc-amount')!;
-    const unitSel = root.querySelector<HTMLSelectElement>('.dc-unit')!;
-    const addDateEl = root.querySelector<HTMLElement>('.dc-add-date')!;
-    const addWeekdayEl = root.querySelector<HTMLElement>('.dc-add-weekday')!;
-    const addStatus = root.querySelector<HTMLElement>('.dc-add-status')!;
-    const infoEl = root.querySelector<HTMLElement>('.dc-info')!;
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch { /* fall through */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch { return false; }
+  }
 
-    const today = new Date();
-    const todayIso = isoOf(today);
-    const plus30 = addToDate(todayIso, 30, 'days');
-    startIn.value = todayIso;
-    baseIn.value = todayIso;
-    endIn.value = plus30.ok ? plus30.value.date : todayIso;
+  function downloadText(name: string, text: string, mime = 'text/plain;charset=utf-8') {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
-    const setInfo = (el: HTMLElement, msg: string, cls = '') => {
-      el.textContent = msg;
-      el.className = 'tu-status ' + (el === status ? 'dc-status' : 'dc-add-status') + (cls ? ' ' + cls : '');
+  function flash(btn: HTMLButtonElement, label: string) {
+    const orig = btn.dataset.orig || btn.textContent || '';
+    btn.dataset.orig = orig;
+    btn.textContent = label;
+    window.setTimeout(() => { btn.textContent = orig; }, 1200);
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.dcx')) {
+    const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const startIn = q<HTMLInputElement>('.dcx-start');
+    const endIn = q<HTMLInputElement>('.dcx-end');
+    const includeChk = q<HTMLInputElement>('.dcx-include');
+    const holIn = q<HTMLTextAreaElement>('.dcx-holidays');
+    const holStatus = q<HTMLElement>('.dcx-holiday-status');
+
+    const baseIn = q<HTMLInputElement>('.dcx-base');
+    const dirBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.dcx-dir'));
+    const yearsIn = q<HTMLInputElement>('.dcx-years');
+    const monthsIn = q<HTMLInputElement>('.dcx-months');
+    const weeksIn = q<HTMLInputElement>('.dcx-weeks');
+    const daysIn = q<HTMLInputElement>('.dcx-days');
+    const bizChk = q<HTMLInputElement>('.dcx-biz');
+
+    const errBox = q<HTMLElement>('.dcx-error');
+    const errMsg = q<HTMLElement>('.dcx-error-msg');
+    const clampNote = q<HTMLElement>('.dcx-clamp-note');
+
+    const batchOn = q<HTMLInputElement>('.dcx-batch-on');
+    const batchBody = q<HTMLElement>('.dcx-batch-body');
+    const batchText = q<HTMLTextAreaElement>('.dcx-batch-text');
+    const batchFile = q<HTMLInputElement>('.dcx-batch-file');
+    const fileCard = q<HTMLElement>('.dcx-filecard');
+    const fileNameEl = q<HTMLElement>('.dcx-file-name');
+    const batchStatus = q<HTMLElement>('.dcx-batch-status');
+    const batchSummary = q<HTMLElement>('.dcx-batch-summary');
+    const batchRowsEl = q<HTMLElement>('.dcx-batch-rows');
+
+    let direction: 'add' | 'subtract' = 'add';
+    let lastRange: RangeDetail | null = null;
+    let lastAdd: AddDetail | null = null;
+    let batchRows: BatchRow[] = [];
+    let errors: string[] = [];
+
+    const setDir = (d: 'add' | 'subtract') => {
+      direction = d;
+      dirBtns.forEach((b) => {
+        const on = b.dataset.dir === d;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
     };
 
-    const runBetween = () => {
-      const r = daysBetween(startIn.value, endIn.value);
+    const currentHolidays = (): HolidayList => {
+      const raw = holIn.value.trim();
+      if (!raw) {
+        holStatus.textContent = 'No holidays listed — business days count Monday to Friday only.';
+        holStatus.className = 'tu-status dcx-holiday-status';
+        return EMPTY_HOL;
+      }
+      const parsed = parseHolidays(raw);
+      if (parsed.errors.length) {
+        holStatus.textContent = `${parsed.errors.length} holiday line${parsed.errors.length === 1 ? '' : 's'} could not be read (line ${parsed.errors[0].line}: ${parsed.errors[0].message}) — valid rules still apply.`;
+        holStatus.className = 'tu-status dcx-holiday-status bad';
+        errors.push(`Holidays: ${parsed.errors[0].message}`);
+      } else if (parsed.count === 0) {
+        holStatus.textContent = 'No holidays listed — business days count Monday to Friday only.';
+        holStatus.className = 'tu-status dcx-holiday-status';
+      } else {
+        holStatus.textContent = `${parsed.count} holiday rule${parsed.count === 1 ? '' : 's'} loaded — deducted from business days and skipped when adding business days.`;
+        holStatus.className = 'tu-status dcx-holiday-status ok';
+      }
+      return parsed;
+    };
+
+    const renderFacts = (startIso: string) => {
+      const f = dateFacts(startIso);
+      if (!f.ok) return;
+      const v = f.value;
+      const title = root.querySelector<HTMLElement>('.dcx-grid-2 .dcx-card .tu-head');
+      if (title) title.textContent = `Facts about ${v.date}`;
+      q<HTMLElement>('.dcx-f-weekday').textContent = v.weekday;
+      q<HTMLElement>('.dcx-f-doy').textContent = `${v.dayOfYear} of ${v.daysInYear}`;
+      q<HTMLElement>('.dcx-f-remain').textContent = String(v.daysRemaining);
+      q<HTMLElement>('.dcx-f-week').textContent = `W${String(v.isoWeek).padStart(2, '0')} · ${v.isoWeekYear}`;
+      q<HTMLElement>('.dcx-f-dim').textContent = String(v.daysInMonth);
+      q<HTMLElement>('.dcx-f-q').textContent = `Q${v.quarter}`;
+      q<HTMLElement>('.dcx-f-leap').textContent = v.isLeapYear ? 'Yes (366 days)' : 'No (365 days)';
+    };
+
+    const runRange = (holidays: HolidayList) => {
+      const r = differenceDetail(startIn.value, endIn.value, { includeEnd: includeChk.checked, holidays });
       if (!r.ok) {
-        daysEl.textContent = '—';
-        subEl.textContent = '';
-        setInfo(status, r.message, 'bad');
+        lastRange = null;
+        q<HTMLElement>('.dcx-count').textContent = '—';
+        q<HTMLElement>('.dcx-count-unit').textContent = '';
+        q<HTMLElement>('.dcx-count-sub').textContent = '';
+        errors.push(r.message);
         return;
       }
       const v = r.value;
-      daysEl.textContent = String(v.absDays);
-      daysUnit.textContent = v.absDays === 1 ? 'day' : 'days';
-      let sub = '';
-      if (v.absDays >= 7) sub += v.weeks + (v.weeks === 1 ? ' week ' : ' weeks ') + v.extraDays + (v.extraDays === 1 ? ' day' : ' days') + ' · ';
-      sub += v.weekdays + ' weekdays · ' + v.weekends + ' weekend days';
-      if (v.days < 0) sub += ' · the end date is earlier than the start date';
-      subEl.textContent = sub;
-      setInfo(status, v.absDays === 0 ? 'Both dates are the same day.' : 'Difference counted in calendar days (DST-safe).', 'ok');
+      lastRange = v;
+      q<HTMLElement>('.dcx-count').textContent = nf.format(v.countDays);
+      q<HTMLElement>('.dcx-count-unit').textContent = v.countDays === 1 ? 'day' : 'days';
+      q<HTMLElement>('.dcx-count-sub').textContent = `${v.start} → ${v.end} · ${v.weeks} ${v.weeks === 1 ? 'week' : 'weeks'} ${v.extraDays} ${v.extraDays === 1 ? 'day' : 'days'} · ${v.holidaysDeducted > 0 ? `${nf.format(v.businessDays)} business days` : `${nf.format(v.weekdays)} weekdays`}${v.includeEnd ? ' · end date included' : ''}`;
+      q<HTMLElement>('.dcx-r-count').textContent = nf.format(v.countDays);
+      q<HTMLElement>('.dcx-r-weeks').textContent = `${v.weeks} ${v.weeks === 1 ? 'week' : 'weeks'} ${v.extraDays} ${v.extraDays === 1 ? 'day' : 'days'}`;
+      q<HTMLElement>('.dcx-r-span').textContent = `${v.years} ${v.years === 1 ? 'year' : 'years'}, ${v.months} ${v.months === 1 ? 'month' : 'months'}, ${v.days} ${v.days === 1 ? 'day' : 'days'}`;
+      q<HTMLElement>('.dcx-r-weekdays').textContent = nf.format(v.weekdays);
+      q<HTMLElement>('.dcx-r-weekends').textContent = nf.format(v.weekends);
+      q<HTMLElement>('.dcx-r-holidays').textContent = nf.format(v.holidaysDeducted);
+      q<HTMLElement>('.dcx-r-business').textContent = nf.format(v.businessDays);
+      q<HTMLElement>('.dcx-r-hours').textContent = nf.format(v.countDays * 24);
+      q<HTMLElement>('.dcx-r-minutes').textContent = nf.format(v.countDays * 1440);
+      q<HTMLElement>('.dcx-r-workweeks').textContent = (v.businessDays / 5).toFixed(2);
+      q<HTMLElement>('.dcx-r-years').textContent = (v.countDays / 365.25).toFixed(2);
+      renderFacts(v.start);
     };
 
-    const runAdd = () => {
-      const res = addToDate(baseIn.value, Number(amountIn.value), unitSel.value as 'days' | 'weeks' | 'months' | 'years');
-      if (!res.ok) {
-        addDateEl.textContent = '—';
-        addWeekdayEl.textContent = '';
-        setInfo(addStatus, res.message, 'bad');
-        return;
-      }
-      addDateEl.textContent = pretty(res.value.date);
-      addWeekdayEl.textContent = res.value.weekday;
-      const n = Number(amountIn.value);
-      setInfo(addStatus, (n < 0 ? 'Subtracted ' : 'Added ') + Math.abs(n) + ' ' + unitSel.value + ' — ' + res.value.date, 'ok');
-    };
-
-    const runInfo = () => {
-      const r = dateInfo(startIn.value);
-      infoEl.innerHTML = '';
+    const runAdd = (holidays: HolidayList) => {
+      const r = addDetail({
+        start: baseIn.value,
+        direction,
+        years: Number(yearsIn.value),
+        months: Number(monthsIn.value),
+        weeks: Number(weeksIn.value),
+        days: Number(daysIn.value),
+        businessDays: bizChk.checked,
+        holidays,
+      });
       if (!r.ok) {
-        setInfo(status, r.message, 'bad');
+        lastAdd = null;
+        q<HTMLElement>('.dcx-add-date').textContent = '—';
+        q<HTMLElement>('.dcx-add-weekday').textContent = '';
+        q<HTMLElement>('.dcx-add-sub').textContent = '';
+        clampNote.hidden = true;
+        clampNote.textContent = '';
+        errors.push(r.message);
         return;
       }
-      const items: Array<[string, string]> = [
-        ['Weekday', r.value.weekday],
-        ['Day of year', r.value.dayOfYear + ' of ' + r.value.daysInYear],
-        ['ISO week', 'W' + String(r.value.isoWeek).padStart(2, '0') + ' · ' + r.value.isoWeekYear],
-        ['Days in month', String(r.value.daysInMonth)],
-        ['Leap year', r.value.isLeapYear ? 'Yes' : 'No'],
-      ];
-      for (const [k, v] of items) {
-        const box = document.createElement('div');
-        box.className = 'tu-kv-item';
-        const kk = document.createElement('div');
-        kk.className = 'k';
-        kk.textContent = k;
-        const vv = document.createElement('div');
-        vv.className = 'v';
-        vv.textContent = v;
-        box.append(kk, vv);
-        infoEl.append(box);
+      const v = r.value;
+      lastAdd = v;
+      q<HTMLElement>('.dcx-add-date').textContent = v.pretty;
+      q<HTMLElement>('.dcx-add-weekday').textContent = v.weekday;
+      const parts: string[] = [];
+      if (v.years) parts.push(`${v.years} ${v.years === 1 ? 'year' : 'years'}`);
+      if (v.months) parts.push(`${v.months} ${v.months === 1 ? 'month' : 'months'}`);
+      if (v.weeks) parts.push(`${v.weeks} ${v.weeks === 1 ? 'week' : 'weeks'}`);
+      if (v.days) parts.push(`${v.days} ${v.businessDays ? 'business ' : ''}${v.days === 1 && !v.businessDays ? 'day' : 'days'}`);
+      const sub = [`${v.start} ${v.direction === 'subtract' ? 'minus' : 'plus'} ${parts.join(', ') || '0 days'}`, `ISO week W${String(v.isoWeek).padStart(2, '0')} of ${v.isoWeekYear}`, `day ${v.dayOfYear} of ${v.daysInYear}`];
+      if (v.businessDays && v.days) sub.push(`skipped ${v.skippedWeekends} weekend days and ${v.skippedHolidays} holidays`);
+      q<HTMLElement>('.dcx-add-sub').textContent = sub.join(' · ');
+      if (v.clamped && v.clampedNote) {
+        clampNote.hidden = false;
+        clampNote.textContent = v.clampedNote;
+      } else {
+        clampNote.hidden = true;
+        clampNote.textContent = '';
       }
     };
 
     const runAll = () => {
-      runBetween();
-      runAdd();
-      runInfo();
+      errors = [];
+      const holidays = currentHolidays();
+      runRange(holidays);
+      runAdd(holidays);
+      // holiday parse errors should show even when dates are fine
+      const holErrs = parseHolidays(holIn.value).errors;
+      if (holErrs.length) {
+        holStatus.textContent = `${holErrs.length} holiday line${holErrs.length === 1 ? '' : 's'} could not be read (line ${holErrs[0].line}: ${holErrs[0].message}) — valid rules still apply.`;
+        holStatus.className = 'tu-status dcx-holiday-status bad';
+      }
+      if (errors.length) {
+        errBox.hidden = false;
+        errMsg.textContent = errors[0];
+      } else {
+        errBox.hidden = true;
+        errMsg.textContent = '';
+      }
     };
 
-    startIn.addEventListener('change', runAll);
-    endIn.addEventListener('change', runBetween);
-    baseIn.addEventListener('change', runAdd);
-    amountIn.addEventListener('input', runAdd);
-    unitSel.addEventListener('change', runAdd);
-    root.querySelector('.dc-swap')!.addEventListener('click', () => {
+    const runBatch = () => {
+      if (!batchOn.checked) return;
+      const r = dateBatch(batchText.value, { includeEnd: includeChk.checked, holidays: currentHolidays() });
+      if (!r.ok) {
+        batchRows = [];
+        batchRowsEl.innerHTML = '';
+        batchSummary.hidden = true;
+        batchStatus.textContent = r.message;
+        batchStatus.className = 'tu-status dcx-batch-status bad';
+        return;
+      }
+      batchRows = r.value.rows;
+      batchStatus.textContent = `${r.value.okCount} row${r.value.okCount === 1 ? '' : 's'} calculated${r.value.errorCount ? `, ${r.value.errorCount} with errors` : ''}.`;
+      batchStatus.className = 'tu-status dcx-batch-status ' + (r.value.errorCount ? 'bad' : 'ok');
+      batchSummary.hidden = false;
+      batchSummary.textContent = `${r.value.okCount} OK · ${r.value.errorCount} error${r.value.errorCount === 1 ? '' : 's'}`;
+      batchRowsEl.innerHTML = batchRows.map((row) => {
+        if (!row.ok) {
+          return `<tr class="dcx-bad"><td>${row.line}</td><td>${escapeHtml(row.input)}</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="dcx-err-cell">${escapeHtml(row.error || 'Error')}</td></tr>`;
+        }
+        const [s, e] = row.input.split(/\s*(?:,|;|\t|->|\bto\b)\s*/i);
+        return `<tr><td>${row.line}</td><td>${escapeHtml(s || '')} → ${escapeHtml(e || '')}</td><td>${nf.format(row.days ?? 0)}</td><td>${row.weeks}w ${row.extraDays}d</td><td>${nf.format(row.weekdays ?? 0)}</td><td>${nf.format(row.businessDays ?? 0)}</td><td>${escapeHtml(row.span || '')}</td><td class="dcx-ok-cell">OK</td></tr>`;
+      }).join('');
+    };
+
+    // ---- events ----
+    const inputs: Array<HTMLInputElement> = [startIn, endIn, baseIn, yearsIn, monthsIn, weeksIn, daysIn];
+    inputs.forEach((el) => el.addEventListener('input', runAll));
+    inputs.forEach((el) => el.addEventListener('change', runAll));
+    includeChk.addEventListener('change', () => { runAll(); if (batchOn.checked) runBatch(); });
+    bizChk.addEventListener('change', runAll);
+    holIn.addEventListener('input', () => { runAll(); if (batchOn.checked) runBatch(); });
+    q<HTMLButtonElement>('.dcx-recalc').addEventListener('click', () => { runAll(); if (batchOn.checked) runBatch(); });
+    q<HTMLButtonElement>('.dcx-swap').addEventListener('click', () => {
       const tmp = startIn.value;
       startIn.value = endIn.value;
       endIn.value = tmp;
       runAll();
     });
+    dirBtns.forEach((b) => b.addEventListener('click', () => { setDir(b.dataset.dir === 'subtract' ? 'subtract' : 'add'); runAll(); }));
+
+    const applyScenario = (i: number) => {
+      const s = DATE_SCENARIOS[i];
+      if (!s) return;
+      startIn.value = s.start;
+      endIn.value = s.end;
+      includeChk.checked = !!s.includeEnd;
+      baseIn.value = s.base;
+      setDir(s.direction);
+      yearsIn.value = String(s.years);
+      monthsIn.value = String(s.months);
+      weeksIn.value = String(s.weeks);
+      daysIn.value = String(s.days);
+      bizChk.checked = false;
+      runAll();
+    };
+    root.querySelectorAll<HTMLButtonElement>('.dcx-chip').forEach((b) => {
+      b.addEventListener('click', () => applyScenario(Number(b.dataset.scenario)));
+    });
+    q<HTMLButtonElement>('.dcx-sample').addEventListener('click', () => {
+      holIn.value = '';
+      applyScenario(0);
+      if (batchOn.checked) { batchText.value = '2026-01-01, 2026-12-31\n2024-01-01 -> 2024-12-31'; runBatch(); }
+    });
+    q<HTMLButtonElement>('.dcx-clear').addEventListener('click', () => {
+      startIn.value = '';
+      endIn.value = '';
+      includeChk.checked = false;
+      baseIn.value = '';
+      yearsIn.value = '0';
+      monthsIn.value = '0';
+      weeksIn.value = '0';
+      daysIn.value = '0';
+      bizChk.checked = false;
+      holIn.value = '';
+      clampNote.hidden = true;
+      runAll();
+      errBox.hidden = false;
+      errMsg.textContent = 'Cleared — pick dates to calculate again.';
+      errBox.classList.add('dcx-info');
+    });
+    root.addEventListener('input', () => { if (startIn.value && endIn.value) errBox.classList.remove('dcx-info'); });
+
+    // Copy & download
+    const copyRangeBtn = q<HTMLButtonElement>('.dcx-copy-range');
+    copyRangeBtn.addEventListener('click', async () => {
+      if (!lastRange) { flash(copyRangeBtn, 'Nothing to copy'); return; }
+      const ok = await copyText(formatRangeReport(lastRange));
+      flash(copyRangeBtn, ok ? 'Copied' : 'Copy failed');
+    });
+    q<HTMLButtonElement>('.dcx-dl-range').addEventListener('click', () => {
+      if (!lastRange) { flash(q<HTMLButtonElement>('.dcx-dl-range'), 'Nothing to download'); return; }
+      downloadText(rangeDownloadName(lastRange.start, lastRange.end), formatRangeReport(lastRange) + '\n');
+      flash(q<HTMLButtonElement>('.dcx-dl-range'), 'Downloaded');
+    });
+    const copyAddBtn = q<HTMLButtonElement>('.dcx-copy-add');
+    copyAddBtn.addEventListener('click', async () => {
+      if (!lastAdd) { flash(copyAddBtn, 'Nothing to copy'); return; }
+      const ok = await copyText(formatAddReport(lastAdd));
+      flash(copyAddBtn, ok ? 'Copied' : 'Copy failed');
+    });
+    q<HTMLButtonElement>('.dcx-dl-add').addEventListener('click', () => {
+      if (!lastAdd) { flash(q<HTMLButtonElement>('.dcx-dl-add'), 'Nothing to download'); return; }
+      downloadText(addDownloadName(lastAdd.start), formatAddReport(lastAdd) + '\n');
+      flash(q<HTMLButtonElement>('.dcx-dl-add'), 'Downloaded');
+    });
+
+    // Batch
+    batchOn.addEventListener('change', () => {
+      batchBody.hidden = !batchOn.checked;
+      if (batchOn.checked) {
+        if (!batchText.value.trim()) batchText.value = '2026-01-01, 2026-12-31\n2024-01-01 -> 2024-12-31';
+        runBatch();
+      }
+    });
+    q<HTMLButtonElement>('.dcx-batch-run').addEventListener('click', runBatch);
+    q<HTMLButtonElement>('.dcx-batch-sample').addEventListener('click', () => {
+      batchText.value = '2026-01-01, 2026-12-31\n2024-01-01 -> 2024-12-31\n2026-01-31, 2026-02-28\n2026-12-24, 2027-01-02';
+      runBatch();
+    });
+    batchFile.addEventListener('change', () => {
+      const f = batchFile.files && batchFile.files[0];
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) {
+        batchStatus.textContent = 'That file is larger than 2 MB — trim it to the rows you need.';
+        batchStatus.className = 'tu-status dcx-batch-status bad';
+        batchFile.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        batchText.value = String(reader.result || '');
+        fileNameEl.textContent = `${f.name} (${nf.format(f.size)} B)`;
+        fileCard.hidden = false;
+        runBatch();
+      };
+      reader.onerror = () => {
+        batchStatus.textContent = 'Could not read that file — try a plain .txt or .csv export.';
+        batchStatus.className = 'tu-status dcx-batch-status bad';
+      };
+      reader.readAsText(f);
+    });
+    q<HTMLButtonElement>('.dcx-file-remove').addEventListener('click', () => {
+      batchFile.value = '';
+      fileCard.hidden = true;
+    });
+    const copyBatchBtn = q<HTMLButtonElement>('.dcx-batch-copy');
+    copyBatchBtn.addEventListener('click', async () => {
+      if (!batchRows.length) { flash(copyBatchBtn, 'Nothing to copy'); return; }
+      const ok = await copyText(formatDateBatchTsv(batchRows));
+      flash(copyBatchBtn, ok ? 'Copied' : 'Copy failed');
+    });
+    q<HTMLButtonElement>('.dcx-batch-dl').addEventListener('click', () => {
+      if (!batchRows.length) { flash(q<HTMLButtonElement>('.dcx-batch-dl'), 'Nothing to download'); return; }
+      downloadText('date-batch.tsv', formatDateBatchTsv(batchRows) + '\n', 'text/tab-separated-values;charset=utf-8');
+      flash(q<HTMLButtonElement>('.dcx-batch-dl'), 'Downloaded');
+    });
+
+    setDir('add');
     runAll();
   }
 </script>
 
-<style>
-  .datecalc input[type="date"], .datecalc input[type="number"], .datecalc select { min-height: 42px; }
-  .dc-swap { padding: 8px 12px; font-size: 16px; line-height: 1; height: 42px; }
-  .dc-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg, #f8fafc); }
-  .dc-big b { font-size: 38px; line-height: 1.1; font-weight: 750; color: var(--accent); letter-spacing: -1px; }
-  .dc-big span { font-size: 15px; color: var(--muted); margin-left: 4px; }
-  .dc-sub { font-size: 13.5px; color: var(--muted); }
-  .dc-add-out { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg, #f8fafc); }
-  .dc-add-date { font-size: 20px; color: var(--accent); }
-  .dc-add-weekday { color: var(--muted); font-size: 14px; }
+<style is:global>
+  .dcx { display: grid; gap: 16px; }
+  .dcx .tu-head { font-weight: 700; }
+  .dcx-pane-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .dcx-pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--code-bg, #f8fafc); white-space: nowrap; }
+  .dcx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .dcx-chip { border: 1px solid var(--line); background: var(--bg, #fff); color: var(--text, inherit); border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer; min-height: 36px; }
+  .dcx-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .dcx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dcx-shortcuts { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+  .dcx-error { border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; border-radius: 12px; padding: 12px 14px; }
+  .dcx-error.dcx-info { border-color: var(--line); background: var(--code-bg, #f8fafc); color: var(--muted); }
+  .dcx-error-title { display: block; font-size: 13px; margin-bottom: 4px; }
+  .dcx-error-msg { margin: 0; font-size: 14px; }
+  .dcx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .dcx-grid-2 { grid-template-columns: 1fr 1fr; }
+  .dcx-card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--bg, #fff); display: grid; gap: 12px; align-content: start; }
+  .dcx-daterow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end; }
+  .dcx-addtop { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .dcx-field { display: grid; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .dcx-field-grow { flex: 1 1 180px; }
+  .dcx-field input, .dcx-field textarea { min-height: 42px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg, #fff); color: var(--text, inherit); font: inherit; width: 100%; box-sizing: border-box; }
+  .dcx-field textarea { resize: vertical; min-height: 64px; }
+  .dcx-swap { padding: 8px 12px; font-size: 16px; line-height: 1; height: 42px; }
+  .dcx-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .dcx-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 42px; }
+  .dcx-dir { border: 0; background: var(--bg, #fff); color: var(--muted); padding: 0 12px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .dcx-dir.is-on { background: var(--accent); color: #fff; }
+  .dcx-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .dcx-check input { margin-top: 2px; }
+  .dcx-result { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--code-bg, #f8fafc); display: grid; gap: 6px; }
+  .dcx-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+  .dcx-big b { font-size: 34px; line-height: 1.1; font-weight: 750; color: var(--accent); letter-spacing: -0.5px; }
+  .dcx-add-weekday { font-size: 15px; color: var(--muted); }
+  .dcx-count-unit { font-size: 15px; color: var(--muted); }
+  .dcx-count-sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .dcx-clamp-note { margin: 0; font-size: 12.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 10px; }
+  .dcx-rows { display: grid; gap: 2px; }
+  .dcx-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dcx-holiday-pane { display: grid; gap: 8px; }
+  .dcx-holiday-pane .tu-status { margin: 0; font-size: 13px; }
+  .tu-status.ok { color: #166534; }
+  .tu-status.bad { color: #b91c1c; }
+  .dcx-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dcx-batch-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .dcx-file-btn { cursor: pointer; }
+  .dcx-filecard { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12.5px; max-width: 100%; }
+  .dcx-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  .dcx-file-remove { border: 0; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; line-height: 1; }
+  .dcx-batch-summary { font-size: 13px; color: var(--muted); }
+  .dcx-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .dcx-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
+  .dcx-table th, .dcx-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .dcx-table th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--code-bg, #f8fafc); }
+  .dcx-table tbody tr:last-child td { border-bottom: 0; }
+  .dcx-table tr.dcx-bad td { background: #fef2f2; color: #991b1b; }
+  .dcx-err-cell { white-space: normal; min-width: 200px; }
+  .dcx-ok-cell { color: #166534; font-weight: 600; }
+  @media (max-width: 860px) {
+    .dcx-grid, .dcx-grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .dcx-card { padding: 12px; }
+    .dcx-daterow { grid-template-columns: 1fr; }
+    .dcx-swap { width: 100%; height: 38px; }
+    .dcx-amounts { grid-template-columns: repeat(2, 1fr); }
+    .dcx-facts { grid-template-columns: 1fr 1fr; }
+    .dcx-big b { font-size: 28px; }
+    .dcx-table { min-width: 0; }
+    .dcx-table th:nth-child(4), .dcx-table td:nth-child(4),
+    .dcx-table th:nth-child(7), .dcx-table td:nth-child(7) { display: none; }
+    .dcx-table th, .dcx-table td { padding: 7px 6px; font-size: 12px; white-space: normal; }
+    .dcx-err-cell { min-width: 120px; }
+  }
 </style>
