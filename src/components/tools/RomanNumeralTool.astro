@@ -1,115 +1,898 @@
 ---
 import '../../styles/tool-ui.css';
+import { romanChart, romanSubtractivePairs } from '../../lib/roman-numeral';
+
+const chart = romanChart();
+const pairs = romanSubtractivePairs();
 ---
 
-<div class="tu roman">
-  <div class="tu-grid even">
-    <div class="tu-pane">
-      <span class="tu-head">Number → Roman numeral</span>
-      <div class="tu-row2">
-        <label class="tu-field" style="flex:1">Number (1–3,999)
-          <input class="roman-num" type="text" inputmode="numeric" spellcheck="false" value="2026" placeholder="e.g. 2026" />
-        </label>
-      </div>
-      <div class="roman-result">
-        <div class="roman-big roman-r1">—</div>
-        <button class="tu-btn roman-copy1" type="button">Copy</button>
-      </div>
-      <div class="roman-chips" style="margin-top:10px">
-        <button class="tu-btn roman-ex" type="button" data-v="4">4</button>
-        <button class="tu-btn roman-ex" type="button" data-v="42">42</button>
-        <button class="tu-btn roman-ex" type="button" data-v="1987">1987</button>
-        <button class="tu-btn roman-ex" type="button" data-v="2026">2026</button>
-        <button class="tu-btn roman-ex" type="button" data-v="3999">3999</button>
-      </div>
+<div class="tu rmx" data-rmx>
+  <div class="tu-pane rmx-input-pane">
+    <div class="rmx-pane-head">
+      <span class="tu-head">Roman numeral converter</span>
+      <span class="rmx-pill">Local only · 1–3,999</span>
     </div>
-    <div class="tu-pane">
-      <span class="tu-head">Roman numeral → Number</span>
-      <div class="tu-row2">
-        <label class="tu-field" style="flex:1">Roman numeral
-          <input class="roman-str" type="text" spellcheck="false" value="MCMXCIV" placeholder="e.g. MCMXCIV" />
-        </label>
+
+    <div class="rmx-dual">
+      <label class="rmx-opt">
+        <span>Number (1–3,999)</span>
+        <input class="rmx-num" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="2026" placeholder="e.g. 1987" aria-label="Number from 1 to 3999" />
+      </label>
+      <label class="rmx-opt">
+        <span>Roman numeral</span>
+        <input class="rmx-roman" type="text" autocomplete="off" spellcheck="false" value="MMXXVI" placeholder="e.g. MCMLXXXVII" aria-label="Roman numeral" />
+      </label>
+    </div>
+
+    <div class="rmx-chips" role="group" aria-label="Example values">
+      <button class="rmx-chip" type="button" data-num="4">4 · IV</button>
+      <button class="rmx-chip" type="button" data-num="9">9 · IX</button>
+      <button class="rmx-chip" type="button" data-num="42">42 · XLII</button>
+      <button class="rmx-chip" type="button" data-num="1987">1987 · MCMLXXXVII</button>
+      <button class="rmx-chip" type="button" data-num="2026">2026 · MMXXVI</button>
+      <button class="rmx-chip" type="button" data-num="3999">3999 · MMMCMXCIX</button>
+    </div>
+
+    <div class="tu-btns rmx-actions">
+      <button class="tu-btn primary rmx-run" type="button">Convert</button>
+      <button class="tu-btn rmx-sample" type="button">Load sample</button>
+      <button class="tu-btn rmx-clear" type="button">Clear</button>
+    </div>
+    <p class="rmx-shortcuts">Cmd/Ctrl + Enter converts immediately · updates as you type · nothing leaves this tab</p>
+    <p class="tu-status rmx-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="rmx-result-card" aria-live="polite">
+    <div class="rmx-result-main">
+      <span class="rmx-result-kicker">Result</span>
+      <strong class="rmx-result-line">2026 = MMXXVI</strong>
+      <span class="rmx-breakdown">M (1000) + M (1000) + X (10) + X (10) + V (5) + I (1)</span>
+      <span class="rmx-sum">1000 + 1000 + 10 + 10 + 5 + 1 = 2026</span>
+    </div>
+    <div class="rmx-result-actions">
+      <button class="tu-btn rmx-copy-res" type="button">Copy result</button>
+      <button class="tu-btn primary rmx-dl" type="button">Download .txt</button>
+    </div>
+  </div>
+
+  <div class="rmx-error" hidden role="alert">
+    <strong class="rmx-error-title">Input error</strong>
+    <p class="rmx-error-msg"></p>
+  </div>
+
+  <div class="rmx-kpis">
+    <div class="rmx-kpi"><span>Number</span><strong class="rmx-k-num">2026</strong></div>
+    <div class="rmx-kpi"><span>Roman numeral</span><strong class="rmx-k-roman">MMXXVI</strong></div>
+    <div class="rmx-kpi"><span>Characters</span><strong class="rmx-k-len">6</strong></div>
+    <div class="rmx-kpi"><span>Range</span><strong>1–3,999</strong></div>
+  </div>
+
+  <div class="tu-pane rmx-date-pane">
+    <div class="rmx-pane-head">
+      <span class="tu-head">Date to Roman numerals</span>
+      <span class="rmx-pill">Day, month and year separately</span>
+    </div>
+    <div class="rmx-date-grid">
+      <label class="rmx-opt">
+        <span>Date</span>
+        <input class="rmx-date" type="date" value="2026-12-30" min="0001-01-01" max="3999-12-31" aria-label="Date to convert" />
+      </label>
+      <label class="rmx-opt">
+        <span>Order</span>
+        <select class="rmx-date-order" aria-label="Date part order">
+          <option value="us" selected>US — month · day · year</option>
+          <option value="eu">European — day · month · year</option>
+          <option value="iso">ISO — year · month · day</option>
+        </select>
+      </label>
+      <label class="rmx-opt">
+        <span>Separator</span>
+        <select class="rmx-date-sep" aria-label="Date separator">
+          <option value="." selected>Dot (.)</option>
+          <option value="/">Slash (/)</option>
+          <option value="-">Dash (-)</option>
+          <option value=" ">Space</option>
+        </select>
+      </label>
+    </div>
+    <div class="rmx-date-out">
+      <div class="rmx-date-lines">
+        <strong class="rmx-date-value">XII.XXX.MMXXVI</strong>
+        <span class="rmx-date-meta">December 30, 2026 · Month XII · Day XXX · Year MMXXVI</span>
       </div>
-      <div class="roman-result">
-        <div class="roman-big roman-r2">—</div>
-        <button class="tu-btn roman-copy2" type="button">Copy</button>
+      <button class="tu-btn rmx-date-copy" type="button">Copy date</button>
+    </div>
+    <p class="rmx-date-all" aria-live="polite"></p>
+    <p class="rmx-date-err" hidden role="alert"></p>
+  </div>
+
+  <div class="tu-pane rmx-batch-pane">
+    <div class="rmx-pane-head">
+      <span class="tu-head">Batch conversion</span>
+      <span class="rmx-pill">Numbers and numerals in one list</span>
+    </div>
+    <label class="rmx-check">
+      <input class="rmx-batch-chk" type="checkbox" />
+      <span>Batch mode — one number or Roman numeral per line, direction detected automatically</span>
+    </label>
+    <div class="rmx-batch-wrap" hidden>
+      <label class="rmx-opt">
+        <span>Values to convert (one per line)</span>
+        <textarea class="tu-ta rmx-batch-in" rows="4" spellcheck="false" autocomplete="off" placeholder="2026&#10;MCMXCIV&#10;42&#10;IX" aria-label="Batch values, one per line">2026&#13;&#10;MCMXCIV&#13;&#10;42&#13;&#10;IX</textarea>
+      </label>
+      <div class="rmx-drop" tabindex="0" role="button" aria-label="Upload a text file of numbers or Roman numerals">
+        <input class="rmx-file" type="file" accept=".txt,.csv,text/plain,text/csv" hidden />
+        <span class="rmx-drop-icon" aria-hidden="true">↑</span>
+        <span class="rmx-drop-copy">
+          <strong>Drop a text file here</strong>
+          <small>or click to browse — .txt or .csv with one value per line, up to 2 MB, read locally</small>
+        </span>
       </div>
-      <div class="roman-chips" style="margin-top:10px">
-        <button class="tu-btn roman-ex2" type="button" data-v="IV">IV</button>
-        <button class="tu-btn roman-ex2" type="button" data-v="XLII">XLII</button>
-        <button class="tu-btn roman-ex2" type="button" data-v="MCMLXXXVII">MCMLXXXVII</button>
-        <button class="tu-btn roman-ex2" type="button" data-v="MMXXVI">MMXXVI</button>
-        <button class="tu-btn roman-ex2" type="button" data-v="MMMCMXCIX">MMMCMXCIX</button>
+      <div class="rmx-filecard" hidden>
+        <div class="rmx-fileinfo">
+          <strong class="rmx-file-name"></strong>
+          <span class="rmx-file-meta"></span>
+        </div>
+        <button class="tu-btn rmx-file-remove" type="button">Remove file</button>
+      </div>
+      <div class="rmx-batch-result">
+        <div class="rmx-batch-head">
+          <strong>Batch results</strong>
+          <span class="rmx-batch-stats"></span>
+        </div>
+        <div class="rmx-table-wrap">
+          <table class="rmx-table">
+            <thead>
+              <tr>
+                <th>Line</th>
+                <th>Input</th>
+                <th>Direction</th>
+                <th>Result</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody class="rmx-tbody"></tbody>
+          </table>
+        </div>
+        <div class="tu-actions rmx-batch-actions">
+          <button class="tu-btn rmx-copy-batch" type="button">Copy all</button>
+          <button class="tu-btn primary rmx-dl-batch" type="button">Download .tsv</button>
+        </div>
+        <p class="rmx-batch-note"></p>
       </div>
     </div>
   </div>
-  <p class="tu-status roman-status" role="status"></p>
+
+  <div class="tu-pane rmx-chart-pane">
+    <div class="rmx-pane-head">
+      <span class="tu-head">Roman numerals chart</span>
+      <span class="rmx-pill">Click any value to load it above</span>
+    </div>
+    <div class="rmx-chart">
+      {chart.map((g) => (
+        <div class="rmx-chart-group">
+          <h3 class="rmx-chart-title">{g.title}</h3>
+          <div class="rmx-chart-grid">
+            {g.rows.map((r) => (
+              <button class="rmx-chart-cell" type="button" data-num={r.n}>
+                <span class="rmx-cn">{r.n}</span>
+                <strong class="rmx-cr">{r.roman}</strong>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div class="rmx-chart-group">
+        <h3 class="rmx-chart-title">The six subtractive pairs</h3>
+        <div class="rmx-pairs-grid">
+          {pairs.map((p) => (
+            <button class="rmx-chart-cell rmx-pair-cell" type="button" data-num={p.n}>
+              <span class="rmx-cn">{p.n}</span>
+              <strong class="rmx-cr">{p.roman}</strong>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+    <p class="rmx-note">
+      Standard classic Roman numerals: I, V, X, L, C, D and M. Only IV, IX, XL, XC, CD and CM subtract; I, X, C and M repeat at most three times; V, L and D never repeat. Every chart value is generated by the same converter used above.
+    </p>
+  </div>
 </div>
 
+<style is:global>
+  .rmx {
+    --rmx-line: rgba(148, 163, 184, 0.28);
+    --rmx-soft: rgba(148, 163, 184, 0.12);
+    --rmx-accent: #a16207;
+    --rmx-accent-soft: rgba(161, 98, 7, 0.12);
+    --rmx-bad: #dc2626;
+    --rmx-bad-soft: rgba(220, 38, 38, 0.1);
+    --rmx-good: #15803d;
+    --rmx-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .rmx * { box-sizing: border-box; }
+  .rmx .tu-pane { margin-top: 0; min-width: 0; }
+  .rmx-pane-head,
+  .rmx-batch-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rmx-pill {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--rmx-line);
+    opacity: 0.85;
+    white-space: nowrap;
+  }
+  .rmx-dual {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .rmx-opt {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .rmx-opt > span { opacity: 0.8; font-weight: 600; }
+  .rmx select,
+  .rmx input[type='text'],
+  .rmx input[type='date'] {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--rmx-line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .rmx-num,
+  .rmx-roman {
+    font-family: var(--rmx-mono);
+    font-weight: 600;
+  }
+  .rmx-roman { text-transform: uppercase; letter-spacing: 0.04em; }
+  .rmx-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 12px;
+  }
+  .rmx-chip {
+    border: 1px solid var(--rmx-line);
+    background: var(--rmx-soft);
+    color: inherit;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-family: var(--rmx-mono);
+    cursor: pointer;
+  }
+  .rmx-chip:hover { filter: brightness(1.08); }
+  .rmx-actions { flex-wrap: wrap; }
+  .rmx-shortcuts { font-size: 12px; opacity: 0.7; margin: 8px 0 4px; }
+  .rmx-status.ok { color: var(--rmx-good); }
+  .rmx-status.bad { color: var(--rmx-bad); }
+
+  .rmx-result-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--rmx-line);
+    border-radius: 12px;
+    background: var(--rmx-accent-soft);
+    min-width: 0;
+  }
+  .rmx-result-main { display: grid; gap: 4px; min-width: 0; flex: 1 1 240px; }
+  .rmx-result-kicker {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    opacity: 0.7;
+    font-weight: 700;
+  }
+  .rmx-result-line {
+    font-size: clamp(20px, 3.4vw, 30px);
+    line-height: 1.25;
+    font-family: var(--rmx-mono);
+    letter-spacing: 0.03em;
+    overflow-wrap: anywhere;
+  }
+  .rmx-breakdown { font-size: 12.5px; font-family: var(--rmx-mono); opacity: 0.82; overflow-wrap: anywhere; }
+  .rmx-sum { font-size: 12px; opacity: 0.68; overflow-wrap: anywhere; }
+  .rmx-result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .rmx-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .rmx-kpi {
+    border: 1px solid var(--rmx-line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .rmx-kpi span { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.05em; }
+  .rmx-kpi strong { font-size: 14px; overflow-wrap: anywhere; }
+  .rmx-error {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(220, 38, 38, 0.45);
+    background: var(--rmx-bad-soft);
+  }
+  .rmx-error-title { font-size: 13px; color: var(--rmx-bad); }
+  .rmx-error-msg { margin: 4px 0 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+
+  .rmx-date-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .rmx-date-out {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--rmx-line);
+    border-radius: 10px;
+    background: var(--rmx-soft);
+  }
+  .rmx-date-lines { display: grid; gap: 3px; min-width: 0; }
+  .rmx-date-value {
+    font-family: var(--rmx-mono);
+    font-size: clamp(18px, 2.6vw, 24px);
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+  .rmx-date-meta { font-size: 12.5px; opacity: 0.78; overflow-wrap: anywhere; }
+  .rmx-date-all { font-size: 12.5px; font-family: var(--rmx-mono); opacity: 0.8; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .rmx-date-err { font-size: 13px; color: var(--rmx-bad); margin: 8px 0 0; }
+
+  .rmx-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 12px 0 0;
+  }
+  .rmx-check input { margin-top: 2px; flex: 0 0 auto; }
+  .rmx-batch-wrap { display: grid; gap: 8px; margin-top: 10px; min-width: 0; max-width: 100%; }
+  .rmx-batch-result { min-width: 0; max-width: 100%; }
+  .rmx-batch-in {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    font-family: var(--rmx-mono);
+    line-height: 1.55;
+    resize: vertical;
+  }
+  .rmx-drop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1px dashed var(--rmx-line);
+    border-radius: 10px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .rmx-drop.is-drag { outline: 2px solid var(--rmx-accent); outline-offset: 2px; }
+  .rmx-drop-icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--rmx-soft);
+    font-weight: 700;
+  }
+  .rmx-drop-copy { display: grid; gap: 2px; min-width: 0; }
+  .rmx-drop-copy small { opacity: 0.75; font-size: 12px; overflow-wrap: anywhere; }
+  .rmx-filecard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--rmx-line);
+    border-radius: 10px;
+  }
+  .rmx-fileinfo { display: grid; gap: 2px; min-width: 0; }
+  .rmx-file-name { overflow-wrap: anywhere; }
+  .rmx-file-meta { font-size: 12px; opacity: 0.75; }
+  .rmx-batch-stats { font-size: 12px; opacity: 0.78; font-family: var(--rmx-mono); }
+  .rmx-table-wrap {
+    margin-top: 8px;
+    overflow-x: auto;
+    border: 1px solid var(--rmx-line);
+    border-radius: 10px;
+    max-width: 100%;
+  }
+  .rmx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rmx-table th,
+  .rmx-table td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--rmx-line);
+    vertical-align: top;
+    white-space: nowrap;
+  }
+  .rmx-table td.rmx-td-in,
+  .rmx-table td.rmx-td-out { font-family: var(--rmx-mono); }
+  .rmx-table td.rmx-td-err { color: var(--rmx-bad); white-space: normal; min-width: 200px; }
+  .rmx-table tr.is-bad td { background: var(--rmx-bad-soft); }
+  .rmx-table tr:last-child td { border-bottom: 0; }
+  .rmx-batch-actions { margin-top: 10px; flex-wrap: wrap; }
+  .rmx-batch-note { font-size: 12px; opacity: 0.75; margin: 8px 0 0; line-height: 1.5; }
+
+  .rmx-chart { display: grid; gap: 12px; margin-top: 12px; }
+  .rmx-chart-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.7; margin: 0 0 6px; font-weight: 700; }
+  .rmx-chart-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  .rmx-pairs-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .rmx-chart-cell {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    padding: 7px 4px;
+    border: 1px solid var(--rmx-line);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .rmx-chart-cell:hover { background: var(--rmx-soft); }
+  .rmx-cn { font-size: 11px; opacity: 0.68; font-family: var(--rmx-mono); }
+  .rmx-cr { font-size: 12.5px; font-family: var(--rmx-mono); letter-spacing: 0.03em; overflow-wrap: anywhere; }
+  .rmx-pair-cell { background: var(--rmx-accent-soft); }
+  .rmx-note { font-size: 12px; opacity: 0.72; line-height: 1.55; margin: 12px 0 0; }
+  .rmx [hidden] { display: none !important; }
+
+  @media (max-width: 860px) {
+    .rmx-date-grid { grid-template-columns: 1fr; }
+    .rmx-chart-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .rmx-pairs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .rmx-dual { grid-template-columns: 1fr; }
+    .rmx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rmx-result-card { align-items: flex-start; flex-direction: column; }
+    .rmx-chart-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .rmx-table th,
+    .rmx-table td { padding: 6px 8px; font-size: 12px; }
+    .rmx-table th:nth-child(3),
+    .rmx-table td:nth-child(3) { display: none; }
+    .rmx-table td.rmx-td-in,
+    .rmx-table td.rmx-td-out { white-space: normal; overflow-wrap: anywhere; }
+    .rmx-table td.rmx-td-err { min-width: 0; }
+    .rmx-batch-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+    .rmx-drop { align-items: flex-start; }
+    .rmx-date-out { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+
 <script>
-  import { numberToRoman, romanToNumber } from '../../lib/number-tools';
+  import {
+    toRoman,
+    fromRoman,
+    formatRomanDate,
+    formatRomanBatchTsv,
+    formatRomanReport,
+    romanDateParts,
+    romanDownloadName,
+    convertRomanBatch,
+    type RomanConversion,
+    type RomanDateOrder,
+    type RomanBatchResult,
+  } from '../../lib/roman-numeral';
 
-  for (const root of document.querySelectorAll<HTMLElement>('.roman')) {
-    const numIn = root.querySelector<HTMLInputElement>('.roman-num')!;
-    const strIn = root.querySelector<HTMLInputElement>('.roman-str')!;
-    const r1 = root.querySelector<HTMLElement>('.roman-r1')!;
-    const r2 = root.querySelector<HTMLElement>('.roman-r2')!;
-    const status = root.querySelector<HTMLElement>('.roman-status')!;
+  const SAMPLE_NUMBER = '2026';
+  const MAX_FILE = 2 * 1024 * 1024;
 
-    const setStatus = (msg: string, cls = '') => {
-      status.textContent = msg;
-      status.className = 'tu-status roman-status' + (cls ? ' ' + cls : '');
-    };
-
-    const run = () => {
-      const a = numberToRoman(numIn.value);
-      r1.textContent = a.ok ? a.value : '—';
-      r1.classList.toggle('bad', !a.ok && numIn.value.trim() !== '');
-      const b = romanToNumber(strIn.value);
-      r2.textContent = b.ok ? String(b.value) : '—';
-      r2.classList.toggle('bad', !b.ok && strIn.value.trim() !== '');
-      if (!a.ok && numIn.value.trim()) setStatus(a.message, 'bad');
-      else if (!b.ok && strIn.value.trim()) setStatus(b.message, 'bad');
-      else if (a.ok && b.ok) setStatus('Converted both ways — classic Roman numerals use subtractive pairs like IV, IX, XL, XC, CD and CM.', 'ok');
-      else setStatus('');
-    };
-
-    numIn.addEventListener('input', run);
-    strIn.addEventListener('input', run);
-    for (const b of root.querySelectorAll<HTMLButtonElement>('.roman-ex')) {
-      b.addEventListener('click', () => {
-        numIn.value = b.dataset.v || '';
-        run();
-      });
+  function copyText(text: string): Promise<boolean> {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
     }
-    for (const b of root.querySelectorAll<HTMLButtonElement>('.roman-ex2')) {
-      b.addEventListener('click', () => {
-        strIn.value = b.dataset.v || '';
-        run();
-      });
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text: string): boolean {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
     }
-    const copy = async (text: string, label: string) => {
-      if (!text || text === '—') {
-        setStatus('Nothing to copy yet.', 'bad');
+  }
+  function downloadText(name: string, text: string, mime = 'text/plain;charset=utf-8') {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function formatBytes(n: number): string {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+  function todayIso(): string {
+    const now = new Date();
+    const y = String(now.getFullYear()).padStart(4, '0');
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('.rmx')) {
+    const numIn = root.querySelector<HTMLInputElement>('.rmx-num')!;
+    const romanIn = root.querySelector<HTMLInputElement>('.rmx-roman')!;
+    const status = root.querySelector<HTMLElement>('.rmx-status')!;
+    const resultLine = root.querySelector<HTMLElement>('.rmx-result-line')!;
+    const breakdownEl = root.querySelector<HTMLElement>('.rmx-breakdown')!;
+    const sumEl = root.querySelector<HTMLElement>('.rmx-sum')!;
+    const errorBox = root.querySelector<HTMLElement>('.rmx-error')!;
+    const errorMsg = root.querySelector<HTMLElement>('.rmx-error-msg')!;
+    const kNum = root.querySelector<HTMLElement>('.rmx-k-num')!;
+    const kRoman = root.querySelector<HTMLElement>('.rmx-k-roman')!;
+    const kLen = root.querySelector<HTMLElement>('.rmx-k-len')!;
+    const copyResBtn = root.querySelector<HTMLButtonElement>('.rmx-copy-res')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.rmx-dl')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('.rmx-run')!;
+    const sampleBtn = root.querySelector<HTMLButtonElement>('.rmx-sample')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('.rmx-clear')!;
+
+    const dateIn = root.querySelector<HTMLInputElement>('.rmx-date')!;
+    const orderSel = root.querySelector<HTMLSelectElement>('.rmx-date-order')!;
+    const sepSel = root.querySelector<HTMLSelectElement>('.rmx-date-sep')!;
+    const dateValue = root.querySelector<HTMLElement>('.rmx-date-value')!;
+    const dateMeta = root.querySelector<HTMLElement>('.rmx-date-meta')!;
+    const dateAll = root.querySelector<HTMLElement>('.rmx-date-all')!;
+    const dateErr = root.querySelector<HTMLElement>('.rmx-date-err')!;
+    const dateCopyBtn = root.querySelector<HTMLButtonElement>('.rmx-date-copy')!;
+
+    const batchChk = root.querySelector<HTMLInputElement>('.rmx-batch-chk')!;
+    const batchWrap = root.querySelector<HTMLElement>('.rmx-batch-wrap')!;
+    const batchIn = root.querySelector<HTMLTextAreaElement>('.rmx-batch-in')!;
+    const fileInput = root.querySelector<HTMLInputElement>('.rmx-file')!;
+    const drop = root.querySelector<HTMLElement>('.rmx-drop')!;
+    const fileCard = root.querySelector<HTMLElement>('.rmx-filecard')!;
+    const fileNameEl = root.querySelector<HTMLElement>('.rmx-file-name')!;
+    const fileMetaEl = root.querySelector<HTMLElement>('.rmx-file-meta')!;
+    const batchStats = root.querySelector<HTMLElement>('.rmx-batch-stats')!;
+    const tbody = root.querySelector<HTMLElement>('.rmx-tbody')!;
+    const batchNote = root.querySelector<HTMLElement>('.rmx-batch-note')!;
+    const copyBatchBtn = root.querySelector<HTMLButtonElement>('.rmx-copy-batch')!;
+    const dlBatchBtn = root.querySelector<HTMLButtonElement>('.rmx-dl-batch')!;
+
+    let conv: RomanConversion | null = null;
+    let source: 'number' | 'roman' = 'number';
+    let dateOk: string | null = null;
+    let lastBatch: RomanBatchResult | null = null;
+
+    const setStatus = (text: string, cls = '') => {
+      status.textContent = text;
+      status.className = 'tu-status rmx-status' + (cls ? ' ' + cls : '');
+    };
+    const setError = (message: string) => {
+      if (!message) {
+        errorBox.hidden = true;
+        errorMsg.textContent = '';
         return;
       }
-      try {
-        await navigator.clipboard.writeText(text);
-        setStatus('Copied ' + label + '.', 'ok');
-      } catch {
-        setStatus('Copy blocked — select the value manually.', 'bad');
-      }
+      errorBox.hidden = false;
+      errorMsg.textContent = message;
     };
-    root.querySelector('.roman-copy1')!.addEventListener('click', () => copy(r1.textContent || '', r1.textContent || ''));
-    root.querySelector('.roman-copy2')!.addEventListener('click', () => copy(r2.textContent || '', r2.textContent || ''));
-    run();
+    const paintEmpty = () => {
+      conv = null;
+      resultLine.textContent = '—';
+      breakdownEl.textContent = 'Enter a number or a Roman numeral to see the step-by-step breakdown.';
+      sumEl.textContent = '';
+      kNum.textContent = '—';
+      kRoman.textContent = '—';
+      kLen.textContent = '—';
+    };
+    const paint = (c: RomanConversion) => {
+      conv = c;
+      resultLine.textContent = `${c.number} = ${c.roman}`;
+      breakdownEl.textContent = c.parts.map((p) => `${p.symbol} (${p.value})`).join(' + ');
+      sumEl.textContent = c.expression;
+      kNum.textContent = String(c.number);
+      kRoman.textContent = c.roman;
+      kLen.textContent = String(c.roman.length);
+      setError('');
+    };
+
+    function runNumber() {
+      source = 'number';
+      const raw = numIn.value;
+      if (!raw.trim()) {
+        romanIn.value = '';
+        paintEmpty();
+        setError('');
+        setStatus('');
+        return;
+      }
+      const r = toRoman(raw);
+      if (!r.ok) {
+        paintEmpty();
+        setError(r.message);
+        setStatus(r.message, 'bad');
+        return;
+      }
+      romanIn.value = r.value;
+      const n = Number(raw.trim().replace(/[,_\s]/g, ''));
+      paint({ number: n, roman: r.value, parts: r.parts, expression: r.expression });
+      setStatus(`Converted ${n} → ${r.value}.`, 'ok');
+    }
+
+    function runRoman() {
+      source = 'roman';
+      const raw = romanIn.value;
+      if (!raw.trim()) {
+        numIn.value = '';
+        paintEmpty();
+        setError('');
+        setStatus('');
+        return;
+      }
+      const r = fromRoman(raw);
+      if (!r.ok) {
+        paintEmpty();
+        setError(r.message);
+        setStatus(r.message, 'bad');
+        return;
+      }
+      numIn.value = String(r.value);
+      paint({ number: r.value, roman: r.canonical, parts: r.parts, expression: r.expression });
+      setStatus(`Converted ${r.canonical} → ${r.value}.`, 'ok');
+    }
+
+    function runActive() {
+      if (source === 'roman') {
+        runRoman();
+      } else {
+        runNumber();
+      }
+    }
+
+    numIn.addEventListener('input', runNumber);
+    romanIn.addEventListener('input', runRoman);
+    runBtn.addEventListener('click', runActive);
+
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.rmx-chip')) {
+      b.addEventListener('click', () => {
+        numIn.value = b.dataset.num || '';
+        runNumber();
+      });
+    }
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.rmx-chart-cell')) {
+      b.addEventListener('click', () => {
+        numIn.value = b.dataset.num || '';
+        runNumber();
+        root.querySelector('.rmx-input-pane')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    sampleBtn.addEventListener('click', () => {
+      source = 'number';
+      numIn.value = SAMPLE_NUMBER;
+      runNumber();
+      setStatus(`Loaded sample ${SAMPLE_NUMBER} → ${romanIn.value}.`, 'ok');
+    });
+    clearBtn.addEventListener('click', () => {
+      numIn.value = '';
+      romanIn.value = '';
+      paintEmpty();
+      setError('');
+      setStatus('Cleared.', '');
+    });
+
+    copyResBtn.addEventListener('click', async () => {
+      if (!conv) {
+        setStatus('Nothing to copy yet — enter a value first.', 'bad');
+        return;
+      }
+      const text = source === 'number' ? conv.roman : String(conv.number);
+      const ok = await copyText(text);
+      setStatus(ok ? 'Copied ' + text + '.' : 'Copy blocked — select the value manually.', ok ? 'ok' : 'bad');
+    });
+    dlBtn.addEventListener('click', () => {
+      if (!conv) {
+        setStatus('Nothing to download yet — enter a value first.', 'bad');
+        return;
+      }
+      const name = romanDownloadName(conv);
+      downloadText(name, formatRomanReport(conv));
+      setStatus('Downloaded ' + name + '.', 'ok');
+    });
+
+    // ---- Date to Roman numerals ----
+    function renderDate() {
+      const r = romanDateParts(dateIn.value);
+      if (!r.ok) {
+        dateOk = null;
+        dateValue.textContent = '—';
+        dateMeta.textContent = 'Pick a valid date to convert.';
+        dateAll.textContent = '';
+        dateErr.hidden = false;
+        dateErr.textContent = r.message;
+        return;
+      }
+      dateErr.hidden = true;
+      dateErr.textContent = '';
+      const p = r.parts;
+      const main = formatRomanDate(p, orderSel.value as RomanDateOrder, sepSel.value);
+      dateOk = main.ok ? main.value : null;
+      dateValue.textContent = main.ok ? main.value : '—';
+      dateMeta.textContent = `${p.readable} · Month ${p.monthRoman} · Day ${p.dayRoman} · Year ${p.yearRoman}`;
+      const us = formatRomanDate(p, 'us', sepSel.value);
+      const eu = formatRomanDate(p, 'eu', sepSel.value);
+      const iso = formatRomanDate(p, 'iso', sepSel.value);
+      dateAll.textContent = `All orders — US: ${us.ok ? us.value : ''} · European: ${eu.ok ? eu.value : ''} · ISO: ${iso.ok ? iso.value : ''}`;
+    }
+    dateIn.addEventListener('input', renderDate);
+    dateIn.addEventListener('change', renderDate);
+    orderSel.addEventListener('change', renderDate);
+    sepSel.addEventListener('change', renderDate);
+    dateCopyBtn.addEventListener('click', async () => {
+      if (!dateOk) {
+        setStatus('Pick a valid date first.', 'bad');
+        return;
+      }
+      const ok = await copyText(dateOk);
+      setStatus(ok ? 'Copied date ' + dateOk + '.' : 'Copy blocked — select the date manually.', ok ? 'ok' : 'bad');
+    });
+
+    // ---- Batch mode ----
+    function renderBatch() {
+      if (!batchChk.checked) {
+        batchWrap.hidden = true;
+        return;
+      }
+      batchWrap.hidden = false;
+      const text = batchIn.value;
+      tbody.innerHTML = '';
+      if (!text.trim()) {
+        lastBatch = null;
+        batchStats.textContent = '0 lines';
+        batchNote.textContent = 'Paste one number or Roman numeral per line to convert.';
+        return;
+      }
+      const res = convertRomanBatch(text);
+      lastBatch = res;
+      for (const row of res.rows) {
+        const tr = document.createElement('tr');
+        if (!row.ok) tr.className = 'is-bad';
+        const dir = row.kind === 'number' ? 'Number → Roman' : row.kind === 'roman' ? 'Roman → Number' : '—';
+        const cells: Array<[string, string]> = [
+          [String(row.line), ''],
+          [row.input, 'rmx-td-in'],
+          [dir, ''],
+          [row.output || '—', 'rmx-td-out'],
+          [row.ok ? 'OK' : row.message, row.ok ? '' : 'rmx-td-err'],
+        ];
+        for (const [textValue, cls] of cells) {
+          const td = document.createElement('td');
+          td.textContent = textValue;
+          if (cls) td.className = cls;
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+      batchStats.textContent = `${res.rows.length} line${res.rows.length === 1 ? '' : 's'} · ${res.okCount} converted · ${res.errorCount} error${res.errorCount === 1 ? '' : 's'}`;
+      batchNote.textContent = res.errorCount
+        ? 'Fix the highlighted rows — the table updates as you type.'
+        : 'All lines converted locally — nothing was uploaded.';
+    }
+    batchChk.addEventListener('change', renderBatch);
+    batchIn.addEventListener('input', renderBatch);
+
+    copyBatchBtn.addEventListener('click', async () => {
+      if (!lastBatch || !lastBatch.rows.length) {
+        setStatus('Nothing to copy yet — run a batch first.', 'bad');
+        return;
+      }
+      const ok = await copyText(formatRomanBatchTsv(lastBatch.rows));
+      setStatus(ok ? 'Copied batch results.' : 'Copy blocked — select the table manually.', ok ? 'ok' : 'bad');
+    });
+    dlBatchBtn.addEventListener('click', () => {
+      if (!lastBatch || !lastBatch.rows.length) {
+        setStatus('Nothing to download yet — run a batch first.', 'bad');
+        return;
+      }
+      downloadText('roman-numeral-batch.tsv', formatRomanBatchTsv(lastBatch.rows), 'text/tab-separated-values;charset=utf-8');
+      setStatus('Downloaded roman-numeral-batch.tsv.', 'ok');
+    });
+
+    const readFile = (file: File | null | undefined) => {
+      if (!file) return;
+      if (file.size > MAX_FILE) {
+        setStatus('That file is larger than 2 MB. Trim it to one value per line and try again.', 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        batchIn.value = String(reader.result || '');
+        fileNameEl.textContent = file.name;
+        fileMetaEl.textContent = formatBytes(file.size) + ' · read locally';
+        fileCard.hidden = false;
+        renderBatch();
+        setStatus('Loaded ' + file.name + ' — nothing was uploaded.', 'ok');
+      };
+      reader.onerror = () => setStatus('Could not read that file. Try a plain .txt or .csv file.', 'bad');
+      reader.readAsText(file);
+    };
+    drop.addEventListener('click', () => fileInput.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener('change', () => readFile(fileInput.files && fileInput.files[0]));
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      drop.classList.add('is-drag');
+    });
+    drop.addEventListener('dragleave', () => drop.classList.remove('is-drag'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('is-drag');
+      readFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+    root.querySelector('.rmx-file-remove')!.addEventListener('click', () => {
+      fileCard.hidden = true;
+      fileInput.value = '';
+      batchIn.value = '';
+      renderBatch();
+    });
+
+    root.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        runActive();
+      }
+    });
+
+    // Initialise: today's date for the date block, then run the default sample.
+    const today = todayIso();
+    if (today) dateIn.value = today;
+    renderDate();
+    runNumber();
   }
 </script>
-
-<style>
-  .roman-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; min-height: 64px; }
-  .roman-big { font-family: var(--mono); font-size: 32px; font-weight: 700; letter-spacing: 2px; color: var(--accent); word-break: break-all; line-height: 1.2; }
-  .roman-big.bad { color: var(--muted); opacity: 0.5; }
-  .roman-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .roman-chips .tu-btn { padding: 4px 10px; font-size: 12.5px; font-family: var(--mono); }
-</style>

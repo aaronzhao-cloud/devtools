@@ -2697,32 +2697,101 @@ export const tools: Tool[] = [
     name: 'Roman Numeral Converter',
     brand: 'Roman',
     brandHtml: 'Roman<span>Numerals</span>',
-    title: 'Roman Numeral Converter — Numbers to Roman & Back Free',
+    title: 'Roman Numeral Converter — Numbers, Dates & Chart (1–3,999)',
     description:
-      'Convert numbers from 1 to 3,999 to Roman numerals and Roman numerals back to numbers. Strict validation rejects forms like IIII or IC — instant and private.',
-    h1: 'Roman numeral converter (1 to 3,999)',
+      'Convert numbers from 1 to 3,999 to Roman numerals and back, turn dates into Roman numerals, check IIII or IC against the rules, and browse a chart.',
+    h1: 'Roman numeral converter — numbers, dates and charts (1–3,999)',
     intro:
-      'Type a number to see its Roman numeral — 2026 becomes MMXXVI — or type a Roman numeral such as MCMXCIV to get its value. The converter uses standard subtractive notation (IV, IX, XL, XC, CD, CM) and rejects non-standard forms like IIII or VV, so you always get the canonical answer. Both directions update as you type.',
+      'Type a number from 1 to 3,999 to get its Roman numeral with a step-by-step breakdown — 2026 becomes MMXXVI — or type a Roman numeral such as MCMXCIV to get its value, 1994. Only the standard spelling is accepted, and a rejected input explains exactly which rule it breaks (IIII, VV, IC and so on). Convert a date to Roman numerals in US, European or ISO order, switch on batch mode for a list of mixed numbers and numerals, and click any value in the chart to load it above. Everything runs in your browser.',
     steps: [
-      'Type a number between 1 and 3,999 in the left box, or a Roman numeral in the right box.',
-      'Read the converted value — both fields work in both directions.',
-      'Press Copy to grab the result.',
+      'Type a number from 1 to 3,999 in the left box, or a Roman numeral such as MCMXCIV in the right box.',
+      'Read the result and the step-by-step breakdown — letters or subtractive pairs that add up to the value — and press Copy result or Download .txt.',
+      'Pick a date below for Roman numerals, or tick Batch mode to convert one value per line from pasted text or a .txt / .csv file.',
     ],
     faq: [
       {
+        q: 'How do I write 2026 in Roman numerals?',
+        a: '2026 is MMXXVI: M (1000) + M (1000) + X (10) + X (10) + V (5) + I (1). The converter shows this breakdown under every result, so you can check each symbol instead of trusting a black box.',
+      },
+      {
         q: 'Why is the range limited to 1–3,999?',
-        a: 'Classic Roman numerals use I, V, X, L, C, D and M, where M is 1,000. The largest standard numeral is MMMCMXCIX (3,999); above that a bar over a letter would be needed, which is not supported here.',
+        a: 'Classic Roman numerals use I, V, X, L, C, D and M, where M is 1,000. The largest standard numeral is MMMCMXCIX (3,999); above that a bar over a letter would be needed, which is not supported here. Zero and negative numbers have no Roman numeral either.',
       },
       {
-        q: 'Why does it reject IIII or IC?',
-        a: 'Standard Roman numerals use the shortest subtractive forms: 4 is IV, not IIII, and 99 is XCIX, not IC. The converter validates the parsed number by converting it back, so only the canonical spelling is accepted.',
+        q: 'Why does it reject IIII, VV or IC?',
+        a: 'Standard Roman numerals repeat only I, X, C and M, at most three times in a row, and subtract only with the six pairs IV, IX, XL, XC, CD and CM. So 4 is IV, not IIII; 9 is IX, not VIIII; and 99 is XCIX, not IC. Every input is read and converted back to its canonical form, so only the standard spelling is accepted — and the error message tells you what the standard form should be, such as "the canonical Roman numeral is XCIX".',
       },
       {
-        q: 'Does the converter work offline?',
-        a: 'Yes. The conversion runs entirely in your browser tab and needs no network connection.',
+        q: 'How does the date to Roman numerals converter work?',
+        a: 'The day, month and year are converted separately and joined in the order you pick: US (month · day · year), European (day · month · year) or ISO (year · month · day), using a dot, slash, dash or space. For 2026-12-30 the US form is XII.XXX.MMXXVI and the European form is XXX.XII.MMXXVI. Years must be from 1 to 3,999, and dates that do not exist, such as 30 February, are rejected.',
+      },
+      {
+        q: 'How does batch mode decide which direction to convert?',
+        a: 'Each line is checked on its own: plain digits become Roman numerals, letters become numbers, so one list can mix 2026, MCMXCIV, 42 and IX. Bad lines are highlighted with the reason while the other lines still convert. Pasted text and an optional .txt or .csv file up to 2 MB are supported.',
+      },
+      {
+        q: 'Does the converter or file upload send anything to a server?',
+        a: 'No. Conversion, validation, the date block and batch mode all run in this browser tab using JavaScript. An uploaded file is read locally with the browser file reader and is never uploaded, stored or logged, so you can use it on unpublished dates, event plans or internal documents.',
+      },
+      {
+        q: 'Can I use the Roman numerals in commercial work?',
+        a: 'Yes. The results are yours to use commercially on tattoos, engravings, wedding invitations, product designs, game assets, teaching material and client projects with no attribution required.',
       },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      {
+        symptom: 'Typing IIII or IC shows an Input error instead of a number',
+        cause: 'The converter only accepts standard Roman numerals. IIII repeats I four times, and IC is not one of the six allowed subtractive pairs.',
+        fix: 'Use the canonical spelling shown in the error message — 4 is IV and 99 is XCIX. Click a chart value below to see the standard form.',
+      },
+      {
+        symptom: 'Entering 0, a negative number or 4000 gives an error',
+        cause: 'Roman numerals have no zero and no negative sign, and standard forms stop at 3,999 (MMMCMXCIX).',
+        fix: 'Enter a whole number from 1 to 3,999. For 4,000 and above a bar over a letter is needed, which this converter does not support.',
+      },
+      {
+        symptom: 'The date block says "That date does not exist"',
+        cause: 'The date has an impossible day, such as 30 February, or the year is outside 1–3,999.',
+        fix: 'Pick a real date in the picker. Years from 1 to 3,999 are supported; for older or far-future years convert the parts manually.',
+      },
+      {
+        symptom: 'A batch line is rejected as invalid',
+        cause: 'Batch mode expects one plain number or one Roman numeral per line, without units, labels or punctuation such as "2026 AD" or "XIV."',
+        fix: 'Remove any extra text so the line contains only digits (2026) or only the letters I, V, X, L, C, D and M (MMXXVI).',
+      },
+      {
+        symptom: 'Copy says copy was blocked',
+        cause: 'Some browsers block clipboard access without a direct click or on insecure pages.',
+        fix: 'Click Copy again directly on the page, or select the value and press Cmd/Ctrl + C.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Number to Roman numeral',
+        input: '2026',
+        output: 'MMXXVI',
+        note: 'Breakdown: M (1000) + M (1000) + X (10) + X (10) + V (5) + I (1), six characters.',
+      },
+      {
+        title: 'Roman numeral to number',
+        input: 'MCMXCIV',
+        output: '1994',
+        note: 'Breakdown: M (1000) + CM (900) + XC (90) + IV (4) = 1994.',
+      },
+      {
+        title: 'Date in Roman numerals',
+        input: '2026-12-30 (US order)',
+        output: 'XII.XXX.MMXXVI',
+        note: 'Month XII, day XXX, year MMXXVI. European order gives XXX.XII.MMXXVI and ISO order gives MMXXVI.XII.XXX.',
+      },
+      {
+        title: 'Largest supported value',
+        input: '3999',
+        output: 'MMMCMXCIX',
+        note: 'Above 3,999 classic Roman numerals need an overline, so this converter stops here.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'number-to-words',
