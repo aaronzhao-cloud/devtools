@@ -1405,36 +1405,64 @@ export const tools: Tool[] = [
     name: 'Number Base Converter',
     brand: 'Base Converter',
     brandHtml: 'Base<span>Converter</span>',
-    title: 'Number Base Converter — Binary, Octal, Decimal, Hex Online',
+    title: 'Number Base Converter — Binary, Decimal, Hex & Any Base 2–36',
     description:
-      'Convert numbers between binary, octal, decimal, hexadecimal and base 36 at once. Handles very large numbers with arbitrary precision, right in your browser.',
-    h1: 'Binary, octal, decimal and hex converter',
+      'Convert binary, octal, decimal, hex and any base 2–36 with BigInt precision. Batch mode, two\'s complement bits, copy and download — free and local.',
+    h1: 'Binary, decimal, hex and any base converter with two\'s complement bits',
     intro:
-      'Type a number in binary, octal, decimal or hexadecimal and see it simultaneously in every common base: binary, octal, decimal, hexadecimal and base 36. Parsing uses BigInt, so numbers larger than JavaScript’s 2^53 safe integer limit still convert exactly instead of losing digits. Supports negatives, 0x / 0b / 0o prefixes and underscores as separators.',
+      'Type a number once and see it in binary, octal, decimal, hexadecimal, base 36 and any extra base from 2 to 36. BigInt arithmetic keeps very large values exact, batch mode converts one value per line, and a two\'s complement panel shows the exact bits, unsigned value and signed value for 8 to 64 bits. It all runs in your browser — nothing is uploaded.',
     steps: [
-      'Choose the base of your input number (2, 8, 10, 16 or 36).',
-      'Type or paste the number — results update as you type.',
-      'Copy any base with its Copy button.',
+      'Choose the input base or leave Auto detect to read 0x, 0b and 0o prefixes.',
+      'Type or paste a number, pick a sample chip, or drop a text file — results update as you type.',
+      'Copy or download the report, switch any result into the input with Use, or check the two\'s complement bit view.',
     ],
     faq: [
       {
         q: 'How large can the numbers be?',
-        a: 'Arbitrarily large. Conversion uses BigInt arithmetic rather than floating-point numbers, so a 100-digit hex value converts exactly. Only your browser memory limits the size.',
+        a: 'Arbitrarily large. Conversion uses BigInt arithmetic instead of floating-point numbers, so a 100-digit hexadecimal value converts exactly and is not rounded. The input limit is 4096 characters per value, far beyond 64-bit or 128-bit integers.',
       },
       {
-        q: 'Does it support prefixes like 0xFF or 0b1010?',
-        a: 'Yes. When the input base is 16, 2 or 8, a matching 0x, 0b or 0o prefix is accepted and ignored during conversion.',
+        q: 'Does it read prefixes like 0xFF, 0b1010 or 0o755?',
+        a: 'Yes. With From base set to Auto detect, 0x means base 16, 0b means base 2 and 0o means base 8; a plain number is treated as decimal. If you pick a fixed base that does not match the prefix, the tool tells you which base the prefix belongs to instead of guessing.',
       },
       {
-        q: 'Why does it say a digit is not valid for the base?',
-        a: 'Each base allows only certain digits: binary uses 0–1, octal 0–7, decimal 0–9, hex 0–9 and a–f. Any other character triggers an error naming the bad digit.',
+        q: 'Can I convert a whole list of numbers at once?',
+        a: 'Yes. Batch mode is enabled automatically when the input has more than one non-empty line, or you can tick Batch mode. Every line is parsed independently, invalid lines are highlighted with their column, and Copy all or Download .txt exports a per-line report. The line count is unlimited apart from browser memory.',
       },
       {
-        q: 'Is this useful for bitmasks and colour codes?',
-        a: 'Yes. Convert hex like ff8800 to binary to inspect bitfields, permissions, masks or colour channels quickly.',
+        q: 'What does the two\'s complement panel show?',
+        a: 'It interprets the number as a fixed-width signed integer. Auto picks the next whole byte, or choose 8, 16, 32 or 64 bits. You get the bits grouped in nibbles, the unsigned decimal value of the same bit pattern, the signed decimal value and the hex bytes. If a number does not fit the chosen signed width, for example 255 in 8-bit signed, it says so and suggests Auto or a wider width.',
+      },
+      {
+        q: 'Why does it say a digit is not valid in this base?',
+        a: 'Each base allows only its own digits: binary uses 0–1, octal 0–7, decimal 0–9, hex 0–9 and A–F, and base 36 uses 0–9 and A–Z. The error names the first invalid character with its line, column and a caret snippet, and the Jump to error button selects it in the input.',
+      },
+      {
+        q: 'Is my input uploaded, and can I use the output commercially?',
+        a: 'No upload: parsing, conversion, batch mode and the bit view all run in this browser tab, so keys, IDs and private numbers stay on your device. The converted values and reports are yours to use in personal or commercial work without attribution.',
       },
     ],
-    updated: '2026-12-20',
+    troubleshoot: [
+      { symptom: 'Error: digit "2" is not valid in base 2', cause: 'The input contains a digit outside the selected base, often because the base was left on Binary or Octal.', fix: 'Switch From base to Auto detect or Decimal, or remove the invalid digit. Click Jump to error to select the exact position.' },
+      { symptom: 'Error: the 0x prefix means base 16, but the input base is 10', cause: 'A prefixed value was pasted while a fixed input base was selected.', fix: 'Set From base to Auto detect so 0x, 0b and 0o prefixes are read automatically, or choose the matching base.' },
+      { symptom: 'The bit view says the value does not fit in 8-bit signed', cause: 'Two\'s complement signed 8-bit values only span -128 to 127, so 128 or 255 needs more bits.', fix: 'Pick Auto or 16/32/64-bit in the Bit width selector. The base conversions above remain exact regardless of the bit width.' },
+      { symptom: 'A long binary or hex value wraps onto several lines', cause: 'Large values are shown in full and wrap inside the result card so they fit a phone screen.', fix: 'Use Copy or Download .txt for a clean single-line value; enable Group bits and digits to add readable spacing in the result.' },
+    ],
+    examples: [
+      {
+        title: 'Convert 255 from decimal to every standard base',
+        input: '255',
+        output: 'Input: Parsed in base 10\nBinary (2): 0b11111111\nOctal (8): 0o377\nDecimal (10): 255\nHexadecimal (16): 0xFF\nBase 36: 73\n\nBit width: 16-bit signed\nTwo\'s complement: 0000 0000 1111 1111\nUnsigned decimal: 255\nSigned decimal: 255',
+        note: 'Default options: From base Decimal, prefixes on, uppercase hex, Auto bit width picks the next whole byte.',
+      },
+      {
+        title: 'Auto-detect 0xFF and add base 12 as an extra output',
+        input: '0xFF',
+        output: 'Input: Parsed in base 16 (0x prefix)\nBinary (2): 0b11111111\nOctal (8): 0o377\nDecimal (10): 255\nBase 12: 193\nHexadecimal (16): 0xFF\nBase 36: 73\n\nBit width: 16-bit signed\nTwo\'s complement: 0000 0000 1111 1111\nUnsigned decimal: 255\nSigned decimal: 255',
+        note: 'From base Auto detect reads the 0x prefix, and Extra output base 12 adds a Base 12 row sorted by base.',
+      },
+    ],
+    updated: '2026-12-30',
   },
   {
     slug: 'subnet-calculator',

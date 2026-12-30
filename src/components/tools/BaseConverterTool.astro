@@ -1,117 +1,1046 @@
 ---
 import '../../styles/tool-ui.css';
+const sample = '255';
 ---
 
-<div class="tu bc">
-  <div class="tu-pane">
-    <span class="tu-head">Number base converter (binary / octal / decimal / hex / any base 2–36)</span>
-    <label class="tu-opt">
-      <span>From base</span>
-      <select class="bc-from">
-        <option value="10">Decimal (10)</option>
-        <option value="16">Hexadecimal (16)</option>
-        <option value="2">Binary (2)</option>
-        <option value="8">Octal (8)</option>
-        <option value="36">Base 36</option>
-      </select>
-    </label>
-    <input class="tu-input bc-in" type="text" spellcheck="false" value="255" placeholder="Enter a number…" aria-label="Number to convert" />
-    <div class="tu-btns">
-      <button class="tu-btn bc-clear" type="button">Clear</button>
+<div class="tu bcx" data-bcx>
+  <div class="tu-pane bcx-input-pane">
+    <div class="bcx-pane-head">
+      <span class="tu-head">Number base converter</span>
+      <span class="bcx-pill">Local only · BigInt precision</span>
     </div>
-    <p class="tu-status bc-status" role="status"></p>
+
+    <div class="bcx-top-grid">
+      <label class="bcx-opt">
+        <span>From base</span>
+        <select class="bcx-from" aria-label="Input base">
+          <option value="auto">Auto detect (prefix or decimal)</option>
+          <option value="10" selected>Decimal (10)</option>
+          <option value="2">Binary (2)</option>
+          <option value="8">Octal (8)</option>
+          <option value="16">Hexadecimal (16)</option>
+          <option value="36">Base 36</option>
+          <option value="custom">Custom base…</option>
+        </select>
+      </label>
+      <label class="bcx-opt bcx-custom-wrap" hidden>
+        <span>Custom base (2–36)</span>
+        <input class="bcx-custom" type="number" min="2" max="36" step="1" value="12" aria-label="Custom input base" />
+      </label>
+      <label class="bcx-opt">
+        <span>Extra output base</span>
+        <input class="bcx-extra" type="number" min="2" max="36" step="1" placeholder="e.g. 12 (optional)" aria-label="Extra output base from 2 to 36" />
+      </label>
+      <label class="bcx-opt">
+        <span>Bit width for two's complement</span>
+        <select class="bcx-width" aria-label="Bit width">
+          <option value="auto" selected>Auto (next byte)</option>
+          <option value="8">8-bit</option>
+          <option value="16">16-bit</option>
+          <option value="32">32-bit</option>
+          <option value="64">64-bit</option>
+        </select>
+      </label>
+    </div>
+
+    <textarea
+      class="tu-ta bcx-in"
+      rows="5"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-label="Number to convert"
+      placeholder="Type a number, e.g. 255 or 0xFF — one value per line for batch"
+      set:text={sample}
+    ></textarea>
+
+    <div class="bcx-chips" role="group" aria-label="Sample inputs">
+      <button class="bcx-chip" type="button" data-sample="255">255</button>
+      <button class="bcx-chip" type="button" data-sample="0xFF">0xFF</button>
+      <button class="bcx-chip" type="button" data-sample="-42">-42</button>
+      <button class="bcx-chip" type="button" data-sample="128">128-bit max</button>
+      <button class="bcx-chip" type="button" data-sample="batch">Batch example</button>
+    </div>
+
+    <div class="bcx-drop" tabindex="0" role="button" aria-label="Upload a text file">
+      <input class="bcx-file" type="file" accept=".txt,.csv,.log,.json,text/plain" hidden />
+      <span class="bcx-drop-icon" aria-hidden="true">↑</span>
+      <span class="bcx-drop-copy">
+        <strong>Drop a text file here</strong>
+        <small>or click to browse — .txt, .csv, .log, .json up to 5 MB, read locally</small>
+      </span>
+    </div>
+
+    <div class="bcx-filecard" hidden>
+      <div class="bcx-fileinfo">
+        <strong class="bcx-file-name"></strong>
+        <span class="bcx-file-meta"></span>
+      </div>
+      <button class="tu-btn bcx-file-remove" type="button">Remove file</button>
+    </div>
+
+    <div class="bcx-controls">
+      <label class="bcx-check">
+        <input class="bcx-upper" type="checkbox" checked />
+        <span>Uppercase hex / base 36</span>
+      </label>
+      <label class="bcx-check">
+        <input class="bcx-prefix" type="checkbox" checked />
+        <span>Show 0b / 0o / 0x prefixes</span>
+      </label>
+      <label class="bcx-check">
+        <input class="bcx-group" type="checkbox" />
+        <span>Group bits and digits for reading</span>
+      </label>
+      <label class="bcx-check">
+        <input class="bcx-batch" type="checkbox" />
+        <span>Batch mode (one value per line)</span>
+      </label>
+    </div>
+
+    <div class="tu-btns bcx-actions">
+      <button class="tu-btn primary bcx-run" type="button">Convert</button>
+      <button class="tu-btn bcx-swap" type="button">Use decimal as input</button>
+      <button class="tu-btn bcx-sample" type="button">Load sample</button>
+      <button class="tu-btn bcx-clear" type="button">Clear</button>
+    </div>
+    <p class="bcx-shortcuts">Cmd/Ctrl + Enter converts immediately · updates as you type · nothing leaves this tab</p>
+    <p class="tu-status bcx-status" role="status" aria-live="polite"></p>
   </div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Result in every base</span>
-    <div class="tu-rows bc-rows"></div>
+  <div class="bcx-kpis" aria-live="polite">
+    <div class="bcx-kpi"><span>Input base</span><strong class="bcx-k-base">—</strong></div>
+    <div class="bcx-kpi"><span>Bit length</span><strong class="bcx-k-bits">—</strong></div>
+    <div class="bcx-kpi"><span>Bytes needed</span><strong class="bcx-k-bytes">—</strong></div>
+    <div class="bcx-kpi"><span>Signed value</span><strong class="bcx-k-signed">—</strong></div>
+  </div>
+
+  <div class="bcx-stats" hidden>
+    <span>Values <b class="bcx-st-count">0</b></span>
+    <span>Converted <b class="bcx-st-ok">0</b></span>
+    <span>Errors <b class="bcx-st-err">0</b></span>
+    <span>Digits <b class="bcx-st-digits">0</b></span>
+    <span>Time <b class="bcx-st-time">0 ms</b></span>
+  </div>
+
+  <div class="tu-pane bcx-output-pane">
+    <div class="tu-outhead bcx-outhead">
+      <span class="tu-head bcx-out-title">Results in every base</span>
+      <div class="tu-actions">
+        <button class="tu-btn bcx-copy-all" type="button" disabled>Copy all</button>
+        <button class="tu-btn primary bcx-dl" type="button" disabled>Download .txt</button>
+      </div>
+    </div>
+
+    <div class="bcx-error" hidden role="alert">
+      <div class="bcx-error-head">
+        <strong class="bcx-error-title">Number error</strong>
+        <button class="tu-btn bcx-jump" type="button">Jump to error</button>
+      </div>
+      <p class="bcx-error-msg"></p>
+      <pre class="bcx-error-pre"></pre>
+    </div>
+
+    <div class="bcx-rows" aria-live="polite"></div>
+
+    <div class="bcx-batch-wrap" hidden>
+      <div class="bcx-table-wrap">
+        <table class="bcx-table">
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th>Input</th>
+              <th>Binary</th>
+              <th>Octal</th>
+              <th>Decimal</th>
+              <th>Hex</th>
+              <th>Base 36</th>
+            </tr>
+          </thead>
+          <tbody class="bcx-tbody"></tbody>
+        </table>
+      </div>
+      <p class="bcx-batch-note"></p>
+    </div>
+
+    <div class="bcx-bits-card">
+      <div class="bcx-bits-head">
+        <div>
+          <span class="bcx-bits-kicker">Two's complement view</span>
+          <strong class="bcx-bits-title">Bits and signed interpretation</strong>
+        </div>
+        <button class="tu-btn bcx-bits-copy" type="button" disabled>Copy bits</button>
+      </div>
+      <div class="bcx-bits-body">
+        <div class="bcx-bitline" aria-label="Two's complement bits"></div>
+        <div class="bcx-bit-meta">
+          <div><span>Width</span><b class="bcx-bit-width">—</b></div>
+          <div><span>Unsigned decimal</span><b class="bcx-bit-unsigned">—</b></div>
+          <div><span>Signed decimal</span><b class="bcx-bit-signed">—</b></div>
+          <div><span>Hex bytes</span><b class="bcx-bit-hex">—</b></div>
+        </div>
+        <p class="bcx-bit-msg" hidden role="status"></p>
+      </div>
+    </div>
+
+    <p class="bcx-note">
+      Integers use BigInt arithmetic, so 100-digit hex values convert exactly. Prefixes, underscores and commas are accepted; invalid digits report the exact position. Batch lines convert independently, and everything runs in this browser tab.
+    </p>
   </div>
 </div>
 
+<style>
+  .bcx {
+    --bcx-line: rgba(148, 163, 184, 0.28);
+    --bcx-soft: rgba(148, 163, 184, 0.12);
+    --bcx-code: #0f172a;
+    --bcx-code-text: #e2e8f0;
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .bcx * { box-sizing: border-box; }
+  .bcx .tu-pane { margin-top: 0; min-width: 0; }
+  .bcx-pane-head,
+  .bcx-outhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .bcx-pill {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--bcx-line);
+    opacity: 0.85;
+    white-space: nowrap;
+  }
+  .bcx-top-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .bcx-opt {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .bcx-opt > span { opacity: 0.8; font-weight: 600; }
+  .bcx select,
+  .bcx input[type='number'] {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--bcx-line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .bcx-in {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    line-height: 1.55;
+    resize: vertical;
+  }
+  .bcx-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .bcx-chip {
+    border: 1px solid var(--bcx-line);
+    background: var(--bcx-soft);
+    color: inherit;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .bcx-chip:hover { filter: brightness(1.08); }
+  .bcx-drop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1px dashed var(--bcx-line);
+    border-radius: 10px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .bcx-drop.is-drag { outline: 2px solid #3b82f6; outline-offset: 2px; }
+  .bcx-drop-icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--bcx-soft);
+    font-weight: 700;
+  }
+  .bcx-drop-copy { display: grid; gap: 2px; min-width: 0; }
+  .bcx-drop-copy small { opacity: 0.75; font-size: 12px; overflow-wrap: anywhere; }
+  .bcx-filecard {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--bcx-line);
+    border-radius: 10px;
+  }
+  .bcx-fileinfo { display: grid; gap: 2px; min-width: 0; }
+  .bcx-file-name { overflow-wrap: anywhere; }
+  .bcx-file-meta { font-size: 12px; opacity: 0.75; }
+  .bcx-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    margin: 12px 0;
+  }
+  .bcx-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.35;
+    min-width: 0;
+  }
+  .bcx-check input { margin-top: 2px; flex: 0 0 auto; }
+  .bcx-actions { flex-wrap: wrap; }
+  .bcx-shortcuts { font-size: 12px; opacity: 0.7; margin: 8px 0 4px; }
+  .bcx-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .bcx-kpi {
+    border: 1px solid var(--bcx-line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .bcx-kpi span { font-size: 12px; opacity: 0.75; }
+  .bcx-kpi strong { font-size: 18px; overflow-wrap: anywhere; }
+  .bcx-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    opacity: 0.85;
+  }
+  .bcx-error {
+    border: 1px solid rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.08);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .bcx-error-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .bcx-error-msg { margin: 8px 0; font-size: 14px; }
+  .bcx-error-pre {
+    margin: 0;
+    padding: 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .bcx-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .bcx-row {
+    border: 1px solid var(--bcx-line);
+    border-radius: 10px;
+    padding: 11px 12px;
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+  }
+  .bcx-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .bcx-row-label { font-size: 13px; font-weight: 700; }
+  .bcx-row-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.45;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+  }
+  .bcx-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bcx-row-actions .tu-btn { padding: 5px 9px; font-size: 12px; }
+  .bcx-empty {
+    border: 1px dashed var(--bcx-line);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    font-size: 13px;
+    opacity: 0.8;
+    grid-column: 1 / -1;
+  }
+  .bcx-table-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+    border: 1px solid var(--bcx-line);
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .bcx-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .bcx-table th,
+  .bcx-table td {
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--bcx-line);
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+  .bcx-table td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .bcx-table tr:last-child td { border-bottom: 0; }
+  .bcx-table .is-error td { color: #f87171; white-space: normal; }
+  .bcx-batch-note { font-size: 12px; opacity: 0.75; margin: 0 0 10px; }
+  .bcx-bits-card {
+    border: 1px solid var(--bcx-line);
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 12px;
+  }
+  .bcx-bits-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .bcx-bits-kicker { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.65; }
+  .bcx-bits-title { font-size: 14px; }
+  .bcx-bitline {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 15px;
+    line-height: 1.7;
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--bcx-code);
+    color: var(--bcx-code-text);
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+  .bcx-bitline span.on { color: #93c5fd; }
+  .bcx-bit-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .bcx-bit-meta div {
+    border: 1px solid var(--bcx-line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-width: 0;
+  }
+  .bcx-bit-meta span { display: block; font-size: 11px; opacity: 0.7; margin-bottom: 3px; }
+  .bcx-bit-meta b { font-size: 13px; overflow-wrap: anywhere; word-break: break-all; }
+  .bcx-bit-msg { font-size: 13px; color: #f87171; margin: 9px 0 0; }
+  .bcx-note { font-size: 12px; opacity: 0.72; line-height: 1.55; margin: 12px 0 0; }
+  [hidden] { display: none !important; }
+  @media (max-width: 720px) {
+    .bcx-top-grid,
+    .bcx-controls,
+    .bcx-rows { grid-template-columns: 1fr; }
+    .bcx-kpis,
+    .bcx-bit-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bcx-outhead { align-items: flex-start; }
+    .bcx-actions { width: 100%; }
+  }
+</style>
+
 <script>
-  import { convertBase } from '../../lib/web-tools';
+  import {
+    convertNumberBase,
+    convertBaseBatch,
+    formatConversionReport,
+    formatBatchReport,
+    buildBitView,
+    baseDownloadName,
+    STANDARD_BASES,
+    type BaseOptions,
+    type BitWidth,
+    type ConversionResult,
+  } from '../../lib/base-converter';
 
-  const TARGETS: Array<{ base: number; label: string }> = [
-    { base: 2, label: 'Binary (2)' },
-    { base: 8, label: 'Octal (8)' },
-    { base: 10, label: 'Decimal (10)' },
-    { base: 16, label: 'Hexadecimal (16)' },
-    { base: 36, label: 'Base 36' },
-  ];
+  function copyText(text: string): Promise<boolean> {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text: string): boolean {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+  function downloadText(name: string, text: string) {
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
-  for (const root of document.querySelectorAll<HTMLElement>('.bc')) {
-    const input = root.querySelector<HTMLInputElement>('.bc-in')!;
-    const from = root.querySelector<HTMLSelectElement>('.bc-from')!;
-    const rowsEl = root.querySelector<HTMLElement>('.bc-rows')!;
-    const status = root.querySelector<HTMLElement>('.bc-status')!;
-    let rows: Array<{ k: string; v: string }> = [];
+  for (const root of document.querySelectorAll<HTMLElement>('.bcx')) {
+    const fromSel = root.querySelector<HTMLSelectElement>('.bcx-from')!;
+    const customWrap = root.querySelector<HTMLElement>('.bcx-custom-wrap')!;
+    const customInput = root.querySelector<HTMLInputElement>('.bcx-custom')!;
+    const extraInput = root.querySelector<HTMLInputElement>('.bcx-extra')!;
+    const widthSel = root.querySelector<HTMLSelectElement>('.bcx-width')!;
+    const ta = root.querySelector<HTMLTextAreaElement>('.bcx-in')!;
+    const upper = root.querySelector<HTMLInputElement>('.bcx-upper')!;
+    const prefix = root.querySelector<HTMLInputElement>('.bcx-prefix')!;
+    const group = root.querySelector<HTMLInputElement>('.bcx-group')!;
+    const batchChk = root.querySelector<HTMLInputElement>('.bcx-batch')!;
+    const rowsEl = root.querySelector<HTMLElement>('.bcx-rows')!;
+    const batchWrap = root.querySelector<HTMLElement>('.bcx-batch-wrap')!;
+    const tbody = root.querySelector<HTMLElement>('.bcx-tbody')!;
+    const batchNote = root.querySelector<HTMLElement>('.bcx-batch-note')!;
+    const status = root.querySelector<HTMLElement>('.bcx-status')!;
+    const errorBox = root.querySelector<HTMLElement>('.bcx-error')!;
+    const errorTitle = root.querySelector<HTMLElement>('.bcx-error-title')!;
+    const errorMsg = root.querySelector<HTMLElement>('.bcx-error-msg')!;
+    const errorPre = root.querySelector<HTMLElement>('.bcx-error-pre')!;
+    const jumpBtn = root.querySelector<HTMLButtonElement>('.bcx-jump')!;
+    const copyAllBtn = root.querySelector<HTMLButtonElement>('.bcx-copy-all')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.bcx-dl')!;
+    const bitsLine = root.querySelector<HTMLElement>('.bcx-bitline')!;
+    const bitsCopy = root.querySelector<HTMLButtonElement>('.bcx-bits-copy')!;
+    const bitWidthEl = root.querySelector<HTMLElement>('.bcx-bit-width')!;
+    const bitUnsigned = root.querySelector<HTMLElement>('.bcx-bit-unsigned')!;
+    const bitSigned = root.querySelector<HTMLElement>('.bcx-bit-signed')!;
+    const bitHex = root.querySelector<HTMLElement>('.bcx-bit-hex')!;
+    const bitMsg = root.querySelector<HTMLElement>('.bcx-bit-msg')!;
+    const kBase = root.querySelector<HTMLElement>('.bcx-k-base')!;
+    const kBits = root.querySelector<HTMLElement>('.bcx-k-bits')!;
+    const kBytes = root.querySelector<HTMLElement>('.bcx-k-bytes')!;
+    const kSigned = root.querySelector<HTMLElement>('.bcx-k-signed')!;
+    const stCount = root.querySelector<HTMLElement>('.bcx-st-count')!;
+    const stOk = root.querySelector<HTMLElement>('.bcx-st-ok')!;
+    const stErr = root.querySelector<HTMLElement>('.bcx-st-err')!;
+    const stDigits = root.querySelector<HTMLElement>('.bcx-st-digits')!;
+    const stTime = root.querySelector<HTMLElement>('.bcx-st-time')!;
+    const statsBar = root.querySelector<HTMLElement>('.bcx-stats')!;
+    const drop = root.querySelector<HTMLElement>('.bcx-drop')!;
+    const fileInput = root.querySelector<HTMLInputElement>('.bcx-file')!;
+    const fileCard = root.querySelector<HTMLElement>('.bcx-filecard')!;
+    const fileNameEl = root.querySelector<HTMLElement>('.bcx-file-name')!;
+    const fileMetaEl = root.querySelector<HTMLElement>('.bcx-file-meta')!;
 
-    const render = () => {
+    let lastSingle: ConversionResult | null = null;
+    let lastReport = '';
+    let lastBatchReport = '';
+    let currentErrorIndex: number | null = null;
+    let sourceName = '';
+    let lastBatch = false;
+
+    const setStatus = (msg: string, kind: 'ok' | 'bad' | '' = '') => {
+      status.textContent = msg;
+      status.className = `tu-status bcx-status${kind ? ' ' + kind : ''}`;
+    };
+
+    const options = (): BaseOptions => {
+      const extraRaw = extraInput.value.trim();
+      const extra = extraRaw ? Number(extraRaw) : null;
+      return {
+        uppercase: upper.checked,
+        prefix: prefix.checked,
+        group: group.checked,
+        extraBase: extra && Number.isInteger(extra) && extra >= 2 && extra <= 36 ? extra : null,
+        bitWidth: widthSel.value as BitWidth,
+      };
+    };
+
+    const resolveBase = (): number | 'auto' => {
+      if (fromSel.value === 'auto') return 'auto';
+      if (fromSel.value === 'custom') {
+        const n = Number(customInput.value);
+        return Number.isInteger(n) && n >= 2 && n <= 36 ? n : 10;
+      }
+      return Number(fromSel.value);
+    };
+
+    const showError = (result: ConversionResult) => {
+      if (!result.error) {
+        errorBox.hidden = true;
+        return;
+      }
+      const e = result.error;
+      currentErrorIndex = e.index;
+      errorTitle.textContent = 'Number error';
+      errorMsg.textContent = `Line ${e.line}, column ${e.column} — ${e.message}`;
+      errorPre.textContent = e.snippet;
+      errorBox.hidden = false;
+    };
+
+    const renderBits = (value: bigint | undefined) => {
+      if (value === undefined) {
+        bitsLine.textContent = '—';
+        bitWidthEl.textContent = '—';
+        bitUnsigned.textContent = '—';
+        bitSigned.textContent = '—';
+        bitHex.textContent = '—';
+        bitMsg.hidden = true;
+        bitsCopy.disabled = true;
+        return;
+      }
+      const view = buildBitView(value, options().bitWidth || 'auto');
+      bitWidthEl.textContent = `${view.width}-bit`;
+      if (!view.ok) {
+        bitsLine.textContent = '—';
+        bitUnsigned.textContent = '—';
+        bitSigned.textContent = '—';
+        bitHex.textContent = '—';
+        bitMsg.textContent = view.message || 'Value does not fit the selected width.';
+        bitMsg.hidden = false;
+        bitsCopy.disabled = true;
+        return;
+      }
+      bitMsg.hidden = true;
+      const html = view.groupedBits
+        .split('')
+        .map((ch) => (ch === '1' ? '<span class="on">1</span>' : ch === '0' ? '<span>0</span>' : ' '))
+        .join('');
+      bitsLine.innerHTML = html;
+      bitUnsigned.textContent = view.unsignedDecimal;
+      bitSigned.textContent = view.signedDecimal;
+      bitHex.textContent = view.hexBytes;
+      bitsCopy.disabled = false;
+      bitsCopy.dataset.bits = view.groupedBits;
+    };
+
+    const resetKpis = () => {
+      kBase.textContent = '—';
+      kBits.textContent = '—';
+      kBytes.textContent = '—';
+      kSigned.textContent = '—';
+    };
+
+    const renderSingle = (result: ConversionResult) => {
+      lastSingle = result;
+      lastBatch = false;
+      rowsEl.hidden = false;
+      batchWrap.hidden = true;
       rowsEl.innerHTML = '';
-      for (const r of rows) {
+      if (!result.ok) {
+        showError(result);
+        renderBits(undefined);
+        resetKpis();
+        stCount.textContent = '1';
+        stOk.textContent = '0';
+        stErr.textContent = '1';
+        stDigits.textContent = '0';
+        copyAllBtn.disabled = true;
+        dlBtn.disabled = true;
+        lastReport = '';
+        return;
+      }
+      errorBox.hidden = true;
+      currentErrorIndex = null;
+      kBase.textContent = result.fromBase ? `Base ${result.fromBase}` : '—';
+      kBits.textContent = `${result.stats.bitLength} bits`;
+      kBytes.textContent = `${result.stats.bytes}`;
+      kSigned.textContent = result.bits && result.bits.ok ? result.bits.signedDecimal : (result.value !== undefined ? result.value.toString() : '—');
+      stCount.textContent = '1';
+      stOk.textContent = '1';
+      stErr.textContent = '0';
+      stDigits.textContent = String(result.stats.digits);
+      renderBits(result.value);
+
+      for (const r of result.results) {
         const row = document.createElement('div');
-        row.className = 'tu-row';
-        const left = document.createElement('div');
-        const k = document.createElement('div');
-        k.className = 'k';
-        k.textContent = r.k;
-        const v = document.createElement('div');
-        v.className = 'v';
-        v.style.wordBreak = 'break-all';
-        v.textContent = r.v;
-        left.append(k, v);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tu-btn';
-        btn.textContent = 'Copy';
-        btn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(r.v);
-            status.textContent = 'Copied ' + r.k + '.';
-            status.className = 'tu-status bc-status ok';
-          } catch {
-            status.textContent = 'Copy blocked — select the text manually.';
-            status.className = 'tu-status bc-status bad';
-          }
+        row.className = 'bcx-row';
+        row.dataset.base = String(r.base);
+
+        const top = document.createElement('div');
+        top.className = 'bcx-row-top';
+        const label = document.createElement('span');
+        label.className = 'bcx-row-label';
+        label.textContent = r.label;
+        const acts = document.createElement('div');
+        acts.className = 'bcx-row-actions';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'tu-btn bcx-row-copy';
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', async () => {
+          const ok = await copyText(r.value);
+          setStatus(ok ? `Copied ${r.label}.` : 'Copy blocked — select the value manually.', ok ? 'ok' : 'bad');
         });
-        row.append(left, btn);
+
+        const useBtn = document.createElement('button');
+        useBtn.type = 'button';
+        useBtn.className = 'tu-btn bcx-row-use';
+        useBtn.textContent = 'Use';
+        useBtn.title = `Use this ${r.label} value as the new input`;
+        useBtn.addEventListener('click', () => {
+          ta.value = r.plain;
+          fromSel.value = String(r.base);
+          customWrap.hidden = true;
+          run();
+          setStatus(`Switched input to base ${r.base}.`, 'ok');
+        });
+
+        acts.append(copyBtn, useBtn);
+        top.append(label, acts);
+
+        const val = document.createElement('div');
+        val.className = 'bcx-row-val';
+        val.textContent = r.value;
+
+        row.append(top, val);
         rowsEl.append(row);
+      }
+
+      lastReport = formatConversionReport(result);
+      copyAllBtn.disabled = false;
+      dlBtn.disabled = false;
+    };
+
+    const renderBatch = (text: string, base: number | 'auto', opts: BaseOptions) => {
+      const batch = convertBaseBatch(text, base, opts);
+      lastBatch = true;
+      lastSingle = null;
+      errorBox.hidden = true;
+      rowsEl.hidden = true;
+      batchWrap.hidden = false;
+      tbody.innerHTML = '';
+      const extra = opts.extraBase && ![2, 8, 10, 16, 36].includes(opts.extraBase) ? opts.extraBase : null;
+
+      const headRow = root.querySelector<HTMLElement>('.bcx-table thead tr');
+      if (headRow) {
+        let th = headRow.querySelector<HTMLElement>('.bcx-extra-head');
+        if (extra) {
+          if (!th) {
+            th = document.createElement('th');
+            th.className = 'bcx-extra-head';
+            headRow.append(th);
+          }
+          th.textContent = `Base ${extra}`;
+        } else if (th) {
+          th.remove();
+        }
+      }
+
+      for (const row of batch.rows) {
+        const tr = document.createElement('tr');
+        if (!row.ok) {
+          tr.className = 'is-error';
+          const cell1 = document.createElement('td');
+          cell1.textContent = `${row.line}`;
+          const cell2 = document.createElement('td');
+          cell2.textContent = row.input;
+          const cell3 = document.createElement('td');
+          cell3.colSpan = extra ? 6 : 5;
+          cell3.textContent = `Error: ${row.error?.message || 'invalid input'} (column ${row.error?.column ?? 1})`;
+          tr.append(cell1, cell2, cell3);
+        } else {
+          const get = (b: number) => row.results.find((r) => r.base === b)?.value ?? '';
+          const vals = [`${row.line}`, row.input, get(2), get(8), get(10), get(16), get(36)];
+          for (const v of vals) {
+            const td = document.createElement('td');
+            td.textContent = v;
+            tr.append(td);
+          }
+          if (extra) {
+            const td = document.createElement('td');
+            td.textContent = get(extra);
+            tr.append(td);
+          }
+        }
+        tbody.append(tr);
+      }
+      const firstOk = batch.rows.find((r) => r.ok);
+      if (firstOk) {
+        kBase.textContent = firstOk.base ? `Base ${firstOk.base}` : '—';
+        const bits = buildBitView(firstOk.value!, opts.bitWidth || 'auto');
+        kBits.textContent = `${bits.bitLength} bits`;
+        kBytes.textContent = `${bits.bytes}`;
+        kSigned.textContent = bits.ok ? bits.signedDecimal : firstOk.value!.toString();
+        renderBits(firstOk.value);
+        stDigits.textContent = String(firstOk.results.find((r) => r.base === 10)?.digits ?? 0);
+      } else {
+        resetKpis();
+        renderBits(undefined);
+        stDigits.textContent = '0';
+      }
+      stCount.textContent = String(batch.total);
+      stOk.textContent = String(batch.okCount);
+      stErr.textContent = String(batch.errorCount);
+      batchNote.textContent = `Converted ${batch.okCount} of ${batch.total} values. Each line is parsed independently${extra ? ` and includes base ${extra}.` : '.'}`;
+      lastBatchReport = formatBatchReport(batch);
+      copyAllBtn.disabled = batch.total === 0;
+      dlBtn.disabled = batch.total === 0;
+      if (batch.errorCount > 0) {
+        setStatus(`${batch.errorCount} line${batch.errorCount === 1 ? '' : 's'} could not be converted — see the highlighted rows.`, 'bad');
+      } else if (batch.total > 0) {
+        setStatus(`Converted ${batch.total} value${batch.total === 1 ? '' : 's'} locally.`, 'ok');
       }
     };
 
     const run = () => {
-      const base = Number(from.value);
-      const raw = input.value.trim();
-      if (!raw) {
-        rows = [];
-        render();
-        status.textContent = '';
+      const started = performance.now();
+      const raw = ta.value;
+      const base = resolveBase();
+      const opts = options();
+      if (!raw.trim()) {
+        rowsEl.hidden = false;
+        batchWrap.hidden = true;
+        rowsEl.innerHTML = '<div class="bcx-empty">Type a number, pick a sample chip, or drop a text file to convert.</div>';
+        errorBox.hidden = true;
+        resetKpis();
+        renderBits(undefined);
+        copyAllBtn.disabled = true;
+        dlBtn.disabled = true;
+        lastSingle = null;
+        lastBatch = false;
+        lastReport = '';
+        lastBatchReport = '';
+        statsBar.hidden = true;
+        setStatus('', '');
         return;
       }
-      const out: Array<{ k: string; v: string }> = [];
-      for (const t of TARGETS) {
-        const res = convertBase(raw, base, t.base);
-        if (!res.ok) {
-          rows = [];
-          render();
-          status.textContent = res.message;
-          status.className = 'tu-status bc-status bad';
-          return;
+      statsBar.hidden = false;
+      const nonEmpty = raw.split(/\r?\n/).filter((l) => l.trim()).length;
+      const useBatch = batchChk.checked || nonEmpty > 1;
+      if (useBatch) {
+        renderBatch(raw, base, opts);
+      } else {
+        const result = convertNumberBase(raw, base, opts);
+        renderSingle(result);
+        if (!result.ok) {
+          setStatus(`Could not convert: ${result.error?.message || 'invalid input'}`, 'bad');
+        } else {
+          setStatus('Converted locally — nothing left this browser.', 'ok');
         }
-        out.push({ k: t.label, v: res.value });
       }
-      rows = out;
-      render();
-      status.textContent = 'Converted — nothing left your browser.';
-      status.className = 'tu-status bc-status ok';
+      stTime.textContent = `${Math.max(0.1, performance.now() - started).toFixed(1)} ms`;
     };
 
-    input.addEventListener('input', run);
-    from.addEventListener('change', run);
-    root.querySelector('.bc-clear')!.addEventListener('click', () => {
-      input.value = '';
+    fromSel.addEventListener('change', () => {
+      customWrap.hidden = fromSel.value !== 'custom';
       run();
     });
+    customInput.addEventListener('input', () => run());
+    extraInput.addEventListener('input', () => run());
+    widthSel.addEventListener('change', () => run());
+    upper.addEventListener('change', () => run());
+    prefix.addEventListener('change', () => run());
+    group.addEventListener('change', () => run());
+    batchChk.addEventListener('change', () => run());
+    ta.addEventListener('input', () => run());
+    ta.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        run();
+      }
+    });
+
+    root.querySelector('.bcx-run')!.addEventListener('click', () => run());
+    root.querySelector('.bcx-clear')!.addEventListener('click', () => {
+      ta.value = '';
+      sourceName = '';
+      fileCard.hidden = true;
+      run();
+      ta.focus();
+    });
+    root.querySelector('.bcx-sample')!.addEventListener('click', () => {
+      ta.value = '255';
+      fromSel.value = '10';
+      customWrap.hidden = true;
+      batchChk.checked = false;
+      extraInput.value = '';
+      widthSel.value = 'auto';
+      upper.checked = true;
+      prefix.checked = true;
+      group.checked = false;
+      run();
+      setStatus('Loaded sample 255 in decimal.', 'ok');
+    });
+
+    root.querySelector('.bcx-swap')!.addEventListener('click', () => {
+      const value = lastSingle && lastSingle.ok ? lastSingle.value : undefined;
+      if (value === undefined) {
+        setStatus('Convert a single number first, then switch the decimal result into the input.', 'bad');
+        return;
+      }
+      ta.value = value.toString();
+      fromSel.value = '10';
+      customWrap.hidden = true;
+      batchChk.checked = false;
+      run();
+      setStatus('Decimal result moved into the input as base 10.', 'ok');
+    });
+
+    const chips = root.querySelectorAll<HTMLButtonElement>('.bcx-chip');
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const kind = chip.dataset.sample || '255';
+        if (kind === 'batch') {
+          ta.value = '255\n0xFF\n0b1010_1010\n-42\n0o755';
+          fromSel.value = 'auto';
+          customWrap.hidden = true;
+          batchChk.checked = true;
+          run();
+          return;
+        }
+        if (kind === '255') {
+          ta.value = '255';
+          fromSel.value = '10';
+        } else if (kind === '0xFF') {
+          ta.value = '0xFF';
+          fromSel.value = 'auto';
+        } else if (kind === '-42') {
+          ta.value = '-42';
+          fromSel.value = '10';
+        } else {
+          ta.value = '340282366920938463463374607431768211455';
+          fromSel.value = '10';
+        }
+        customWrap.hidden = true;
+        batchChk.checked = false;
+        run();
+        setStatus(`Loaded ${chip.textContent}.`, 'ok');
+      });
+    });
+
+    copyAllBtn.addEventListener('click', async () => {
+      const text = lastBatch ? lastBatchReport : lastReport;
+      if (!text) return;
+      const ok = await copyText(text);
+      setStatus(ok ? 'Copied all results.' : 'Copy blocked — download the text file instead.', ok ? 'ok' : 'bad');
+    });
+
+    dlBtn.addEventListener('click', () => {
+      const text = lastBatch ? lastBatchReport : lastReport;
+      if (!text) return;
+      downloadText(baseDownloadName(sourceName), text);
+      setStatus('Downloaded the conversion report.', 'ok');
+    });
+
+    bitsCopy.addEventListener('click', async () => {
+      const bits = bitsCopy.dataset.bits || '';
+      if (!bits) return;
+      const ok = await copyText(bits);
+      setStatus(ok ? 'Copied two\'s complement bits.' : 'Copy blocked — select the bits manually.', ok ? 'ok' : 'bad');
+    });
+
+    jumpBtn.addEventListener('click', () => {
+      if (currentErrorIndex === null) return;
+      ta.focus();
+      const idx = Math.max(0, Math.min(currentErrorIndex, ta.value.length));
+      ta.setSelectionRange(idx, Math.min(idx + 1, ta.value.length));
+      ta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+
+    const loadFile = (file: File) => {
+      if (file.size > 5 * 1024 * 1024) {
+        setStatus('That file is larger than 5 MB. Split it into smaller files.', 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        sourceName = file.name;
+        fileNameEl.textContent = file.name;
+        fileMetaEl.textContent = `${Math.max(1, Math.round(file.size / 1024))} KB · loaded locally`;
+        fileCard.hidden = false;
+        ta.value = String(reader.result || '');
+        const lines = ta.value.split(/\r?\n/).filter((l) => l.trim()).length;
+        batchChk.checked = lines > 1;
+        const first = ta.value.trim();
+        if (/^[-+]?0[xbo]/i.test(first)) fromSel.value = 'auto';
+        customWrap.hidden = fromSel.value !== 'custom';
+        run();
+      };
+      reader.onerror = () => setStatus('Could not read that file in this browser.', 'bad');
+      reader.readAsText(file);
+    };
+    drop.addEventListener('click', () => fileInput.click());
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (file) loadFile(file);
+      fileInput.value = '';
+    });
+    (['dragenter', 'dragover'] as const).forEach((evt) => {
+      drop.addEventListener(evt, (e) => {
+        e.preventDefault();
+        drop.classList.add('is-drag');
+      });
+    });
+    (['dragleave', 'drop'] as const).forEach((evt) => {
+      drop.addEventListener(evt, (e) => {
+        e.preventDefault();
+        drop.classList.remove('is-drag');
+      });
+    });
+    drop.addEventListener('drop', (e) => {
+      const file = (e as DragEvent).dataTransfer?.files?.[0];
+      if (file) loadFile(file);
+    });
+    root.querySelector('.bcx-file-remove')!.addEventListener('click', () => {
+      sourceName = '';
+      fileCard.hidden = true;
+    });
+
+    root.dataset.bases = STANDARD_BASES.map((b) => b.base).join(',');
     run();
+    setStatus('Ready — 255 in decimal is shown in every base.', 'ok');
   }
 </script>
