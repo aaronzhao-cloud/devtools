@@ -1,204 +1,914 @@
 ---
 import '../../styles/tool-ui.css';
+import {
+  convertBoard,
+  meetingPlanner,
+  dstTransitionNear,
+  formatDayShift,
+  formatBoardReport,
+  buildIcs,
+  icsDownloadName,
+  formatTimeLabel,
+  DEFAULT_ZONES,
+  MAX_ZONES,
+  POPULAR_ZONES,
+  TZ_SCENARIOS,
+  type DstTransition,
+  type ZoneRow,
+} from '../../lib/timezone-converter';
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Static first paint (matches the first scenario chip); the browser then switches to the
+// visitor's own zone and current time when there are no share-link parameters.
+const ssrDate = '2026-12-30';
+const ssrTime = '09:00';
+const ssrFrom = 'America/New_York';
+const ssrZones = DEFAULT_ZONES;
+const ssrWs = '09:00';
+const ssrWe = '18:00';
+const ssrBoard = convertBoard(ssrDate, ssrTime, ssrFrom, ssrZones, { workStart: ssrWs, workEnd: ssrWe });
+if (!ssrBoard.ok) throw new Error(ssrBoard.message);
+const ssrPlanner = meetingPlanner(ssrDate, ssrFrom, ssrZones, ssrWs, ssrWe, false);
+if (!ssrPlanner.ok) throw new Error(ssrPlanner.message);
+const ssrTransitions: DstTransition[] = [];
+for (const tz of [ssrFrom, ...ssrZones]) {
+  const t = dstTransitionNear(ssrDate, tz, 30);
+  if (t && !ssrTransitions.some((x) => x.tz === t.tz && x.localDate === t.localDate)) ssrTransitions.push(t);
+}
+const shortDiff = (minutes: number): string => {
+  if (minutes === 0) return 'Same time';
+  const abs = Math.abs(minutes);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return `${minutes > 0 ? '+' : '-'}${h ? `${h}h` : ''}${m ? `${h ? ' ' : ''}${m}m` : ''}`;
+};
+const statusText: Record<string, string> = { work: 'Working hours', off: 'Off hours', night: 'Night' };
+const rowHtml = (r: ZoneRow, idx: number, anchorCityName: string) => `
+  <div class="tzx-row${r.isAnchor ? ' is-anchor' : ''} tzx-st-${r.workStatus}" data-tz="${esc(r.tz)}" data-idx="${idx}">
+    <div class="tzx-row-city">
+      <div class="tzx-city-line">
+        <strong class="tzx-city">${esc(r.city)}</strong>
+        ${r.isAnchor ? '<span class="tzx-tag tzx-tag-anchor">Anchor</span>' : ''}
+        ${r.dst ? '<span class="tzx-tag tzx-tag-dst">DST</span>' : ''}
+        ${r.dayShift !== 0 ? `<span class="tzx-tag tzx-tag-shift">${esc(formatDayShift(r.dayShift))}</span>` : ''}
+      </div>
+      <div class="tzx-row-sub">${esc(r.region)} · <span class="tzx-iana">${esc(r.tz)}</span></div>
+    </div>
+    <div class="tzx-row-time">
+      <div class="tzx-time">${esc(r.timeDisplay)}</div>
+      <div class="tzx-date">${esc(r.datePretty)}</div>
+    </div>
+    <div class="tzx-row-meta">
+      <div class="tzx-chiprow">
+        <span class="tzx-off">${esc(r.offsetLabel)}</span>
+        ${r.abbreviation && r.abbreviation !== r.offsetLabel ? `<span class="tzx-abbr">${esc(r.abbreviation)}</span>` : ''}
+        ${r.isAnchor ? '' : `<span class="tzx-diff" title="Offset compared with ${esc(anchorCityName)}">${esc(shortDiff(r.diffMinutes))}</span>`}
+        <span class="tzx-work tzx-work-${r.workStatus}">${statusText[r.workStatus]}</span>
+      </div>
+      <div class="tzx-nowline">Now in ${esc(r.city)}: <span class="tzx-now-val">—</span></div>
+    </div>
+    <div class="tzx-row-act">
+      <label class="tzx-edit" title="Type a local time here to pivot every zone to that moment">
+        <span class="tzx-edit-label">Edit time</span>
+        <input class="tzx-row-input" type="time" value="${esc(r.time24)}" aria-label="Local time in ${esc(r.city)}" />
+      </label>
+      ${r.isAnchor ? '' : `<button class="tzx-remove" type="button" data-remove="${esc(r.tz)}" aria-label="Remove ${esc(r.city)}" title="Remove ${esc(r.city)}">×</button>`}
+    </div>
+  </div>`;
+const anchorInitials = ssrBoard.rows[0];
+const ssrRowsHtml = ssrBoard.rows.map((r, i) => rowHtml(r, i, anchorInitials.city)).join('');
+const ssrPlannerHead = ssrPlanner.rows
+  .map((row) => `<th scope="col" title="${esc(row.tz)} · ${esc(row.offsetLabel)}"><span class="tzx-ph-city">${esc(row.city)}</span><span class="tzx-ph-off">${esc(row.offsetLabel)}</span></th>`)
+  .join('');
+const ssrPlannerBody = Array.from({ length: 24 }, (_, h) => {
+  const allWork = ssrPlanner.allWorkHours.includes(h);
+  const cells = ssrPlanner.rows
+    .map((row) => {
+      const c = row.cells[h];
+      return `<td class="tzx-cell tzx-cell-${c.status}${c.dayShift !== 0 ? ' tzx-cell-shift' : ''}" title="${esc(row.city)} ${esc(c.label)}${c.dayShift !== 0 ? ' (' + esc(formatDayShift(c.dayShift)) + ')' : ''}">${esc(c.label)}</td>`;
+    })
+    .join('');
+  return `<tr class="tzx-prow${allWork ? ' is-overlap' : ''}" data-hour="${h}"><th scope="row" class="tzx-hhour">${esc(formatTimeLabel(h, 0, false))}</th>${cells}</tr>`;
+}).join('');
 ---
 
-<div class="tu tz">
-  <div class="tu-pane">
-    <span class="tu-head">Convert a date & time</span>
-    <div class="tu-row2">
-      <label class="tu-field" style="max-width:170px">Date
-        <input class="tz-date" type="date" />
-      </label>
-      <label class="tu-field" style="max-width:130px">Time
-        <input class="tz-time" type="time" />
-      </label>
-      <label class="tu-field" style="flex:1.3;min-width:200px">From timezone
-        <select class="tz-from"></select>
-      </label>
-      <button class="tu-btn tz-swap" type="button" title="Swap timezones" aria-label="Swap timezones" style="margin-bottom:2px">⇄</button>
-      <label class="tu-field" style="flex:1.3;min-width:200px">To timezone
-        <select class="tz-to"></select>
-      </label>
+<div class="tu tzx" data-tzx data-max-zones={MAX_ZONES}>
+  <div class="tu-pane tzx-top">
+    <div class="tzx-head">
+      <span class="tu-head">Time zone converter &amp; meeting planner</span>
+      <span class="tzx-pill">All IANA zones · DST-aware · runs in your browser</span>
     </div>
-    <div class="tu-btns">
-      <button class="tu-btn tz-now" type="button">Set to now</button>
+    <div class="tzx-chips" role="group" aria-label="Example scenarios">
+      {TZ_SCENARIOS.map((s, i) => (
+        <button class="tzx-chip" type="button" data-scenario={i}>{s.label}</button>
+      ))}
     </div>
-    <p class="tu-status tz-status" role="status"></p>
+    <div class="tzx-controls">
+      <label class="tzx-field">Date
+        <input class="tzx-date" type="date" value={ssrDate} min="0001-01-01" max="9999-12-31" aria-label="Date" />
+      </label>
+      <label class="tzx-field">Time
+        <input class="tzx-timein" type="time" value={ssrTime} aria-label="Time" />
+      </label>
+      <label class="tzx-field tzx-field-from">
+        <span>Anchor time zone (from)</span>
+        <select class="tzx-from" aria-label="Anchor time zone">
+          {POPULAR_ZONES.map((z) => (
+            <option value={z.id} selected={z.id === ssrFrom}>{z.label}</option>
+          ))}
+        </select>
+      </label>
+      <button class="tu-btn tzx-now" type="button">Set to now</button>
+      <div class="tzx-seg" role="group" aria-label="Clock format">
+        <button class="tzx-fmt is-on" type="button" data-h12="0" aria-pressed="true">24h</button>
+        <button class="tzx-fmt" type="button" data-h12="1" aria-pressed="false">12h</button>
+      </div>
+    </div>
+    <div class="tzx-addline">
+      <label class="tzx-field tzx-field-add">
+        <span>Add a city or time zone</span>
+        <input class="tzx-add-input" type="text" list="tzx-zone-list" placeholder="e.g. Tokyo, Paris, Asia/Kolkata, UTC" autocomplete="off" aria-label="Add a city or time zone" />
+      </label>
+      <datalist id="tzx-zone-list">
+        {POPULAR_ZONES.map((z) => (
+          <option value={z.id} label={z.label}></option>
+        ))}
+      </datalist>
+      <button class="tu-btn tzx-add-btn" type="button">Add zone</button>
+      <div class="tzx-quickadds" role="group" aria-label="Quick add">
+        {['New York', 'London', 'Berlin', 'Dubai', 'Singapore', 'Tokyo', 'Sydney', 'Mumbai', 'São Paulo'].map((c) => (
+          <button class="tzx-qadd" type="button" data-qadd={c}>{c}</button>
+        ))}
+      </div>
+    </div>
+    <div class="tu-btns tzx-actions">
+      <button class="tu-btn primary tzx-recalc" type="button">Convert</button>
+      <button class="tu-btn tzx-copy" type="button">Copy summary</button>
+      <button class="tu-btn tzx-ics" type="button">Download .ics</button>
+      <button class="tu-btn tzx-dl" type="button">Download .txt</button>
+      <button class="tu-btn tzx-link" type="button">Copy share link</button>
+      <button class="tu-btn tzx-reset" type="button">Reset</button>
+    </div>
+    <p class="tu-status tzx-status" role="status">Pick a date, time and anchor zone — every row updates instantly. Type a time in any row to pivot all zones to that moment.</p>
   </div>
 
-  <div class="tz-cards">
-    <div class="tz-card">
-      <div class="tz-card-head"><span class="tz-from-city">From</span><span class="tz-from-off tu-badge"></span></div>
-      <div class="tz-time-big tz-from-time">—</div>
-      <div class="tz-date-line tz-from-date"></div>
-    </div>
-    <div class="tz-arrow" aria-hidden="true">→</div>
-    <div class="tz-card tz-card-to">
-      <div class="tz-card-head"><span class="tz-to-city">To</span><span class="tz-to-off tu-badge ok"></span></div>
-      <div class="tz-time-big tz-to-time">—</div>
-      <div class="tz-date-line tz-to-date"></div>
-    </div>
+  <div class="tzx-error" hidden role="alert">
+    <strong class="tzx-error-title">Time zone error</strong>
+    <p class="tzx-error-msg"></p>
   </div>
-  <div class="tz-diff" aria-live="polite"></div>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">World clock · right now</span>
-    <div class="tz-world tu-kv"></div>
+  <div class="tzx-dst-alert" hidden>
+    <strong>Upcoming clock change</strong>
+    <ul class="tzx-dst-list"></ul>
+  </div>
+  <div class="tzx-notes" hidden></div>
+
+  <div class="tu-pane tzx-board-pane">
+    <div class="tzx-head">
+      <span class="tu-head">Converted times <span class="tzx-board-title">{anchorInitials.datePretty} · {anchorInitials.timeDisplay} {anchorInitials.offsetLabel}</span></span>
+      <span class="tzx-pill tzx-count">{ssrBoard.rows.length} zones shown</span>
+    </div>
+    <div class="tzx-rows" data-tzx-rows set:html={ssrRowsHtml}></div>
+  </div>
+
+  <div class="tu-pane tzx-planner-pane">
+    <div class="tzx-head">
+      <span class="tu-head">Meeting planner</span>
+      <span class="tzx-pill">Green = inside working hours · highlighted row = every zone free</span>
+    </div>
+    <div class="tzx-workhours">
+      <label class="tzx-field">Working hours start
+        <input class="tzx-ws" type="time" value={ssrWs} aria-label="Working hours start" />
+      </label>
+      <label class="tzx-field">Working hours end
+        <input class="tzx-we" type="time" value={ssrWe} aria-label="Working hours end" />
+      </label>
+      <span class="tzx-workhint">Same start and end = 24-hour window. Wrap past midnight (22:00–06:00) works for night shifts.</span>
+    </div>
+    <p class="tzx-planner-msg" aria-live="polite">{ssrPlanner.message}</p>
+    <div class="tzx-windows" role="group" aria-label="Overlap windows"></div>
+    <div class="tzx-grid-wrap">
+      <table class="tzx-grid">
+        <thead>
+          <tr>
+            <th scope="col" class="tzx-hhour">Anchor hour</th>
+            <Fragment set:html={ssrPlannerHead} />
+          </tr>
+        </thead>
+        <tbody data-tzx-planner set:html={ssrPlannerBody}></tbody>
+      </table>
+    </div>
+    <p class="tzx-planner-foot">Each row is one hour on the anchor day; cells show the local time in every zone at that moment. Click any row to jump the converter to that hour.</p>
   </div>
 </div>
 
 <script>
-  import { TIME_ZONES, isValidTimeZone, convertZone, formatInZone } from '../../lib/time-tools';
+  import {
+    convertBoard,
+    meetingPlanner,
+    dstTransitionNear,
+    formatDayShift,
+    formatBoardReport,
+    buildIcs,
+    icsDownloadName,
+    formatTimeLabel,
+    partsAt,
+    isoDate,
+    zoneCity,
+    zoneRegion,
+    zoneLabel,
+    isValidZone,
+    listAllZones,
+    resolveZoneInput,
+    wallTimeToInstant,
+    encodeShareParams,
+    decodeShareParams,
+    DEFAULT_ZONES,
+    MAX_ZONES,
+    POPULAR_ZONES,
+    TZ_SCENARIOS,
+    type BoardResult,
+    type PlannerResult,
+    type DstTransition,
+    type ShareState,
+  } from '../../lib/timezone-converter';
 
-  const WORLD = ['America/Los_Angeles', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney', 'UTC'];
-  const labelOf = (id: string) => TIME_ZONES.find((z) => z.id === id)?.label || id;
-  const shortName = (id: string) => {
-    const l = labelOf(id);
-    const i = l.indexOf(' — ');
-    return i > 0 ? l.slice(0, i) : l;
-  };
+  function escapeHtml(s: string): string {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
-  for (const root of document.querySelectorAll<HTMLElement>('.tz')) {
-    const dateIn = root.querySelector<HTMLInputElement>('.tz-date')!;
-    const timeIn = root.querySelector<HTMLInputElement>('.tz-time')!;
-    const fromSel = root.querySelector<HTMLSelectElement>('.tz-from')!;
-    const toSel = root.querySelector<HTMLSelectElement>('.tz-to')!;
-    const status = root.querySelector<HTMLElement>('.tz-status')!;
-    const fromTime = root.querySelector<HTMLElement>('.tz-from-time')!;
-    const fromDate = root.querySelector<HTMLElement>('.tz-from-date')!;
-    const fromCity = root.querySelector<HTMLElement>('.tz-from-city')!;
-    const fromOff = root.querySelector<HTMLElement>('.tz-from-off')!;
-    const toTime = root.querySelector<HTMLElement>('.tz-to-time')!;
-    const toDate = root.querySelector<HTMLElement>('.tz-to-date')!;
-    const toCity = root.querySelector<HTMLElement>('.tz-to-city')!;
-    const toOff = root.querySelector<HTMLElement>('.tz-to-off')!;
-    const diffEl = root.querySelector<HTMLElement>('.tz-diff')!;
-    const worldEl = root.querySelector<HTMLElement>('.tz-world')!;
-
-    const fillSelect = (sel: HTMLSelectElement, selected: string) => {
-      sel.innerHTML = '';
-      for (const z of TIME_ZONES) {
-        const o = document.createElement('option');
-        o.value = z.id;
-        o.textContent = z.label;
-        sel.append(o);
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
       }
-      sel.value = selected;
+    } catch {
+      /* fall through */
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function downloadText(name: string, text: string, mime = 'text/plain;charset=utf-8') {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function flash(btn: HTMLButtonElement, label: string) {
+    const orig = btn.dataset.orig || btn.textContent || '';
+    btn.dataset.orig = orig;
+    btn.textContent = label;
+    window.setTimeout(() => {
+      btn.textContent = orig;
+    }, 1200);
+  }
+
+  const shortDiff = (minutes: number): string => {
+    if (minutes === 0) return 'Same time';
+    const abs = Math.abs(minutes);
+    const h = Math.floor(abs / 60);
+    const m = abs % 60;
+    return `${minutes > 0 ? '+' : '-'}${h ? `${h}h` : ''}${m ? `${h ? ' ' : ''}${m}m` : ''}`;
+  };
+  const STATUS: Record<string, string> = { work: 'Working hours', off: 'Off hours', night: 'Night' };
+
+  for (const root of document.querySelectorAll<HTMLElement>('.tzx')) {
+    const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const dateIn = q<HTMLInputElement>('.tzx-date');
+    const timeIn = q<HTMLInputElement>('.tzx-timein');
+    const fromSel = q<HTMLSelectElement>('.tzx-from');
+    const addInput = q<HTMLInputElement>('.tzx-add-input');
+    const datalist = q<HTMLDataListElement>('#tzx-zone-list');
+    const rowsEl = q<HTMLElement>('[data-tzx-rows]');
+    const plannerEl = q<HTMLElement>('[data-tzx-planner]');
+    const plannerMsg = q<HTMLElement>('.tzx-planner-msg');
+    const windowsEl = q<HTMLElement>('.tzx-windows');
+    const wsIn = q<HTMLInputElement>('.tzx-ws');
+    const weIn = q<HTMLInputElement>('.tzx-we');
+    const statusEl = q<HTMLElement>('.tzx-status');
+    const errBox = q<HTMLElement>('.tzx-error');
+    const errMsg = q<HTMLElement>('.tzx-error-msg');
+    const dstAlert = q<HTMLElement>('.tzx-dst-alert');
+    const dstList = q<HTMLElement>('.tzx-dst-list');
+    const notesEl = q<HTMLElement>('.tzx-notes');
+    const boardTitle = q<HTMLElement>('.tzx-board-title');
+    const countEl = q<HTMLElement>('.tzx-count');
+    const fmtBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.tzx-fmt'));
+
+    let state: ShareState = {
+      date: dateIn.value,
+      time: timeIn.value.slice(0, 5),
+      from: fromSel.value,
+      zones: DEFAULT_ZONES.slice(),
+      ws: wsIn.value.slice(0, 5),
+      we: weIn.value.slice(0, 5),
+      h12: false,
+    };
+    let lastBoard: Extract<BoardResult, { ok: true }> | null = null;
+    let lastPlanner: Extract<PlannerResult, { ok: true }> | null = null;
+
+    // Fill the anchor select with every zone the browser exposes, grouped by region.
+    const allZones = listAllZones();
+    const fillZones = () => {
+      const groups = new Map<string, string[]>();
+      for (const id of allZones) {
+        const region = zoneRegion(id);
+        const key = POPULAR_ZONES.some((p) => p.id === id) ? 'Popular' : region;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(id);
+      }
+      const order = ['Popular', ...Array.from(groups.keys()).filter((k) => k !== 'Popular').sort()];
+      const prev = fromSel.value;
+      fromSel.innerHTML = '';
+      for (const key of order) {
+        const ids = groups.get(key);
+        if (!ids || !ids.length) continue;
+        const og = document.createElement('optgroup');
+        og.label = key === 'Popular' ? 'Popular zones' : key;
+        for (const id of ids) {
+          const o = document.createElement('option');
+          o.value = id;
+          o.textContent = key === 'Popular' ? zoneLabel(id) : `${zoneCity(id)} (${id})`;
+          og.append(o);
+        }
+        fromSel.append(og);
+      }
+      if (prev && isValidZone(prev)) fromSel.value = prev;
+      datalist.innerHTML = '';
+      const popIds = new Set(POPULAR_ZONES.map((p) => p.id));
+      for (const id of allZones) {
+        const o = document.createElement('option');
+        o.value = id;
+        o.label = popIds.has(id) ? zoneLabel(id) : `${zoneCity(id)} — ${zoneRegion(id)}`;
+        datalist.append(o);
+      }
     };
 
-    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    const localTz = isValidTimeZone(detected) ? detected : 'UTC';
-    const inList = TIME_ZONES.some((z) => z.id === localTz);
-    const fromId = inList ? localTz : 'UTC';
-    const toId = fromId === 'UTC' ? 'America/New_York' : 'UTC';
-    fillSelect(fromSel, fromId);
-    fillSelect(toSel, toId);
+    const setStatus = (msg: string) => {
+      statusEl.textContent = msg;
+    };
+    const showError = (msg: string | null) => {
+      if (msg) {
+        errBox.hidden = false;
+        errMsg.textContent = msg;
+      } else {
+        errBox.hidden = true;
+        errMsg.textContent = '';
+      }
+    };
+    const syncUrl = () => {
+      try {
+        const qs = encodeShareParams(state);
+        history.replaceState(null, '', location.pathname + '?' + qs + location.hash);
+      } catch {
+        /* ignore */
+      }
+    };
 
-    const pad2 = (n: number) => String(n).padStart(2, '0');
-    const nowLocal = new Date();
-    dateIn.value = nowLocal.getFullYear() + '-' + pad2(nowLocal.getMonth() + 1) + '-' + pad2(nowLocal.getDate());
-    timeIn.value = pad2(nowLocal.getHours()) + ':' + pad2(nowLocal.getMinutes());
+    const updateNow = () => {
+      const now = Date.now();
+      for (const row of Array.from(rowsEl.querySelectorAll<HTMLElement>('.tzx-row'))) {
+        const tz = row.dataset.tz || '';
+        const el = row.querySelector<HTMLElement>('.tzx-now-val');
+        if (!el || !isValidZone(tz)) continue;
+        const p = partsAt(now, tz);
+        el.textContent = formatTimeLabel(p.hour, p.minute, state.h12) + ' · ' + p.weekdayShort;
+      }
+    };
 
-    const setStatus = (msg: string, cls = '') => {
-      status.textContent = msg;
-      status.className = 'tu-status tz-status' + (cls ? ' ' + cls : '');
+    const renderRows = (board: Extract<BoardResult, { ok: true }>, anchorCity: string) => {
+      rowsEl.innerHTML = board.rows
+        .map(
+          (r, idx) => `
+        <div class="tzx-row${r.isAnchor ? ' is-anchor' : ''} tzx-st-${r.workStatus}" data-tz="${escapeHtml(r.tz)}" data-idx="${idx}">
+          <div class="tzx-row-city">
+            <div class="tzx-city-line">
+              <strong class="tzx-city">${escapeHtml(r.city)}</strong>
+              ${r.isAnchor ? '<span class="tzx-tag tzx-tag-anchor">Anchor</span>' : ''}
+              ${r.dst ? '<span class="tzx-tag tzx-tag-dst">DST</span>' : ''}
+              ${r.dayShift !== 0 ? `<span class="tzx-tag tzx-tag-shift">${escapeHtml(formatDayShift(r.dayShift))}</span>` : ''}
+            </div>
+            <div class="tzx-row-sub">${escapeHtml(r.region)} · <span class="tzx-iana">${escapeHtml(r.tz)}</span></div>
+          </div>
+          <div class="tzx-row-time">
+            <div class="tzx-time">${escapeHtml(r.timeDisplay)}</div>
+            <div class="tzx-date">${escapeHtml(r.datePretty)}</div>
+          </div>
+          <div class="tzx-row-meta">
+            <div class="tzx-chiprow">
+              <span class="tzx-off">${escapeHtml(r.offsetLabel)}</span>
+              ${r.abbreviation && r.abbreviation !== r.offsetLabel ? `<span class="tzx-abbr">${escapeHtml(r.abbreviation)}</span>` : ''}
+              ${r.isAnchor ? '' : `<span class="tzx-diff" title="Offset compared with ${escapeHtml(anchorCity)}">${escapeHtml(shortDiff(r.diffMinutes))}</span>`}
+              <span class="tzx-work tzx-work-${r.workStatus}">${STATUS[r.workStatus]}</span>
+            </div>
+            <div class="tzx-nowline">Now in ${escapeHtml(r.city)}: <span class="tzx-now-val">—</span></div>
+          </div>
+          <div class="tzx-row-act">
+            <label class="tzx-edit" title="Type a local time here to pivot every zone to that moment">
+              <span class="tzx-edit-label">Edit time</span>
+              <input class="tzx-row-input" type="time" value="${escapeHtml(r.time24)}" aria-label="Local time in ${escapeHtml(r.city)}" />
+            </label>
+            ${r.isAnchor ? '' : `<button class="tzx-remove" type="button" data-remove="${escapeHtml(r.tz)}" aria-label="Remove ${escapeHtml(r.city)}" title="Remove ${escapeHtml(r.city)}">×</button>`}
+          </div>
+        </div>`
+        )
+        .join('');
+      updateNow();
+    };
+
+    const renderPlanner = (planner: Extract<PlannerResult, { ok: true }>) => {
+      plannerMsg.textContent = planner.message;
+      windowsEl.innerHTML = planner.windows.length
+        ? planner.windows
+            .map(
+              (w) =>
+                `<button class="tzx-window" type="button" data-hour="${w.startHour}">Jump to ${escapeHtml(w.label)} (${escapeHtml(zoneCity(planner.anchorZone))} time)</button>`
+            )
+            .join('')
+        : `<span class="tzx-nowin">No shared working-hours window on this date — try wider working hours or fewer zones. Closest hour: ${escapeHtml(formatTimeLabel(planner.bestHour, 0, state.h12))} (${planner.bestCount} of ${planner.totalZones} zones inside working hours).</span>`;
+      const head = planner.rows
+        .map(
+          (row) =>
+            `<th scope="col" title="${escapeHtml(row.tz)} · ${escapeHtml(row.offsetLabel)}"><span class="tzx-ph-city">${escapeHtml(row.city)}</span><span class="tzx-ph-off">${escapeHtml(row.offsetLabel)}</span></th>`
+        )
+        .join('');
+      const table = plannerEl.closest('table');
+      if (table) {
+        const theadRow = table.querySelector('thead tr');
+        if (theadRow) theadRow.innerHTML = `<th scope="col" class="tzx-hhour">${escapeHtml(zoneCity(planner.anchorZone))} hour</th>${head}`;
+      }
+      plannerEl.innerHTML = Array.from({ length: 24 }, (_, h) => {
+        const allWork = planner.allWorkHours.includes(h);
+        const cells = planner.rows
+          .map((row) => {
+            const c = row.cells[h];
+            const title = `${row.city} ${c.label}${c.dayShift !== 0 ? ' (' + formatDayShift(c.dayShift) + ')' : ''}`;
+            return `<td class="tzx-cell tzx-cell-${c.status}${c.dayShift !== 0 ? ' tzx-cell-shift' : ''}" title="${escapeHtml(title)}">${escapeHtml(c.label)}</td>`;
+          })
+          .join('');
+        return `<tr class="tzx-prow${allWork ? ' is-overlap' : ''}" data-hour="${h}"><th scope="row" class="tzx-hhour">${escapeHtml(formatTimeLabel(h, 0, state.h12))}</th>${cells}</tr>`;
+      }).join('');
+    };
+
+    const renderDst = (transitions: DstTransition[]) => {
+      if (!transitions.length) {
+        dstAlert.hidden = true;
+        dstList.innerHTML = '';
+        return;
+      }
+      dstAlert.hidden = false;
+      dstList.innerHTML = transitions
+        .map((t) => {
+          const when = t.daysAway === 0 ? 'today' : t.daysAway > 0 ? `in ${t.daysAway} day${t.daysAway === 1 ? '' : 's'}` : `${Math.abs(t.daysAway)} day${Math.abs(t.daysAway) === 1 ? '' : 's'} ago`;
+          return `<li>${escapeHtml(t.city)}: clocks go ${t.kind === 'spring-forward' ? 'forward' : 'back'} on ${escapeHtml(t.datePretty)} (${escapeHtml(t.fromTimeLabel)} → ${escapeHtml(t.toTimeLabel)}, ${escapeHtml(t.fromOffsetLabel)} → ${escapeHtml(t.toOffsetLabel)}) — ${escapeHtml(when)}.</li>`;
+        })
+        .join('');
     };
 
     const run = () => {
-      if (!dateIn.value || !timeIn.value) {
-        setStatus('Pick a date and a time first.', 'bad');
+      state.date = dateIn.value;
+      state.time = timeIn.value.slice(0, 5);
+      state.from = fromSel.value;
+      state.ws = wsIn.value.slice(0, 5) || '09:00';
+      state.we = weIn.value.slice(0, 5) || '18:00';
+      showError(null);
+      const board = convertBoard(state.date, state.time, state.from, state.zones, { hour12: state.h12, workStart: state.ws, workEnd: state.we });
+      if (!board.ok) {
+        lastBoard = null;
+        lastPlanner = null;
+        showError(board.message);
+        rowsEl.innerHTML = '';
+        plannerEl.innerHTML = '';
+        windowsEl.innerHTML = '';
+        plannerMsg.textContent = '';
+        notesEl.hidden = true;
+        dstAlert.hidden = true;
+        setStatus('Fix the highlighted input to convert again.');
         return;
       }
-      const res = convertZone(dateIn.value, timeIn.value.slice(0, 5), fromSel.value, toSel.value);
-      if (!res.ok) {
-        setStatus(res.message, 'bad');
-        return;
+      lastBoard = board;
+      const anchorRow = board.rows[0];
+      renderRows(board, anchorRow.city);
+      boardTitle.textContent = `${anchorRow.datePretty} · ${anchorRow.timeDisplay} ${anchorRow.offsetLabel}`;
+      countEl.textContent = `${board.rows.length} zone${board.rows.length === 1 ? '' : 's'} shown`;
+      if (board.notes.length) {
+        notesEl.hidden = false;
+        notesEl.innerHTML = board.notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('');
+      } else {
+        notesEl.hidden = true;
+        notesEl.innerHTML = '';
       }
-      const v = res.value;
-      fromCity.textContent = shortName(fromSel.value);
-      toCity.textContent = shortName(toSel.value);
-      fromTime.textContent = v.from.time;
-      fromDate.textContent = v.from.weekday + ' · ' + v.from.date;
-      fromOff.textContent = v.from.offsetLabel;
-      toTime.textContent = v.to.time;
-      toDate.textContent = v.to.weekday + ' · ' + v.to.date;
-      toOff.textContent = v.to.offsetLabel;
-      const diff = v.to.offsetMinutes - v.from.offsetMinutes;
-      if (diff === 0) diffEl.textContent = shortName(toSel.value) + ' is on the same clock time as ' + shortName(fromSel.value) + ' at this date.';
-      else {
-        const abs = Math.abs(diff);
-        const h = Math.floor(abs / 60);
-        const m = abs % 60;
-        const span = (h ? h + 'h' : '') + (m ? ' ' + m + 'm' : '');
-        diffEl.textContent = shortName(toSel.value) + ' is ' + span.trim() + ' ' + (diff > 0 ? 'ahead of' : 'behind') + ' ' + shortName(fromSel.value) + ' on this date.';
+      const transitions: DstTransition[] = [];
+      for (const row of board.rows) {
+        const t = dstTransitionNear(state.date, row.tz, 30);
+        if (t && !transitions.some((x) => x.tz === t.tz && x.localDate === t.localDate)) transitions.push(t);
       }
-      setStatus('Converted locally using your browser’s timezone database.', 'ok');
+      transitions.sort((a, b) => Math.abs(a.daysAway) - Math.abs(b.daysAway));
+      renderDst(transitions);
+
+      const planner = meetingPlanner(state.date, state.from, state.zones, state.ws, state.we, state.h12);
+      if (planner.ok) {
+        lastPlanner = planner;
+        renderPlanner(planner);
+      } else {
+        lastPlanner = null;
+        plannerMsg.textContent = planner.message;
+        plannerEl.innerHTML = '';
+        windowsEl.innerHTML = '';
+      }
+      syncUrl();
     };
 
-    const runWorld = () => {
-      worldEl.innerHTML = '';
-      const now = new Date();
-      for (const id of WORLD) {
-        if (!isValidTimeZone(id)) continue;
-        const f = formatInZone(now, id);
-        const box = document.createElement('div');
-        box.className = 'tu-kv-item';
-        const k = document.createElement('div');
-        k.className = 'k';
-        k.textContent = shortName(id) + ' · ' + f.offsetLabel;
-        const v = document.createElement('div');
-        v.className = 'v tz-world-time';
-        v.style.fontVariantNumeric = 'tabular-nums';
-        v.textContent = f.time + ' · ' + f.weekday;
-        box.append(k, v);
-        worldEl.append(box);
+    const addZone = (raw: string, announce = true) => {
+      const id = resolveZoneInput(raw);
+      if (!id || !isValidZone(id)) {
+        setStatus(`Could not find a time zone for "${raw}". Try a city like Tokyo or an IANA name like Asia/Tokyo.`);
+        return false;
       }
-    };
-
-    fromSel.addEventListener('change', run);
-    toSel.addEventListener('change', run);
-    dateIn.addEventListener('change', run);
-    timeIn.addEventListener('change', run);
-    root.querySelector('.tz-swap')!.addEventListener('click', () => {
-      const a = fromSel.value;
-      fromSel.value = toSel.value;
-      toSel.value = a;
+      if (id === state.from) {
+        setStatus(`${zoneCity(id)} is already the anchor zone — pick a different city to add.`);
+        return false;
+      }
+      if (state.zones.includes(id)) {
+        setStatus(`${zoneCity(id)} is already on the board.`);
+        return false;
+      }
+      if (state.zones.length + 1 >= MAX_ZONES) {
+        setStatus(`That is the limit of ${MAX_ZONES} zones on one board — remove one first.`);
+        return false;
+      }
+      state.zones.push(id);
+      addInput.value = '';
+      if (announce) setStatus(`Added ${zoneCity(id)} (${id}).`);
       run();
-    });
-    root.querySelector('.tz-now')!.addEventListener('click', () => {
-      const now = new Date();
-      const fmt = new Intl.DateTimeFormat('en-CA', {
-        timeZone: fromSel.value, year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      return true;
+    };
+
+    const promoteAnchor = (tz: string) => {
+      const prev = state.from;
+      if (!tz || tz === prev || !isValidZone(tz)) return;
+      state.zones = state.zones.filter((z) => z !== tz);
+      if (prev && isValidZone(prev) && !state.zones.includes(prev)) {
+        state.zones.unshift(prev);
+        while (state.zones.length + 1 > MAX_ZONES) state.zones.pop();
+      }
+      fromSel.value = tz;
+      run();
+    };
+
+    const applyState = (s: ShareState) => {
+      state = { ...s, zones: s.zones.slice() };
+      dateIn.value = state.date;
+      timeIn.value = state.time;
+      if (isValidZone(state.from)) fromSel.value = state.from;
+      wsIn.value = state.ws;
+      weIn.value = state.we;
+      fmtBtns.forEach((b) => {
+        const on = (b.dataset.h12 === '1') === state.h12;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
-      const parts = fmt.formatToParts(now);
-      const get = (t: string) => parts.find((p) => p.type === t)?.value || '';
-      dateIn.value = get('year') + '-' + get('month') + '-' + get('day');
-      timeIn.value = get('hour') + ':' + get('minute');
       run();
+    };
+
+    const localState = (): ShareState => {
+      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      const localTz = isValidZone(detected) ? detected : 'UTC';
+      const p = partsAt(Date.now(), localTz);
+      return {
+        date: isoDate(p),
+        time: `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`,
+        from: localTz,
+        zones: DEFAULT_ZONES.filter((z) => z !== localTz),
+        ws: '09:00',
+        we: '18:00',
+        h12: false,
+      };
+    };
+
+    const snapshot = (): ShareState => ({
+      date: dateIn.value,
+      time: timeIn.value.slice(0, 5),
+      from: fromSel.value,
+      zones: state.zones.slice(),
+      ws: wsIn.value.slice(0, 5),
+      we: weIn.value.slice(0, 5),
+      h12: state.h12,
     });
-    run();
-    runWorld();
-    setInterval(runWorld, 30000);
+
+    // ---- events ----
+    dateIn.addEventListener('change', run);
+    timeIn.addEventListener('input', run);
+    timeIn.addEventListener('change', run);
+    fromSel.addEventListener('change', () => promoteAnchor(fromSel.value));
+    wsIn.addEventListener('change', run);
+    weIn.addEventListener('change', run);
+    q<HTMLButtonElement>('.tzx-recalc').addEventListener('click', () => {
+      run();
+      setStatus('Converted — every zone uses its offset for that exact date, including DST.');
+    });
+    q<HTMLButtonElement>('.tzx-now').addEventListener('click', () => {
+      const tz = fromSel.value;
+      const p = partsAt(Date.now(), tz);
+      dateIn.value = isoDate(p);
+      timeIn.value = `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
+      run();
+      setStatus(`Set to the current time in ${zoneCity(tz)}.`);
+    });
+    fmtBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        state.h12 = b.dataset.h12 === '1';
+        fmtBtns.forEach((x) => {
+          const on = x === b;
+          x.classList.toggle('is-on', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        run();
+      })
+    );
+    q<HTMLButtonElement>('.tzx-add-btn').addEventListener('click', () => {
+      if (!addInput.value.trim()) {
+        setStatus('Type a city or time zone name first, e.g. Tokyo or Asia/Tokyo.');
+        return;
+      }
+      addZone(addInput.value);
+    });
+    addInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addZone(addInput.value);
+      }
+    });
+    root.querySelectorAll<HTMLButtonElement>('.tzx-qadd').forEach((b) => {
+      b.addEventListener('click', () => addZone(b.dataset.qadd || ''));
+    });
+    rowsEl.addEventListener('change', (e) => {
+      const target = e.target as HTMLElement;
+      if (!target.classList.contains('tzx-row-input')) return;
+      const rowEl = target.closest<HTMLElement>('.tzx-row');
+      if (!rowEl) return;
+      const tz = rowEl.dataset.tz || '';
+      const idx = Number(rowEl.dataset.idx || '-1');
+      const board = lastBoard;
+      if (!board || idx < 0 || !board.rows[idx]) return;
+      const p = partsAt(board.instantMs, tz);
+      const localDate = isoDate(p);
+      const val = (target as HTMLInputElement).value.slice(0, 5);
+      const wall = wallTimeToInstant(localDate, val, tz);
+      if (!wall.ok) {
+        showError(wall.message);
+        return;
+      }
+      const anchorParts = partsAt(wall.ms, state.from);
+      dateIn.value = isoDate(anchorParts);
+      timeIn.value = `${String(anchorParts.hour).padStart(2, '0')}:${String(anchorParts.minute).padStart(2, '0')}`;
+      run();
+      setStatus(`Pivoted to ${zoneCity(tz)} ${val} — the anchor moved to ${zoneCity(state.from)}.`);
+    });
+    rowsEl.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const btn = target.closest<HTMLButtonElement>('[data-remove]');
+      if (btn) {
+        const tz = btn.dataset.remove || '';
+        state.zones = state.zones.filter((z) => z !== tz);
+        run();
+        setStatus(`Removed ${zoneCity(tz)}.`);
+        return;
+      }
+      if (target.classList.contains('tzx-row-input')) return;
+      const rowEl = target.closest<HTMLElement>('.tzx-row');
+      if (rowEl) {
+        const tz = rowEl.dataset.tz || '';
+        if (tz && tz !== state.from && isValidZone(tz)) {
+          // Clicking another row promotes it to anchor and keeps the old anchor on the board.
+          const prevCity = zoneCity(state.from);
+          promoteAnchor(tz);
+          setStatus(`${zoneCity(tz)} is now the anchor — ${prevCity} stayed on the board.`);
+        }
+      }
+    });
+    const jumpToHour = (hour: number) => {
+      timeIn.value = `${String(hour).padStart(2, '0')}:00`;
+      run();
+      setStatus(`Anchor time set to ${formatTimeLabel(hour, 0, state.h12)} on ${state.date}.`);
+    };
+    plannerEl.addEventListener('click', (e) => {
+      const tr = (e.target as HTMLElement).closest<HTMLElement>('.tzx-prow');
+      if (tr && tr.dataset.hour !== undefined) jumpToHour(Number(tr.dataset.hour));
+    });
+    windowsEl.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.tzx-window');
+      if (b && b.dataset.hour !== undefined) jumpToHour(Number(b.dataset.hour));
+    });
+    root.querySelectorAll<HTMLButtonElement>('.tzx-chip').forEach((b) => {
+      b.addEventListener('click', () => {
+        const s = TZ_SCENARIOS[Number(b.dataset.scenario)];
+        if (!s) return;
+        applyState({ date: s.date, time: s.time, from: s.from, zones: s.zones.slice(), ws: s.workStart || '09:00', we: s.workEnd || '18:00', h12: state.h12 });
+        setStatus(`Loaded sample: ${s.label}.`);
+      });
+    });
+
+    // Copy / download / share
+    const copyBtn = q<HTMLButtonElement>('.tzx-copy');
+    copyBtn.addEventListener('click', async () => {
+      if (!lastBoard) {
+        flash(copyBtn, 'Nothing to copy');
+        return;
+      }
+      const ok = await copyText(formatBoardReport(lastBoard));
+      flash(copyBtn, ok ? 'Copied' : 'Copy failed');
+    });
+    q<HTMLButtonElement>('.tzx-dl').addEventListener('click', (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      if (!lastBoard) {
+        flash(btn, 'Nothing to download');
+        return;
+      }
+      downloadText(`timezones-${lastBoard.anchorDate}.txt`, formatBoardReport(lastBoard) + '\n');
+      flash(btn, 'Downloaded');
+    });
+    q<HTMLButtonElement>('.tzx-ics').addEventListener('click', (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      if (!lastBoard) {
+        flash(btn, 'Nothing to download');
+        return;
+      }
+      const anchorRow = lastBoard.rows[0];
+      const ics = buildIcs({
+        date: lastBoard.anchorDate,
+        time: lastBoard.anchorTime.slice(0, 5),
+        tz: lastBoard.anchorZone,
+        durationMinutes: 60,
+        title: `Meeting — ${anchorRow.timeDisplay} ${zoneCity(lastBoard.anchorZone)}`,
+        description: formatBoardReport(lastBoard),
+      });
+      if (!ics.ok) {
+        flash(btn, 'Cannot build .ics');
+        return;
+      }
+      downloadText(icsDownloadName(lastBoard.anchorDate), ics.value, 'text/calendar;charset=utf-8');
+      flash(btn, 'Downloaded');
+    });
+    const linkBtn = q<HTMLButtonElement>('.tzx-link');
+    linkBtn.addEventListener('click', async () => {
+      syncUrl();
+      const ok = await copyText(location.origin + location.pathname + '?' + encodeShareParams(snapshot()));
+      flash(linkBtn, ok ? 'Link copied' : 'Copy failed');
+    });
+    q<HTMLButtonElement>('.tzx-reset').addEventListener('click', () => {
+      applyState(localState());
+      try {
+        history.replaceState(null, '', location.pathname + location.hash);
+      } catch {
+        /* ignore */
+      }
+      setStatus('Reset to your local time zone and the current time.');
+    });
+
+    // ---- boot ----
+    fillZones();
+    const local = localState();
+    if (location.search.length > 1) {
+      applyState(decodeShareParams(location.search, local));
+      setStatus('Loaded the shared time board from the link.');
+    } else {
+      applyState(local);
+      setStatus('Showing the current time in your time zone — change the date, time or anchor zone, or type a time in any row to pivot.');
+    }
+    window.setInterval(updateNow, 30000);
   }
 </script>
 
-<style>
-  .tz input[type="date"], .tz input[type="time"], .tz select { min-height: 42px; }
-  .tz-swap { padding: 8px 12px; font-size: 16px; line-height: 1; height: 42px; }
-  .tz-cards { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; margin-top: 16px; }
-  .tz-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; background: var(--code-bg, #f8fafc); min-width: 0; }
-  .tz-card-to { border-color: var(--accent-border); background: var(--accent-soft); }
-  .tz-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
-  .tz-card-head span:first-child { font-weight: 600; font-size: 14px; color: var(--fg); }
-  .tz-time-big { font-size: 36px; font-weight: 750; letter-spacing: -1px; line-height: 1.15; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
-  .tz-card-to .tz-time-big { color: var(--accent); }
-  .tz-date-line { color: var(--muted); font-size: 13.5px; }
-  .tz-arrow { display: grid; place-items: center; color: var(--muted); font-size: 20px; }
-  .tz-diff { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: var(--bg-soft); border: 1px solid var(--line); font-size: 14px; color: var(--fg-soft); min-height: 42px; }
-  @media (max-width: 640px) {
-    .tz-cards { grid-template-columns: 1fr; }
-    .tz-arrow { transform: rotate(90deg); }
-    .tz-time-big { font-size: 30px; }
+<style is:global>
+  .tzx { display: grid; gap: 16px; }
+  .tzx .tu-head { font-weight: 700; }
+  .tzx-top { display: grid; gap: 12px; }
+  .tzx-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .tzx-pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: var(--code-bg, #f8fafc); white-space: nowrap; }
+  .tzx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tzx-chip { border: 1px solid var(--line); background: var(--bg, #fff); color: var(--text, inherit); border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer; min-height: 36px; }
+  .tzx-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .tzx-controls { display: grid; grid-template-columns: 150px 120px minmax(220px, 1.6fr) auto auto; gap: 10px; align-items: end; }
+  .tzx-field { display: grid; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .tzx-field input, .tzx-field select { min-height: 42px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg, #fff); color: var(--text, inherit); font: inherit; width: 100%; box-sizing: border-box; }
+  .tzx-field-from { min-width: 0; }
+  .tzx-now { height: 42px; }
+  .tzx-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 42px; }
+  .tzx-fmt { border: 0; background: var(--bg, #fff); color: var(--muted); padding: 0 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .tzx-fmt.is-on { background: var(--accent); color: #fff; }
+  .tzx-addline { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+  .tzx-field-add { flex: 1 1 240px; }
+  .tzx-add-btn { height: 42px; }
+  .tzx-quickadds { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+  .tzx-qadd { border: 1px dashed var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; min-height: 32px; }
+  .tzx-qadd:hover { border-color: var(--accent); color: var(--accent); }
+  .tzx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tzx-status { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .tzx-error { border: 1px solid #fecaca; background: #fef2f2; color: #991b1b; border-radius: 12px; padding: 12px 14px; }
+  .tzx-error-title { display: block; font-size: 13px; margin-bottom: 4px; }
+  .tzx-error-msg { margin: 0; font-size: 14px; }
+  .tzx-dst-alert { border: 1px solid #fde68a; background: #fffbeb; color: #92400e; border-radius: 12px; padding: 10px 14px; font-size: 13px; }
+  .tzx-dst-alert ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+  .tzx-notes { display: grid; gap: 6px; }
+  .tzx-notes p { margin: 0; border: 1px solid var(--accent-border, var(--line)); background: var(--accent-soft, #f5f3ff); color: var(--fg, inherit); border-radius: 10px; padding: 9px 12px; font-size: 13px; }
+  .tzx-board-pane, .tzx-planner-pane { display: grid; gap: 12px; min-width: 0; }
+  .tzx-board-pane > *, .tzx-planner-pane > * { min-width: 0; }
+  .tzx-board-title { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 4px; }
+  .tzx-rows { display: grid; gap: 10px; }
+  .tzx-row { display: grid; grid-template-columns: minmax(180px, 1.25fr) minmax(150px, 1fr) minmax(190px, 1.15fr) auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg, #fff); }
+  .tzx-row.is-anchor { border-color: var(--accent-border, var(--accent)); background: var(--accent-soft, #f5f3ff); border-left-color: var(--accent); }
+  .tzx-row.tzx-st-work { border-left-color: #16a34a; }
+  .tzx-row.tzx-st-off { border-left-color: #f59e0b; }
+  .tzx-row.tzx-st-night { border-left-color: #64748b; }
+  .tzx-row.is-anchor { border-left-color: var(--accent); }
+  .tzx-city-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tzx-city { font-size: 15.5px; }
+  .tzx-row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .tzx-iana { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  .tzx-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; border-radius: 999px; padding: 2px 7px; }
+  .tzx-tag-anchor { background: var(--accent); color: #fff; }
+  .tzx-tag-dst { background: #dbeafe; color: #1d4ed8; }
+  .tzx-tag-shift { background: #fee2e2; color: #b91c1c; }
+  .tzx-time { font-size: 28px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+  .tzx-row.is-anchor .tzx-time { color: var(--accent); }
+  .tzx-date { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tzx-chiprow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tzx-off, .tzx-abbr, .tzx-diff { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); background: var(--code-bg, #f8fafc); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tzx-abbr { background: transparent; }
+  .tzx-work { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .tzx-work-work { background: #dcfce7; color: #166534; }
+  .tzx-work-off { background: #fef3c7; color: #92400e; }
+  .tzx-work-night { background: #e2e8f0; color: #334155; }
+  .tzx-nowline { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .tzx-row-act { display: flex; align-items: center; gap: 6px; }
+  .tzx-edit { display: grid; gap: 3px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .tzx-edit input { min-height: 34px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, #fff); color: var(--text, inherit); font: inherit; font-size: 13px; width: 104px; }
+  .tzx-remove { border: 1px solid var(--line); background: var(--bg, #fff); color: var(--muted); width: 34px; height: 34px; border-radius: 999px; font-size: 18px; line-height: 1; cursor: pointer; }
+  .tzx-remove:hover { border-color: #ef4444; color: #b91c1c; }
+  .tzx-workhours { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .tzx-workhours .tzx-field { width: 170px; }
+  .tzx-workhint { font-size: 12px; color: var(--muted); max-width: 380px; }
+  .tzx-planner-msg { margin: 0; font-size: 14px; font-weight: 600; color: var(--fg, inherit); }
+  .tzx-windows { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tzx-window { border: 1px solid #16a34a; background: #dcfce7; color: #166534; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; }
+  .tzx-nowin { font-size: 12.5px; color: var(--muted); }
+  .tzx-grid-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .tzx-grid { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 760px; }
+  .tzx-grid th, .tzx-grid td { padding: 5px 6px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tzx-grid thead th { position: sticky; top: 0; background: var(--code-bg, #f8fafc); font-size: 12px; z-index: 1; }
+  .tzx-ph-city { display: block; font-weight: 700; color: var(--fg, inherit); }
+  .tzx-ph-off { display: block; font-size: 10.5px; font-weight: 400; color: var(--muted); }
+  .tzx-grid .tzx-hhour { text-align: left; font-weight: 600; color: var(--muted); padding-left: 10px; }
+  .tzx-prow { cursor: pointer; }
+  .tzx-prow:hover td, .tzx-prow:hover th { background: var(--bg-soft, #f8fafc); }
+  .tzx-prow.is-overlap td, .tzx-prow.is-overlap th { outline: 2px solid #16a34a; outline-offset: -2px; }
+  .tzx-cell-work { background: #dcfce7; color: #166534; font-weight: 600; }
+  .tzx-cell-night { background: #eef2f7; color: #475569; }
+  .tzx-cell-gap { color: var(--muted); }
+  .tzx-cell-shift { font-style: italic; }
+  .tzx-planner-foot { margin: 0; font-size: 12px; color: var(--muted); }
+  @media (max-width: 1020px) {
+    .tzx-controls { grid-template-columns: 1fr 1fr; }
+    .tzx-field-from { grid-column: 1 / -1; }
+  }
+  @media (max-width: 860px) {
+    .tzx-row { grid-template-columns: 1fr 1fr; }
+    .tzx-row-act { grid-column: 1 / -1; justify-content: space-between; }
+  }
+  @media (max-width: 560px) {
+    .tzx-controls { grid-template-columns: 1fr; }
+    .tzx-now { width: 100%; }
+    .tzx-seg { width: 100%; }
+    .tzx-fmt { flex: 1; }
+    .tzx-row { grid-template-columns: 1fr; padding: 12px; }
+    .tzx-time { font-size: 25px; }
+    .tzx-grid { min-width: 0; font-size: 10.5px; }
+    .tzx-grid th, .tzx-grid td { padding: 4px 3px; }
+    .tzx-grid .tzx-hhour { padding-left: 5px; }
+    .tzx-ph-city { font-size: 10.5px; }
+    .tzx-ph-off { display: none; }
+    .tzx-workhours .tzx-field { width: 100%; flex: 1 1 100%; min-width: 0; }
+    .tzx-workhint { max-width: none; }
   }
 </style>
