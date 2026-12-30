@@ -1,157 +1,941 @@
 ---
 import '../../styles/tool-ui.css';
+import {
+  CSP_PRESETS,
+  CSP_SERVICES,
+  CSP_CORE_FIELDS,
+  CSP_MORE_FIELDS,
+  CSP_DIRECTIVE_MAP,
+  RESOURCE_TYPES,
+  buildPolicy,
+} from '../../lib/csp-tool';
+
+const strictPreset = CSP_PRESETS[0];
+const initialFields: Record<string, string> = strictPreset.directives;
+const initial = buildPolicy({ fields: initialFields });
+const initialHeader = initial.ok ? initial.formats.header : '';
+const initialStats = initial.ok ? `${initial.directiveCount} directives · ${initial.bytes} characters` : '';
+const initialScore = initial.ok ? `${initial.grade} · ${initial.score}/100` : '—';
+const moreFields = [CSP_DIRECTIVE_MAP['sandbox'], ...CSP_MORE_FIELDS];
 ---
 
-<div class="tu cspt">
-  <div class="tu-pane">
-    <div class="tu-outhead">
-      <span class="tu-head">Build a Content-Security-Policy header</span>
-      <div class="tu-actions">
-        <button class="tu-btn cspt-preset" type="button" data-preset="strict">Strict preset</button>
-        <button class="tu-btn cspt-preset" type="button" data-preset="basic">Basic preset</button>
-        <button class="tu-btn cspt-preset" type="button" data-preset="clear">Clear</button>
+<div class="tu cspx" data-cspx>
+  <div class="cspx-tabs" role="tablist" aria-label="CSP tools">
+    <button class="cspx-tab is-active" type="button" role="tab" id="cspx-tab-build" aria-selected="true" aria-controls="cspx-panel-build" data-tab="build">Build a policy</button>
+    <button class="cspx-tab" type="button" role="tab" id="cspx-tab-check" aria-selected="false" aria-controls="cspx-panel-check" data-tab="check">Check a policy</button>
+    <button class="cspx-tab" type="button" role="tab" id="cspx-tab-test" aria-selected="false" aria-controls="cspx-panel-test" data-tab="test">Test a URL</button>
+  </div>
+
+  <!-- ============ BUILD ============ -->
+  <section class="cspx-panel" id="cspx-panel-build" role="tabpanel" aria-labelledby="cspx-tab-build" data-panel="build">
+    <div class="cspx-block">
+      <p class="cspx-label">Start from a preset</p>
+      <div class="cspx-chips">
+        {CSP_PRESETS.map((p, i) => (
+          <button class={`cspx-chip cspx-preset${i === 0 ? ' is-active' : ''}`} type="button" data-preset={p.id}>{p.label}</button>
+        ))}
+        <button class="cspx-chip cspx-plain cspx-reset" type="button">Reset to strict</button>
+        <button class="cspx-chip cspx-plain cspx-clear" type="button">Clear</button>
+      </div>
+      <p class="cspx-sub cspx-preset-note">{strictPreset.note}</p>
+    </div>
+
+    <div class="cspx-block">
+      <p class="cspx-label">Add a third-party service</p>
+      <div class="cspx-chips">
+        {CSP_SERVICES.map((s) => (
+          <button class="cspx-chip cspx-svc" type="button" data-svc={s.id} title={s.note}>{s.label}</button>
+        ))}
+      </div>
+      <p class="cspx-sub cspx-svc-note">Appends the hosts a service needs to the right directives. Vendor hosts change — confirm them against your own violation reports.</p>
+    </div>
+
+    <div class="cspx-grid">
+      {CSP_CORE_FIELDS.map((f) => (
+        <label class="cspx-field" data-field={f.name}>
+          <span class="cspx-flabel">{f.name}</span>
+          <input
+            class="cspx-input"
+            data-dir={f.name}
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder={f.placeholder}
+            value={initialFields[f.name] ?? ''}
+          />
+          <span class="cspx-fhint" data-hint={f.hint}>{f.hint}</span>
+        </label>
+      ))}
+    </div>
+
+    <details class="cspx-more">
+      <summary>More directives ({moreFields.length})</summary>
+      <div class="cspx-grid cspx-grid-more">
+        {moreFields.map((f) => (
+          <label class="cspx-field" data-field={f.name}>
+            <span class="cspx-flabel">{f.name}{f.deprecated ? ' (deprecated)' : ''}</span>
+            <input
+              class="cspx-input"
+              data-dir={f.name}
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              placeholder={f.placeholder}
+              value={initialFields[f.name] ?? ''}
+            />
+            <span class="cspx-fhint" data-hint={f.hint}>{f.hint}</span>
+          </label>
+        ))}
+      </div>
+    </details>
+
+    <div class="cspx-opts">
+      <label class="cspx-check"><input class="cspx-upgrade" type="checkbox" /> upgrade-insecure-requests</label>
+      <label class="cspx-check"><input class="cspx-mixed" type="checkbox" /> block-all-mixed-content <span class="cspx-dim">(deprecated)</span></label>
+      <label class="cspx-check"><input class="cspx-reportonly" type="checkbox" /> Report-Only header</label>
+      <label class="cspx-mini">
+        <span>report-uri URL</span>
+        <input class="cspx-input-sm cspx-reporturi" type="text" spellcheck="false" autocomplete="off" placeholder="https://example.com/csp-report" />
+      </label>
+      <label class="cspx-mini">
+        <span>report-to endpoint URL</span>
+        <input class="cspx-input-sm cspx-reportto" type="text" spellcheck="false" autocomplete="off" placeholder="https://example.com/csp-report" />
+      </label>
+      <button class="tu-btn cspx-newnonce" type="button" hidden>New nonce</button>
+    </div>
+    <p class="cspx-sub cspx-opts-hint">Setting a report-to endpoint adds <code>report-to csp-endpoint</code> plus a companion <code>Reporting-Endpoints</code> header, because CSP splits the group name and the URL across two headers.</p>
+
+    <div class="cspx-out">
+      <div class="cspx-outhead">
+        <div class="cspx-outhleft">
+          <span class="cspx-score is-strong" aria-live="polite">{initialScore}</span>
+          <span class="cspx-stats">{initialStats}</span>
+        </div>
+        <div class="cspx-fmts" role="tablist" aria-label="Output format">
+          <button class="cspx-fmt is-active" type="button" data-fmt="header">HTTP header</button>
+          <button class="cspx-fmt" type="button" data-fmt="meta">Meta tag</button>
+          <button class="cspx-fmt" type="button" data-fmt="nginx">nginx</button>
+          <button class="cspx-fmt" type="button" data-fmt="apache">Apache</button>
+          <button class="cspx-fmt" type="button" data-fmt="cloudflare">Cloudflare _headers</button>
+          <button class="cspx-fmt" type="button" data-fmt="node">Node / Express</button>
+        </div>
+      </div>
+
+      <div class="cspx-errs" hidden>
+        <p class="cspx-errs-title">Fix these first</p>
+        <ul class="cspx-errs-list"></ul>
+      </div>
+
+      <pre class="cspx-pre" aria-live="polite">{initialHeader}</pre>
+      <p class="cspx-note" hidden></p>
+
+      <div class="cspx-actions">
+        <button class="tu-btn primary cspx-copy" type="button">Copy</button>
+        <button class="tu-btn cspx-dl" type="button">Download .txt</button>
+      </div>
+      <p class="tu-status cspx-status" role="status"></p>
+
+      <div class="cspx-review" hidden>
+        <p class="cspx-review-title">Review</p>
+        <ul class="cspx-review-list"></ul>
       </div>
     </div>
-    <div class="cspt-grid">
-      <label class="tu-field"><span>default-src</span><input class="cspt-f" data-k="defaultSrc" type="text" spellcheck="false" placeholder="'self'" /></label>
-      <label class="tu-field"><span>script-src</span><input class="cspt-f" data-k="scriptSrc" type="text" spellcheck="false" placeholder="'self' https://cdn.example.com" /></label>
-      <label class="tu-field"><span>style-src</span><input class="cspt-f" data-k="styleSrc" type="text" spellcheck="false" placeholder="'self' 'unsafe-inline'" /></label>
-      <label class="tu-field"><span>img-src</span><input class="cspt-f" data-k="imgSrc" type="text" spellcheck="false" placeholder="'self' data: https:" /></label>
-      <label class="tu-field"><span>font-src</span><input class="cspt-f" data-k="fontSrc" type="text" spellcheck="false" placeholder="'self' https://fonts.gstatic.com" /></label>
-      <label class="tu-field"><span>connect-src</span><input class="cspt-f" data-k="connectSrc" type="text" spellcheck="false" placeholder="'self' https://api.example.com" /></label>
-      <label class="tu-field"><span>media-src</span><input class="cspt-f" data-k="mediaSrc" type="text" spellcheck="false" placeholder="'self'" /></label>
-      <label class="tu-field"><span>frame-src</span><input class="cspt-f" data-k="frameSrc" type="text" spellcheck="false" placeholder="'none'" /></label>
-      <label class="tu-field"><span>object-src</span><input class="cspt-f" data-k="objectSrc" type="text" spellcheck="false" placeholder="'none'" /></label>
-      <label class="tu-field"><span>frame-ancestors</span><input class="cspt-f" data-k="frameAncestors" type="text" spellcheck="false" placeholder="'self'" /></label>
-      <label class="tu-field"><span>base-uri</span><input class="cspt-f" data-k="baseUri" type="text" spellcheck="false" placeholder="'self'" /></label>
-      <label class="tu-field"><span>form-action</span><input class="cspt-f" data-k="formAction" type="text" spellcheck="false" placeholder="'self'" /></label>
-    </div>
-    <div class="tu-row2" style="margin-top:12px;align-items:center">
-      <label class="cspt-check"><input class="cspt-upgrade" type="checkbox" /> upgrade-insecure-requests</label>
-      <label class="cspt-check"><input class="cspt-mixed" type="checkbox" /> block-all-mixed-content</label>
-      <label class="tu-field" style="flex:1 1 220px"><span>report-uri (optional)</span><input class="cspt-report" type="text" spellcheck="false" placeholder="https://example.com/csp-report" /></label>
+  </section>
+
+  <!-- ============ CHECK ============ -->
+  <section class="cspx-panel" id="cspx-panel-check" role="tabpanel" aria-labelledby="cspx-tab-check" data-panel="check" hidden>
+    <p class="cspx-label">Paste a policy to check</p>
+    <textarea class="tu-ta cspx-checkin" rows="4" spellcheck="false" placeholder="Paste a Content-Security-Policy value, a full header line, the output of curl -I, or a meta tag…"></textarea>
+    <div class="cspx-chips cspx-csamples">
+      <button class="cspx-chip cspx-plain cspx-csample" type="button" data-sample="good">Good policy</button>
+      <button class="cspx-chip cspx-plain cspx-csample" type="button" data-sample="issues">Policy with problems</button>
+      <button class="cspx-chip cspx-plain cspx-csample" type="button" data-sample="report">Report-Only header</button>
     </div>
     <div class="tu-btns">
-      <button class="tu-btn primary cspt-run" type="button">Generate policy</button>
-      <button class="tu-btn cspt-copy" type="button">Copy header</button>
+      <button class="tu-btn primary cspx-checkrun" type="button">Check policy</button>
+      <button class="tu-btn cspx-loadbuilder" type="button">Load into builder</button>
+      <button class="tu-btn cspx-checkclear" type="button">Clear</button>
     </div>
-    <p class="tu-status cspt-status" role="status"></p>
-  </div>
+    <p class="tu-status cspx-cstatus" role="status"></p>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <div class="tu-outhead">
-      <span class="tu-head">Policy value (for the Content-Security-Policy header)</span>
-      <button class="tu-btn cspt-copy2" type="button">Copy</button>
+    <div class="cspx-cresult" hidden>
+      <div class="cspx-csummary-row">
+        <span class="cspx-score cspx-cgrade">—</span>
+        <span class="cspx-stats cspx-csummary"></span>
+      </div>
+      <ul class="cspx-cissues"></ul>
+      <div class="cspx-cdirs"></div>
     </div>
-    <pre class="tu-out cspt-out" aria-live="polite"></pre>
-  </div>
+  </section>
 
-  <div class="tu-pane" style="margin-top:16px">
-    <span class="tu-head">Check an existing policy</span>
-    <textarea class="tu-ta cspt-in" rows="3" spellcheck="false" placeholder="Paste a Content-Security-Policy value here to spot common mistakes…"></textarea>
-    <div class="tu-btns">
-      <button class="tu-btn cspt-check-run" type="button">Check policy</button>
-      <button class="tu-btn cspt-check-clear" type="button">Clear</button>
+  <!-- ============ TEST ============ -->
+  <section class="cspx-panel" id="cspx-panel-test" role="tabpanel" aria-labelledby="cspx-tab-test" data-panel="test" hidden>
+    <p class="cspx-sub">Tests the policy currently in the Build tab against one URL, using the browser's directive fallbacks (for example script-src → default-src).</p>
+    <div class="cspx-testgrid">
+      <label class="cspx-mini cspx-mini-wide">
+        <span>URL to test</span>
+        <input class="cspx-input-sm cspx-url" type="text" spellcheck="false" autocomplete="off" value="https://cdn.example.com/app.js" />
+      </label>
+      <label class="cspx-mini">
+        <span>Resource type</span>
+        <select class="cspx-input-sm cspx-type">
+          {RESOURCE_TYPES.map((r) => (
+            <option value={r.id}>{r.label}</option>
+          ))}
+        </select>
+      </label>
+      <label class="cspx-mini">
+        <span>Page URL</span>
+        <input class="cspx-input-sm cspx-page" type="text" spellcheck="false" autocomplete="off" value="https://codetiny.org/" />
+      </label>
     </div>
-    <div class="cspt-issues" style="margin-top:10px"></div>
-    <p class="tu-status cspt-check-status" role="status"></p>
-  </div>
+    <div class="cspx-chips cspx-tsamples">
+      <button class="cspx-chip cspx-plain cspx-tsample" type="button" data-url="https://cdn.example.com/app.js" data-type="script">Third-party script</button>
+      <button class="cspx-chip cspx-plain cspx-tsample" type="button" data-url="https://codetiny.org/app.js" data-type="script">Same-origin script</button>
+      <button class="cspx-chip cspx-plain cspx-tsample" type="button" data-url="data:image/png;base64,iVBORw0KGgo=" data-type="img">Inline data: image</button>
+    </div>
+
+    <div class="cspx-vresult" hidden>
+      <div class="cspx-verdict-row">
+        <span class="cspx-verdict">—</span>
+        <span class="cspx-vdir"></span>
+      </div>
+      <p class="cspx-vnote"></p>
+      <div class="cspx-vsrc"></div>
+    </div>
+  </section>
 </div>
 
 <script>
-  import { buildCsp, checkCsp } from '../../lib/web-extra';
+  import {
+    CSP_PRESETS,
+    CSP_SERVICES,
+    buildPolicy,
+    checkPolicy,
+    parsePolicy,
+    explainLoad,
+    validateDirective,
+    mergeService,
+    applyNonce,
+    refreshNonce,
+    generateNonce,
+    type CspBuildOk,
+  } from '../../lib/csp-tool';
 
-  const PRESETS: Record<string, Record<string, string>> = {
-    strict: {
-      defaultSrc: "'self'", scriptSrc: "'self'", styleSrc: "'self'", imgSrc: "'self'", fontSrc: "'self'",
-      connectSrc: "'self'", objectSrc: "'none'", frameAncestors: "'none'", baseUri: "'self'", formAction: "'self'",
-    },
-    basic: {
-      defaultSrc: "'self'", scriptSrc: "'self'", styleSrc: "'self' 'unsafe-inline'", imgSrc: "'self' data: https:",
-      connectSrc: "'self'", objectSrc: "'none'", frameAncestors: "'self'",
-    },
+  const CHECK_SAMPLES: Record<string, string> = {
+    good: "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    issues: "Content-Security-Policy: script-src 'self' 'unsafe-inline' https:; img-src 'self' data:; report-uri https://example.com/csp",
+    report: "Content-Security-Policy-Report-Only: default-src 'self'; img-src 'self' data:",
   };
 
-  for (const root of document.querySelectorAll<HTMLElement>('.cspt')) {
-    const fields = Array.from(root.querySelectorAll<HTMLInputElement>('.cspt-f'));
-    const upgrade = root.querySelector<HTMLInputElement>('.cspt-upgrade')!;
-    const mixed = root.querySelector<HTMLInputElement>('.cspt-mixed')!;
-    const report = root.querySelector<HTMLInputElement>('.cspt-report')!;
-    const out = root.querySelector<HTMLElement>('.cspt-out')!;
-    const status = root.querySelector<HTMLElement>('.cspt-status')!;
-    const checkIn = root.querySelector<HTMLTextAreaElement>('.cspt-in')!;
-    const issuesEl = root.querySelector<HTMLElement>('.cspt-issues')!;
-    const checkStatus = root.querySelector<HTMLElement>('.cspt-check-status')!;
+  const FORMAT_LABEL: Record<string, string> = {
+    header: 'Content-Security-Policy header',
+    meta: 'meta tag',
+    nginx: 'nginx snippet',
+    apache: 'Apache snippet',
+    cloudflare: 'Cloudflare _headers snippet',
+    node: 'Node / Express snippet',
+  };
 
-    const setStatus = (m: string, cls = '') => { status.textContent = m; status.className = 'tu-status cspt-status' + (cls ? ' ' + cls : ''); };
+  const gradeClass = (score: number) => (score >= 90 ? 'is-strong' : score >= 75 ? 'is-good' : score >= 55 ? 'is-fair' : 'is-weak');
+  const sevLabel = (s: string) => (s === 'error' ? 'Error' : s === 'warning' ? 'Warning' : 'Tip');
 
-    const run = () => {
-      const opts: any = { upgradeInsecure: upgrade.checked, blockMixedContent: mixed.checked, reportUri: report.value.trim() };
-      for (const f of fields) opts[f.dataset.k!] = f.value.trim();
-      const r = buildCsp(opts);
-      if (!r.ok) {
-        out.textContent = '';
-        setStatus(r.message, 'bad');
-        return;
-      }
-      out.textContent = r.value;
-      setStatus(`Policy ready — ${r.value.split(';').length} directives. Paste it as the value of the Content-Security-Policy response header.`, 'ok');
+  for (const root of document.querySelectorAll<HTMLElement>('[data-cspx]')) {
+    const dirInputs = Array.from(root.querySelectorAll<HTMLInputElement>('.cspx-input[data-dir]'));
+    const byDir = new Map(dirInputs.map((el) => [el.dataset.dir as string, el]));
+    const upgradeEl = root.querySelector<HTMLInputElement>('.cspx-upgrade')!;
+    const mixedEl = root.querySelector<HTMLInputElement>('.cspx-mixed')!;
+    const reportOnlyEl = root.querySelector<HTMLInputElement>('.cspx-reportonly')!;
+    const reportUriEl = root.querySelector<HTMLInputElement>('.cspx-reporturi')!;
+    const reportToEl = root.querySelector<HTMLInputElement>('.cspx-reportto')!;
+    const newNonceBtn = root.querySelector<HTMLButtonElement>('.cspx-newnonce')!;
+    const presetBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.cspx-preset'));
+    const svcBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.cspx-svc'));
+    const fmtBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.cspx-fmt'));
+    const tabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.cspx-tab'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('.cspx-panel'));
+    const presetNote = root.querySelector<HTMLElement>('.cspx-preset-note')!;
+    const svcNote = root.querySelector<HTMLElement>('.cspx-svc-note')!;
+    const scoreEl = root.querySelector<HTMLElement>('.cspx-score')!;
+    const statsEl = root.querySelector<HTMLElement>('.cspx-stats')!;
+    const errsEl = root.querySelector<HTMLElement>('.cspx-errs')!;
+    const errsList = root.querySelector<HTMLElement>('.cspx-errs-list')!;
+    const preEl = root.querySelector<HTMLElement>('.cspx-pre')!;
+    const noteEl = root.querySelector<HTMLElement>('.cspx-note')!;
+    const copyBtn = root.querySelector<HTMLButtonElement>('.cspx-copy')!;
+    const dlBtn = root.querySelector<HTMLButtonElement>('.cspx-dl')!;
+    const statusEl = root.querySelector<HTMLElement>('.cspx-status')!;
+    const reviewEl = root.querySelector<HTMLElement>('.cspx-review')!;
+    const reviewList = root.querySelector<HTMLElement>('.cspx-review-list')!;
+
+    const checkIn = root.querySelector<HTMLTextAreaElement>('.cspx-checkin')!;
+    const cStatus = root.querySelector<HTMLElement>('.cspx-cstatus')!;
+    const cResult = root.querySelector<HTMLElement>('.cspx-cresult')!;
+    const cGrade = root.querySelector<HTMLElement>('.cspx-cgrade')!;
+    const cSummary = root.querySelector<HTMLElement>('.cspx-csummary')!;
+    const cIssues = root.querySelector<HTMLElement>('.cspx-cissues')!;
+    const cDirs = root.querySelector<HTMLElement>('.cspx-cdirs')!;
+
+    const urlIn = root.querySelector<HTMLInputElement>('.cspx-url')!;
+    const pageIn = root.querySelector<HTMLInputElement>('.cspx-page')!;
+    const typeSel = root.querySelector<HTMLSelectElement>('.cspx-type')!;
+    const vResult = root.querySelector<HTMLElement>('.cspx-vresult')!;
+    const verdictEl = root.querySelector<HTMLElement>('.cspx-verdict')!;
+    const vDir = root.querySelector<HTMLElement>('.cspx-vdir')!;
+    const vNote = root.querySelector<HTMLElement>('.cspx-vnote')!;
+    const vSrc = root.querySelector<HTMLElement>('.cspx-vsrc')!;
+
+    let fmt = 'header';
+    let tab = 'build';
+    let last: CspBuildOk | null = null;
+
+    const setStatus = (msg: string, tone = '') => {
+      statusEl.textContent = msg;
+      statusEl.className = 'tu-status cspx-status' + (tone ? ' ' + tone : '');
+    };
+    const setCStatus = (msg: string, tone = '') => {
+      cStatus.textContent = msg;
+      cStatus.className = 'tu-status cspx-cstatus' + (tone ? ' ' + tone : '');
     };
 
-    const copyPolicy = async () => {
-      if (!out.textContent) { setStatus('Generate a policy first.', 'bad'); return; }
-      try { await navigator.clipboard.writeText(out.textContent); setStatus('Content-Security-Policy value copied.', 'ok'); }
-      catch { setStatus('Copy blocked — select the text manually.', 'bad'); }
+    const readFields = (): Record<string, string> => {
+      const out: Record<string, string> = {};
+      for (const el of dirInputs) {
+        const v = el.value.trim();
+        if (v) out[el.dataset.dir as string] = v;
+      }
+      const ruri = reportUriEl.value.trim();
+      if (ruri) out['report-uri'] = ruri;
+      return out;
     };
 
-    const runCheck = () => {
-      issuesEl.replaceChildren();
-      const r = checkCsp(checkIn.value);
-      if (r.ok) {
-        checkStatus.textContent = 'No common mistakes found.';
-        checkStatus.className = 'tu-status cspt-check-status ok';
+    const writeFields = (fields: Record<string, string>) => {
+      for (const el of dirInputs) el.value = fields[el.dataset.dir as string] ?? '';
+      reportUriEl.value = fields['report-uri'] ?? '';
+    };
+
+    const outputText = (): string => {
+      if (!last) return '';
+      const f = last.formats;
+      if (fmt === 'header') return f.header + (last.companion ? '\n' + last.companion : '');
+      if (fmt === 'meta') return f.meta;
+      return (f as unknown as Record<string, string>)[fmt] ?? '';
+    };
+
+    const renderOutput = () => {
+      for (const b of fmtBtns) {
+        const on = b.dataset.fmt === fmt;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      if (!last) {
+        preEl.textContent = '';
+        noteEl.hidden = true;
+        noteEl.textContent = '';
         return;
       }
-      const ul = document.createElement('ul');
-      ul.style.margin = '0';
-      ul.style.paddingLeft = '20px';
-      ul.style.fontSize = '14px';
-      for (const i of r.issues) {
+      const f = last.formats;
+      const text = outputText();
+      preEl.textContent = text || 'No output for this format.';
+      let n = '';
+      if (fmt === 'meta') {
+        if (!f.metaAllowed) {
+          n = reportOnlyEl.checked
+            ? 'Report-Only policies cannot be delivered in a meta tag — send them as the Content-Security-Policy-Report-Only HTTP header instead.'
+            : 'Nothing is left for a meta tag once the directives it cannot carry are removed.';
+        } else if (f.metaRemoved.length) {
+          n = `Removed for the meta tag: ${f.metaRemoved.join(', ')}. Meta tags cannot carry frame-ancestors, report-uri, report-to or sandbox — send those as an HTTP header.`;
+        }
+      } else if (fmt === 'header' && last.companion) {
+        n = 'Both response headers are shown: the policy header and the Reporting-Endpoints header that gives the report-to group its URL.';
+      }
+      noteEl.hidden = !n;
+      noteEl.textContent = n;
+    };
+
+    const renderReview = (issues: CspBuildOk['issues']) => {
+      reviewList.replaceChildren();
+      if (!issues.length) {
+        reviewEl.hidden = true;
+        return;
+      }
+      reviewEl.hidden = false;
+      const order: Record<string, number> = { error: 0, warning: 1, tip: 2 };
+      const sorted = [...issues].sort((a, b) => order[a.severity] - order[b.severity]);
+      for (const it of sorted) {
         const li = document.createElement('li');
-        li.textContent = i;
-        ul.append(li);
+        li.className = 'cspx-cissue sev-' + it.severity;
+        const chip = document.createElement('span');
+        chip.className = 'cspx-sev sev-' + it.severity;
+        chip.textContent = sevLabel(it.severity);
+        li.append(chip);
+        if (it.directive) {
+          const code = document.createElement('code');
+          code.textContent = it.directive;
+          li.append(code);
+        }
+        const span = document.createElement('span');
+        span.textContent = it.message;
+        li.append(span);
+        reviewList.append(li);
       }
-      issuesEl.append(ul);
-      checkStatus.textContent = `${r.issues.length} thing${r.issues.length === 1 ? '' : 's'} to review.`;
-      checkStatus.className = 'tu-status cspt-check-status bad';
     };
 
-    root.querySelector('.cspt-run')!.addEventListener('click', run);
-    root.querySelector('.cspt-copy')!.addEventListener('click', copyPolicy);
-    root.querySelector('.cspt-copy2')!.addEventListener('click', copyPolicy);
-    root.querySelector('.cspt-check-run')!.addEventListener('click', runCheck);
-    root.querySelector('.cspt-check-clear')!.addEventListener('click', () => {
-      checkIn.value = ''; issuesEl.replaceChildren(); checkStatus.textContent = ''; checkIn.focus();
+    const setActions = (enabled: boolean) => {
+      copyBtn.disabled = !enabled;
+      dlBtn.disabled = !enabled;
+    };
+
+    const recalc = (announce = false) => {
+      for (const el of dirInputs) {
+        const wrap = el.closest('.cspx-field') as HTMLElement | null;
+        const hint = wrap?.querySelector<HTMLElement>('.cspx-fhint');
+        wrap?.classList.remove('is-bad');
+        el.removeAttribute('aria-invalid');
+        if (hint) {
+          hint.textContent = hint.dataset.hint ?? '';
+          hint.classList.remove('is-err');
+        }
+        const v = el.value.trim();
+        if (v) {
+          const vr = validateDirective(el.dataset.dir as string, v);
+          const er = vr.issues.find((i) => i.severity === 'error');
+          if (er) {
+            wrap?.classList.add('is-bad');
+            el.setAttribute('aria-invalid', 'true');
+            if (hint) {
+              hint.textContent = er.message;
+              hint.classList.add('is-err');
+            }
+          }
+        }
+      }
+
+      const fields = readFields();
+      const booleans: string[] = [];
+      if (upgradeEl.checked) booleans.push('upgrade-insecure-requests');
+      if (mixedEl.checked) booleans.push('block-all-mixed-content');
+      const r = buildPolicy({ fields, booleans, reportOnly: reportOnlyEl.checked, reportToEndpoint: reportToEl.value.trim() });
+
+      newNonceBtn.hidden = !Object.values(fields).some((v) => /'nonce-/.test(v));
+
+      if (!r.ok) {
+        last = null;
+        errsList.replaceChildren();
+        for (const e of r.errors) {
+          const li = document.createElement('li');
+          li.textContent = (e.directive ? e.directive + ': ' : '') + e.message;
+          errsList.append(li);
+        }
+        errsEl.hidden = false;
+        scoreEl.textContent = '—';
+        scoreEl.className = 'cspx-score is-weak';
+        statsEl.textContent = 'not ready';
+        reviewEl.hidden = true;
+        setActions(false);
+        renderOutput();
+        if (announce) setStatus('Fix the errors above to rebuild the policy.', 'bad');
+        return;
+      }
+
+      last = r;
+      errsEl.hidden = true;
+      scoreEl.textContent = `${r.grade} · ${r.score}/100`;
+      scoreEl.className = 'cspx-score ' + gradeClass(r.score);
+      statsEl.textContent = `${r.directiveCount} directives · ${r.bytes} characters`;
+      renderReview(r.issues);
+      setActions(true);
+      renderOutput();
+      if (announce) setStatus(`Policy updated — ${r.directiveCount} directives, ${r.bytes} characters.`, 'ok');
+      if (tab === 'test') runUrlTest();
+    };
+
+    const copyText = async (text: string): Promise<boolean> => {
+      if (!text) return false;
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.append(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch {
+          return false;
+        }
+      }
+    };
+
+    const applyPreset = (id: string) => {
+      const p = CSP_PRESETS.find((x) => x.id === id);
+      if (!p) return;
+      const fields = p.id === 'nonce' ? applyNonce(p.directives, generateNonce()) : { ...p.directives };
+      writeFields(fields);
+      upgradeEl.checked = (p.booleans ?? []).includes('upgrade-insecure-requests');
+      mixedEl.checked = false;
+      reportOnlyEl.checked = !!p.reportOnly;
+      reportUriEl.value = '';
+      reportToEl.value = '';
+      for (const b of presetBtns) b.classList.toggle('is-active', b.dataset.preset === p.id);
+      for (const b of svcBtns) b.classList.remove('is-active');
+      presetNote.textContent = p.note;
+      recalc(false);
+      setStatus(`${p.label} preset loaded — ${last ? last.directiveCount + ' directives, ' + last.bytes + ' characters.' : 'review the fields below.'}`, 'ok');
+    };
+
+    const addService = (id: string) => {
+      const svc = CSP_SERVICES.find((s) => s.id === id);
+      if (!svc) return;
+      const res = mergeService(readFields(), id);
+      writeFields(res.fields);
+      svcNote.textContent = svc.note + ' Confirm these hosts against your own violation reports.';
+      recalc(false);
+      for (const b of svcBtns) b.classList.toggle('is-active', b.dataset.svc === id && res.added.length > 0);
+      if (!res.added.length) {
+        setStatus(`Those ${svc.label} hosts are already in the policy.`, '');
+      } else {
+        const dirs = [...new Set(res.added.map((a) => a.directive))];
+        setStatus(`Added ${res.added.length} ${svc.label} source${res.added.length === 1 ? '' : 's'} to ${dirs.join(', ')}.`, 'ok');
+      }
+    };
+
+    const setTab = (name: string) => {
+      tab = name;
+      for (const b of tabBtns) {
+        const on = b.dataset.tab === name;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+      for (const p of panels) p.hidden = p.dataset.panel !== name;
+      if (name === 'test') runUrlTest();
+    };
+
+    const runCheck = (announce = true) => {
+      const r = checkPolicy(checkIn.value);
+      if (r.empty) {
+        cResult.hidden = true;
+        if (announce) setCStatus('Paste a policy first — or click a sample above.', 'bad');
+        return;
+      }
+      cResult.hidden = false;
+      cGrade.textContent = `${r.grade} · ${r.score}/100`;
+      cGrade.className = 'cspx-score cspx-cgrade ' + gradeClass(r.score);
+      const parts: string[] = [];
+      if (r.reportOnly) parts.push('Report-Only');
+      parts.push(
+        `${r.counts.error} error${r.counts.error === 1 ? '' : 's'}`,
+        `${r.counts.warning} warning${r.counts.warning === 1 ? '' : 's'}`,
+        `${r.counts.tip} tip${r.counts.tip === 1 ? '' : 's'}`,
+      );
+      cSummary.textContent = `${r.directives.length} directive${r.directives.length === 1 ? '' : 's'} · ${parts.join(' · ')}`;
+
+      cIssues.replaceChildren();
+      const order: Record<string, number> = { error: 0, warning: 1, tip: 2 };
+      for (const it of [...r.issues].sort((a, b) => order[a.severity] - order[b.severity])) {
+        const li = document.createElement('li');
+        li.className = 'cspx-cissue sev-' + it.severity;
+        const chip = document.createElement('span');
+        chip.className = 'cspx-sev sev-' + it.severity;
+        chip.textContent = sevLabel(it.severity);
+        li.append(chip);
+        if (it.directive) {
+          const code = document.createElement('code');
+          code.textContent = it.directive;
+          li.append(code);
+        }
+        const span = document.createElement('span');
+        span.textContent = it.message;
+        li.append(span);
+        cIssues.append(li);
+      }
+      cIssues.hidden = r.issues.length === 0;
+
+      cDirs.replaceChildren();
+      if (r.directives.length) {
+        const wrap = document.createElement('div');
+        wrap.className = 'cspx-tablewrap';
+        const table = document.createElement('table');
+        table.className = 'cspx-table';
+        const thead = document.createElement('thead');
+        const htr = document.createElement('tr');
+        for (const h of ['Directive', 'Sources', 'Count']) {
+          const th = document.createElement('th');
+          th.textContent = h;
+          htr.append(th);
+        }
+        thead.append(htr);
+        table.append(thead);
+        const tb = document.createElement('tbody');
+        for (const d of r.directives) {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td');
+          const code = document.createElement('code');
+          code.textContent = d.name;
+          td1.append(code);
+          const td2 = document.createElement('td');
+          td2.textContent = d.value || '(no value)';
+          const td3 = document.createElement('td');
+          const n = d.value ? d.value.split(/\s+/).filter(Boolean).length : 0;
+          td3.textContent = String(n);
+          tr.append(td1, td2, td3);
+          tb.append(tr);
+        }
+        table.append(tb);
+        wrap.append(table);
+        cDirs.append(wrap);
+      }
+
+      setCStatus(
+        r.issues.length === 0 ? 'No problems found in this policy.' : `${r.issues.length} thing${r.issues.length === 1 ? '' : 's'} to review — start with the errors, then the warnings.`,
+        r.counts.error ? 'bad' : r.counts.warning ? '' : 'ok',
+      );
+    };
+
+    const loadIntoBuilder = () => {
+      const p = parsePolicy(checkIn.value);
+      if (p.empty) {
+        setCStatus('Paste a policy first, then load it into the builder.', 'bad');
+        return;
+      }
+      const fields: Record<string, string> = {};
+      const skipped: string[] = [];
+      const seen = new Set<string>();
+      let reportUri = '';
+      let hadReportTo = false;
+      upgradeEl.checked = false;
+      mixedEl.checked = false;
+      reportOnlyEl.checked = p.reportOnly;
+      for (const d of p.directives) {
+        const name = d.name.toLowerCase();
+        if (seen.has(name)) {
+          skipped.push(d.name + ' (duplicate)');
+          continue;
+        }
+        seen.add(name);
+        if (name === 'upgrade-insecure-requests') {
+          upgradeEl.checked = true;
+          continue;
+        }
+        if (name === 'block-all-mixed-content') {
+          mixedEl.checked = true;
+          continue;
+        }
+        if (name === 'report-uri') {
+          reportUri = d.value.split(/\s+/)[0] ?? '';
+          continue;
+        }
+        if (name === 'report-to') {
+          hadReportTo = true;
+          continue;
+        }
+        if (!byDir.has(name)) {
+          skipped.push(d.name);
+          continue;
+        }
+        fields[name] = d.value;
+      }
+      writeFields(fields);
+      reportUriEl.value = reportUri;
+      reportToEl.value = '';
+      setTab('build');
+      recalc(false);
+      const notes: string[] = [];
+      if (hadReportTo) notes.push('the report-to group name was dropped — enter its endpoint URL to recreate it');
+      if (skipped.length) notes.push('skipped ' + skipped.join(', '));
+      setStatus(
+        `Loaded ${p.directives.length} directive${p.directives.length === 1 ? '' : 's'} into the builder.` + (notes.length ? ' Note: ' + notes.join('; ') + '.' : ''),
+        notes.length ? '' : 'ok',
+      );
+    };
+
+    function runUrlTest() {
+      if (!last) {
+        vResult.hidden = true;
+        return;
+      }
+      const r = explainLoad(last.policy, urlIn.value, typeSel.value, pageIn.value, { reportOnly: reportOnlyEl.checked });
+      vResult.hidden = false;
+      if (!r.ok) {
+        verdictEl.textContent = 'Check the URL';
+        verdictEl.className = 'cspx-verdict is-error';
+        vDir.textContent = '';
+        vNote.textContent = r.error || 'Enter a URL to test.';
+        vSrc.replaceChildren();
+        return;
+      }
+      const allowed = !!r.allowed;
+      verdictEl.textContent = allowed ? 'Allowed' : 'Blocked';
+      verdictEl.className = 'cspx-verdict ' + (allowed ? 'is-allowed' : 'is-blocked');
+      vDir.textContent = (r.directive ? `Decided by ${r.directive}` : 'No directive restricts it') + ` (checked ${r.tried.join(' → ')})`;
+      vNote.textContent = r.note;
+      vSrc.replaceChildren();
+      if (r.sources.length) {
+        const wrap = document.createElement('div');
+        wrap.className = 'cspx-tablewrap';
+        const table = document.createElement('table');
+        table.className = 'cspx-table';
+        const thead = document.createElement('thead');
+        const htr = document.createElement('tr');
+        for (const h of ['Source', 'Result', 'Why']) {
+          const th = document.createElement('th');
+          th.textContent = h;
+          htr.append(th);
+        }
+        thead.append(htr);
+        table.append(thead);
+        const tb = document.createElement('tbody');
+        for (const s of r.sources) {
+          const tr = document.createElement('tr');
+          tr.className = s.match ? 'is-match' : 'is-nomatch';
+          const td1 = document.createElement('td');
+          const code = document.createElement('code');
+          code.textContent = s.source;
+          td1.append(code);
+          const td2 = document.createElement('td');
+          const chip = document.createElement('span');
+          chip.className = 'cspx-sev ' + (s.match ? 'sev-match' : 'sev-muted');
+          chip.textContent = s.match ? 'Match' : 'No match';
+          td2.append(chip);
+          const td3 = document.createElement('td');
+          td3.textContent = s.reason;
+          tr.append(td1, td2, td3);
+          tb.append(tr);
+        }
+        table.append(tb);
+        wrap.append(table);
+        vSrc.append(wrap);
+      }
+    }
+
+    // ---- listeners ----
+    for (const el of dirInputs) {
+      el.addEventListener('input', () => {
+        setStatus('');
+        for (const b of svcBtns) b.classList.remove('is-active');
+        recalc(false);
+      });
+    }
+    upgradeEl.addEventListener('change', () => recalc(true));
+    mixedEl.addEventListener('change', () => recalc(true));
+    reportOnlyEl.addEventListener('change', () => recalc(true));
+    reportUriEl.addEventListener('input', () => recalc(false));
+    reportToEl.addEventListener('input', () => recalc(false));
+
+    for (const b of presetBtns) b.addEventListener('click', () => applyPreset(b.dataset.preset as string));
+    for (const b of svcBtns) b.addEventListener('click', () => addService(b.dataset.svc as string));
+    root.querySelector('.cspx-reset')!.addEventListener('click', () => applyPreset('strict'));
+    root.querySelector('.cspx-clear')!.addEventListener('click', () => {
+      writeFields({});
+      upgradeEl.checked = false;
+      mixedEl.checked = false;
+      reportOnlyEl.checked = false;
+      reportUriEl.value = '';
+      reportToEl.value = '';
+      for (const b of presetBtns) b.classList.remove('is-active');
+      for (const b of svcBtns) b.classList.remove('is-active');
+      presetNote.textContent = '';
+      recalc(false);
+      setStatus('Cleared — pick a preset or fill in at least one directive.', '');
+    });
+    newNonceBtn.addEventListener('click', () => {
+      writeFields(refreshNonce(readFields(), generateNonce()));
+      recalc(false);
+      setStatus('New random nonce generated — use a fresh one on every response.', 'ok');
     });
 
-    root.querySelectorAll<HTMLButtonElement>('.cspt-preset').forEach((b) => {
+    for (const b of fmtBtns) {
       b.addEventListener('click', () => {
-        const name = b.dataset.preset || '';
-        const preset = PRESETS[name] || {};
-        for (const f of fields) f.value = preset[f.dataset.k!] ?? '';
-        upgrade.checked = false;
-        mixed.checked = false;
-        report.value = '';
-        run();
-        if (name === 'clear') { out.textContent = ''; setStatus('Cleared — fill in the directives you need or pick a preset.', ''); }
+        fmt = b.dataset.fmt as string;
+        renderOutput();
       });
+    }
+
+    copyBtn.addEventListener('click', async () => {
+      const text = outputText();
+      if (!text) {
+        setStatus('Nothing to copy for this format — fix the errors or choose another format.', 'bad');
+        return;
+      }
+      const ok = await copyText(text);
+      setStatus(ok ? `${FORMAT_LABEL[fmt]} copied.` : 'Copy blocked — select the text in the box and copy it manually.', ok ? 'ok' : 'bad');
+      copyBtn.textContent = ok ? 'Copied' : 'Copy';
+      if (ok) setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1300);
     });
+
+    dlBtn.addEventListener('click', () => {
+      const text = outputText();
+      if (!text) {
+        setStatus('Nothing to download for this format — fix the errors or choose another format.', 'bad');
+        return;
+      }
+      const body = fmt === 'header' ? `# Content-Security-Policy\n${text}\n` : text + '\n';
+      const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = 'content-security-policy' + (fmt === 'header' ? '' : '-' + fmt.replace('_', '')) + '.txt';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 1500);
+      setStatus(`Downloaded ${a.download}.`, 'ok');
+    });
+
+    for (const b of tabBtns) b.addEventListener('click', () => setTab(b.dataset.tab as string));
+
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.cspx-csample')) {
+      b.addEventListener('click', () => {
+        checkIn.value = CHECK_SAMPLES[b.dataset.sample as string] ?? '';
+        runCheck(false);
+        setCStatus('Sample loaded — edit it or press Check policy again.', '');
+      });
+    }
+    root.querySelector('.cspx-checkrun')!.addEventListener('click', () => runCheck(true));
+    root.querySelector('.cspx-loadbuilder')!.addEventListener('click', loadIntoBuilder);
+    root.querySelector('.cspx-checkclear')!.addEventListener('click', () => {
+      checkIn.value = '';
+      cResult.hidden = true;
+      cIssues.replaceChildren();
+      cDirs.replaceChildren();
+      setCStatus('');
+      checkIn.focus();
+    });
+    checkIn.addEventListener('input', () => {
+      if (checkIn.value.trim()) runCheck(false);
+      else {
+        cResult.hidden = true;
+        setCStatus('');
+      }
+    });
+    checkIn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        runCheck(true);
+      }
+    });
+
+    for (const b of root.querySelectorAll<HTMLButtonElement>('.cspx-tsample')) {
+      b.addEventListener('click', () => {
+        urlIn.value = b.dataset.url as string;
+        typeSel.value = b.dataset.type as string;
+        runUrlTest();
+      });
+    }
+    urlIn.addEventListener('input', () => runUrlTest());
+    pageIn.addEventListener('input', () => runUrlTest());
+    typeSel.addEventListener('change', () => runUrlTest());
+
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        if (tab === 'check') runCheck(true);
+        else if (tab === 'test') runUrlTest();
+        else recalc(true);
+      }
+    });
+
+    recalc(false);
   }
 </script>
 
-<style>
-  .cspt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
-  @media (max-width: 720px) { .cspt-grid { grid-template-columns: 1fr; } }
-  .cspt-check { display: flex; align-items: center; gap: 7px; font-size: 14px; min-height: 44px; color: var(--muted); cursor: pointer; }
-  .cspt-out { min-height: 70px; }
+<style is:global>
+  .cspx [hidden] { display: none !important; }
+  .cspx-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--bg-soft, #f3f4f6); border: 1px solid var(--line, #e5e7eb); border-radius: 12px; margin-bottom: 14px; }
+  .cspx-tab { flex: 1 1 auto; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted, #64748b); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .cspx-tab:hover { color: var(--fg, #0f172a); }
+  .cspx-tab.is-active { background: var(--card, #fff); color: var(--fg, #0f172a); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+  .cspx-block { margin-bottom: 12px; }
+  .cspx-label { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #64748b); }
+  .cspx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cspx-chip { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 999px; background: var(--card, #fff); color: var(--fg, #0f172a); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+  .cspx-chip:hover { border-color: var(--accent, #2563eb); }
+  .cspx-chip.is-active { background: var(--accent-soft, rgba(37, 99, 235, 0.12)); border-color: var(--accent, #2563eb); color: var(--accent, #2563eb); font-weight: 600; }
+  .cspx-chip.cspx-plain { background: transparent; }
+  .cspx-sub { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted, #64748b); }
+  .cspx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-top: 14px; }
+  .cspx-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .cspx-flabel { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12.5px; font-weight: 600; color: var(--fg, #0f172a); }
+  .cspx-input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line, #e2e8f0); border-radius: 9px; background: var(--card, #fff); color: var(--fg, #0f172a); font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13.5px; box-sizing: border-box; }
+  .cspx-input:focus { outline: none; border-color: var(--accent, #2563eb); box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.15)); }
+  .cspx-input[aria-invalid="true"] { border-color: #dc2626; }
+  .cspx-fhint { font-size: 12px; line-height: 1.45; color: var(--muted, #64748b); }
+  .cspx-fhint.is-err { color: #dc2626; }
+  .cspx-field.is-bad .cspx-flabel { color: #dc2626; }
+  .cspx-more { margin-top: 12px; border: 1px dashed var(--line, #e2e8f0); border-radius: 10px; padding: 8px 12px; background: var(--card, #fff); }
+  .cspx-more summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted, #475569); }
+  .cspx-grid-more { margin-top: 10px; }
+  .cspx-opts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin-top: 14px; padding: 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; background: var(--bg-soft, #f8fafc); }
+  .cspx-check { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; font-size: 13.5px; color: var(--fg, #0f172a); cursor: pointer; }
+  .cspx-dim { color: var(--muted, #64748b); font-size: 12px; }
+  .cspx-mini { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; min-width: 0; font-size: 12px; color: var(--muted, #64748b); }
+  .cspx-mini-wide { flex: 2 1 320px; }
+  .cspx-input-sm { width: 100%; min-height: 36px; padding: 6px 9px; border: 1px solid var(--line, #e2e8f0); border-radius: 8px; background: var(--card, #fff); color: var(--fg, #0f172a); font-size: 13px; box-sizing: border-box; }
+  .cspx-input-sm:focus { outline: none; border-color: var(--accent, #2563eb); box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.15)); }
+  .cspx-opts-hint { margin-top: 8px; }
+  .cspx-out { margin-top: 16px; padding: 14px; border: 1px solid var(--line, #e2e8f0); border-radius: 12px; background: var(--card, #fff); }
+  .cspx-outhead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .cspx-outhleft { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .cspx-score { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
+  .cspx-score.is-strong { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .cspx-score.is-good { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+  .cspx-score.is-fair { background: #fef9c3; color: #854d0e; border-color: #fde68a; }
+  .cspx-score.is-weak { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+  .cspx-stats { font-size: 12.5px; color: var(--muted, #64748b); }
+  .cspx-fmts { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cspx-fmt { min-height: 32px; padding: 4px 10px; border: 1px solid var(--line, #e2e8f0); border-radius: 8px; background: transparent; color: var(--muted, #475569); font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  .cspx-fmt:hover { border-color: var(--accent, #2563eb); }
+  .cspx-fmt.is-active { background: var(--accent-soft, rgba(37, 99, 235, 0.12)); border-color: var(--accent, #2563eb); color: var(--accent, #2563eb); font-weight: 600; }
+  .cspx-errs { margin-bottom: 10px; padding: 10px 12px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; }
+  .cspx-errs-title { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #991b1b; }
+  .cspx-errs-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: #991b1b; }
+  .cspx-pre { margin: 0; padding: 12px 14px; min-height: 84px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; background: var(--code-bg, #0f172a); color: #e2e8f0; font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+  .cspx-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted, #64748b); }
+  .cspx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .cspx-review { margin-top: 14px; border-top: 1px solid var(--line, #e2e8f0); padding-top: 12px; }
+  .cspx-review-title { margin: 0 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #64748b); }
+  .cspx-review-list, .cspx-cissues { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .cspx-cissue { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 8px 10px; border: 1px solid var(--line, #e2e8f0); border-radius: 9px; background: var(--bg-soft, #f8fafc); font-size: 13px; line-height: 1.5; }
+  .cspx-cissue code { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; padding: 1px 5px; border-radius: 5px; background: var(--card, #fff); border: 1px solid var(--line, #e2e8f0); }
+  .cspx-sev { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+  .cspx-sev.sev-error { background: #fee2e2; color: #991b1b; }
+  .cspx-sev.sev-warning { background: #fef3c7; color: #92400e; }
+  .cspx-sev.sev-tip { background: #e0f2fe; color: #075985; }
+  .cspx-sev.sev-match { background: #dcfce7; color: #166534; }
+  .cspx-sev.sev-muted { background: #e2e8f0; color: #475569; }
+  .cspx-checkin { width: 100%; min-height: 120px; padding: 10px 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; background: var(--card, #fff); color: var(--fg, #0f172a); font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px; line-height: 1.55; box-sizing: border-box; resize: vertical; }
+  .cspx-checkin:focus { outline: none; border-color: var(--accent, #2563eb); box-shadow: 0 0 0 3px var(--accent-soft, rgba(37, 99, 235, 0.15)); }
+  .cspx-csamples, .cspx-tsamples { margin-top: 10px; }
+  .cspx-cresult { margin-top: 14px; }
+  .cspx-csummary-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .cspx-tablewrap { margin-top: 10px; overflow-x: auto; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; }
+  .cspx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cspx-table th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted, #64748b); border-bottom: 1px solid var(--line, #e2e8f0); background: var(--bg-soft, #f8fafc); white-space: nowrap; }
+  .cspx-table td { padding: 8px 10px; border-bottom: 1px solid var(--line, #e2e8f0); vertical-align: top; line-height: 1.5; overflow-wrap: anywhere; }
+  .cspx-table tr:last-child td { border-bottom: 0; }
+  .cspx-table code { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12.5px; }
+  .cspx-testgrid { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; }
+  .cspx-vresult { margin-top: 14px; padding: 14px; border: 1px solid var(--line, #e2e8f0); border-radius: 12px; background: var(--card, #fff); }
+  .cspx-verdict-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .cspx-verdict { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  .cspx-verdict.is-allowed { background: #dcfce7; color: #166534; }
+  .cspx-verdict.is-blocked { background: #fee2e2; color: #991b1b; }
+  .cspx-verdict.is-error { background: #fef3c7; color: #92400e; }
+  .cspx-vdir { font-size: 12.5px; color: var(--muted, #64748b); overflow-wrap: anywhere; }
+  .cspx-vnote { margin: 8px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--fg, #0f172a); }
+  @media (max-width: 720px) {
+    .cspx-grid { grid-template-columns: 1fr; }
+    .cspx-out { padding: 12px; }
+    .cspx-opts { padding: 10px; }
+    .cspx-mini, .cspx-mini-wide { flex: 1 1 100%; }
+    .cspx-tab { flex: 1 1 30%; padding: 8px 6px; font-size: 13px; }
+    .cspx-fmts { width: 100%; }
+  }
 </style>
